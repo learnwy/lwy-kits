@@ -7,5 +7,6 @@ export * from './drawer';
 export * from './masonry';
 export * from './markdown';
 export * from './form';
+export * from './boundary-picker';
 export * from './chart';
 export * from './sidebar';
