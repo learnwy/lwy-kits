@@ -6,6 +6,7 @@ export interface MasonryProps<T> {
   /** target column width in px; masonic derives column count from container width. */
   columnWidth?: number;
   columnGutter?: number;
+  rowGutter?: number;
   /** stable key per item (falls back to index). */
   itemKey?: (item: T, index: number) => string | number;
 }

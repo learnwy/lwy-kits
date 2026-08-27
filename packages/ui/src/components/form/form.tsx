@@ -1,5 +1,9 @@
-// Form primitives — Select / Switch / DatePicker. Native controls, styled with tokens.
-// DatePicker supports `workdayOnly` (snaps weekend picks back to Friday) for the canteen filter.
+// Form primitives — Select / Switch / DatePicker. Select/Switch are native+styled; DatePicker
+// wraps react-day-picker (the ONLY place it's imported) as a popover calendar. `workdayOnly`
+// disables weekends. Timezone-safe date <-> string via local Y/M/D (never toISOString).
+import { useEffect, useRef, useState } from 'react';
+import { DayPicker } from 'react-day-picker';
+import 'react-day-picker/style.css';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';
 
 const FIELD = 'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-[13px] text-fg';
@@ -32,24 +36,68 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
 }
 
 export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: DatePickerProps) {
-  const handle = (v: string) => onChange(workdayOnly && v ? snapToWorkday(v) : v);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = value ? parseLocal(value) : undefined;
+
+  // close on outside click
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+
+  const pick = (d: Date | undefined) => {
+    if (!d) return;
+    let out = fmtLocal(d);
+    if (workdayOnly) out = snapToWorkday(out);
+    onChange(out);
+    setOpen(false);
+  };
+
   return (
-    <input
-      type="date"
-      aria-label={ariaLabel}
-      title={workdayOnly ? '仅工作日（周末不供餐）' : undefined}
-      value={value}
-      onChange={(e) => handle(e.target.value)}
-      className={FIELD}
-    />
+    <div ref={ref} className="relative inline-block">
+      <button type="button" aria-label={ariaLabel} onClick={() => setOpen((o) => !o)}
+        className={`${FIELD} inline-flex items-center gap-2`} title={workdayOnly ? '仅工作日（周末不供餐）' : undefined}>
+        <span className="tabular-nums">{value || '选择日期'}</span>
+        <span className="text-fg-dim">▾</span>
+      </button>
+      {open && (
+        <div className="absolute z-30 mt-1 rounded-[var(--radius)] border border-border bg-panel p-2 shadow-[var(--shadow)]">
+          <DayPicker
+            mode="single"
+            selected={selected}
+            defaultMonth={selected}
+            onSelect={pick}
+            disabled={workdayOnly ? { dayOfWeek: [0, 6] } : undefined}
+            weekStartsOn={1}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
-/** If date (YYYY-MM-DD) is Sat/Sun, move back to Friday; else unchanged. Pure/testable. */
+/** Parse YYYY-MM-DD to a local Date (midnight local; no UTC shift). */
+export function parseLocal(ymd: string): Date {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** If date (YYYY-MM-DD) is Sat/Sun, move back to Friday; else unchanged. Pure/testable.
+ * Timezone-safe: parses + formats via local Y/M/D components, never toISOString (which
+ * would shift the date across the UTC boundary in non-UTC zones). */
 export function snapToWorkday(ymd: string): string {
-  const d = new Date(ymd + 'T00:00:00');
-  const day = d.getDay(); // 0 Sun … 6 Sat
-  if (day === 6) d.setDate(d.getDate() - 1);
-  else if (day === 0) d.setDate(d.getDate() - 2);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = ymd.split('-').map(Number);
+  const date = new Date(y, m - 1, d); // local midnight
+  const day = date.getDay(); // 0 Sun … 6 Sat
+  if (day === 6) date.setDate(date.getDate() - 1);
+  else if (day === 0) date.setDate(date.getDate() - 2);
+  return fmtLocal(date);
+}
+
+/** YYYY-MM-DD from local date components (no UTC shift). */
+export function fmtLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
