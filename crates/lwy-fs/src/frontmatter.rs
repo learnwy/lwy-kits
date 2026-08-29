@@ -23,7 +23,7 @@ pub enum EmitError {
     #[error("frontmatter is not a mapping")]
     NotMapping,
     #[error("expected key `{0}` not found")]
-    NoKey(&'static str),
+    NoKey(String),
 }
 
 /// 把 frontmatter yaml 文本解析成 `Value`（保留全部字段+顺序）。
@@ -76,6 +76,25 @@ pub fn set_scalar(content: &str, key: &str, value: Value) -> Result<String, Emit
     let mut v = parse_frontmatter(&doc.frontmatter)?;
     let map = as_mapping_mut(&mut v)?;
     map.insert(Value::String(key.to_string()), value);
+    let fm = emit_value(&v)?;
+    Ok(join_document(&fm, &doc.body))
+}
+
+/// 沿 `path`（顶层→深层的键序列）设置末端键的值；中间键必须已是 Mapping。
+/// 用于回填嵌套值（如 `["classification","purpose"]` 设 group 用途），走 Value 往返、非拼接。
+/// 中间键缺失或非 Mapping → Err（不静默造结构，交人工/规范化先补）。
+pub fn set_nested_scalar(content: &str, path: &[&str], value: Value) -> Result<String, EmitError> {
+    let (last, parents) = path.split_last().ok_or_else(|| EmitError::NoKey("<empty path>".into()))?;
+    let doc = split_document(content)?;
+    let mut v = parse_frontmatter(&doc.frontmatter)?;
+    let mut cur = as_mapping_mut(&mut v)?;
+    for key in parents {
+        let entry = cur
+            .get_mut(&Value::String((*key).to_string()))
+            .ok_or_else(|| EmitError::NoKey((*key).to_string()))?;
+        cur = entry.as_mapping_mut().ok_or(EmitError::NotMapping)?;
+    }
+    cur.insert(Value::String((*last).to_string()), value);
     let fm = emit_value(&v)?;
     Ok(join_document(&fm, &doc.body))
 }
@@ -201,5 +220,22 @@ sources: []
         assert!(out.contains("updated_at: 2026-09-01T00:00:00+08:00"));
         // 只改一处，created_at 不动。
         assert!(out.contains("created_at: 2026-07-22T19:04:43+08:00"));
+    }
+
+    #[test]
+    fn set_nested_scalar_sets_purpose() {
+        // 带 classification.purpose 占位的 group 片段，回填真值。
+        let group = "---\nid: group:g\ntype: group\nname: G\nclassification:\n  domain:\n    value: work\n  purpose: null\n---\n# G\n";
+        let out = set_nested_scalar(group, &["classification", "purpose"], Value::String("技术".into())).unwrap();
+        assert!(out.contains("purpose: 技术"));
+        // domain 不动。
+        assert!(out.contains("value: work"));
+    }
+
+    #[test]
+    fn set_nested_scalar_missing_parent_errors() {
+        let doc = "---\nid: group:g\ntype: group\n---\nbody\n";
+        let err = set_nested_scalar(doc, &["classification", "purpose"], Value::Null).unwrap_err();
+        assert!(matches!(err, EmitError::NoKey(_)));
     }
 }
