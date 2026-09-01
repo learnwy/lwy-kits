@@ -20,6 +20,15 @@ public struct AppSettings: Sendable, Equatable, Codable {
     public var pollIntervalMillis: Int
     /// 区域截图快捷键（显示用；实际注册在 app 层）。
     public var captureHotkey: String
+    /// 是否在 Dock 显示图标。
+    ///
+    /// `true` = 常规应用：**能被 ⌘-Tab 切换到**，Dock 有图标。
+    /// `false` = 配件应用（`LSUIElement`）：只在菜单栏，不占 Dock、不进 ⌘-Tab。
+    ///
+    /// 这不是纯偏好——它决定 `NSApp.activationPolicy`，而**只有 `.regular` 的应用
+    /// 才会出现在 ⌘-Tab 里**。菜单栏工具默认藏起来更清爽，但那样就没法用键盘切回主界面。
+    /// 故做成用户可选，默认显示（用户明确要了 ⌘-Tab）。
+    public var showsDockIcon: Bool
 
     public static let `default` = AppSettings(
         captureDirBookmark: nil,
@@ -27,17 +36,20 @@ public struct AppSettings: Sendable, Equatable, Codable {
         captureSyncsToPeers: true,
         historyLimit: 500,
         pollIntervalMillis: 500,
-        captureHotkey: "⇧⌘5")
+        captureHotkey: "⇧⌘5",
+        showsDockIcon: true)
 
     public init(captureDirBookmark: Data?, captureCopiesToClipboard: Bool,
                 captureSyncsToPeers: Bool, historyLimit: Int,
-                pollIntervalMillis: Int, captureHotkey: String) {
+                pollIntervalMillis: Int, captureHotkey: String,
+                showsDockIcon: Bool = true) {
         self.captureDirBookmark = captureDirBookmark
         self.captureCopiesToClipboard = captureCopiesToClipboard
         self.captureSyncsToPeers = captureSyncsToPeers
         self.historyLimit = historyLimit
         self.pollIntervalMillis = pollIntervalMillis
         self.captureHotkey = captureHotkey
+        self.showsDockIcon = showsDockIcon
     }
 
     /// 是否还需要首次引导（AC-25：没配保存目录就不该默默截图到某个猜测的位置）。
