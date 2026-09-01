@@ -22,6 +22,14 @@ public enum L {
     }
 }
 
+public extension Bundle {
+    /// 文案资源所在 bundle。
+    ///
+    /// 对外暴露这一个符号，是为了让跨包调用方**永远不要**自己写 `Bundle.module`
+    /// ——那会解析到调用方自己的 bundle，查不到译文就静默回退成 key 本身。
+    static var lwyI18n: Bundle { L.bundle }
+}
+
 // MARK: - 具名常量
 //
 // 为什么不让调用点直接写字符串 key：拼错 key 不会编译失败，只会在界面上显示原始 key
