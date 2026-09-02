@@ -90,7 +90,7 @@ pub fn set_nested_scalar(content: &str, path: &[&str], value: Value) -> Result<S
     let mut cur = as_mapping_mut(&mut v)?;
     for key in parents {
         let entry = cur
-            .get_mut(&Value::String((*key).to_string()))
+            .get_mut(Value::String((*key).to_string()))
             .ok_or_else(|| EmitError::NoKey((*key).to_string()))?;
         cur = entry.as_mapping_mut().ok_or(EmitError::NotMapping)?;
     }
