@@ -31,7 +31,12 @@ pub fn atomic_write_str(path: &Path, content: &str, mode: Option<u32>) -> std::i
     atomic_write(path, content.as_bytes(), mode)
 }
 
-fn write_tmp_then_rename(tmp: &Path, path: &Path, bytes: &[u8], mode: Option<u32>) -> std::io::Result<()> {
+fn write_tmp_then_rename(
+    tmp: &Path,
+    path: &Path,
+    bytes: &[u8],
+    mode: Option<u32>,
+) -> std::io::Result<()> {
     {
         let mut f = std::fs::File::create(tmp)?;
         f.write_all(bytes)?;
@@ -50,7 +55,10 @@ fn write_tmp_then_rename(tmp: &Path, path: &Path, bytes: &[u8], mode: Option<u32
 
 /// 同目录临时文件名 `<file>.lwytmp`（同目录保证 rename 原子）。
 fn tmp_sibling(path: &Path) -> std::path::PathBuf {
-    let name = path.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_default();
     let mut tmp_name = name;
     tmp_name.push(".lwytmp");
     match path.parent() {

@@ -32,7 +32,10 @@ pub struct NdjsonSink {
 
 impl NdjsonSink {
     pub fn new(path: PathBuf) -> Self {
-        Self { path, max_bytes: MAX_EVENT_STREAM_BYTES }
+        Self {
+            path,
+            max_bytes: MAX_EVENT_STREAM_BYTES,
+        }
     }
 
     #[cfg(test)]
@@ -67,7 +70,13 @@ impl EventSink for NdjsonSink {
             return Ok(());
         }
 
-        replace_with_compacted_tail(directory, &self.path, &mut data_file, &record, self.max_bytes)?;
+        replace_with_compacted_tail(
+            directory,
+            &self.path,
+            &mut data_file,
+            &record,
+            self.max_bytes,
+        )?;
         Ok(())
     }
 
@@ -169,7 +178,10 @@ fn replace_with_compacted_tail(
         let record_bytes = (record.len() as u64)
             .checked_add(1)
             .ok_or_else(|| EventError::Invalid("retained event size overflow".to_string()))?;
-        if retained_bytes.checked_add(record_bytes).is_none_or(|total| total > target_bytes) {
+        if retained_bytes
+            .checked_add(record_bytes)
+            .is_none_or(|total| total > target_bytes)
+        {
             break;
         }
         retained_bytes += record_bytes;
@@ -282,7 +294,10 @@ fn read_event_tail(
             }
         }
 
-        let next_bytes = requested_bytes.saturating_mul(2).min(declared_bytes).min(max_bytes);
+        let next_bytes = requested_bytes
+            .saturating_mul(2)
+            .min(declared_bytes)
+            .min(max_bytes);
         if next_bytes == requested_bytes {
             return Err(EventError::Invalid(
                 "could not find a complete event boundary within the retained stream".to_string(),
@@ -372,7 +387,10 @@ fn reject_symlink_or_non_regular(path: &Path, allow_directory: bool) -> io::Resu
     {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            format!("event path is not a permitted regular path: {}", path.display()),
+            format!(
+                "event path is not a permitted regular path: {}",
+                path.display()
+            ),
         ));
     }
     Ok(())
@@ -388,7 +406,10 @@ pub(crate) fn ensure_open_regular_matches_path(file: &File, path: &Path) -> io::
     {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            format!("event path changed or is not a regular file: {}", path.display()),
+            format!(
+                "event path changed or is not a regular file: {}",
+                path.display()
+            ),
         ));
     }
     Ok(())
@@ -511,7 +532,11 @@ mod tests {
         assert!(!events.is_empty());
         assert_eq!(events.last().unwrap().name.as_deref(), Some("event-39"));
         assert!(events.len() < 40, "small test budget should have compacted");
-        assert!(!sibling_path(&path, COMPACTION_TEMP_SUFFIX).unwrap().exists());
+        assert!(
+            !sibling_path(&path, COMPACTION_TEMP_SUFFIX)
+                .unwrap()
+                .exists()
+        );
 
         #[cfg(unix)]
         {
@@ -581,7 +606,11 @@ mod tests {
 
         let outside = temporary.path().join("outside");
         std::fs::write(&outside, b"owner data").unwrap();
-        symlink(&outside, sibling_path(&path, COMPACTION_TEMP_SUFFIX).unwrap()).unwrap();
+        symlink(
+            &outside,
+            sibling_path(&path, COMPACTION_TEMP_SUFFIX).unwrap(),
+        )
+        .unwrap();
 
         assert!(EventSink::write(&sink, &event(2, 1)).is_err());
         assert_eq!(std::fs::read(&outside).unwrap(), b"owner data");

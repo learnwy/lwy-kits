@@ -99,6 +99,9 @@ mod tests {
     #[test]
     fn missing_fences_error() {
         assert_eq!(split_document("no fence"), Err(SplitError::NoOpen));
-        assert_eq!(split_document("---\nid: x\nno close"), Err(SplitError::NoClose));
+        assert_eq!(
+            split_document("---\nid: x\nno close"),
+            Err(SplitError::NoClose)
+        );
     }
 }

@@ -9,7 +9,7 @@
 //! - 写入操作（append_source 等）：直接改 `Value::Mapping`（结构化，非字符串拼接），再 emit。
 //! - typed structs 只做读侧（projection / 值校验），不参与 emit。
 
-use super::document::{join_document, split_document, SplitError};
+use super::document::{SplitError, join_document, split_document};
 use serde_yaml::{Mapping, Value};
 
 #[derive(Debug, thiserror::Error)]
@@ -52,15 +52,13 @@ fn as_mapping_mut(v: &mut Value) -> Result<&mut Mapping, EmitError> {
 
 /// 往顶层某序列键 append 一个条目（键不存在则创建空序列）。结构化操作，非字符串拼接。
 /// 返回改后的整档字符串（body 逐字节保留）。
-pub fn append_to_sequence(
-    content: &str,
-    key: &str,
-    item: Value,
-) -> Result<String, EmitError> {
+pub fn append_to_sequence(content: &str, key: &str, item: Value) -> Result<String, EmitError> {
     let doc = split_document(content)?;
     let mut v = parse_frontmatter(&doc.frontmatter)?;
     let map = as_mapping_mut(&mut v)?;
-    let entry = map.entry(Value::String(key.to_string())).or_insert(Value::Sequence(vec![]));
+    let entry = map
+        .entry(Value::String(key.to_string()))
+        .or_insert(Value::Sequence(vec![]));
     match entry {
         Value::Sequence(seq) => seq.push(item),
         // 键存在但非序列（如 null/占位）→ 覆盖成单元素序列。
@@ -84,7 +82,9 @@ pub fn set_scalar(content: &str, key: &str, value: Value) -> Result<String, Emit
 /// 用于回填嵌套值（如 `["classification","purpose"]` 设 group 用途），走 Value 往返、非拼接。
 /// 中间键缺失或非 Mapping → Err（不静默造结构，交人工/规范化先补）。
 pub fn set_nested_scalar(content: &str, path: &[&str], value: Value) -> Result<String, EmitError> {
-    let (last, parents) = path.split_last().ok_or_else(|| EmitError::NoKey("<empty path>".into()))?;
+    let (last, parents) = path
+        .split_last()
+        .ok_or_else(|| EmitError::NoKey("<empty path>".into()))?;
     let doc = split_document(content)?;
     let mut v = parse_frontmatter(&doc.frontmatter)?;
     let mut cur = as_mapping_mut(&mut v)?;
@@ -164,8 +164,14 @@ sources: []
         let twice = normalize_document(&once).unwrap();
         assert_eq!(once, twice, "normalize must be idempotent");
         // 关键字段不丢（typed emit 会丢 system/kind）。
-        assert!(once.contains("system: lark"), "source_identities.system preserved");
-        assert!(once.contains("kind: issue-diagnosis"), "collaborations.kind preserved");
+        assert!(
+            once.contains("system: lark"),
+            "source_identities.system preserved"
+        );
+        assert!(
+            once.contains("kind: issue-diagnosis"),
+            "collaborations.kind preserved"
+        );
         // body 逐字节保留。
         assert!(once.contains("## 协作上下文\n\n手写正文，逐字节保留。\n"));
     }
@@ -186,14 +192,23 @@ sources: []
         // 先规范化到基线，再 append 一条 source。
         let base = normalize_document(RAW).unwrap();
         let mut item = Mapping::new();
-        item.insert(Value::String("kind".into()), Value::String("lark-message".into()));
-        item.insert(Value::String("ref".into()), Value::String("lark-message:om_new".into()));
+        item.insert(
+            Value::String("kind".into()),
+            Value::String("lark-message".into()),
+        );
+        item.insert(
+            Value::String("ref".into()),
+            Value::String("lark-message:om_new".into()),
+        );
         let out = append_to_sequence(&base, "sources", Value::Mapping(item)).unwrap();
         // 语义上 sources 多了一条。
         let v: Value = parse_frontmatter(&split_document(&out).unwrap().frontmatter).unwrap();
         let sources = v.get("sources").unwrap().as_sequence().unwrap();
         assert_eq!(sources.len(), 1);
-        assert_eq!(sources[0].get("ref").unwrap().as_str(), Some("lark-message:om_new"));
+        assert_eq!(
+            sources[0].get("ref").unwrap().as_str(),
+            Some("lark-message:om_new")
+        );
         // body 未动。
         assert!(out.contains("手写正文，逐字节保留。"));
         // 再规范化零变化（append 输出已是规范形）。
@@ -216,7 +231,12 @@ sources: []
     #[test]
     fn set_scalar_updates_updated_at() {
         let base = normalize_document(RAW).unwrap();
-        let out = set_scalar(&base, "updated_at", Value::String("2026-09-01T00:00:00+08:00".into())).unwrap();
+        let out = set_scalar(
+            &base,
+            "updated_at",
+            Value::String("2026-09-01T00:00:00+08:00".into()),
+        )
+        .unwrap();
         assert!(out.contains("updated_at: 2026-09-01T00:00:00+08:00"));
         // 只改一处，created_at 不动。
         assert!(out.contains("created_at: 2026-07-22T19:04:43+08:00"));
@@ -226,7 +246,12 @@ sources: []
     fn set_nested_scalar_sets_purpose() {
         // 带 classification.purpose 占位的 group 片段，回填真值。
         let group = "---\nid: group:g\ntype: group\nname: G\nclassification:\n  domain:\n    value: work\n  purpose: null\n---\n# G\n";
-        let out = set_nested_scalar(group, &["classification", "purpose"], Value::String("技术".into())).unwrap();
+        let out = set_nested_scalar(
+            group,
+            &["classification", "purpose"],
+            Value::String("技术".into()),
+        )
+        .unwrap();
         assert!(out.contains("purpose: 技术"));
         // domain 不动。
         assert!(out.contains("value: work"));
