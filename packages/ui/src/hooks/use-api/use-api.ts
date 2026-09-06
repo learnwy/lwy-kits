@@ -1,42 +1,44 @@
-// useApi — bearer-authed fetch bound to a boundary. Ports the old ctx.api():
-//  - Authorization: Bearer <token from localStorage 'lwy-token'>
-//  - auto-appends ?boundary=<b> for non-base boundaries (unless already present)
-//  - reports connection state via onConn(ok, msg)
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { ApiSession } from './session';
 
-export interface ApiOptions extends RequestInit {}
+export type ApiOptions = RequestInit;
 export type ConnCallback = (ok: boolean, msg: string) => void;
-
 const TOKEN_KEY = 'lwy-token';
+let session: ApiSession | undefined;
 
-export function getToken(): string {
-  try { return window.localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
-}
-export function setToken(t: string): void {
-  try { window.localStorage.setItem(TOKEN_KEY, t); } catch { /* blocked */ }
+function browserSession(): ApiSession {
+  if (!session) {
+    let token = '';
+    try { token = window.localStorage.getItem(TOKEN_KEY) || ''; } catch { /* storage blocked */ }
+    session = new ApiSession(token, (value) => {
+      try { window.localStorage.setItem(TOKEN_KEY, value); } catch { /* storage blocked */ }
+    }, (...args) => fetch(...args));
+    // One listener for this document's session; other tabs and proxied iframes share the token.
+    window.addEventListener('storage', (event) => {
+      if (event.key === TOKEN_KEY || event.key === null) session?.setToken(event.newValue || '');
+    });
+  }
+  return session;
 }
 
-export function useApi(boundary: string = 'base', onConn?: ConnCallback) {
-  return useCallback(
-    async (path: string, opts: ApiOptions = {}): Promise<Response> => {
-      let url = path;
-      if (boundary && boundary !== 'base' && !/[?&]boundary=/.test(url)) {
-        url += (url.includes('?') ? '&' : '?') + 'boundary=' + encodeURIComponent(boundary);
+export function getToken(): string { return browserSession().snapshot().token; }
+export function setToken(token: string): void { browserSession().setToken(token); }
+
+export function useApiSession() {
+  const owner = browserSession();
+  return useSyncExternalStore(owner.subscribe, owner.snapshot);
+}
+
+export function useApi(boundary = 'base', onConn?: ConnCallback) {
+  const { token } = useApiSession();
+  return useCallback(async (path: string, options: ApiOptions = {}) => {
+    const owner = browserSession();
+    try { return await owner.request(boundary, path, options); }
+    finally {
+      if (!options.signal?.aborted) {
+        const { ok, msg } = owner.snapshot().connection;
+        onConn?.(ok, msg);
       }
-      const headers: Record<string, string> = {
-        Authorization: 'Bearer ' + getToken(),
-        ...((opts.headers as Record<string, string>) || {}),
-      };
-      if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-      try {
-        const res = await fetch(url, { ...opts, headers });
-        onConn?.(res.ok, res.status === 401 ? 'invalid token' : res.ok ? 'connected' : 'error ' + res.status);
-        return res;
-      } catch (e) {
-        onConn?.(false, 'offline');
-        throw e;
-      }
-    },
-    [boundary, onConn],
-  );
+    }
+  }, [boundary, token, onConn]);
 }
