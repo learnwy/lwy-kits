@@ -19,6 +19,7 @@ export interface NavGroup {
 export interface SidebarProps {
   groups: NavGroup[];
   activeId: string | null;
+  activeBoundary?: string;
   onSelect: (item: NavItem) => void;
   footer?: ReactNode;
 }
