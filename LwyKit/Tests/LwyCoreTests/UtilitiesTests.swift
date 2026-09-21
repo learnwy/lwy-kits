@@ -1,0 +1,144 @@
+import Foundation
+import Testing
+@testable import LwyCore
+
+@Suite("Offline utilities")
+struct UtilitiesTests {
+    @Test("CSS colors recognize supported formats and preserve opacity")
+    func colors() throws {
+        #expect(UtilityColor.parse("#abc")?.hex == "#AABBCC")
+        #expect(UtilityColor.parse("#abcd")?.hex == "#AABBCCDD")
+        #expect(UtilityColor.parse("rgba(100%, 0%, 50%, 25%)")?.hex == "#FF008040")
+        #expect(UtilityColor.parse("rgb(255 0 0 / .5)")?.hex == "#FF000080")
+        #expect(UtilityColor.parse("RGB(\n255 0 0\n/ 50%)")?.hex == "#FF000080")
+        for hue in ["180", "-180deg", "0.5turn", "200grad", "3.141592653589793rad", "540deg"] {
+            #expect(UtilityColor.parse("hsl(\(hue) 100% 50%)")?.hex == "#00FFFF")
+        }
+        let translucent = try #require(UtilityColor.parse("#12345678"))
+        let reparsed = try #require(UtilityColor.parse(translucent.rgba))
+        #expect(abs(reparsed.alpha - translucent.alpha) < 0.00000001)
+        #expect(reparsed.hex == translucent.hex)
+        #expect(UtilityColor.parse(translucent.hsla)?.hex == translucent.hex)
+        #expect(UtilityColor.parse("#000")?.rgba == "rgba(0, 0, 0, 1)")
+    }
+
+    @Test("Invalid color syntax and out-of-range channels are rejected")
+    func invalidColors() {
+        for input in ["#ab", "#ggg", "red", "rgb(256 0 0)", "rgb(-1 0 0)", "rgb(1 2 3 / 101%)",
+                      "rgb(1, 2, 3 / .5)", "rgb(1 2 3 4)", "hsl(0 1 50%)", "hsl(0 101% 50%)",
+                      "rgb(NaN 0 0)", "rgb(1 2 3 /)", "rgb(1 2 3 / 0 / 1)", "#１２３"] {
+            #expect(UtilityColor.parse(input) == nil, "Accepted \(input)")
+        }
+    }
+
+    @Test("Boundary colors keep finite HSL and copied RGBA byte rounding")
+    func colorPrecision() throws {
+        for source in ["rgb(0.00000000000001 0 0)", "rgb(255 255 254.99999999999997)",
+                       "rgb(1.5 2.5 3.5)", "rgba(0,0,0,0.00196078431372549)"] {
+            let color = try #require(UtilityColor.parse(source))
+            #expect(!color.hsla.lowercased().contains("inf"))
+            #expect(!color.hsla.lowercased().contains("nan"))
+            #expect(UtilityColor.parse(color.rgba)?.hex == color.hex)
+            #expect(UtilityColor.parse(color.hsla)?.hex == color.hex)
+        }
+        for red in [0.5, 1.5, 63.5, 127.5, 191.5, 254.5] {
+            for green in [0.5, 1.5, 63.5, 127.5, 191.5, 254.5] {
+                for blue in [0.5, 1.5, 63.5, 127.5, 191.5, 254.5] {
+                    let color = try #require(UtilityColor.parse("rgb(\(red) \(green) \(blue))"))
+                    #expect(UtilityColor.parse(color.hsla)?.hex == color.hex)
+                }
+            }
+        }
+    }
+
+    @Test("Deep JSON counts successful extra decodes at each node, including scalars")
+    func deepJSON() throws {
+        let source = #"{"payload":"{\"items\":[\"{\\\"enabled\\\":\\\"true\\\"}\",\"42\",\"null\",\"ordinary text\"]}","wrapped":"\"[1,2]\""}"#
+        let normal = try UtilityJSON.parse(source, deep: false)
+        #expect(normal.parseCount == 0)
+        #expect(normal.root.children[0].kind == .string)
+        let deep = try UtilityJSON.parse(source, deep: true)
+        let payload = try #require(deep.root.children.first { $0.label == "payload" })
+        #expect(payload.kind == .object)
+        #expect(payload.parseCount == 1)
+        #expect(payload.originalString?.hasPrefix("{\"items\"") == true)
+        let items = try #require(payload.children.first).children
+        #expect(items[0].kind == .object)
+        #expect(items[0].parseCount == 1)
+        #expect(items[0].children[0].kind == .boolean)
+        #expect(items[0].children[0].parseCount == 1)
+        #expect(items[1].kind == .number)
+        #expect(items[2].kind == .null)
+        #expect(items[3].kind == .string)
+        #expect(items[3].parseCount == 0)
+        let wrapped = try #require(deep.root.children.first { $0.label == "wrapped" })
+        #expect(wrapped.kind == .array)
+        #expect(wrapped.parseCount == 2)
+        #expect(deep.parseCount == 7)
+        #expect(try UtilityJSON.parse("true", deep: true).root.kind == .boolean)
+        #expect(try UtilityJSON.parse("null", deep: true).root.kind == .null)
+    }
+
+    @Test("JSON budgets reject oversized trees and report a decode-budget remainder")
+    func jsonBudgets() throws {
+        #expect(throws: UtilityJSONError.inputTooLarge) {
+            try UtilityJSON.parse("\"" + String(repeating: "x", count: 1_000_000) + "\"", deep: false)
+        }
+        let tooDeep = String(repeating: "[", count: 65) + "0" + String(repeating: "]", count: 65)
+        #expect(throws: UtilityJSONError.depthLimit) { try UtilityJSON.parse(tooDeep, deep: false) }
+        let tooWide = "[" + Array(repeating: "0", count: 10_000).joined(separator: ",") + "]"
+        #expect(throws: UtilityJSONError.nodeLimit) { try UtilityJSON.parse(tooWide, deep: false) }
+        #expect(throws: UtilityJSONError.invalidJSON) { try UtilityJSON.parse("{\"a\":}", deep: true) }
+        let values = Array(repeating: "\"true\"", count: 5001)
+        let data = try JSONSerialization.data(withJSONObject: values)
+        let result = try UtilityJSON.parse(String(decoding: data, as: UTF8.self), deep: true)
+        #expect(result.parseCount == 10_000)
+        #expect(result.warnings == [.decodeLimit])
+        #expect(result.root.children.last?.kind == .string)
+        #expect(result.root.children.last?.value == "\"true\"")
+    }
+
+    @Test("Numbers that exceed the JSON parser precision carry an explicit warning")
+    func jsonNumberPrecision() throws {
+        let source = "0.1234567890123456789012345678901234567890123456789"
+        let number = try UtilityJSON.parse(source, deep: false)
+        #expect(number.warnings.contains(.numberPrecision))
+        let wrapped = String(decoding: try JSONSerialization.data(withJSONObject: [source]), as: UTF8.self)
+        #expect(try UtilityJSON.parse(wrapped, deep: true).warnings.contains(.numberPrecision))
+        #expect(try UtilityJSON.parse("{\"x\":1.25,\"text\":\"12345678901234567890\"}", deep: false).warnings.isEmpty)
+    }
+
+    @Test("Date grammar normalizes UTC, offsets, units and negative fractions")
+    func dates() throws {
+        #expect(UtilityDate.parse("1970-01-01", as: .iso)?.milliseconds == 0)
+        #expect(UtilityDate.parse("1970-01-01T08:00:00+08:00", as: .iso)?.milliseconds == 0)
+        #expect(UtilityDate.parse("1970-01-01T00:00", as: .iso)?.milliseconds == 0)
+        #expect(UtilityDate.parse("2024-02-29T01:02:03.4Z", as: .iso)?.utc == "2024-02-29T01:02:03.400Z")
+        #expect(UtilityDate.parse("-0.001", as: .seconds)?.utc == "1969-12-31T23:59:59.999Z")
+        #expect(UtilityDate.parse("-1", as: .milliseconds)?.seconds == "-0.001")
+        #expect(UtilityDate.parse("123.456", as: .seconds)?.milliseconds == 123456)
+        #expect(UtilityDate.parse("0001-01-01", as: .iso)?.milliseconds == -62_135_596_800_000)
+        #expect(UtilityDate.parse("0001-01-01", as: .iso)?.utc == "0001-01-01T00:00:00.000Z")
+        #expect(UtilityDate.parse("1582-10-10", as: .iso)?.utc == "1582-10-10T00:00:00.000Z")
+        #expect(UtilityDate.parse("253402300799999", as: .milliseconds)?.utc == "9999-12-31T23:59:59.999Z")
+        let now = try #require(UtilityDate.now(Date(timeIntervalSince1970: 1.2349)))
+        #expect(now.milliseconds == 1234)
+        let parsed = try #require(UtilityDate.parse("0", as: .seconds))
+        #expect(parsed.local(timeZone: TimeZone(secondsFromGMT: 0)!, locale: Locale(identifier: "en_US")).contains("1970"))
+    }
+
+    @Test("Impossible dates and ambiguous timestamp precision are rejected")
+    func invalidDates() {
+        for input in ["2023-02-29", "2024-04-31", "0000-01-01", "2024-13-01", "2024-01-00",
+                      "2024-01-01T24:00Z", "2024-01-01T12:60Z", "2024-01-01T12:00:60Z",
+                      "2024-01-01T12:00:00.0001Z", "2024-01-01T12:00+24:00", "2024-01-01T12:00+01:60",
+                      "2024-01-01 12:00", "2024-01-01Z", "1500-02-29",
+                      "2024-01-01T١٢:٣٤:٥٦Z", "2024-01-01T12:34:56.٧٨٩Z"] {
+            #expect(UtilityDate.parse(input, as: .iso) == nil, "Accepted \(input)")
+        }
+        for input in ["1e3", "NaN", "Infinity", "1.0001", "253402300800", "-62135596800.001"] {
+            #expect(UtilityDate.parse(input, as: .seconds) == nil)
+        }
+        #expect(UtilityDate.parse("1.5", as: .milliseconds) == nil)
+    }
+}
