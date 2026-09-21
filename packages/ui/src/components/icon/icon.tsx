@@ -2,7 +2,7 @@
 // directly (wrapping rule). Add names in types.ts + the map here.
 import {
   LayoutDashboard, BookOpen, Boxes, Blocks, Activity, Clock, GitBranch, Download,
-  UtensilsCrossed, Star, ChevronRight, ChevronDown, X, ExternalLink, Search,
+  UtensilsCrossed, Star, ChevronRight, ChevronDown, X, ExternalLink, Search, Wrench,
 } from 'lucide-react';
 import type { IconMap, IconProps } from './types';
 
@@ -11,6 +11,7 @@ const ICONS: IconMap = {
   entities: BookOpen,
   models: Boxes,
   tools: Blocks,
+  utilities: Wrench,
   events: Activity,
   cron: Clock,
   req: GitBranch,
