@@ -5,6 +5,8 @@ public enum UtilityJSONFixKind: String, Sendable, CaseIterable {
     case singleQuote = "single-quote"
     case smartQuote = "smart-quote"
     case trailingComma = "trailing-comma"
+    case missingComma = "missing-comma"
+    case misplacedQuote = "misplaced-quote"
     case pythonLiteral = "python-literal"
 }
 
@@ -39,6 +41,25 @@ enum JSONRepairer {
         }
 
         var atEnd: Bool { index >= characters.count }
+
+        private struct Checkpoint {
+            let index: Int
+            let fixes: Int
+            let precisionLimited: Bool
+        }
+        private mutating func checkpoint() -> Checkpoint {
+            Checkpoint(index: index, fixes: fixes.count, precisionLimited: numberPrecisionLimited)
+        }
+        private mutating func rollback(_ point: Checkpoint) {
+            index = point.index
+            fixes.removeLast(fixes.count - point.fixes)
+            numberPrecisionLimited = point.precisionLimited
+        }
+
+        private static func startsValue(_ value: Unicode.Scalar?) -> Bool {
+            guard let value else { return false }
+            return value == "{" || value == "[" || value == "-" || isDigit(value) || isQuote(value) || isIdentifier(value)
+        }
         private func peek(_ offset: Int = 0) -> Unicode.Scalar? {
             let position = index + offset
             return position < characters.count ? characters[position] : nil
@@ -93,17 +114,20 @@ enum JSONRepairer {
             if peek() == "}" { index += 1; return object }
             while true {
                 skipWhitespace()
-                let key = try readKey(containerPath: path)
-                skipWhitespace()
-                guard peek() == ":" else { try fail() }
-                index += 1
-                let property = UtilityJSONProperty(key: key, value: try readValue(path: path + [key]))
-                let identity = Data(key.utf8)
-                if let position = keyIndices[identity] { object[position] = property }
-                else { keyIndices[identity] = object.count; object.append(property) }
+                let member = try readMember(containerPath: path)
+                let identity = Data(member.key.utf8)
+                if let position = keyIndices[identity] { object[position] = member }
+                else { keyIndices[identity] = object.count; object.append(member) }
                 skipWhitespace()
                 if peek() == "}" { index += 1; return object }
-                guard peek() == "," else { try fail() }
+                guard peek() == "," else {
+                    // No separator before another key: a missing comma.
+                    if !strict, hasMemberAhead(containerPath: path) {
+                        record(.missingComma, path)
+                        continue
+                    }
+                    try fail()
+                }
                 index += 1
                 skipWhitespace()
                 if peek() == "}" {
@@ -113,6 +137,77 @@ enum JSONRepairer {
                     return object
                 }
             }
+        }
+
+        // Parse one member with a single backtrack point: the standard shape is
+        // key ':' value; if parsing fails at that member, rewind and recover a
+        // misplaced key quote (`"key: "value"` / `"key: 123"`). Healthy input
+        // never backtracks because strict parsing already succeeded.
+        private mutating func readMember(containerPath: [String]) throws -> UtilityJSONProperty {
+            let point = checkpoint()
+            do {
+                let key = try readKey(containerPath: containerPath)
+                skipWhitespace()
+                guard peek() == ":" else { try fail() }
+                index += 1
+                let value = try readValue(path: containerPath + [key])
+                return UtilityJSONProperty(key: key, value: value)
+            } catch UtilityJSONError.invalidJSON {
+                guard !strict else { throw UtilityJSONError.invalidJSON }
+                rollback(point)
+                return try readMisplacedQuoteMember(containerPath: containerPath)
+            } catch {
+                // Limits and cancellation are real failures, not repair opportunities.
+                rollback(point)
+                throw error
+            }
+        }
+
+        // Confirm a key followed by ':' begins here without consuming input.
+        private mutating func hasMemberAhead(containerPath: [String]) -> Bool {
+            let point = checkpoint()
+            do {
+                _ = try readKey(containerPath: containerPath)
+                skipWhitespace()
+                guard peek() == ":" else { try fail() }
+                rollback(point)
+                return true
+            } catch {
+                rollback(point)
+                return false
+            }
+        }
+
+        // Recovery for a key whose closing quote landed after the colon:
+        // `"status: "200"` (three quotes — value is a quoted string) or
+        // `"status: 200"` (two quotes — a dangling close follows the value).
+        private mutating func readMisplacedQuoteMember(containerPath: [String]) throws -> UtilityJSONProperty {
+            skipWhitespace()
+            guard let open = peek(), Self.isQuote(open) else { try fail() }
+            let close = open == "“" ? "”" : open == "‘" ? "’" : open
+            index += 1
+            var key = String.UnicodeScalarView()
+            while true {
+                guard let current = peek() else { try fail() }
+                if current == ":" { break }
+                // Close before the colon means a different shape; do not guess.
+                if current == close { try fail() }
+                if current == "\\" { try readEscaped(into: &key, quote: open) }
+                else {
+                    guard current.value >= 0x20 else { try fail() }
+                    key.append(current)
+                    index += 1
+                }
+            }
+            let keyText = String(key).trimmingCharacters(in: .whitespaces)
+            guard !keyText.isEmpty else { try fail() }
+            index += 1 // ":"
+            skipWhitespace()
+            let value = try readValue(path: containerPath + [keyText])
+            skipWhitespace()
+            if peek() == close { index += 1 } // two-quote form's dangling close
+            record(.misplacedQuote, containerPath + [keyText])
+            return UtilityJSONProperty(key: keyText, value: value)
         }
 
         private mutating func readArray(path: [String]) throws -> [UtilityJSONValue] {
@@ -168,25 +263,31 @@ enum JSONRepairer {
                 if index % 1024 == 0 { try Task.checkCancellation() }
                 if current == close { index += 1; return (String(value), kind) }
                 guard current.value >= 0x20 else { try fail() }
-                if current != "\\" { value.append(current); index += 1; continue }
+                if current == "\\" { try readEscaped(into: &value, quote: quote); continue }
+                value.append(current)
                 index += 1
-                guard let escaped = peek() else { try fail() }
-                index += 1
-                switch escaped {
-                case "u": value.append(try readUnicodeEscape())
-                case "\"", "\\", "/": value.append(escaped)
-                case "'":
-                    guard quote == "'" || quote == "‘" || quote == "’" else { try fail() }
-                    value.append(escaped)
-                case "b": value.append("\u{8}")
-                case "f": value.append("\u{C}")
-                case "n": value.append("\n")
-                case "r": value.append("\r")
-                case "t": value.append("\t")
-                default: try fail()
-                }
             }
             try fail()
+        }
+
+        // Consumes an escape positioned at the backslash, appending it to `value`.
+        private mutating func readEscaped(into value: inout String.UnicodeScalarView, quote: Unicode.Scalar) throws {
+            index += 1
+            guard let escaped = peek() else { try fail() }
+            index += 1
+            switch escaped {
+            case "u": value.append(try readUnicodeEscape())
+            case "\"", "\\", "/": value.append(escaped)
+            case "'":
+                guard quote == "'" || quote == "‘" || quote == "’" else { try fail() }
+                value.append(escaped)
+            case "b": value.append("\u{8}")
+            case "f": value.append("\u{C}")
+            case "n": value.append("\n")
+            case "r": value.append("\r")
+            case "t": value.append("\t")
+            default: try fail()
+            }
         }
 
         private mutating func readHexUnit() throws -> UInt32 {

@@ -9,6 +9,8 @@ private func kindLabel(_ kind: UtilityJSONFixKind, locale: Locale) -> String {
     case .singleQuote: L.string("utilities.fix.single-quote", locale: locale)
     case .smartQuote: L.string("utilities.fix.smart-quote", locale: locale)
     case .trailingComma: L.string("utilities.fix.trailing-comma", locale: locale)
+    case .missingComma: L.string("utilities.fix.missing-comma", locale: locale)
+    case .misplacedQuote: L.string("utilities.fix.misplaced-quote", locale: locale)
     case .pythonLiteral: L.string("utilities.fix.python-literal", locale: locale)
     }
 }

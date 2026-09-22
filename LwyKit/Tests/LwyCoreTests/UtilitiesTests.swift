@@ -149,7 +149,40 @@ struct UtilitiesTests {
         #expect(literals.root.children.allSatisfy { $0.fixed == true && $0.fixKinds.contains(.pythonLiteral) })
         // Without the flag parsing stays strict, and unrepairable input still fails.
         #expect(throws: UtilityJSONError.invalidJSON) { try UtilityJSON.parse("{a: 1}", deep: false, autoFix: false) }
-        #expect(throws: UtilityJSONError.invalidJSON) { try UtilityJSON.parse("[1 2]", deep: false, autoFix: true) }
+    }
+
+    @Test("JSON auto-fix inserts missing commas between object members")
+    func jsonAutoFixMissingComma() throws {
+        let object = try UtilityJSON.parse(#"{"a":1 "b":2}"#, deep: false, autoFix: true)
+        #expect(object.root.fixKinds == [.missingComma])
+        #expect(object.root.children.map(\.label) == ["a", "b"])
+        // Whitespace-separated bare array values stay invalid even with repair.
+        #expect(throws: UtilityJSONError.invalidJSON) { try UtilityJSON.parse("[1 2 3]", deep: false, autoFix: true) }
+    }
+
+    @Test("JSON auto-fix recovers a key quote placed after the colon")
+    func jsonAutoFixMisplacedQuote() throws {
+        let document = "{\n  \"event\": \"page.ready\",\n  \"status: \"200\"\n}"
+        let result = try UtilityJSON.parse(document, deep: false, autoFix: true)
+        let status = try #require(result.root.children.first { $0.label == "status" })
+        #expect(status.kind == .string)
+        #expect(status.value == "200")
+        #expect(status.fixKinds == [.misplacedQuote])
+        #expect(status.fixCount == 1)
+        #expect(result.root.children.first { $0.label == "event" }?.fixed == nil)
+        // Two-quote form with a numeric value.
+        let numeric = try UtilityJSON.parse(#"{"status: 200"}"#, deep: false, autoFix: true)
+        let repaired = try #require(numeric.root.children.first)
+        #expect(repaired.kind == .number)
+        #expect(repaired.fixKinds == [.misplacedQuote])
+        // A valid colon inside a key is untouched.
+        let valid = try UtilityJSON.parse(#"{"a:b": 1, "c:d": "x:y"}"#, deep: false, autoFix: true)
+        #expect(valid.repaired == false)
+        // Recovery reaches malformed inner encoded strings too.
+        let inner = try UtilityJSON.parse(#"{"outer":"{\"b: 1}"}"#, deep: true, autoFix: true)
+        let outer = try #require(inner.root.children.first)
+        #expect(outer.kind == .object)
+        #expect(outer.children.first?.fixKinds == [.misplacedQuote])
     }
 
     @Test("JSON auto-fix reaches a repaired inner encoded string")
