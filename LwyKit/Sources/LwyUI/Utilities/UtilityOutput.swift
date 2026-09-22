@@ -9,11 +9,37 @@ import UIKit
 struct UtilityOutput: View {
     let label: String
     let value: String
+    /// When present, a small tag that reveals `exactValue` (rounded display).
+    var tag: String? = nil
+    var exactValue: String? = nil
+    @State private var tagOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(label).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                if let tag {
+                    Button {
+                        tagOpen.toggle()
+                    } label: {
+                        Text(tag).font(.caption2.weight(.medium))
+                            .padding(.horizontal, 5).padding(.vertical, 1)
+                            .overlay(Capsule().stroke(.secondary.opacity(0.4)))
+                    }
+                    .buttonStyle(.borderless)
+                    .popover(isPresented: $tagOpen) {
+                        Text(exactValue ?? value)
+                            .font(.system(.caption, design: .monospaced))
+                            .padding(10)
+                            .textSelection(.enabled)
+                            #if os(macOS)
+                            .presentationCompactAdaptation(.popover)
+                            #endif
+                    }
+                    #if os(macOS)
+                    .help(exactValue ?? value)
+                    #endif
+                }
                 Spacer()
                 UtilityCopyButton(value: value)
                     .accessibilityLabel(L.string("utilities.copy") + " " + label)

@@ -8,6 +8,7 @@ public struct UtilitiesView: View {
     @State private var colorSource = "#6750A4"
     @State private var jsonSource = ""
     @State private var deepJSON = true
+    @State private var autoFixJSON = true
     @State private var jsonResult: UtilityJSON?
     @State private var jsonError: UtilityJSONError?
     @State private var dateSource = ""
@@ -34,7 +35,7 @@ public struct UtilitiesView: View {
                 switch tool {
                 case .color: UtilityColorView(source: $colorSource)
                 case .json:
-                    UtilityJSONView(source: $jsonSource, deep: $deepJSON, result: $jsonResult, error: $jsonError)
+                    UtilityJSONView(source: $jsonSource, deep: $deepJSON, autoFix: $autoFixJSON, result: $jsonResult, error: $jsonError)
                 case .date: UtilityDateView(source: $dateSource, mode: $dateMode)
                 }
             }

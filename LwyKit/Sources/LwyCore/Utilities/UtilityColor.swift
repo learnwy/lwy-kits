@@ -63,9 +63,37 @@ public struct UtilityColor: Equatable, Sendable {
         "rgba(\(Self.number(red * 255)), \(Self.number(green * 255)), \(Self.number(blue * 255)), \(Self.number(alpha)))"
     }
 
+    /// Canonical display strings: integers untouched, fractions rounded to 2 dp.
+    public var rgbaDisplay: String {
+        let parts = Self.display([red * 255, green * 255, blue * 255, alpha])
+        return "rgba(\(parts.text))"
+    }
+
+    public var hslaDisplay: String {
+        let parsed = hslaValues
+        let parts = Self.display([parsed.hue, parsed.saturation, parsed.lightness, alpha])
+        let components = parts.text.components(separatedBy: ", ")
+        return "hsla(\(components[0]), \(components[1])%, \(components[2])%, \(components[3]))"
+    }
+
+    public var rgbaRounded: Bool {
+        Self.display([red * 255, green * 255, blue * 255, alpha]).rounded
+    }
+
+    public var hslaRounded: Bool {
+        let parsed = hslaValues
+        return Self.display([parsed.hue, parsed.saturation, parsed.lightness, alpha]).rounded
+    }
+
     public var hsla: String {
-        let result = Self.hsl(red: red, green: green, blue: blue, alpha: alpha)
-        if Self.parse(result)?.hex == hex { return result }
+        let v = hslaValues
+        return "hsla(\(Self.number(v.hue)), \(Self.number(v.saturation))%, \(Self.number(v.lightness))%, \(Self.number(alpha)))"
+    }
+
+    private var hslaValues: (hue: Double, saturation: Double, lightness: Double) {
+        let raw = Self.hslValues(red: red, green: green, blue: blue)
+        let formatted = "hsla(\(Self.number(raw.hue)), \(Self.number(raw.saturation))%, \(Self.number(raw.lightness))%, \(Self.number(alpha)))"
+        if Self.parse(formatted)?.hex == hex { return raw }
         // Floating-point conversion can land on the other side of a half-byte boundary.
         // Bias only the HSL representation toward the original color's quantized bytes.
         func inward(_ channel: Double) -> Double {
@@ -74,25 +102,7 @@ public struct UtilityColor: Equatable, Sendable {
             let direction: Double = target == scaled ? 0 : (target > scaled ? 1 : -1)
             return min(255, max(0, scaled + direction * 0.0000000001)) / 255
         }
-        return Self.hsl(red: inward(red), green: inward(green), blue: inward(blue), alpha: alpha)
-    }
-
-    private static func hsl(red: Double, green: Double, blue: Double, alpha: Double) -> String {
-        let high = max(red, green, blue)
-        let low = min(red, green, blue)
-        let delta = high - low
-        let lightness = (high + low) / 2
-        let denominator = lightness < 0.5 ? high + low : (1 - high) + (1 - low)
-        let saturation = delta == 0 ? 0 : delta / denominator
-        var hue: Double = 0
-        if delta != 0 {
-            if high == red { hue = ((green - blue) / delta).truncatingRemainder(dividingBy: 6) }
-            else if high == green { hue = (blue - red) / delta + 2 }
-            else { hue = (red - green) / delta + 4 }
-            hue *= 60
-            if hue < 0 { hue += 360 }
-        }
-        return "hsla(\(number(hue)), \(number(saturation * 100))%, \(number(lightness * 100))%, \(number(alpha)))"
+        return Self.hslValues(red: inward(red), green: inward(green), blue: inward(blue))
     }
 
     private static func parseHex(_ value: String) -> Self? {
@@ -133,5 +143,36 @@ public struct UtilityColor: Equatable, Sendable {
         if value == 0 { return "0" }
         let text = String(value)
         return text.hasSuffix(".0") ? String(text.dropLast(2)) : text
+    }
+
+    private static func hslValues(red: Double, green: Double, blue: Double) -> (hue: Double, saturation: Double, lightness: Double) {
+        let high = max(red, green, blue)
+        let low = min(red, green, blue)
+        let delta = high - low
+        let lightness = (high + low) / 2
+        let denominator = lightness < 0.5 ? high + low : (1 - high) + (1 - low)
+        let saturation = delta == 0 ? 0 : delta / denominator
+        var hue: Double = 0
+        if delta != 0 {
+            if high == red { hue = ((green - blue) / delta).truncatingRemainder(dividingBy: 6) }
+            else if high == green { hue = (blue - red) / delta + 2 }
+            else { hue = (red - green) / delta + 4 }
+            hue *= 60
+            if hue < 0 { hue += 360 }
+        }
+        return (hue, saturation * 100, lightness * 100)
+    }
+
+    /// Canonical display precision: integers untouched, fractions rounded to 2 dp.
+    private static func display(_ values: [Double]) -> (text: String, rounded: Bool) {
+        var rounded = false
+        let parts = values.map { value -> String in
+            if value == value.rounded() { return number(value) }
+            let clipped = (value * 100).rounded() / 100
+            let text = String(clipped == 0 ? 0 : clipped)
+            if text != number(value) { rounded = true }
+            return text
+        }
+        return (parts.joined(separator: ", "), rounded)
     }
 }

@@ -108,6 +108,62 @@ struct UtilitiesTests {
         #expect(try UtilityJSON.parse("{\"x\":1.25,\"text\":\"12345678901234567890\"}", deep: false).warnings.isEmpty)
     }
 
+    @Test("RGBA/HSLA display rounds to 2 dp while the exact string stays available")
+    func colorDisplayPrecision() throws {
+        let color = try #require(UtilityColor.parse("rgb(12.345678 24.25 36.125 / .12345678)"))
+        #expect(color.rgbaDisplay == "rgba(12.35, 24.25, 36.13, 0.12)")
+        #expect(color.rgba == "rgba(12.345678, 24.25, 36.125, 0.12345678)")
+        #expect(color.rgbaRounded)
+        #expect(color.hslaRounded)
+        let plain = try #require(UtilityColor.parse("#2563eb"))
+        #expect(plain.rgbaRounded == false)
+        #expect(plain.rgbaDisplay == "rgba(37, 99, 235, 1)")
+    }
+
+    @Test("JSON auto-fix repairs the nested unquoted example and tags nodes")
+    func jsonAutoFixNested() throws {
+        let result = try UtilityJSON.parse("{a: \u{201C}{c: 1}\u{201D}}", deep: true, autoFix: true)
+        #expect(result.repaired)
+        let a = try #require(result.root.children.first)
+        #expect(a.label == "a")
+        #expect(a.kind == .object)
+        #expect(a.fixed == true)
+        #expect(a.fixCount == 2)
+        #expect(a.fixKinds == [.unquotedKey, .smartQuote])
+        #expect(a.parseCount == 1)
+        let c = try #require(a.children.first)
+        #expect(c.label == "c")
+        #expect(c.fixed == true)
+        #expect(c.fixKinds == [.unquotedKey])
+        #expect(result.repairs.first { $0.kind == .unquotedKey }?.count == 2)
+    }
+
+    @Test("JSON auto-fix covers quotes, trailing commas, and Python literals")
+    func jsonAutoFixKinds() throws {
+        let object = try UtilityJSON.parse("{'x': 1, 'y': [1, 2,],}", deep: false, autoFix: true)
+        #expect(object.root.fixed == true)
+        #expect(object.root.fixKinds == [.trailingComma])
+        #expect(object.root.children[0].fixKinds == [.singleQuote])
+        #expect(object.root.children[1].fixKinds == [.singleQuote, .trailingComma])
+        let literals = try UtilityJSON.parse("[True, False, None]", deep: false, autoFix: true)
+        #expect(literals.root.children.allSatisfy { $0.fixed == true && $0.fixKinds.contains(.pythonLiteral) })
+        // Without the flag parsing stays strict, and unrepairable input still fails.
+        #expect(throws: UtilityJSONError.invalidJSON) { try UtilityJSON.parse("{a: 1}", deep: false, autoFix: false) }
+        #expect(throws: UtilityJSONError.invalidJSON) { try UtilityJSON.parse("[1 2]", deep: false, autoFix: true) }
+    }
+
+    @Test("JSON auto-fix reaches a repaired inner encoded string")
+    func jsonAutoFixInner() throws {
+        let source = #"{"a":"{\"b\":1,}"}"#
+        let result = try UtilityJSON.parse(source, deep: true, autoFix: true)
+        #expect(result.repaired == false)
+        let a = try #require(result.root.children.first)
+        #expect(a.kind == .object)
+        #expect(a.fixed == true)
+        #expect(a.fixKinds == [.trailingComma])
+        #expect(a.children.first?.fixed == nil)
+    }
+
     @Test("Date grammar normalizes UTC, offsets, units and negative fractions")
     func dates() throws {
         #expect(UtilityDate.parse("1970-01-01", as: .iso)?.milliseconds == 0)

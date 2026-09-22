@@ -27,8 +27,12 @@ struct UtilityColorView: View {
                     }.font(.caption).foregroundStyle(.secondary)
                 }
                 UtilityOutput(label: "HEX", value: color.hex)
-                UtilityOutput(label: "RGBA", value: color.rgba)
-                UtilityOutput(label: "HSLA", value: color.hsla)
+                UtilityOutput(label: "RGBA", value: color.rgbaDisplay,
+                              tag: color.rgbaRounded ? L.string("utilities.twoDecimal") : nil,
+                              exactValue: color.rgba)
+                UtilityOutput(label: "HSLA", value: color.hslaDisplay,
+                              tag: color.hslaRounded ? L.string("utilities.twoDecimal") : nil,
+                              exactValue: color.hsla)
                 Text(L.key("utilities.hexHint")).font(.caption).foregroundStyle(.secondary)
             } else if !source.isEmpty {
                 Label { Text(L.key("utilities.colorInvalid")) } icon: { Image(systemName: "exclamationmark.circle") }

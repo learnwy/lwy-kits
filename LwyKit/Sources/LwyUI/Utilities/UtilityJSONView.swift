@@ -2,9 +2,20 @@ import SwiftUI
 import LwyCore
 import LwyI18n
 
+private func kindLabel(_ kind: UtilityJSONFixKind) -> String {
+    switch kind {
+    case .unquotedKey: L.string("utilities.fix.unquoted-key")
+    case .singleQuote: L.string("utilities.fix.single-quote")
+    case .smartQuote: L.string("utilities.fix.smart-quote")
+    case .trailingComma: L.string("utilities.fix.trailing-comma")
+    case .pythonLiteral: L.string("utilities.fix.python-literal")
+    }
+}
+
 struct UtilityJSONView: View {
     @Binding var source: String
     @Binding var deep: Bool
+    @Binding var autoFix: Bool
     @Binding var result: UtilityJSON?
     @Binding var error: UtilityJSONError?
 
@@ -18,7 +29,10 @@ struct UtilityJSONView: View {
                 .frame(minHeight: 160, maxHeight: 260)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.3)))
                 .accessibilityLabel(L.string("utilities.jsonInput"))
-            Toggle(isOn: $deep) { Text(L.key("utilities.deep")) }
+            HStack(spacing: 20) {
+                Toggle(isOn: $deep) { Text(L.key("utilities.deep")) }
+                Toggle(isOn: $autoFix) { Text(L.key("utilities.autoFix")) }
+            }
             HStack {
                 Button { inspect() } label: { Text(L.key("utilities.inspect")) }
                     .buttonStyle(.borderedProminent)
@@ -39,12 +53,17 @@ struct UtilityJSONView: View {
                     .foregroundStyle(.red)
             }
             if let result {
-                HStack {
-                    Text(L.key("utilities.nodes"))
-                    Text(result.nodeCount.formatted())
+                HStack(spacing: 12) {
+                    Label(result.nodeCount.formatted(), systemImage: "circle.grid.2x2")
                     Spacer()
-                    Text(L.key("utilities.extraParses"))
-                    Text(result.parseCount.formatted())
+                    Text("+\(result.parseCount) " + L.string("utilities.parseTag"))
+                    if result.repaired {
+                        Text("+\(fixTotal(result)) " + L.string("utilities.autoFixedTag"))
+                            .foregroundStyle(.orange)
+                            .help(result.repairs
+                                .map { "\(kindLabel($0.kind)) ×\($0.count)" }
+                                .joined(separator: " · "))
+                    }
                 }.font(.caption).foregroundStyle(.secondary)
                 if result.warnings.contains(.decodeLimit) {
                     Label { Text(L.key("utilities.decodeLimit")) } icon: { Image(systemName: "exclamationmark.triangle") }
@@ -60,11 +79,16 @@ struct UtilityJSONView: View {
         }
         .onChange(of: source) { result = nil; error = nil }
         .onChange(of: deep) { if result != nil { inspect() } }
+        .onChange(of: autoFix) { if result != nil { inspect() } }
+    }
+
+    private func fixTotal(_ result: UtilityJSON) -> Int {
+        result.repairs.reduce(0) { $0 + $1.count }
     }
 
     private func inspect() {
         do {
-            result = try UtilityJSON.parse(source, deep: deep)
+            result = try UtilityJSON.parse(source, deep: deep, autoFix: autoFix)
             error = nil
         } catch let failure as UtilityJSONError {
             result = nil
@@ -130,6 +154,14 @@ private struct UtilityJSONNodeView: View {
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.tint.opacity(0.14), in: Capsule())
                         .foregroundStyle(.tint)
+                }
+                if node.fixed == true {
+                    Text("+\(node.fixCount ?? 0) " + L.string("utilities.fixedTag"))
+                        .font(.caption2.bold())
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.orange.opacity(0.14), in: Capsule())
+                        .foregroundStyle(.orange)
+                        .help(node.fixKinds.map(kindLabel).joined(separator: " · "))
                 }
             }
             Text(node.kind == .string ? "\"\(node.value)\"" : node.value)

@@ -9,6 +9,11 @@ public enum UtilityJSONWarning: Equatable, Sendable {
     case decodeLimit, numberPrecision
 }
 
+public struct UtilityJSONRepair: Sendable {
+    public let kind: UtilityJSONFixKind
+    public let count: Int
+}
+
 /// Counts describe additional successful string decodes, excluding the source parse.
 public struct UtilityJSONNode: Identifiable, Sendable {
     public enum Kind: String, Sendable { case object, array, string, number, boolean, null }
@@ -19,6 +24,9 @@ public struct UtilityJSONNode: Identifiable, Sendable {
     public let children: [UtilityJSONNode]
     public let originalString: String?
     public let parseCount: Int
+    public let fixed: Bool?
+    public let fixKinds: [UtilityJSONFixKind]
+    public let fixCount: Int?
     public var isContainer: Bool { kind == .object || kind == .array }
 }
 
@@ -27,29 +35,53 @@ public struct UtilityJSON: Sendable {
     public let parseCount: Int
     public let nodeCount: Int
     public let warnings: [UtilityJSONWarning]
+    public let repaired: Bool
+    public let repairs: [UtilityJSONRepair]
 
-    public static func parse(_ source: String, deep: Bool) throws -> Self {
-        var builder = JSONTreeBuilder(deep: deep)
-        let value = try builder.decode(source, depth: 0)
-        let root = try builder.node(value, label: "$", depth: 0)
+    public static func parse(_ source: String, deep: Bool, autoFix: Bool = true) throws -> Self {
+        var builder = JSONTreeBuilder(deep: deep, autoFix: autoFix)
+        let parsed = try builder.parseText(source)
+        builder.allFixes.append(contentsOf: parsed.fixes)
+        let root = try builder.node(parsed.value, label: "$", depth: 0, path: [])
+        let tagged = JSONTreeBuilder.tag(root, fixes: builder.allFixes)
         var warnings: [UtilityJSONWarning] = []
         if builder.decodeLimitReached { warnings.append(.decodeLimit) }
         if builder.numberPrecisionLimited { warnings.append(.numberPrecision) }
-        return Self(root: root, parseCount: builder.decodes, nodeCount: builder.nodes, warnings: warnings)
+        let counts = Dictionary(grouping: builder.allFixes, by: { $0.kind })
+            .map { UtilityJSONRepair(kind: $0.key, count: $0.value.count) }
+            .sorted { $0.kind.rawValue < $1.kind.rawValue }
+        return Self(root: tagged, parseCount: builder.decodes, nodeCount: builder.nodes,
+                   warnings: warnings, repaired: parsed.repaired, repairs: counts)
     }
 }
 
 private struct JSONTreeBuilder {
     let deep: Bool
+    let autoFix: Bool
     var nodes = 0
     var decodes = 0
     var decodeLimitReached = false
     var numberPrecisionLimited = false
+    var allFixes: [UtilityJSONFix] = []
 
-    mutating func decode(_ source: String, depth: Int) throws -> Any {
+    /// Strict grammar first (Foundation accepts some of the mistakes we repair,
+    /// such as trailing commas, so it cannot be the strictness gate); repair
+    /// runs only when enabled and only beyond the strict grammar.
+    mutating func parseText(_ source: String) throws -> (value: Any, repaired: Bool, fixes: [UtilityJSONFix]) {
         guard source.utf16.count <= 1_000_000 else { throw UtilityJSONError.inputTooLarge }
-        // Check structural depth before handing bytes to the system parser.
-        var nesting = depth
+        try checkNesting(source)
+        if let strict = JSONRepairer.strict(source) {
+            if !numberPrecisionLimited { numberPrecisionLimited = JSONNumberPrecision.isLimited(source) }
+            return (strict.value, false, [])
+        }
+        guard autoFix, let mended = JSONRepairer.repair(source) else { throw UtilityJSONError.invalidJSON }
+        notePrecision(of: mended.value)
+        return (mended.value, true, mended.fixes)
+    }
+
+    // Check structural depth before parsing. Only straight quotes delimit strings.
+    private func checkNesting(_ source: String) throws {
+        var nesting = 0
         var quoted = false
         var escaped = false
         for character in source {
@@ -63,13 +95,15 @@ private struct JSONTreeBuilder {
                 guard nesting <= 64 else { throw UtilityJSONError.depthLimit }
             } else if character == "}" || character == "]" { nesting -= 1 }
         }
-        guard let result = try? JSONSerialization.jsonObject(with: Data(source.utf8), options: [.fragmentsAllowed])
-        else { throw UtilityJSONError.invalidJSON }
-        if !numberPrecisionLimited { numberPrecisionLimited = JSONNumberPrecision.isLimited(source) }
-        return result
     }
 
-    mutating func node(_ input: Any, label: String, depth: Int) throws -> UtilityJSONNode {
+    mutating func notePrecision(of value: Any) {
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]),
+              let canonical = String(data: data, encoding: .utf8) else { return }
+        if JSONNumberPrecision.isLimited(canonical) { numberPrecisionLimited = true }
+    }
+
+    mutating func node(_ input: Any, label: String, depth: Int, path: [String]) throws -> UtilityJSONNode {
         guard depth <= 64 else { throw UtilityJSONError.depthLimit }
         guard nodes < 10_000 else { throw UtilityJSONError.nodeLimit }
         let id = nodes
@@ -84,7 +118,13 @@ private struct JSONTreeBuilder {
                     break
                 }
                 do {
-                    value = try decode(string, depth: depth)
+                    let parsed = try parseText(string)
+                    value = parsed.value
+                    if parsed.repaired {
+                        allFixes.append(contentsOf: parsed.fixes.map {
+                            UtilityJSONFix(kind: $0.kind, path: path + $0.path)
+                        })
+                    }
                     count += 1
                     decodes += 1
                 } catch UtilityJSONError.invalidJSON { break }
@@ -97,13 +137,15 @@ private struct JSONTreeBuilder {
             kind = .object
             text = "{\(object.count)}"
             for key in object.keys.sorted() {
-                if let child = object[key] { children.append(try node(child, label: key, depth: depth + 1)) }
+                if let child = object[key] {
+                    children.append(try node(child, label: key, depth: depth + 1, path: path + [key]))
+                }
             }
         } else if let array = value as? [Any] {
             kind = .array
             text = "[\(array.count)]"
             for (index, child) in array.enumerated() {
-                children.append(try node(child, label: String(index), depth: depth + 1))
+                children.append(try node(child, label: String(index), depth: depth + 1, path: path + [String(index)]))
             }
         } else if let string = value as? String {
             kind = .string
@@ -116,6 +158,38 @@ private struct JSONTreeBuilder {
             text = "null"
         }
         return UtilityJSONNode(id: id, label: label, kind: kind, value: text, children: children,
-                               originalString: count > 0 ? original : nil, parseCount: count)
+                               originalString: count > 0 ? original : nil, parseCount: count,
+                               fixed: nil, fixKinds: [], fixCount: nil)
+    }
+
+    // Place fixes on the node at each fix path; children are keyed by object
+    // key or array index, both of which match UtilityJSONNode.label.
+    static func tag(_ node: UtilityJSONNode, fixes: [UtilityJSONFix]) -> UtilityJSONNode {
+        var here: [UtilityJSONFixKind] = []
+        var buckets = [String: [UtilityJSONFix]]()
+        for fix in fixes {
+            if fix.path.isEmpty {
+                here.append(fix.kind)
+                continue
+            }
+            let head = fix.path[0]
+            let rest = UtilityJSONFix(kind: fix.kind, path: Array(fix.path.dropFirst()))
+            buckets[head, default: []].append(rest)
+        }
+        let children = node.children.map { child -> UtilityJSONNode in
+            guard let bucket = buckets[child.label] else { return child }
+            return tag(child, fixes: bucket)
+        }
+        if here.isEmpty {
+            return UtilityJSONNode(id: node.id, label: node.label, kind: node.kind, value: node.value,
+                                   children: children, originalString: node.originalString,
+                                   parseCount: node.parseCount, fixed: node.fixed,
+                                   fixKinds: node.fixKinds, fixCount: node.fixCount)
+        }
+        let kinds = here.reduce(into: [UtilityJSONFixKind]()) { if !$0.contains($1) { $0.append($1) } }
+        return UtilityJSONNode(id: node.id, label: node.label, kind: node.kind, value: node.value,
+                               children: children, originalString: node.originalString,
+                               parseCount: node.parseCount, fixed: true, fixKinds: kinds,
+                               fixCount: here.count)
     }
 }
