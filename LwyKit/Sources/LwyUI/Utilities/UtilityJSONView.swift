@@ -1,102 +1,81 @@
 import SwiftUI
 import LwyCore
 import LwyI18n
+import LwyDesign
 
-private func kindLabel(_ kind: UtilityJSONFixKind) -> String {
+private func kindLabel(_ kind: UtilityJSONFixKind, locale: Locale) -> String {
     switch kind {
-    case .unquotedKey: L.string("utilities.fix.unquoted-key")
-    case .singleQuote: L.string("utilities.fix.single-quote")
-    case .smartQuote: L.string("utilities.fix.smart-quote")
-    case .trailingComma: L.string("utilities.fix.trailing-comma")
-    case .pythonLiteral: L.string("utilities.fix.python-literal")
+    case .unquotedKey: L.string("utilities.fix.unquoted-key", locale: locale)
+    case .singleQuote: L.string("utilities.fix.single-quote", locale: locale)
+    case .smartQuote: L.string("utilities.fix.smart-quote", locale: locale)
+    case .trailingComma: L.string("utilities.fix.trailing-comma", locale: locale)
+    case .pythonLiteral: L.string("utilities.fix.python-literal", locale: locale)
     }
 }
 
 struct UtilityJSONView: View {
-    @Binding var source: String
-    @Binding var deep: Bool
-    @Binding var autoFix: Bool
-    @Binding var result: UtilityJSON?
-    @Binding var error: UtilityJSONError?
+    @Environment(\.locale) private var locale
+    @Bindable var draft: UtilityJSONDraft
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L.key("utilities.jsonHint")).foregroundStyle(.secondary)
             Text(L.key("utilities.jsonInput")).font(.headline)
-            TextEditor(text: $source)
+            TextEditor(text: $draft.source)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
                 .frame(minHeight: 160, maxHeight: 260)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.3)))
-                .accessibilityLabel(L.string("utilities.jsonInput"))
+                .accessibilityLabel(L.string("utilities.jsonInput", locale: locale))
             HStack(spacing: 20) {
-                Toggle(isOn: $deep) { Text(L.key("utilities.deep")) }
-                Toggle(isOn: $autoFix) { Text(L.key("utilities.autoFix")) }
+                Toggle(isOn: $draft.deep) { Text(L.key("utilities.deep")) }
+                Toggle(isOn: $draft.autoFix) { Text(L.key("utilities.autoFix")) }
             }
             HStack {
-                Button { inspect() } label: { Text(L.key("utilities.inspect")) }
+                Button { draft.inspect() } label: { Text(L.key("utilities.inspect")) }
                     .buttonStyle(.borderedProminent)
-                    .disabled(source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(draft.source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Spacer()
-                if !source.isEmpty {
-                    UtilityCopyButton(value: source)
-                        .accessibilityLabel(L.string("utilities.copy") + " " + L.string("utilities.jsonInput"))
+                if !draft.source.isEmpty {
+                    UtilityCopyButton(value: draft.source)
+                        .accessibilityLabel(L.string("utilities.copy", locale: locale) + " " + L.string("utilities.jsonInput", locale: locale))
                 }
-                Button {
-                    source = ""
-                    result = nil
-                    error = nil
-                } label: { Text(L.key("utilities.clear")) }
+                Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
             }
-            if let error {
-                Label { Text(errorText(error)) } icon: { Image(systemName: "exclamationmark.circle") }
+            if let error = draft.job.error as? UtilityJSONError {
+                Label { Text(errorText(error)) } icon: { AppIcon.warning.image }
                     .foregroundStyle(.red)
             }
-            if let result {
+            if draft.job.isWorking { ProgressView() }
+            if let result = draft.job.result {
                 HStack(spacing: 12) {
-                    Label(result.nodeCount.formatted(), systemImage: "circle.grid.2x2")
+                    Label { Text(result.nodeCount.formatted()) } icon: { AppIcon.json.image }
                     Spacer()
-                    Text("+\(result.parseCount) " + L.string("utilities.parseTag"))
+                    Text("+\(result.parseCount) " + L.string("utilities.parseTag", locale: locale))
                     if result.repaired {
-                        Text("+\(fixTotal(result)) " + L.string("utilities.autoFixedTag"))
+                        Text("+\(fixTotal(result)) " + L.string("utilities.autoFixedTag", locale: locale))
                             .foregroundStyle(.orange)
                             .help(result.repairs
-                                .map { "\(kindLabel($0.kind)) ×\($0.count)" }
+                                .map { "\(kindLabel($0.kind, locale: locale)) ×\($0.count)" }
                                 .joined(separator: " · "))
                     }
                 }.font(.caption).foregroundStyle(.secondary)
                 if result.warnings.contains(.decodeLimit) {
-                    Label { Text(L.key("utilities.decodeLimit")) } icon: { Image(systemName: "exclamationmark.triangle") }
+                    Label { Text(L.key("utilities.decodeLimit")) } icon: { AppIcon.warning.image }
                         .foregroundStyle(.orange)
                 }
                 if result.warnings.contains(.numberPrecision) {
-                    Label { Text(L.key("utilities.numberPrecision")) } icon: { Image(systemName: "exclamationmark.triangle") }
+                    Label { Text(L.key("utilities.numberPrecision")) } icon: { AppIcon.warning.image }
                         .foregroundStyle(.orange)
                 }
                 UtilityJSONNodeView(node: result.root, depth: 0)
             }
             Text(L.key("utilities.jsonLimits")).font(.caption).foregroundStyle(.secondary)
         }
-        .onChange(of: source) { result = nil; error = nil }
-        .onChange(of: deep) { if result != nil { inspect() } }
-        .onChange(of: autoFix) { if result != nil { inspect() } }
     }
 
     private func fixTotal(_ result: UtilityJSON) -> Int {
         result.repairs.reduce(0) { $0 + $1.count }
-    }
-
-    private func inspect() {
-        do {
-            result = try UtilityJSON.parse(source, deep: deep, autoFix: autoFix)
-            error = nil
-        } catch let failure as UtilityJSONError {
-            result = nil
-            error = failure
-        } catch {
-            result = nil
-            self.error = .invalidJSON
-        }
     }
 
     private func errorText(_ error: UtilityJSONError) -> LocalizedStringResource {
@@ -110,6 +89,7 @@ struct UtilityJSONView: View {
 }
 
 private struct UtilityJSONNodeView: View {
+    @Environment(\.locale) private var locale
     let node: UtilityJSONNode
     let depth: Int
     @State private var expanded: Bool
@@ -149,19 +129,19 @@ private struct UtilityJSONNodeView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(node.label).fontWeight(.semibold).lineLimit(2)
                 if node.parseCount > 0 {
-                    Text("+\(node.parseCount) " + L.string("utilities.parseTag"))
+                    Text("+\(node.parseCount) " + L.string("utilities.parseTag", locale: locale))
                         .font(.caption2.bold())
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.tint.opacity(0.14), in: Capsule())
                         .foregroundStyle(.tint)
                 }
                 if node.fixed == true {
-                    Text("+\(node.fixCount ?? 0) " + L.string("utilities.fixedTag"))
+                    Text("+\(node.fixCount ?? 0) " + L.string("utilities.fixedTag", locale: locale))
                         .font(.caption2.bold())
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.orange.opacity(0.14), in: Capsule())
                         .foregroundStyle(.orange)
-                        .help(node.fixKinds.map(kindLabel).joined(separator: " · "))
+                        .help(node.fixKinds.map { kindLabel($0, locale: locale) }.joined(separator: " · "))
                 }
             }
             Text(node.kind == .string ? "\"\(node.value)\"" : node.value)

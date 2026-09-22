@@ -1,11 +1,12 @@
 import SwiftUI
 import LwyCore
 import LwyI18n
+import LwyDesign
 
 struct UtilityDateView: View {
+    @Environment(\.locale) private var locale
     @Binding var source: String
     @Binding var mode: UtilityDateInput
-    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -20,21 +21,21 @@ struct UtilityDateView: View {
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
-                .accessibilityLabel(L.string("utilities.dateInput"))
+                .accessibilityLabel(L.string("utilities.dateInput", locale: locale))
             Button {
                 if let value = UtilityDate.now(Date()) {
                     mode = .iso
                     source = value.utc
                 }
-            } label: { Label { Text(L.key("utilities.now")) } icon: { Image(systemName: "clock") } }
+            } label: { Label { Text(L.key("utilities.now")) } icon: { AppIcon.date.image } }
             if let date = UtilityDate.parse(source, as: mode) {
                 UtilityOutput(label: "UTC · ISO 8601", value: date.utc)
-                UtilityOutput(label: L.string("utilities.local") + " · " + TimeZone.current.identifier,
+                UtilityOutput(label: L.string("utilities.local", locale: locale) + " · " + TimeZone.current.identifier,
                               value: date.local(timeZone: .current, locale: locale))
-                UtilityOutput(label: L.string("utilities.epochSeconds"), value: date.seconds)
-                UtilityOutput(label: L.string("utilities.epochMilliseconds"), value: String(date.milliseconds))
+                UtilityOutput(label: L.string("utilities.epochSeconds", locale: locale), value: date.seconds)
+                UtilityOutput(label: L.string("utilities.epochMilliseconds", locale: locale), value: String(date.milliseconds))
             } else if !source.isEmpty {
-                Label { Text(L.key("utilities.dateInvalid")) } icon: { Image(systemName: "exclamationmark.circle") }
+                Label { Text(L.key("utilities.dateInvalid")) } icon: { AppIcon.warning.image }
                     .foregroundStyle(.red)
             }
         }

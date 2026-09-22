@@ -11,7 +11,7 @@ final class ClientNavigation {
     init(selection: String?) { self.selection = selection }
 
     func select(_ next: String?, session: ClientSession) {
-        guard next != selection else { return }
+        guard next != selection else { cancel(); return }
         if let selection, session.hasUnsavedChanges(for: selection) {
             pendingSelection = next
             requiresConfirmation = true
@@ -19,6 +19,7 @@ final class ClientNavigation {
     }
 
     func confirmDiscard(session: ClientSession) {
+        guard requiresConfirmation else { return }
         if let selection { session.setUnsavedChanges(false, for: selection) }
         selection = pendingSelection
         pendingSelection = nil

@@ -1,14 +1,16 @@
 import SwiftUI
 import LwyCore
 import LwyI18n
+import LwyDesign
 
 struct UtilityColorView: View {
+    @Environment(\.locale) private var locale
     @Binding var source: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L.key("utilities.colorHint")).foregroundStyle(.secondary)
-            TextField(L.string("utilities.colorInput"), text: $source)
+            TextField(L.string("utilities.colorInput", locale: locale), text: $source)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
@@ -20,7 +22,7 @@ struct UtilityColorView: View {
                     }
                     .frame(height: 120)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityLabel(L.string("utilities.preview"))
+                    .accessibilityLabel(L.string("utilities.preview", locale: locale))
                     HStack {
                         Text(L.key("utilities.recognized"))
                         Text(color.format.rawValue).fontWeight(.semibold)
@@ -28,14 +30,14 @@ struct UtilityColorView: View {
                 }
                 UtilityOutput(label: "HEX", value: color.hex)
                 UtilityOutput(label: "RGBA", value: color.rgbaDisplay,
-                              tag: color.rgbaRounded ? L.string("utilities.twoDecimal") : nil,
+                              tag: color.rgbaRounded ? L.string("utilities.twoDecimal", locale: locale) : nil,
                               exactValue: color.rgba)
                 UtilityOutput(label: "HSLA", value: color.hslaDisplay,
-                              tag: color.hslaRounded ? L.string("utilities.twoDecimal") : nil,
+                              tag: color.hslaRounded ? L.string("utilities.twoDecimal", locale: locale) : nil,
                               exactValue: color.hsla)
                 Text(L.key("utilities.hexHint")).font(.caption).foregroundStyle(.secondary)
             } else if !source.isEmpty {
-                Label { Text(L.key("utilities.colorInvalid")) } icon: { Image(systemName: "exclamationmark.circle") }
+                Label { Text(L.key("utilities.colorInvalid")) } icon: { AppIcon.warning.image }
                     .foregroundStyle(.red)
             }
         }

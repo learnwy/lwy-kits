@@ -1,5 +1,6 @@
 import SwiftUI
 import LwyI18n
+import LwyDesign
 #if os(macOS)
 import AppKit
 #else
@@ -7,6 +8,7 @@ import UIKit
 #endif
 
 struct UtilityOutput: View {
+    @Environment(\.locale) private var locale
     let label: String
     let value: String
     /// When present, a small tag that reveals `exactValue` (rounded display).
@@ -41,8 +43,8 @@ struct UtilityOutput: View {
                     #endif
                 }
                 Spacer()
-                UtilityCopyButton(value: value)
-                    .accessibilityLabel(L.string("utilities.copy") + " " + label)
+                UtilityCopyButton(value: exactValue ?? value)
+                    .accessibilityLabel(L.string("utilities.copy", locale: locale) + " " + label)
             }
             Text(value).font(.system(.body, design: .monospaced)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,6 +55,7 @@ struct UtilityOutput: View {
 }
 
 struct UtilityCopyButton: View {
+    @Environment(\.locale) private var locale
     let value: String
     @State private var copied = false
 
@@ -68,7 +71,7 @@ struct UtilityCopyButton: View {
         } label: {
             Label {
                 Text(L.key(copied ? "utilities.copied" : "utilities.copy"))
-            } icon: { Image(systemName: copied ? "checkmark" : "doc.on.doc") }
+            } icon: { (copied ? AppIcon.check : AppIcon.copy).image }
         }
         .buttonStyle(.borderless)
         .font(.caption)

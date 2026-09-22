@@ -42,3 +42,30 @@ struct ClientNavigationTests {
         #expect(!navigation.requiresConfirmation)
     }
 }
+
+extension ClientNavigationTests {
+    @Test("A stale discard action after cancellation cannot clear or close an editor")
+    func staleConfirmation() {
+        let session = ClientSession()
+        let navigation = ClientNavigation(selection: "editor")
+        session.setUnsavedChanges(true, for: "editor")
+        navigation.select("tools.json", session: session)
+        navigation.cancel()
+        navigation.confirmDiscard(session: session)
+        #expect(navigation.selection == "editor")
+        #expect(session.hasUnsavedChanges(for: "editor"))
+    }
+
+    @Test("Selecting the active feature withdraws a pending navigation request")
+    func selectActiveCancelsPending() {
+        let session = ClientSession()
+        let navigation = ClientNavigation(selection: "editor")
+        session.setUnsavedChanges(true, for: "editor")
+        navigation.select("tools.color", session: session)
+        navigation.select("editor", session: session)
+        #expect(!navigation.requiresConfirmation)
+        navigation.confirmDiscard(session: session)
+        #expect(navigation.selection == "editor")
+        #expect(session.hasUnsavedChanges(for: "editor"))
+    }
+}

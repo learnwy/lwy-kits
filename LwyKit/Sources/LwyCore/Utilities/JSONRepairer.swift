@@ -10,280 +10,244 @@ public enum UtilityJSONFixKind: String, Sendable, CaseIterable {
 
 public struct UtilityJSONFix: Sendable {
     public let kind: UtilityJSONFixKind
-    /// Object keys and array indices (as strings) from the repaired root.
     public let path: [String]
 }
 
-/// Lenient repair for JSON that is "almost right": curly quotes, missing key
-/// quotes, trailing commas, Python literals. It is a real recursive-descent
-/// parser (string-aware), not a regex rewrite. Returns nil outside the
-/// explicit fix set so the caller keeps its single generic error.
+/// A bounded grammar parser shared by strict inspection and the explicit repair set.
+/// Unicode scalars keep JSON syntax independent of Swift grapheme clustering.
 enum JSONRepairer {
-    /// Parse with the explicit fix set enabled. Returns nil when the input is
-    /// beyond that set.
-    static func repair(_ source: String) -> (value: Any, fixes: [UtilityJSONFix])? {
-        parse(source, strict: false)
+    static func parse(_ source: String, strict: Bool) throws -> UtilityJSONParseResult {
+        var parser = Parser(characters: Array(source.unicodeScalars), strict: strict)
+        let value = try parser.readValue(path: [])
+        parser.skipWhitespace()
+        guard parser.atEnd else { throw UtilityJSONError.invalidJSON }
+        return UtilityJSONParseResult(value: value, fixes: parser.fixes,
+                                      numberPrecisionLimited: parser.numberPrecisionLimited)
     }
-
-    /// Accept only grammar-valid JSON. Foundation's JSONSerialization is
-    /// lenient about some of the same mistakes (trailing commas), so this is
-    /// the strictness gate shared with the web tool's JSON.parse.
-    static func strict(_ source: String) -> (value: Any, fixes: [UtilityJSONFix])? {
-        parse(source, strict: true)
-    }
-
-    static func parse(_ source: String, strict: Bool) -> (value: Any, fixes: [UtilityJSONFix])? {
-        var parser = Parser(Array(source), strict: strict)
-        do {
-            parser.skipWhitespace()
-            let value = try parser.readValue(path: [])
-            parser.skipWhitespace()
-            guard parser.atEnd else { return nil }
-            return (value, parser.fixes)
-        } catch {
-            return nil
-        }
-    }
-
-    private enum Failure: Error { case failed }
 
     private struct Parser {
-        private let characters: [Character]
-        private let strict: Bool
+        let characters: [Unicode.Scalar]
+        let strict: Bool
         private var index = 0
+        private var nodes = 0
         var fixes: [UtilityJSONFix] = []
+        var numberPrecisionLimited = false
 
-        init(_ characters: [Character], strict: Bool) {
+        init(characters: [Unicode.Scalar], strict: Bool) {
             self.characters = characters
             self.strict = strict
         }
 
         var atEnd: Bool { index >= characters.count }
-
-        private mutating func peek(_ offset: Int = 0) -> Character? {
+        private func peek(_ offset: Int = 0) -> Unicode.Scalar? {
             let position = index + offset
             return position < characters.count ? characters[position] : nil
         }
-
-        private mutating func throwingFail() throws -> Never { throw Failure.failed }
-
+        private func fail() throws -> Never { throw UtilityJSONError.invalidJSON }
         private mutating func record(_ kind: UtilityJSONFixKind, _ path: [String]) {
             fixes.append(UtilityJSONFix(kind: kind, path: path))
         }
-
         mutating func skipWhitespace() {
-            while !atEnd, characters[index].isWhitespace { index += 1 }
+            while let value = peek(), [0x20, 0x09, 0x0A, 0x0D].contains(value.value) { index += 1 }
+        }
+        private static func isDigit(_ value: Unicode.Scalar?) -> Bool {
+            guard let value else { return false }
+            return (48...57).contains(value.value)
+        }
+        private static func isQuote(_ value: Unicode.Scalar?) -> Bool {
+            guard let value else { return false }
+            return [0x22, 0x27, 0x201C, 0x201D, 0x2018, 0x2019].contains(value.value)
+        }
+        private static func isIdentifier(_ value: Unicode.Scalar) -> Bool {
+            value == "_" || value == "$" || (65...90).contains(value.value) || (97...122).contains(value.value)
+        }
+        private func text(_ range: Range<Int>) -> String {
+            String(String.UnicodeScalarView(characters[range]))
         }
 
-        private static func isDigit(_ character: Character?) -> Bool {
-            guard let character else { return false }
-            return character.isASCII && character.isNumber
-        }
-
-        private static func isQuote(_ character: Character?) -> Bool {
-            guard let character else { return false }
-            return character == "\"" || character == "'"
-                || character == "\u{201C}" || character == "\u{201D}"
-                || character == "\u{2018}" || character == "\u{2019}"
-        }
-
-        private static func isIdentifierStart(_ character: Character?) -> Bool {
-            guard let character else { return false }
-            return character == "_" || character == "$" || (character.isASCII && character.isLetter)
-        }
-
-        mutating func readValue(path: [String]) throws -> Any {
+        mutating func readValue(path: [String]) throws -> UtilityJSONValue {
+            try Task.checkCancellation()
+            guard path.count <= 64 else { throw UtilityJSONError.depthLimit }
+            guard nodes < 10_000 else { throw UtilityJSONError.nodeLimit }
+            nodes += 1
             skipWhitespace()
-            guard let character = peek() else { try throwingFail() }
-            if character == "{" { return try readObject(path: path) }
-            if character == "[" { return try readArray(path: path) }
-            if Self.isQuote(character) {
-                if strict && character != "\"" { try throwingFail() }
+            guard let value = peek() else { try fail() }
+            if value == "{" { return .object(try readObject(path: path)) }
+            if value == "[" { return .array(try readArray(path: path)) }
+            if Self.isQuote(value) {
+                guard !strict || value == "\"" else { try fail() }
                 let quoted = try readQuoted()
                 if let kind = quoted.kind { record(kind, path) }
-                return quoted.value
+                return .string(quoted.value)
             }
-            if character == "-" || Self.isDigit(character) { return try readNumber() }
-            if Self.isIdentifierStart(character) { return try readLiteral(path: path) }
-            try throwingFail()
+            if value == "-" || Self.isDigit(value) { return .number(try readNumber()) }
+            if Self.isIdentifier(value) { return try readLiteral(path: path) }
+            try fail()
         }
 
-        private mutating func readObject(path: [String]) throws -> [String: Any] {
+        private mutating func readObject(path: [String]) throws -> [UtilityJSONProperty] {
             index += 1
-            var object = [String: Any]()
+            var object: [UtilityJSONProperty] = []
+            var keyIndices: [Data: Int] = [:]
             skipWhitespace()
             if peek() == "}" { index += 1; return object }
             while true {
                 skipWhitespace()
                 let key = try readKey(containerPath: path)
                 skipWhitespace()
-                guard peek() == ":" else { try throwingFail() }
+                guard peek() == ":" else { try fail() }
                 index += 1
-                object[key] = try readValue(path: path + [key])
+                let property = UtilityJSONProperty(key: key, value: try readValue(path: path + [key]))
+                let identity = Data(key.utf8)
+                if let position = keyIndices[identity] { object[position] = property }
+                else { keyIndices[identity] = object.count; object.append(property) }
                 skipWhitespace()
-                let next = peek()
-                if next == "," {
+                if peek() == "}" { index += 1; return object }
+                guard peek() == "," else { try fail() }
+                index += 1
+                skipWhitespace()
+                if peek() == "}" {
+                    guard !strict else { try fail() }
+                    record(.trailingComma, path)
                     index += 1
-                    skipWhitespace()
-                    if peek() == "}" {
-                        if strict { try throwingFail() }
-                        record(.trailingComma, path)
-                        index += 1
-                        return object
-                    }
-                    continue
+                    return object
                 }
-                if next == "}" { index += 1; return object }
-                try throwingFail()
             }
         }
 
-        private mutating func readArray(path: [String]) throws -> [Any] {
+        private mutating func readArray(path: [String]) throws -> [UtilityJSONValue] {
             index += 1
-            var array: [Any] = []
+            var array: [UtilityJSONValue] = []
             skipWhitespace()
             if peek() == "]" { index += 1; return array }
             while true {
                 array.append(try readValue(path: path + [String(array.count)]))
                 skipWhitespace()
-                let next = peek()
-                if next == "," {
+                if peek() == "]" { index += 1; return array }
+                guard peek() == "," else { try fail() }
+                index += 1
+                skipWhitespace()
+                if peek() == "]" {
+                    guard !strict else { try fail() }
+                    record(.trailingComma, path)
                     index += 1
-                    skipWhitespace()
-                    if peek() == "]" {
-                        if strict { try throwingFail() }
-                        record(.trailingComma, path)
-                        index += 1
-                        return array
-                    }
-                    continue
+                    return array
                 }
-                if next == "]" { index += 1; return array }
-                try throwingFail()
             }
         }
 
-        // Records the quote/unquoted fix at the property path so the tag lands
-        // on the key's node rather than on the container.
         private mutating func readKey(containerPath: [String]) throws -> String {
-            guard let character = peek() else { try throwingFail() }
+            guard let value = peek() else { try fail() }
             let key: String
             let kind: UtilityJSONFixKind?
-            if Self.isQuote(character) {
-                if strict && character != "\"" { try throwingFail() }
+            if Self.isQuote(value) {
+                guard !strict || value == "\"" else { try fail() }
                 let quoted = try readQuoted()
                 key = quoted.value
                 kind = quoted.kind
             } else {
-                if strict { try throwingFail() }
+                guard !strict else { try fail() }
                 let start = index
-                while !atEnd {
-                    guard let current = peek() else { break }
-                    if current == ":" || current == "}" || current == "," || current == "]" || current.isWhitespace { break }
-                    index += 1
-                }
-                key = String(characters[start..<index]).trimmingCharacters(in: .whitespaces)
+                while let current = peek(), ![":", "}", ",", "]"].contains(current),
+                      !current.properties.isWhitespace { index += 1 }
+                key = text(start..<index)
+                guard !key.isEmpty else { try fail() }
                 kind = .unquotedKey
             }
-            if key.isEmpty { try throwingFail() }
             if let kind { record(kind, containerPath + [key]) }
             return key
         }
 
         private mutating func readQuoted() throws -> (value: String, kind: UtilityJSONFixKind?) {
             let quote = characters[index]
-            let kind: UtilityJSONFixKind?
-            let close: Character
-            switch quote {
-            case "\"": kind = nil; close = "\""
-            case "'": kind = .singleQuote; close = "'"
-            case "\u{201C}": kind = .smartQuote; close = "\u{201D}"
-            case "\u{2018}": kind = .smartQuote; close = "\u{2019}"
-            default: kind = .smartQuote; close = quote
-            }
+            let kind: UtilityJSONFixKind? = quote == "\"" ? nil : quote == "'" ? .singleQuote : .smartQuote
+            let close: Unicode.Scalar = quote == "“" ? "”" : quote == "‘" ? "’" : quote
             index += 1
-            var value = ""
-            while !atEnd {
-                let character = characters[index]
-                if character == close {
-                    index += 1
-                    return (value, kind)
-                }
-                if character == "\\" {
-                    guard let next = peek(1) else { try throwingFail() }
-                    if next == "u" {
-                        let start = index + 2
-                        let end = index + 6
-                        guard end <= characters.count else { try throwingFail() }
-                        let hex = String(characters[start..<end])
-                        if let scalar = UInt32(hex, radix: 16), let unicode = Unicode.Scalar(scalar) {
-                            value.append(Character(unicode))
-                            index = end
-                            continue
-                        }
-                        value.append(character)
-                        index += 1
-                        continue
-                    }
-                    let escapes: [Character: Character] = [
-                        "\"": "\"", "'": "'", "\\": "\\", "/": "/",
-                        "b": "\u{8}", "f": "\u{C}", "n": "\n", "r": "\r", "t": "\t",
-                    ]
-                    value.append(escapes[next] ?? next)
-                    index += 2
-                    continue
-                }
-                value.append(character)
+            var value = String.UnicodeScalarView()
+            while let current = peek() {
+                if index % 1024 == 0 { try Task.checkCancellation() }
+                if current == close { index += 1; return (String(value), kind) }
+                guard current.value >= 0x20 else { try fail() }
+                if current != "\\" { value.append(current); index += 1; continue }
                 index += 1
+                guard let escaped = peek() else { try fail() }
+                index += 1
+                switch escaped {
+                case "u": value.append(try readUnicodeEscape())
+                case "\"", "\\", "/": value.append(escaped)
+                case "'":
+                    guard quote == "'" || quote == "‘" || quote == "’" else { try fail() }
+                    value.append(escaped)
+                case "b": value.append("\u{8}")
+                case "f": value.append("\u{C}")
+                case "n": value.append("\n")
+                case "r": value.append("\r")
+                case "t": value.append("\t")
+                default: try fail()
+                }
             }
-            try throwingFail()
+            try fail()
         }
 
-        private mutating func readNumber() throws -> Any {
+        private mutating func readHexUnit() throws -> UInt32 {
+            guard index + 4 <= characters.count else { try fail() }
+            let digits = text(index..<(index + 4))
+            guard digits.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }),
+                  let unit = UInt32(digits, radix: 16) else { try fail() }
+            index += 4
+            return unit
+        }
+
+        private mutating func readUnicodeEscape() throws -> Unicode.Scalar {
+            let first = try readHexUnit()
+            if (0xD800...0xDBFF).contains(first) {
+                guard peek() == "\\", peek(1) == "u" else { try fail() }
+                index += 2
+                let second = try readHexUnit()
+                guard (0xDC00...0xDFFF).contains(second),
+                      let scalar = Unicode.Scalar(0x10000 + (first - 0xD800) * 0x400 + second - 0xDC00) else { try fail() }
+                return scalar
+            }
+            guard let scalar = Unicode.Scalar(first) else { try fail() }
+            return scalar
+        }
+
+        private mutating func readNumber() throws -> String {
             let start = index
             if peek() == "-" { index += 1 }
-            guard Self.isDigit(peek()) else { try throwingFail() }
-            while Self.isDigit(peek()) { index += 1 }
+            guard Self.isDigit(peek()) else { try fail() }
+            if peek() == "0" { index += 1 }
+            else { while Self.isDigit(peek()) { index += 1 } }
             if peek() == "." {
                 index += 1
-                guard Self.isDigit(peek()) else { try throwingFail() }
+                guard Self.isDigit(peek()) else { try fail() }
                 while Self.isDigit(peek()) { index += 1 }
             }
             if peek() == "e" || peek() == "E" {
                 index += 1
                 if peek() == "+" || peek() == "-" { index += 1 }
-                guard Self.isDigit(peek()) else { try throwingFail() }
+                guard Self.isDigit(peek()) else { try fail() }
                 while Self.isDigit(peek()) { index += 1 }
             }
-            guard let value = Double(String(characters[start..<index])), value.isFinite else { try throwingFail() }
-            return value
+            let token = text(start..<index)
+            if JSONNumberPrecision.isLimitedToken(token) { numberPrecisionLimited = true }
+            return token
         }
 
-        private mutating func readLiteral(path: [String]) throws -> Any {
+        private mutating func readLiteral(path: [String]) throws -> UtilityJSONValue {
             let start = index
-            while !atEnd {
-                let character = characters[index]
-                let identifier = character == "_" || character == "$" || (character.isASCII && (character.isLetter || character.isNumber))
-                if identifier { index += 1 } else { break }
-            }
-            switch String(characters[start..<index]) {
-            case "true": return true
-            case "false": return false
-            case "null": return NSNull()
+            while let value = peek(), Self.isIdentifier(value) || Self.isDigit(value) { index += 1 }
+            switch text(start..<index) {
+            case "true": return .boolean(true)
+            case "false": return .boolean(false)
+            case "null": return .null
             case "True", "TRUE":
-                if strict { try throwingFail() }
-                record(.pythonLiteral, path)
-                return true
+                guard !strict else { try fail() }; record(.pythonLiteral, path); return .boolean(true)
             case "False", "FALSE":
-                if strict { try throwingFail() }
-                record(.pythonLiteral, path)
-                return false
+                guard !strict else { try fail() }; record(.pythonLiteral, path); return .boolean(false)
             case "None", "NULL":
-                if strict { try throwingFail() }
-                record(.pythonLiteral, path)
-                return NSNull()
-            default:
-                try throwingFail()
+                guard !strict else { try fail() }; record(.pythonLiteral, path); return .null
+            default: try fail()
             }
         }
     }

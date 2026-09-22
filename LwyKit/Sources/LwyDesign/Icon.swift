@@ -1,28 +1,64 @@
 import SwiftUI
 
-/// 图标常量——**唯一**允许出现 SF Symbol 名字字符串的地方（AC-22）。
-///
-/// 散落的 `Image(systemName: "doc.on.clipboard")` 有两个问题：拼错只在运行时表现为空白，
-/// 且换图标要全局搜字符串。收口后拼错即编译失败，换图标只改一处。
+/// Semantic icon identity. SF Symbol spelling belongs only to this mapping.
+public enum AppIcon: String, CaseIterable, Sendable, Codable {
+    case clipboard, screenshot, entities, models, events, settings
+    case connected, offline, warning, menuBar, document, network, networkOffline
+    case tools, color, json, date, base64, url, hash, uuid, text, copy, check
+    case grid, error, chevronRight, sidebar, focus, language, palette, search
+
+    public var systemImage: String {
+        switch self {
+        case .clipboard: "doc.on.clipboard"
+        case .screenshot: "camera.viewfinder"
+        case .entities: "cube.box"
+        case .models: "brain"
+        case .events: "list.bullet.rectangle"
+        case .settings: "gearshape"
+        case .connected: "checkmark.circle.fill"
+        case .offline: "wifi.slash"
+        case .warning: "exclamationmark.triangle.fill"
+        case .menuBar: "square.stack.3d.up"
+        case .document: "doc"
+        case .network: "network"
+        case .networkOffline: "network.slash"
+        case .tools: "wrench.and.screwdriver"
+        case .color: "paintpalette"
+        case .json: "curlybraces"
+        case .date: "clock"
+        case .base64: "character.cursor.ibeam"
+        case .url: "link"
+        case .hash: "number"
+        case .uuid: "key"
+        case .text: "text.alignleft"
+        case .copy: "doc.on.doc"
+        case .check: "checkmark"
+        case .grid: "square.grid.2x2"
+        case .error: "exclamationmark.circle"
+        case .chevronRight: "chevron.right"
+        case .sidebar: "sidebar.left"
+        case .focus: "rectangle.topthird.inset.filled"
+        case .language: "globe"
+        case .palette: "paintbrush.pointed"
+        case .search: "magnifyingglass"
+        }
+    }
+
+    public var image: Image { Image(systemName: systemImage) }
+}
+
+/// Source compatibility for hosts that previously used string icon constants.
+/// New registrations and public views use AppIcon.
 public enum Icon {
-    // 功能入口
-    public static let clipboard = "doc.on.clipboard"
-    public static let screenshot = "camera.viewfinder"
-    public static let entities = "cube.box"
-    public static let models = "brain"
-    public static let events = "list.bullet.rectangle"
-    public static let settings = "gearshape"
-
-    // 状态
-    public static let connected = "checkmark.circle.fill"
-    public static let offline = "wifi.slash"
-    public static let warning = "exclamationmark.triangle.fill"
-
-    /// 菜单栏状态项图标。
-    ///
-    /// **必须是 template（模板）渲染**：状态栏背景随系统明暗与壁纸变化，
-    /// 非模板图标在深色菜单栏上会瞎眼。SF Symbol 默认即模板行为。
-    public static let menuBar = "square.stack.3d.up"
-
+    public static let clipboard = AppIcon.clipboard.systemImage
+    public static let screenshot = AppIcon.screenshot.systemImage
+    public static let entities = AppIcon.entities.systemImage
+    public static let models = AppIcon.models.systemImage
+    public static let events = AppIcon.events.systemImage
+    public static let settings = AppIcon.settings.systemImage
+    public static let connected = AppIcon.connected.systemImage
+    public static let offline = AppIcon.offline.systemImage
+    public static let warning = AppIcon.warning.systemImage
+    public static let menuBar = AppIcon.menuBar.systemImage
     public static func image(_ name: String) -> Image { Image(systemName: name) }
 }

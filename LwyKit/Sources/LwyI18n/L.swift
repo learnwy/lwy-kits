@@ -12,13 +12,13 @@ public enum L {
     public static let bundle = Bundle.module
 
     /// 按 key 取本地化资源。内部用；对外优先用下面的具名常量（编译期防拼错）。
-    public static func key(_ k: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(k, bundle: .atURL(bundle.bundleURL))
+    public static func key(_ k: String.LocalizationValue, locale: Locale = AppLanguage.load().locale) -> LocalizedStringResource {
+        LocalizedStringResource(k, locale: locale, bundle: .atURL(bundle.bundleURL))
     }
 
     /// 取纯 `String`（用于非 SwiftUI 场景：通知文案、菜单项、日志）。
-    public static func string(_ k: String.LocalizationValue) -> String {
-        String(localized: k, bundle: bundle)
+    public static func string(_ k: String.LocalizationValue, locale: Locale = AppLanguage.load().locale) -> String {
+        String(localized: key(k, locale: locale))
     }
 }
 

@@ -1,151 +1,194 @@
 import SwiftUI
+import LwyDesign
 import LwyI18n
 
-/// Navigation and connection controls are independent of registered business features.
+/// A stable content host with independently configurable sidebar and top navigation.
+/// Layout and locale changes never replace the selected feature's identity.
 @MainActor
 public struct ClientWorkspaceView: View {
-    let features: [ClientFeature]
+    private let registry: ClientFeatureRegistry?
     @State private var session = ClientSession()
     @State private var navigation: ClientNavigation
     @State private var showConnection = false
-    @State private var compactColumn: NavigationSplitViewColumn = .sidebar
+    @State private var showAppearance = false
+    @AppStorage(AppLayout.storageKey) private var layoutValue = AppLayout.workspace.rawValue
+    @Environment(\.appPalette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
 
     public init(features: [ClientFeature]) {
-        self.features = features
-        #if os(iOS)
-        _navigation = State(initialValue: ClientNavigation(selection: nil))
-        #else
+        registry = try? ClientFeatureRegistry(features: features)
         _navigation = State(initialValue: ClientNavigation(selection: features.first?.id))
-        #endif
     }
 
     public var body: some View {
-        NavigationSplitView(preferredCompactColumn: $compactColumn) {
-            List(selection: Binding(get: { navigation.selection }, set: { navigation.select($0, session: session) })) {
-                ForEach(features) { feature in
-                    Label(feature.title, systemImage: feature.systemImage).tag(feature.id)
-                        .accessibilityIdentifier("workspace.feature.\(feature.id)")
-                }
-            }
-            .navigationTitle(Text(verbatim: "lwy"))
-            .safeAreaInset(edge: .bottom) {
-                Button { showConnection = true } label: {
-                    Label { Text(L.key("workspace.connection")) }
-                    icon: { Image(systemName: session.connected ? "network" : "network.slash") }
-                }
-                .buttonStyle(.borderless)
-                .padding()
-            }
-        } detail: {
-            if let feature = features.first(where: { $0.id == navigation.selection }) {
-                feature.content(session)
-                    .id(feature.refreshesWithConnection ? "\(feature.id)-\(session.generation)" : feature.id)
-                    .navigationTitle(feature.title)
-                    .toolbar {
-                        Button { showConnection = true } label: {
-                            Label { Text(L.key("workspace.connection")) }
-                            icon: { Image(systemName: "network") }
-                        }
+        GeometryReader { geometry in
+            let sidebar = (AppLayout(rawValue: layoutValue) ?? .workspace) == .workspace && geometry.size.width >= 700
+            VStack(spacing: 0) {
+                header
+                topNavigation
+                    .frame(height: sidebar ? 0 : nil)
+                    .clipped()
+                    .accessibilityHidden(sidebar)
+                HStack(spacing: 0) {
+                    sidebarNavigation
+                        .frame(width: sidebar ? 236 : 0)
+                        .clipped()
+                        .accessibilityHidden(!sidebar)
+                    VStack(alignment: .leading, spacing: 0) {
+                        featureHeading
+                        Divider()
+                        selectedFeature
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-            } else {
-                ContentUnavailableView {
-                    Label { Text(L.key("workspace.selectFeature")) }
-                    icon: { Image(systemName: "square.grid.2x2") }
+                    .background(palette.surface(colorScheme: colorScheme))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.06)))
+                    .padding(sidebar ? [.trailing, .bottom] : [.horizontal, .bottom], 16)
                 }
             }
+            .background(palette.canvas(colorScheme: colorScheme))
         }
-        .sheet(isPresented: $showConnection) {
-            ClientConnectionView(session: session)
-        }
+        .sheet(isPresented: $showConnection) { ClientConnectionView(session: session) }
+        .sheet(isPresented: $showAppearance) { WorkspaceAppearanceSheet() }
         .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $navigation.requiresConfirmation,
                             titleVisibility: .visible) {
-            Button(role: .destructive) {
-                navigation.confirmDiscard(session: session)
-            } label: { Text(L.key("workspace.discard")) }
-            Button(role: .cancel) { navigation.cancel() } label: { Text(L.key("workspace.keepEditing")) }
+            Button(role: .destructive) { navigation.confirmDiscard(session: session) }
+                label: { Text(L.key("workspace.discard")) }
+            Button(role: .cancel) { navigation.cancel() }
+                label: { Text(L.key("workspace.keepEditing")) }
         } message: { Text(L.key("workspace.discardHint")) }
     }
-}
 
-@MainActor
-private struct ClientConnectionView: View {
-    @Bindable var session: ClientSession
-    @Environment(\.dismiss) private var dismiss
-    @State private var endpoint = ""
-    @State private var token = ""
-    @State private var error: String?
-    @State private var confirmChange = false
-    @State private var pendingChange = ConnectionChange.configure
+    private var header: some View {
+        HStack(spacing: 12) {
+            AppIcon.menuBar.image.font(.title2).foregroundStyle(palette.accent(colorScheme: colorScheme))
+            Text(verbatim: "lwy").font(.system(.title2, design: .rounded, weight: .bold))
+            Text(L.key("workspace.tagline")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 8)
+            Button { showAppearance = true } label: { AppIcon.palette.image }
+                .accessibilityLabel(Text(L.key("settings.personalize")))
+                .help(Text(L.key("settings.personalize")))
+            Button { showConnection = true } label: {
+                (session.connected ? AppIcon.network : AppIcon.networkOffline).image
+            }
+            .accessibilityLabel(Text(L.key("workspace.connection")))
+            .help(Text(L.key("workspace.connection")))
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 18)
+    }
 
-    private enum ConnectionChange { case configure, disconnect }
+    private var sidebarNavigation: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                ForEach(ClientFeatureGroup.allCases, id: \.self) { group in
+                    if let features = registry?.features(in: group), !features.isEmpty {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Label { Text(groupTitle(group)) }
+                                icon: { groupIcon(group).image }
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 6)
+                            ForEach(features) { feature in
+                                featureButton(feature)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 20)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField(text: $endpoint) { Text(L.key("workspace.endpoint")) }
-                        .textContentType(.URL)
-                        .autocorrectionDisabled()
-                    SecureField(text: $token) { Text(L.key("workspace.token")) }
-                        .autocorrectionDisabled()
-                    Text(L.key("workspace.sessionHint"))
+    private var topNavigation: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(registry?.features(in: .workspace) ?? []) { feature in
+                    featureButton(feature)
+                }
+                if let tools = registry?.features(in: .tools), !tools.isEmpty {
+                    Menu {
+                        ForEach(tools) { feature in
+                            Button { navigation.select(feature.id, session: session) } label: {
+                                Label(feature.title(locale: locale), systemImage: feature.systemImage)
+                            }
+                        }
+                    } label: {
+                        Label { Text(L.key("workspace.tools")) } icon: { AppIcon.tools.image }
+                            .font(.callout.weight(.semibold)).padding(10)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .accessibilityIdentifier("workspace.tools")
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
+    }
+
+    private var featureHeading: some View {
+        HStack(spacing: 12) {
+            if let feature = selected {
+                Image(systemName: feature.systemImage).foregroundStyle(palette.accent(colorScheme: colorScheme))
+                Text(feature.title(locale: locale)).font(.title3.weight(.semibold))
+                Spacer()
+                if feature.group == .tools {
+                    Text(L.key("workspace.localOnly"))
                         .font(.caption).foregroundStyle(.secondary)
-                    if let error { Text(error).foregroundStyle(.red) }
-                    Button { request(.configure) } label: { Text(L.key("workspace.useConnection")) }
-                        .disabled(endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
-                }
-                if let configured = session.endpoint {
-                    Section {
-                        Text(configured).font(.caption).textSelection(.enabled)
-                        Button(role: .destructive) {
-                            request(.disconnect)
-                        } label: { Text(L.key("workspace.disconnect")) }
-                    } header: { Text(L.key("workspace.configured")) }
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle(Text(L.key("workspace.connection")))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Text(L.key("workspace.done")) }
                 }
             }
         }
-        .frame(minWidth: 320, minHeight: 370)
-        .onAppear { endpoint = session.endpoint ?? "http://127.0.0.1:3456" }
-        .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $confirmChange,
-                            titleVisibility: .visible) {
-            Button(role: .destructive) { perform(pendingChange) } label: { Text(L.key("workspace.discard")) }
-            Button(role: .cancel) {} label: { Text(L.key("workspace.keepEditing")) }
-        } message: { Text(L.key("workspace.discardHint")) }
+        .padding(20)
     }
 
-    private func request(_ change: ConnectionChange) {
-        if session.hasUnsavedChanges {
-            pendingChange = change
-            confirmChange = true
-        } else { perform(change) }
-    }
-
-    private func perform(_ change: ConnectionChange) {
-        switch change {
-        case .configure: configure()
-        case .disconnect:
-            session.disconnect()
-            token = ""
-            dismiss()
+    @ViewBuilder private var selectedFeature: some View {
+        if registry == nil {
+            ContentUnavailableView {
+                Label { Text(L.key("workspace.invalidRegistration")) } icon: { AppIcon.warning.image }
+            } description: { Text(L.key("workspace.invalidRegistrationHint")) }
+        } else if let feature = selected {
+            // Registered features retain the native navigation and toolbar host contract.
+            NavigationStack {
+                feature.content(session)
+            }
+            .id(feature.refreshesWithConnection ? "\(feature.id)-\(session.generation)" : feature.id)
+        } else {
+            ContentUnavailableView {
+                Label { Text(L.key("workspace.selectFeature")) } icon: { AppIcon.grid.image }
+            }
         }
     }
 
-    private func configure() {
-        do {
-            try session.connect(endpoint: endpoint, token: token)
-            token = ""
-            dismiss()
-        } catch ClientSessionError.missingToken {
-            error = L.string("workspace.invalidToken")
-        } catch {
-            self.error = L.string("workspace.invalidEndpoint")
+    private var selected: ClientFeature? {
+        registry?.features.first { $0.id == navigation.selection }
+    }
+
+    private func featureButton(_ feature: ClientFeature) -> some View {
+        Button { navigation.select(feature.id, session: session) } label: {
+            Label(feature.title(locale: locale), systemImage: feature.systemImage)
+                .font(.callout.weight(navigation.selection == feature.id ? .semibold : .regular))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .background(navigation.selection == feature.id ? palette.accent.opacity(0.13) : .clear,
+                            in: RoundedRectangle(cornerRadius: 9))
+                .foregroundStyle(navigation.selection == feature.id ? palette.accent(colorScheme: colorScheme) : .primary)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("workspace.feature.\(feature.id)")
+        .accessibilityAddTraits(navigation.selection == feature.id ? .isSelected : [])
+    }
+
+    private func groupTitle(_ group: ClientFeatureGroup) -> LocalizedStringResource {
+        group == .tools ? L.key("workspace.tools") : L.key("layout.workspace")
+    }
+    private func groupIcon(_ group: ClientFeatureGroup) -> AppIcon {
+        group == .tools ? .tools : .grid
     }
 }

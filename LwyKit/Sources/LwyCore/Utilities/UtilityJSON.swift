@@ -1,4 +1,3 @@
-import CoreFoundation
 import Foundation
 
 public enum UtilityJSONError: Error, Equatable, Sendable {
@@ -31,6 +30,7 @@ public struct UtilityJSONNode: Identifiable, Sendable {
 }
 
 public struct UtilityJSON: Sendable {
+    public let source: String
     public let root: UtilityJSONNode
     public let parseCount: Int
     public let nodeCount: Int
@@ -39,6 +39,7 @@ public struct UtilityJSON: Sendable {
     public let repairs: [UtilityJSONRepair]
 
     public static func parse(_ source: String, deep: Bool, autoFix: Bool = true) throws -> Self {
+        try Task.checkCancellation()
         var builder = JSONTreeBuilder(deep: deep, autoFix: autoFix)
         let parsed = try builder.parseText(source)
         builder.allFixes.append(contentsOf: parsed.fixes)
@@ -50,7 +51,7 @@ public struct UtilityJSON: Sendable {
         let counts = Dictionary(grouping: builder.allFixes, by: { $0.kind })
             .map { UtilityJSONRepair(kind: $0.key, count: $0.value.count) }
             .sorted { $0.kind.rawValue < $1.kind.rawValue }
-        return Self(root: tagged, parseCount: builder.decodes, nodeCount: builder.nodes,
+        return Self(source: source, root: tagged, parseCount: builder.decodes, nodeCount: builder.nodes,
                    warnings: warnings, repaired: parsed.repaired, repairs: counts)
     }
 }
@@ -64,55 +65,33 @@ private struct JSONTreeBuilder {
     var numberPrecisionLimited = false
     var allFixes: [UtilityJSONFix] = []
 
-    /// Strict grammar first (Foundation accepts some of the mistakes we repair,
-    /// such as trailing commas, so it cannot be the strictness gate); repair
-    /// runs only when enabled and only beyond the strict grammar.
-    mutating func parseText(_ source: String) throws -> (value: Any, repaired: Bool, fixes: [UtilityJSONFix]) {
+    mutating func parseText(_ source: String) throws -> (value: UtilityJSONValue, repaired: Bool, fixes: [UtilityJSONFix]) {
+        try Task.checkCancellation()
         guard source.utf16.count <= 1_000_000 else { throw UtilityJSONError.inputTooLarge }
-        try checkNesting(source)
-        if let strict = JSONRepairer.strict(source) {
-            if !numberPrecisionLimited { numberPrecisionLimited = JSONNumberPrecision.isLimited(source) }
-            return (strict.value, false, [])
-        }
-        guard autoFix, let mended = JSONRepairer.repair(source) else { throw UtilityJSONError.invalidJSON }
-        notePrecision(of: mended.value)
-        return (mended.value, true, mended.fixes)
-    }
-
-    // Check structural depth before parsing. Only straight quotes delimit strings.
-    private func checkNesting(_ source: String) throws {
-        var nesting = 0
-        var quoted = false
-        var escaped = false
-        for character in source {
-            if quoted {
-                if escaped { escaped = false }
-                else if character == "\\" { escaped = true }
-                else if character == "\"" { quoted = false }
-            } else if character == "\"" { quoted = true }
-            else if character == "{" || character == "[" {
-                nesting += 1
-                guard nesting <= 64 else { throw UtilityJSONError.depthLimit }
-            } else if character == "}" || character == "]" { nesting -= 1 }
+        do {
+            let parsed = try JSONRepairer.parse(source, strict: true)
+            numberPrecisionLimited = numberPrecisionLimited || parsed.numberPrecisionLimited
+            return (parsed.value, false, [])
+        } catch UtilityJSONError.invalidJSON {
+            guard autoFix else { throw UtilityJSONError.invalidJSON }
+            let parsed = try JSONRepairer.parse(source, strict: false)
+            numberPrecisionLimited = numberPrecisionLimited || parsed.numberPrecisionLimited
+            return (parsed.value, !parsed.fixes.isEmpty, parsed.fixes)
         }
     }
 
-    mutating func notePrecision(of value: Any) {
-        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]),
-              let canonical = String(data: data, encoding: .utf8) else { return }
-        if JSONNumberPrecision.isLimited(canonical) { numberPrecisionLimited = true }
-    }
-
-    mutating func node(_ input: Any, label: String, depth: Int, path: [String]) throws -> UtilityJSONNode {
+    mutating func node(_ input: UtilityJSONValue, label: String, depth: Int, path: [String]) throws -> UtilityJSONNode {
+        try Task.checkCancellation()
         guard depth <= 64 else { throw UtilityJSONError.depthLimit }
         guard nodes < 10_000 else { throw UtilityJSONError.nodeLimit }
         let id = nodes
         nodes += 1
         var value = input
         var count = 0
-        let original = input as? String
+        let original: String?
+        if case .string(let string) = input { original = string } else { original = nil }
         if deep {
-            while let string = value as? String {
+            while case .string(let string) = value {
                 guard count < 32, decodes < 10_000 else {
                     decodeLimitReached = true
                     break
@@ -133,29 +112,23 @@ private struct JSONTreeBuilder {
         let kind: UtilityJSONNode.Kind
         let text: String
         var children: [UtilityJSONNode] = []
-        if let object = value as? [String: Any] {
+        switch value {
+        case .object(let object):
             kind = .object
             text = "{\(object.count)}"
-            for key in object.keys.sorted() {
-                if let child = object[key] {
-                    children.append(try node(child, label: key, depth: depth + 1, path: path + [key]))
-                }
+            for property in object {
+                children.append(try node(property.value, label: property.key, depth: depth + 1, path: path + [property.key]))
             }
-        } else if let array = value as? [Any] {
+        case .array(let array):
             kind = .array
             text = "[\(array.count)]"
             for (index, child) in array.enumerated() {
                 children.append(try node(child, label: String(index), depth: depth + 1, path: path + [String(index)]))
             }
-        } else if let string = value as? String {
-            kind = .string
-            text = string
-        } else if let number = value as? NSNumber {
-            kind = CFGetTypeID(number) == CFBooleanGetTypeID() ? .boolean : .number
-            text = kind == .boolean ? (number.boolValue ? "true" : "false") : number.stringValue
-        } else {
-            kind = .null
-            text = "null"
+        case .string(let string): kind = .string; text = string
+        case .number(let token): kind = .number; text = token
+        case .boolean(let boolean): kind = .boolean; text = boolean ? "true" : "false"
+        case .null: kind = .null; text = "null"
         }
         return UtilityJSONNode(id: id, label: label, kind: kind, value: text, children: children,
                                originalString: count > 0 ? original : nil, parseCount: count,
@@ -166,7 +139,7 @@ private struct JSONTreeBuilder {
     // key or array index, both of which match UtilityJSONNode.label.
     static func tag(_ node: UtilityJSONNode, fixes: [UtilityJSONFix]) -> UtilityJSONNode {
         var here: [UtilityJSONFixKind] = []
-        var buckets = [String: [UtilityJSONFix]]()
+        var buckets = [Data: [UtilityJSONFix]]()
         for fix in fixes {
             if fix.path.isEmpty {
                 here.append(fix.kind)
@@ -174,10 +147,10 @@ private struct JSONTreeBuilder {
             }
             let head = fix.path[0]
             let rest = UtilityJSONFix(kind: fix.kind, path: Array(fix.path.dropFirst()))
-            buckets[head, default: []].append(rest)
+            buckets[Data(head.utf8), default: []].append(rest)
         }
         let children = node.children.map { child -> UtilityJSONNode in
-            guard let bucket = buckets[child.label] else { return child }
+            guard let bucket = buckets[Data(child.label.utf8)] else { return child }
             return tag(child, fixes: bucket)
         }
         if here.isEmpty {

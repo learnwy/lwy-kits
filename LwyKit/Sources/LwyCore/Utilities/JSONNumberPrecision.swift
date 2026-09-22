@@ -1,23 +1,11 @@
 import Foundation
 
-/// Detects number tokens that the system's numeric representation cannot reproduce exactly.
+/// Detects number tokens that floating-point consumers cannot reproduce; the viewer retains exact lexemes.
 enum JSONNumberPrecision {
-    static func isLimited(_ source: String) -> Bool {
-        let pattern = #""(?:\\.|[^"\\])*"|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)"#
-        guard let expression = try? NSRegularExpression(pattern: pattern) else { return false }
-        var limited = false
-        expression.enumerateMatches(in: source, range: NSRange(source.startIndex..., in: source)) { match, _, stop in
-            guard let match, let range = Range(match.range(at: 1), in: source) else { return }
-            let token = String(source[range])
-            let expected = canonical(token)
-            // Most ordinary numbers need no additional system parse.
-            if let value = Double(token), expected == canonical(String(value)) { return }
-            if let number = try? JSONSerialization.jsonObject(with: Data(token.utf8), options: [.fragmentsAllowed]) as? NSNumber,
-               expected != nil, expected == canonical(number.stringValue) { return }
-            limited = true
-            stop.pointee = true
-        }
-        return limited
+    static func isLimitedToken(_ token: String) -> Bool {
+        guard let value = Double(token), value.isFinite else { return true }
+        guard let expected = canonical(token) else { return true }
+        return expected != canonical(String(value))
     }
 
     private static func canonical(_ token: String) -> String? {
