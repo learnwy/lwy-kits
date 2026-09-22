@@ -1,35 +1,23 @@
-// useLocalStorageValue — persisted state (like useState but backed by localStorage), with a safe
-// fallback when storage is blocked (private mode / disabled). Returns [value, setValue].
-// `useLocalStorage` is kept as an alias for back-compat.
 import { useCallback, useEffect, useState } from 'react';
+import { readStorageValue, type StorageValidator } from './storage-value';
 
-export function useLocalStorageValue<T>(key: string, initial: T): [T, (v: T | ((p: T) => T)) => void] {
-  const [value, setValue] = useState<T>(() => read(key, initial));
+function browserStorage() { try { return window.localStorage; } catch { return undefined; } }
 
+export function useLocalStorageValue<T>(key: string, initial: T, validate?: StorageValidator<T>): [T, (v: T | ((p: T) => T)) => void] {
+  const [state, setState] = useState(() => ({ key, value: readStorageValue(browserStorage(), key, initial, validate) }));
+  // A scope change reads its own value before rendering children or persisting anything.
+  if (state.key !== key) setState({ key, value: readStorageValue(browserStorage(), key, initial, validate) });
   useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      /* storage blocked — keep in-memory only */
-    }
-  }, [key, value]);
-
-  const set = useCallback((v: T | ((p: T) => T)) => {
-    setValue((prev) => (typeof v === 'function' ? (v as (p: T) => T)(prev) : v));
-  }, []);
-
-  return [value, set];
+    if (state.key !== key) return;
+    try { browserStorage()?.setItem(key, JSON.stringify(state.value)); } catch { /* Storage may be blocked. */ }
+  }, [key, state]);
+  const set = useCallback((value: T | ((previous: T) => T)) => {
+    setState(previous => {
+      const current = previous.key === key ? previous.value : readStorageValue(browserStorage(), key, initial, validate);
+      return { key, value: typeof value === 'function' ? (value as (p: T) => T)(current) : value };
+    });
+  }, [key, initial, validate]);
+  return [state.value, set];
 }
 
-/** Back-compat alias for {@link useLocalStorageValue}. */
 export const useLocalStorage = useLocalStorageValue;
-
-function read<T>(key: string, initial: T): T {
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw == null ? initial : (JSON.parse(raw) as T);
-  } catch {
-    return initial;
-  }
-}
-

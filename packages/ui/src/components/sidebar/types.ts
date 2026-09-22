@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { IconName } from '../icon';
 
 export interface NavItem {
   id: string;
@@ -7,6 +8,8 @@ export interface NavItem {
   section?: string;
   proxied?: boolean;
   boundary?: string;
+  icon?: IconName;
+  children?: NavItem[];
 }
 
 export interface NavGroup {
@@ -22,4 +25,5 @@ export interface SidebarProps {
   activeBoundary?: string;
   onSelect: (item: NavItem) => void;
   footer?: ReactNode;
+  label?: (text: string) => string;
 }

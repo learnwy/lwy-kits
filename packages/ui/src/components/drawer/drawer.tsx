@@ -1,45 +1,27 @@
-// Drawer — right-side sliding panel. Controlled via `open`/`onClose`. Optional file tabs
-// (used by the Agent Tools page to switch between a skill's files). Closes on scrim/Esc.
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { useI18n } from '../../hooks/use-i18n';
+import { Icon, Icons } from '../icon';
 import type { DrawerProps } from './types';
 
 export function Drawer({ open, onClose, title, path, files, children }: DrawerProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  return (
-    <>
-      <div
-        onClick={onClose}
-        className={`fixed inset-0 z-40 bg-[rgba(8,14,22,.44)] transition-opacity duration-150 ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-      />
-      <div
-        className={`fixed right-0 top-0 z-[41] flex h-screen w-[min(720px,92vw)] flex-col border-l border-border-strong bg-panel shadow-[-8px_0_30px_rgba(8,14,22,.22)] transition-transform duration-200 ${open ? 'translate-x-0' : 'translate-x-full'}`}
-      >
-        <header className="flex flex-shrink-0 items-center gap-2.5 border-b border-border px-[18px] py-3.5">
-          {title != null && <span className="break-words font-mono text-[14px] font-semibold">{title}</span>}
-          {path != null && <span className="font-mono text-[11px] text-fg-dim">{path}</span>}
-          <button onClick={onClose} title="Close (Esc)" className="ml-auto rounded-md px-1.5 text-[20px] leading-none text-fg-muted hover:bg-panel-2 hover:text-fg">✕</button>
-        </header>
-        {files && files.length > 1 && (
-          <div className="flex flex-wrap gap-1.5 px-[18px] pt-2.5">
-            {files.map((f) => (
-              <span
-                key={f.label}
-                onClick={f.onSelect}
-                className={`cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[11.5px] ${f.active ? 'border-accent bg-accent-soft text-accent' : 'border-border bg-panel-2 text-fg-muted'}`}
-              >
-                {f.label}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="m-[18px] mt-3 flex-1 overflow-auto">{children}</div>
-      </div>
-    </>
-  );
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const { t } = useI18n({ 'Details': '详情', 'Close (Esc)': '关闭（Esc）' });
+  useEffect(() => { if (open) dialog.current?.showModal(); else dialog.current?.close(); }, [open]);
+  return <dialog ref={dialog} className="lwy-detail-dialog" aria-labelledby={titleId}
+    onCancel={event => { event.preventDefault(); onClose(); }} onClose={onClose}
+    onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="lwy-detail-panel">
+      <header className="flex flex-shrink-0 items-center gap-2.5 border-b border-border px-[18px] py-3.5">
+        <span id={titleId} className="break-words font-mono text-[14px] font-semibold">{title ?? t('Details')}</span>
+        {path != null && <span className="break-all font-mono text-[11px] text-fg-dim">{path}</span>}
+        <button type="button" autoFocus onClick={onClose} aria-label={t('Close (Esc)')} className="ml-auto shrink-0 rounded-md p-1.5 text-fg-muted hover:bg-panel-2 hover:text-fg"><Icon name={Icons.Close} size={18} /></button>
+      </header>
+      {files && files.length > 1 && <div className="flex flex-wrap gap-1.5 px-[18px] pt-2.5">
+        {files.map(file => <button type="button" key={file.label} onClick={file.onSelect} aria-pressed={file.active}
+          className={`cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[11.5px] ${file.active ? 'border-accent bg-accent-soft text-accent' : 'border-border bg-panel-2 text-fg-muted'}`}>{file.label}</button>)}
+      </div>}
+      <div className="m-[18px] mt-3 flex-1 overflow-auto">{children}</div>
+    </div>
+  </dialog>;
 }

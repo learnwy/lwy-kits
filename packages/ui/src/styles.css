@@ -1,49 +1,54 @@
-/* @lwy/ui styles — Tailwind v4 + lwy design tokens (navy sidebar, accent #2563eb, light+dark).
+/* @lwy/ui styles — Tailwind v4 + lwy design tokens.
    Consumed by every app; tokens are CSS variables so both Tailwind utilities and our
    component CSS read the same palette. Import once at the app entry. */
 @import "tailwindcss";
 
 /* Design tokens — light (bare :root) */
 :root {
-  --sidebar: #0f1b2d;
-  --sidebar-fg: #c7d2e0;
-  --sidebar-fg-dim: #7d8ca3;
-  --sidebar-active-bg: #1c3a5e;
-  --sidebar-active-fg: #ffffff;
-  --sidebar-section: #5b6b82;
+  color-scheme: light;
+  --palette-light: #1677ff; --palette-dark: #69a7ff;
+  --palette-soft-light: #e6f4ff; --palette-soft-dark: #152c48;
+  --sidebar: var(--panel);
+  --sidebar-fg: var(--fg-muted);
+  --sidebar-fg-dim: var(--fg-muted);
+  --sidebar-active-bg: var(--accent-soft);
+  --sidebar-active-fg: var(--accent);
+  --sidebar-section: var(--fg-muted);
 
-  --bg: #f4f6f9;
+  --bg: #f5f6f8;
   --panel: #ffffff;
   --panel-2: #fafbfc;
   --border: #e4e8ee;
   --border-strong: #d3d9e2;
   --fg: #16202e;
   --fg-muted: #5a6b80;
-  --fg-dim: #8a97a8;
+  --fg-dim: #68788b;
 
-  --accent: #2563eb;
+  --accent: var(--palette-light);
   --accent-fg: #ffffff;
-  --accent-soft: #eaf1ff;
+  --accent-soft: var(--palette-soft-light);
 
   --ok: #0f9d58; --ok-soft: #e6f4ec;
-  --warn: #d99414; --warn-soft: #fbf1dc;
+  --warn: #9a6510; --warn-soft: #fbf1dc;
   --crit: #d64545; --crit-soft: #fbe9e9;
   --info: #2563eb; --info-soft: #eaf1ff;
 
-  --radius: 10px;
-  --radius-sm: 7px;
+  --radius: 8px;
+  --radius-sm: 6px;
   --shadow: 0 1px 2px rgba(16,32,46,.06), 0 1px 3px rgba(16,32,46,.05);
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
+:root[data-palette="tide"] { --palette-light: #087e80; --palette-dark: #56cccc; --palette-soft-light: #e3f5f3; --palette-soft-dark: #153738; }
+:root[data-palette="slate"] { --palette-light: #4b627d; --palette-dark: #a7bbd3; --palette-soft-light: #eaf0f6; --palette-soft-dark: #293444; }
+:root[data-palette="plum"] { --palette-light: #8054bc; --palette-dark: #c6a2f4; --palette-soft-light: #f1eafa; --palette-soft-dark: #332541; }
 /* explicit dark choice wins in both directions */
 :root[data-theme="dark"] {
-  --sidebar: #0a1220; --sidebar-fg: #b3c0d4; --sidebar-fg-dim: #6b7a92;
-  --sidebar-active-bg: #17324f; --sidebar-active-fg: #fff; --sidebar-section: #55647c;
+  color-scheme: dark;
   --bg: #0d1218; --panel: #151b24; --panel-2: #11161d;
   --border: #232c38; --border-strong: #2e3948;
-  --fg: #e6eaf0; --fg-muted: #9aa7ba; --fg-dim: #66748a;
-  --accent: #5b8dff; --accent-fg: #0a1220; --accent-soft: #172440;
+  --fg: #e6eaf0; --fg-muted: #a4afbf; --fg-dim: #96a4b8;
+  --accent: var(--palette-dark); --accent-fg: #0a1220; --accent-soft: var(--palette-soft-dark);
   --ok: #3fca8f; --ok-soft: #123024; --warn: #e6b450; --warn-soft: #2e2612;
   --crit: #f06a6a; --crit-soft: #2e1717; --info: #5b8dff; --info-soft: #172440;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.25);
@@ -51,12 +56,11 @@
 /* system dark (no explicit choice) */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --sidebar: #0a1220; --sidebar-fg: #b3c0d4; --sidebar-fg-dim: #6b7a92;
-    --sidebar-active-bg: #17324f; --sidebar-active-fg: #fff; --sidebar-section: #55647c;
+    color-scheme: dark;
     --bg: #0d1218; --panel: #151b24; --panel-2: #11161d;
     --border: #232c38; --border-strong: #2e3948;
-    --fg: #e6eaf0; --fg-muted: #9aa7ba; --fg-dim: #66748a;
-    --accent: #5b8dff; --accent-fg: #0a1220; --accent-soft: #172440;
+    --fg: #e6eaf0; --fg-muted: #a4afbf; --fg-dim: #96a4b8;
+    --accent: var(--palette-dark); --accent-fg: #0a1220; --accent-soft: var(--palette-soft-dark);
     --ok: #3fca8f; --ok-soft: #123024; --warn: #e6b450; --warn-soft: #2e2612;
     --crit: #f06a6a; --crit-soft: #2e1717; --info: #5b8dff; --info-soft: #172440;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.25);
@@ -104,3 +108,29 @@ body { font: 14px/1.55 var(--sans); background: var(--bg); color: var(--fg); -we
 .lwy-md code, .lwy-md-page code { font-family: var(--mono); font-size: 0.9em; background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
 .lwy-md pre, .lwy-md-page pre { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; overflow-x: auto; }
 .lwy-md blockquote, .lwy-md-page blockquote { border-left: 3px solid var(--border-strong); padding-left: 12px; color: var(--fg-muted); margin: 10px 0; }
+
+/* Shared navigation uses the same semantic palette as feature panels. */
+.lwy-sidebar { display: flex; flex-direction: column; height: 100%; min-width: 0; background: var(--sidebar); color: var(--sidebar-fg); border-right: 1px solid var(--border); }
+.lwy-brand { display: flex; flex-shrink: 0; align-items: center; gap: 10px; height: 64px; padding: 0 22px; color: var(--fg); }
+.lwy-brand > span { display: grid; place-items: center; background: var(--accent); color: var(--accent-fg); width: 30px; height: 30px; border-radius: 7px; }
+.lwy-brand strong { font-size: 20px; letter-spacing: -.04em; }
+.lwy-brand small { color: var(--fg-muted); margin-left: 2px; font-size: 11px; }
+.lwy-sidebar-groups { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 20px; }
+.lwy-nav-group + .lwy-nav-group { margin-top: 20px; }
+.lwy-nav-group-label { margin: 12px 12px 8px; font-size: 11px; color: var(--fg-muted); }
+.lwy-nav-row { display: flex; border-radius: 6px; margin: 3px 0; }
+.lwy-nav-row > button { display: flex; align-items: center; flex: 1; gap: 10px; min-width: 0; padding: 10px 12px; text-align: left; font-size: 13px; cursor: pointer; border-radius: 6px; }
+.lwy-nav-row > button > span { flex: 1; overflow-wrap: anywhere; }
+.lwy-nav-row > button > svg { flex-shrink: 0; }
+.lwy-nav-row:hover { background: var(--panel-2); color: var(--fg); }
+.lwy-nav-row.is-active { background: var(--sidebar-active-bg); color: var(--sidebar-active-fg); font-weight: 600; }
+.lwy-nav-row.has-active-child { color: var(--fg); }
+.lwy-nav-row > .lwy-nav-expander { flex: 0 0 28px; padding: 8px; }
+.lwy-nav-children { margin-left: 18px; padding-left: 8px; border-left: 1px solid var(--border); }
+.lwy-nav-children .lwy-nav-row > button { font-size: 12px; padding-top: 7px; padding-bottom: 7px; }
+.lwy-sidebar-footer { flex-shrink: 0; border-top: 1px solid var(--border); padding: 16px; }
+button:focus-visible, summary:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { cursor: not-allowed; }
+.lwy-detail-dialog { position: fixed; inset: 0 0 0 auto; width: min(720px, 92vw); height: 100dvh; max-height: none; max-width: none; padding: 0; margin: 0; border: 0; border-left: 1px solid var(--border-strong); background: var(--panel); color: var(--fg); box-shadow: -8px 0 30px rgb(8 14 22 / 22%); }
+.lwy-detail-dialog::backdrop { background: rgb(8 14 22 / 44%); }
+.lwy-detail-panel { display: flex; flex-direction: column; height: 100%; }

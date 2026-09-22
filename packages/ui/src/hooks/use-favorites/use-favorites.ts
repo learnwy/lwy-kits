@@ -3,9 +3,12 @@
 // Scope the storage key per feature so console/canteen don't collide.
 import { useCallback } from 'react';
 import { useLocalStorage } from '../use-local-storage';
+import { stringList } from '../use-local-storage';
+
+const noFavorites: string[] = [];
 
 export function useFavorites(scope: string) {
-  const [ids, setIds] = useLocalStorage<string[]>(`lwy-fav-${scope}`, []);
+  const [ids, setIds] = useLocalStorage<string[]>(`lwy-fav-${scope}`, noFavorites, stringList);
   const set = new Set(ids);
 
   const isFavorite = useCallback((id: string) => set.has(id), [ids]); // eslint-disable-line react-hooks/exhaustive-deps

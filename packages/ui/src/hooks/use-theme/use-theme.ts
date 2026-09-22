@@ -1,13 +1,13 @@
 // useTheme — theme mode (system | light | dark), persisted, stamps data-theme on <html>.
 // Mirrors the old vanilla theme control so behavior is identical.
-import { useCallback } from 'react';
-import { useLocalStorage } from '../use-local-storage';
+import { useCallback, useEffect } from 'react';
+import { usePreferences } from '../use-preferences';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 const NEXT: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' };
 
 export function useTheme() {
-  const [mode, setMode] = useLocalStorage<ThemeMode>('lwy-theme', 'system');
+  const { mode, setPreference } = usePreferences();
 
   const apply = useCallback((m: ThemeMode) => {
     const root = document.documentElement;
@@ -15,8 +15,10 @@ export function useTheme() {
     else root.setAttribute('data-theme', m);
   }, []);
 
-  const set = useCallback((m: ThemeMode) => { setMode(m); apply(m); }, [setMode, apply]);
-  const toggle = useCallback(() => { setMode((prev) => { const n = NEXT[prev]; apply(n); return n; }); }, [setMode, apply]);
+  useEffect(() => apply(mode), [apply, mode]);
+
+  const set = useCallback((m: ThemeMode) => { setPreference('mode', m); apply(m); }, [setPreference, apply]);
+  const toggle = useCallback(() => { set(NEXT[mode]); }, [mode, set]);
 
   return { mode, set, toggle, apply };
 }

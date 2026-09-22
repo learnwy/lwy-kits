@@ -3,6 +3,8 @@
 // disables weekends. Timezone-safe date <-> string via local Y/M/D (never toISOString).
 import { useEffect, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
+import { enUS, zhCN } from 'date-fns/locale';
+import { useI18n } from '../../hooks/use-i18n';
 import 'react-day-picker/style.css';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';
 
@@ -23,6 +25,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
     <label className="flex cursor-pointer select-none items-center gap-2 text-[13px] text-fg-muted">
       <span
         role="switch"
+        aria-label={typeof label === 'string' ? label : undefined}
         aria-checked={checked}
         tabIndex={0}
         onClick={() => onChange(!checked)}
@@ -37,6 +40,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
 }
 
 export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: DatePickerProps) {
+  const { locale, t } = useI18n({ 'Choose a date': '选择日期', 'Weekdays only': '仅工作日' });
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const selected = value ? parseLocal(value) : undefined;
@@ -60,13 +64,14 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
   return (
     <div ref={ref} className="relative inline-block">
       <button type="button" aria-label={ariaLabel} onClick={() => setOpen((o) => !o)}
-        className={`${FIELD} inline-flex items-center gap-2`} title={workdayOnly ? '仅工作日（周末不供餐）' : undefined}>
-        <span className="tabular-nums">{value || '选择日期'}</span>
+        className={`${FIELD} inline-flex items-center gap-2`} title={workdayOnly ? t('Weekdays only') : undefined}>
+        <span className="tabular-nums">{value || t('Choose a date')}</span>
         <span className="text-fg-dim">▾</span>
       </button>
       {open && (
         <div className="absolute z-30 mt-1 rounded-[var(--radius)] border border-border bg-panel p-2 shadow-[var(--shadow)]">
           <DayPicker
+            locale={locale === 'zh-CN' ? zhCN : enUS}
             mode="single"
             selected={selected}
             defaultMonth={selected}
