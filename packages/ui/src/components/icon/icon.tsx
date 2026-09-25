@@ -2,7 +2,7 @@
 import {
   LayoutDashboard, BookOpen, Boxes, Blocks, Activity, Clock, GitBranch, Download,
   UtensilsCrossed, Star, ChevronRight, ChevronDown, X, ExternalLink, Search, Wrench,
-  Palette, Braces, CalendarClock, Binary, Link, Hash, Fingerprint, CaseSensitive, Copy, Check,
+  Palette, Braces, CalendarClock, Binary, Link, KeyRound, Hash, Fingerprint, Calculator, CaseSensitive, Copy, Check,
   TriangleAlert, Settings, Languages, Menu, Terminal, FileText, MessageSquare, Grid2X2, Sun, Moon,
 } from 'lucide-react';
 import type { IconMap, IconProps } from './types';
@@ -24,8 +24,8 @@ const ICONS: IconMap = {
   close: X,
   external: ExternalLink,
   search: Search,
-  color: Palette, json: Braces, date: CalendarClock, base64: Binary, url: Link, hash: Hash,
-  uuid: Fingerprint, text: CaseSensitive, copy: Copy, check: Check, warning: TriangleAlert,
+  color: Palette, json: Braces, date: CalendarClock, base64: Binary, url: Link, jwt: KeyRound, hash: Hash,
+  uuid: Fingerprint, number: Calculator, text: CaseSensitive, copy: Copy, check: Check, warning: TriangleAlert,
   settings: Settings, language: Languages, menu: Menu, command: Terminal, reports: FileText,
   messages: MessageSquare, feature: Grid2X2, sun: Sun, moon: Moon,
 };
