@@ -6,6 +6,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case connected, offline, warning, menuBar, document, network, networkOffline
     case tools, color, json, date, base64, url, hash, uuid, text, copy, check
     case grid, error, chevronRight, sidebar, focus, language, palette, search
+    case computer, processor, memory, disk, battery, charging, upload, download, clock, refresh, quit
 
     public var systemImage: String {
         switch self {
@@ -41,6 +42,17 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .language: "globe"
         case .palette: "paintbrush.pointed"
         case .search: "magnifyingglass"
+        case .computer: "desktopcomputer"
+        case .processor: "cpu"
+        case .memory: "memorychip"
+        case .disk: "internaldrive"
+        case .battery: "battery.100"
+        case .charging: "bolt.fill"
+        case .upload: "arrow.up"
+        case .download: "arrow.down"
+        case .clock: "clock"
+        case .refresh: "arrow.clockwise"
+        case .quit: "power"
         }
     }
 
