@@ -5,7 +5,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case clipboard, screenshot, entities, models, events, settings
     case connected, offline, warning, menuBar, document, network, networkOffline
     case tools, color, json, date, base64, url, hash, uuid, text, copy, check
-    case grid, error, chevronRight, sidebar, focus, language, palette, search
+    case grid, error, chevronLeft, chevronRight, sidebar, focus, language, palette, search
     case computer, processor, memory, disk, battery, charging, upload, download, clock, refresh, quit
 
     public var systemImage: String {
@@ -36,6 +36,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .check: "checkmark"
         case .grid: "square.grid.2x2"
         case .error: "exclamationmark.circle"
+        case .chevronLeft: "chevron.left"
         case .chevronRight: "chevron.right"
         case .sidebar: "sidebar.left"
         case .focus: "rectangle.topthird.inset.filled"
