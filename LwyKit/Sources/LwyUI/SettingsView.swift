@@ -5,11 +5,15 @@ import LwyI18n
 /// Harmless presentation preferences are independent of service and feature state.
 public struct SettingsView: View {
     @Binding var theme: AppTheme
+    public var accessory: AnyView?
     @AppStorage(AppPalette.storageKey) private var palette = AppPalette.cobalt.rawValue
     @AppStorage(AppLayout.storageKey) private var layout = AppLayout.workspace.rawValue
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
 
-    public init(theme: Binding<AppTheme>) { self._theme = theme }
+    public init(theme: Binding<AppTheme>, accessory: AnyView? = nil) {
+        self._theme = theme
+        self.accessory = accessory
+    }
 
     public var body: some View {
         Form {
@@ -40,6 +44,9 @@ public struct SettingsView: View {
                                           set: { language = $0.rawValue })) {
                     ForEach(AppLanguage.allCases, id: \.self) { Text($0.label).tag($0) }
                 } label: { Text(L.key("settings.language")) }
+            }
+            if let accessory {
+                Section { accessory }
             }
         }
         .formStyle(.grouped)
