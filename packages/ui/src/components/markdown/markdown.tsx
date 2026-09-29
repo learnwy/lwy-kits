@@ -8,7 +8,8 @@ import type { MarkdownProps } from './types';
 export function Markdown({ source, className }: MarkdownProps) {
   const html = useMemo(() => {
     const raw = marked.parse(source ?? '', { async: false }) as string;
-    return DOMPurify.sanitize(raw);
+    const sanitized = DOMPurify.sanitize(raw);
+    return sanitized.replace(/<table\b/g, '<div class="lwy-md-table-wrap"><table').replace(/<\/table>/g, '</table></div>');
   }, [source]);
   return <div className={`lwy-md ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }

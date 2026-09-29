@@ -108,6 +108,13 @@ body { font: 14px/1.55 var(--sans); background: var(--bg); color: var(--fg); -we
 .lwy-md code, .lwy-md-page code { font-family: var(--mono); font-size: 0.9em; background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
 .lwy-md pre, .lwy-md-page pre { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; overflow-x: auto; }
 .lwy-md blockquote, .lwy-md-page blockquote { border-left: 3px solid var(--border-strong); padding-left: 12px; color: var(--fg-muted); margin: 10px 0; }
+.lwy-md-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.lwy-md table, .lwy-md-page table { border-collapse: collapse; font-size: 13px; line-height: 1.5; width: max-content; min-width: 100%; }
+.lwy-md thead, .lwy-md-page thead { position: sticky; top: 0; }
+.lwy-md th, .lwy-md-page th { background: var(--panel-2); font-weight: 600; text-align: left; white-space: nowrap; }
+.lwy-md th, .lwy-md td, .lwy-md-page th, .lwy-md-page td { border: 1px solid var(--border); padding: 7px 12px; vertical-align: top; }
+.lwy-md td code, .lwy-md-page td code { font-size: 0.85em; overflow-wrap: break-word; word-break: normal; white-space: normal; }
+.lwy-md tr:hover, .lwy-md-page tr:hover { background: var(--panel-2); }
 
 /* Shared navigation uses the same semantic palette as feature panels. */
 .lwy-sidebar { display: flex; flex-direction: column; height: 100%; min-width: 0; background: var(--sidebar); color: var(--sidebar-fg); border-right: 1px solid var(--border); }
@@ -118,10 +125,12 @@ body { font: 14px/1.55 var(--sans); background: var(--bg); color: var(--fg); -we
 .lwy-sidebar-groups { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 20px; }
 .lwy-nav-group + .lwy-nav-group { margin-top: 20px; }
 .lwy-nav-group-label { margin: 12px 12px 8px; font-size: 11px; color: var(--fg-muted); }
+.lwy-nav-boundary-items, .lwy-nav-section-items { padding-inline-start: 16px; }
 .lwy-nav-row { display: flex; border-radius: 6px; margin: 3px 0; }
 .lwy-nav-row > button { display: flex; align-items: center; flex: 1; gap: 10px; min-width: 0; padding: 10px 12px; text-align: left; font-size: 13px; cursor: pointer; border-radius: 6px; }
 .lwy-nav-row > button > span { flex: 1; overflow-wrap: anywhere; }
 .lwy-nav-row > button > svg { flex-shrink: 0; }
+.lwy-nav-disclosure > button > span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-muted); }
 .lwy-nav-row:hover { background: var(--panel-2); color: var(--fg); }
 .lwy-nav-row.is-active { background: var(--sidebar-active-bg); color: var(--sidebar-active-fg); font-weight: 600; }
 .lwy-nav-row.has-active-child { color: var(--fg); }

@@ -6,6 +6,7 @@ export const Icons = {
   Color: 'color', Json: 'json', Date: 'date', Base64: 'base64', Url: 'url', Jwt: 'jwt', Hash: 'hash', Uuid: 'uuid', Number: 'number', Text: 'text',
   Copy: 'copy', Check: 'check', Warning: 'warning', Settings: 'settings', Language: 'language', Menu: 'menu',
   Command: 'command', Reports: 'reports', Messages: 'messages', Feature: 'feature', Sun: 'sun', Moon: 'moon',
+  Atlas: 'atlas',
 } as const;
 
 export type IconName = typeof Icons[keyof typeof Icons];
