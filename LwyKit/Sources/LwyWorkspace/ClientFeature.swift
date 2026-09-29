@@ -3,7 +3,7 @@ import LwyDesign
 
 /// Navigation groups are structural; each tool remains an independently addressable feature.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
-    case workspace, tools
+    case workspace, learn, tools
 }
 
 /// The host registers feature views; the shared shell never imports their implementations.
@@ -20,13 +20,14 @@ public struct ClientFeature: Identifiable {
 
     /// Compatibility boundary for externally supplied symbols and localized titles.
     public init(id: String, title: String, systemImage: String,
+                group: ClientFeatureGroup = .workspace,
                 refreshesWithConnection: Bool = true,
                 content: @escaping @MainActor (ClientSession) -> AnyView) {
         self.id = id
         self.title = title
         self.systemImage = systemImage
         self.icon = nil
-        self.group = .workspace
+        self.group = group
         self.localizedTitle = nil
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content

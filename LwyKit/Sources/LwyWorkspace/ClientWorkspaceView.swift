@@ -7,7 +7,6 @@ import LwyI18n
 @MainActor
 public struct ClientWorkspaceView: View {
     private let registry: ClientFeatureRegistry?
-    @Binding private var requestedFeature: String?
     @State private var session = ClientSession()
     @State private var navigation: ClientNavigation
     @State private var showConnection = false
@@ -17,9 +16,8 @@ public struct ClientWorkspaceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
 
-    public init(features: [ClientFeature], requestedFeature: Binding<String?> = .constant(nil)) {
+    public init(features: [ClientFeature]) {
         registry = try? ClientFeatureRegistry(features: features)
-        _requestedFeature = requestedFeature
         _navigation = State(initialValue: ClientNavigation(selection: features.first?.id))
     }
 
@@ -53,8 +51,6 @@ public struct ClientWorkspaceView: View {
         }
         .sheet(isPresented: $showConnection) { ClientConnectionView(session: session) }
         .sheet(isPresented: $showAppearance) { WorkspaceAppearanceSheet() }
-        .onAppear(perform: selectRequestedFeature)
-        .onChange(of: requestedFeature) { _, _ in selectRequestedFeature() }
         .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $navigation.requiresConfirmation,
                             titleVisibility: .visible) {
             Button(role: .destructive) { navigation.confirmDiscard(session: session) }
@@ -115,25 +111,29 @@ public struct ClientWorkspaceView: View {
                 ForEach(registry?.features(in: .workspace) ?? []) { feature in
                     featureButton(feature)
                 }
-                if let tools = registry?.features(in: .tools), !tools.isEmpty {
-                    Menu {
-                        ForEach(tools) { feature in
-                            Button { navigation.select(feature.id, session: session) } label: {
-                                Label(feature.title(locale: locale), systemImage: feature.systemImage)
+                ForEach(ClientFeatureGroup.allCases.filter { $0 != .workspace }, id: \.self) { group in
+                    if let features = registry?.features(in: group), !features.isEmpty {
+                        Menu {
+                            ForEach(features) { feature in
+                                Button { navigation.select(feature.id, session: session) } label: {
+                                    Label(feature.title(locale: locale), systemImage: feature.systemImage)
+                                }
+                                .accessibilityIdentifier("workspace.feature.\(feature.id)")
                             }
+                        } label: {
+                            Label { Text(groupTitle(group)) } icon: { groupIcon(group).image }
+                                .font(.callout.weight(.semibold)).padding(10)
                         }
-                    } label: {
-                        Label { Text(L.key("workspace.tools")) } icon: { AppIcon.tools.image }
-                            .font(.callout.weight(.semibold)).padding(10)
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .accessibilityIdentifier("workspace.\(group.rawValue)")
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
-                    .accessibilityIdentifier("workspace.tools")
                 }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         }
+        .accessibilityIdentifier("workspace.navigation")
     }
 
     private var featureHeading: some View {
@@ -173,13 +173,6 @@ public struct ClientWorkspaceView: View {
         registry?.features.first { $0.id == navigation.selection }
     }
 
-    private func selectRequestedFeature() {
-        guard let id = requestedFeature,
-              registry?.features.contains(where: { $0.id == id }) == true else { return }
-        requestedFeature = nil
-        navigation.select(id, session: session)
-    }
-
     private func featureButton(_ feature: ClientFeature) -> some View {
         Button { navigation.select(feature.id, session: session) } label: {
             Label(feature.title(locale: locale), systemImage: feature.systemImage)
@@ -197,9 +190,17 @@ public struct ClientWorkspaceView: View {
     }
 
     private func groupTitle(_ group: ClientFeatureGroup) -> LocalizedStringResource {
-        group == .tools ? L.key("workspace.tools") : L.key("layout.workspace")
+        switch group {
+        case .workspace: L.key("layout.workspace")
+        case .learn: L.key("workspace.learn")
+        case .tools: L.key("workspace.tools")
+        }
     }
     private func groupIcon(_ group: ClientFeatureGroup) -> AppIcon {
-        group == .tools ? .tools : .grid
+        switch group {
+        case .workspace: .grid
+        case .learn: .learn
+        case .tools: .tools
+        }
     }
 }

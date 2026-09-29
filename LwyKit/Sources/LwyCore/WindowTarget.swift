@@ -10,11 +10,10 @@ public enum WindowTarget: Hashable, Sendable, Codable {
     case main(boundary: String)
     /// 截图标注窗。每张截图一个，按 shotID 去重。
     case annotate(shotID: String)
-    /// Legacy settings-window identity retained for Codable compatibility.
-    /// The Mac app now selects Settings in its main window instead of opening this scene.
+    /// 设置窗。系统单例（⌘,）。
     case settings
 
-    /// SwiftUI `WindowGroup`/`Window` scene ID; `settings` is legacy and has no Mac scene.
+    /// SwiftUI `WindowGroup`/`Window` 的 scene id。
     public var sceneID: String {
         switch self {
         case .main: "main"
@@ -25,7 +24,8 @@ public enum WindowTarget: Hashable, Sendable, Codable {
 
     /// `openWindow(value:)` 的去重键。**相同键必须复用同一窗口**。
     ///
-    /// Legacy `settings` has a global key; annotation windows are keyed by shot ID.
+    /// 注意 `settings` 与 `annotate` 的区别：设置窗全局唯一（键不含参数），
+    /// 标注窗按截图区分（键含 shotID）——同一张图再点开应聚焦原窗，不同图各开各的。
     public var dedupeKey: String {
         switch self {
         case .main(let b): "main:\(b)"
@@ -39,7 +39,7 @@ public enum WindowTarget: Hashable, Sendable, Codable {
         switch self {
         case .main: true       // 不同 boundary 各一个
         case .annotate: true   // 不同截图各一个
-        case .settings: false  // Legacy settings-window identity remains a singleton.
+        case .settings: false  // 系统标准设置窗，恒单例
         }
     }
 }

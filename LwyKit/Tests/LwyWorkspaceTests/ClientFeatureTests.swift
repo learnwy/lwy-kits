@@ -29,6 +29,27 @@ struct ClientFeatureTests {
         #expect(registry.features[0].title(locale: Locale(identifier: "zh-Hans")) == "Fixture")
     }
 
+    @Test("Learn is the middle group and legacy registrations can opt in without changing existing callers")
+    func learnGroup() throws {
+        let workspace = ClientFeature(id: "history", title: "History", systemImage: "clock") { _ in
+            AnyView(EmptyView())
+        }
+        let learn = ClientFeature(id: "performance-course", title: "Performance Course",
+                                  systemImage: "books.vertical", group: .learn,
+                                  refreshesWithConnection: false) { _ in AnyView(EmptyView()) }
+        let registry = try ClientFeatureRegistry(features: [workspace, learn, tool("tools.color")])
+
+        #expect(ClientFeatureGroup.allCases == [.workspace, .learn, .tools])
+        #expect(registry.features(in: .workspace).map(\.id) == ["history"])
+        #expect(registry.features(in: .learn).map(\.id) == ["performance-course"])
+        #expect(registry.features(in: .tools).map(\.id) == ["tools.color"])
+        #expect(learn.icon == nil)
+        #expect(learn.systemImage == "books.vertical")
+        #expect(!learn.refreshesWithConnection)
+        #expect(L.string("workspace.learn", locale: Locale(identifier: "en")) == "Learn")
+        #expect(L.string("workspace.learn", locale: Locale(identifier: "zh-Hans")) == "学习")
+    }
+
     @Test("Duplicate and blank registrations are rejected before views can share identity or dirty state")
     func invalidRegistrations() {
         #expect(throws: ClientFeatureRegistrationError.duplicateID("tools.json")) {

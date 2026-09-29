@@ -12,12 +12,16 @@ public enum ClientSessionError: Error, Equatable {
 @Observable
 public final class ClientSession {
     public private(set) var generation = UUID()
+    public private(set) var macPairingGeneration = UUID()
     public private(set) var endpoint: String?
     public var connected: Bool { endpoint != nil }
+    public var pairedMacEndpoint: URL? { pairedMac?.endpoint }
+    public var pairedMacFingerprint: String? { pairedMac?.fingerprint }
 
     private var baseURL: URL?
     private var tokens = InMemoryTokenStore()
     private var clients: [String: ApiClient] = [:]
+    private var pairedMac: MacPairingConnection?
     private var dirtyFeatures: Set<String> = []
 
     public var hasUnsavedChanges: Bool { !dirtyFeatures.isEmpty }
@@ -64,6 +68,35 @@ public final class ClientSession {
         baseURL = nil
         endpoint = nil
         generation = UUID()
+        forgetPairedMac()
+    }
+
+    /// Pairing credentials stay in this app session and are never written to preferences.
+    public func pairMac(using invitation: MacPairingInvitation) async throws {
+        let started = macPairingGeneration
+        let connection = try await MacPairingClient().pair(
+            invitation: invitation, deviceID: UUID().uuidString, deviceName: "lwy iPhone")
+        guard started == macPairingGeneration else { throw CancellationError() }
+        acceptPairedMac(connection)
+    }
+
+    func acceptPairedMac(_ connection: MacPairingConnection) {
+        pairedMac = connection
+        macPairingGeneration = UUID()
+    }
+
+    public func forgetPairedMac() {
+        pairedMac = nil
+        macPairingGeneration = UUID()
+    }
+
+    public func readMacDisplayAwakeStatus() async throws -> MacDisplayAwakeStatus? {
+        guard let pairedMac else { return nil }
+        let started = macPairingGeneration
+        let status = try await MacPairingClient().displayAwakeStatus(connection: pairedMac)
+        try Task.checkCancellation()
+        guard started == macPairingGeneration else { throw CancellationError() }
+        return status
     }
 
     public func api(boundary: String = "base") -> ApiClient? {

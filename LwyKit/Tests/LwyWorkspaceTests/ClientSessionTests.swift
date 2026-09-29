@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import LwyClient
 @testable import LwyWorkspace
 
 @Suite("App session connection ownership")
@@ -48,5 +49,27 @@ struct ClientSessionTests {
             try session.connect(endpoint: "https://example.test", token: token)
         }
         #expect(!session.connected)
+    }
+
+    @Test("A paired Mac stays in memory and is forgotten on disconnect")
+    func pairedMacLifecycle() throws {
+        let session = ClientSession()
+        let endpoint = try #require(URL(string: "https://192.168.1.2:3456"))
+        let connection = try MacPairingConnection(
+            endpoint: endpoint,
+            token: String(repeating: "a", count: 64),
+            fingerprint: String(repeating: "b", count: 64))
+        let firstGeneration = session.macPairingGeneration
+        session.acceptPairedMac(connection)
+        #expect(session.pairedMacEndpoint == endpoint)
+        #expect(session.pairedMacFingerprint == String(repeating: "b", count: 64))
+        #expect(session.macPairingGeneration != firstGeneration)
+        #expect(!session.connected)
+        session.forgetPairedMac()
+        #expect(session.pairedMacEndpoint == nil)
+        session.acceptPairedMac(connection)
+        session.disconnect()
+        #expect(session.pairedMacEndpoint == nil)
+        #expect(session.pairedMacFingerprint == nil)
     }
 }

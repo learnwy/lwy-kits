@@ -29,8 +29,6 @@ public struct AppSettings: Sendable, Equatable, Codable {
     /// 才会出现在 ⌘-Tab 里**。菜单栏工具默认藏起来更清爽，但那样就没法用键盘切回主界面。
     /// 故做成用户可选，默认显示（用户明确要了 ⌘-Tab）。
     public var showsDockIcon: Bool
-    /// Keep the Mac display powered on while lwy is running. Does not override manual lock or policy.
-    public var keepDisplayAwake: Bool
 
     public static let `default` = AppSettings(
         captureDirBookmark: nil,
@@ -39,14 +37,12 @@ public struct AppSettings: Sendable, Equatable, Codable {
         historyLimit: 500,
         pollIntervalMillis: 500,
         captureHotkey: "⇧⌘5",
-        showsDockIcon: true,
-        keepDisplayAwake: false)
+        showsDockIcon: true)
 
     public init(captureDirBookmark: Data?, captureCopiesToClipboard: Bool,
                 captureSyncsToPeers: Bool, historyLimit: Int,
                 pollIntervalMillis: Int, captureHotkey: String,
-                showsDockIcon: Bool = true,
-                keepDisplayAwake: Bool = false) {
+                showsDockIcon: Bool = true) {
         self.captureDirBookmark = captureDirBookmark
         self.captureCopiesToClipboard = captureCopiesToClipboard
         self.captureSyncsToPeers = captureSyncsToPeers
@@ -54,24 +50,6 @@ public struct AppSettings: Sendable, Equatable, Codable {
         self.pollIntervalMillis = pollIntervalMillis
         self.captureHotkey = captureHotkey
         self.showsDockIcon = showsDockIcon
-        self.keepDisplayAwake = keepDisplayAwake
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case captureDirBookmark, captureCopiesToClipboard, captureSyncsToPeers
-        case historyLimit, pollIntervalMillis, captureHotkey, showsDockIcon, keepDisplayAwake
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        captureDirBookmark = try values.decodeIfPresent(Data.self, forKey: .captureDirBookmark)
-        captureCopiesToClipboard = try values.decode(Bool.self, forKey: .captureCopiesToClipboard)
-        captureSyncsToPeers = try values.decode(Bool.self, forKey: .captureSyncsToPeers)
-        historyLimit = try values.decode(Int.self, forKey: .historyLimit)
-        pollIntervalMillis = try values.decode(Int.self, forKey: .pollIntervalMillis)
-        captureHotkey = try values.decode(String.self, forKey: .captureHotkey)
-        showsDockIcon = try values.decodeIfPresent(Bool.self, forKey: .showsDockIcon) ?? true
-        keepDisplayAwake = try values.decodeIfPresent(Bool.self, forKey: .keepDisplayAwake) ?? false
     }
 
     /// 是否还需要首次引导（AC-25：没配保存目录就不该默默截图到某个猜测的位置）。
