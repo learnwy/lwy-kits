@@ -36,6 +36,7 @@ struct WindowTargetTests {
         #expect(r.requestOpen(.settings))
         #expect(r.requestOpen(.settings) == false)
         #expect(WindowTarget.settings.allowsMultipleInstances == false)
+        #expect(WindowTarget.settings.sceneID == "main")
     }
 
     @Test("关闭后可再次打开")

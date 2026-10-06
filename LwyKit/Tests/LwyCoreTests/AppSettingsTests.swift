@@ -23,10 +23,33 @@ struct AppSettingsTests {
         var s = AppSettings.default
         s.historyLimit = 1234
         s.captureCopiesToClipboard = false
+        s.keepDisplayAwake = true
         SettingsStore.save(s, to: d)
         let back = SettingsStore.load(d)
         #expect(back.historyLimit == 1234)
         #expect(back.captureCopiesToClipboard == false)
+        #expect(back.keepDisplayAwake)
+    }
+
+    @Test("Old settings preserve preferences and default display awake to off")
+    func decodesLegacySettingsWithoutDisplayAwake() throws {
+        let d = freshDefaults()
+        var original = AppSettings.default
+        original.captureDirBookmark = Data([1, 2, 3])
+        original.captureCopiesToClipboard = false
+        original.historyLimit = 1234
+        original.showsDockIcon = false
+        var legacy = try #require(JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(original)) as? [String: Any])
+        legacy.removeValue(forKey: "keepDisplayAwake")
+        d.set(try JSONSerialization.data(withJSONObject: legacy), forKey: SettingsStore.key)
+
+        let loaded = SettingsStore.load(d)
+        #expect(loaded.captureDirBookmark == original.captureDirBookmark)
+        #expect(loaded.captureCopiesToClipboard == false)
+        #expect(loaded.historyLimit == 1234)
+        #expect(loaded.showsDockIcon == false)
+        #expect(loaded.keepDisplayAwake == false)
     }
 
     @Test("无存储时回退默认")

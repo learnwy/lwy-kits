@@ -10,7 +10,7 @@ public enum WindowTarget: Hashable, Sendable, Codable {
     case main(boundary: String)
     /// 截图标注窗。每张截图一个，按 shotID 去重。
     case annotate(shotID: String)
-    /// 设置窗。系统单例（⌘,）。
+    /// Settings destination inside the singleton main workspace (⌘,).
     case settings
 
     /// SwiftUI `WindowGroup`/`Window` 的 scene id。
@@ -18,7 +18,7 @@ public enum WindowTarget: Hashable, Sendable, Codable {
         switch self {
         case .main: "main"
         case .annotate: "annotate"
-        case .settings: "settings"
+        case .settings: "main"
         }
     }
 
@@ -39,7 +39,7 @@ public enum WindowTarget: Hashable, Sendable, Codable {
         switch self {
         case .main: true       // 不同 boundary 各一个
         case .annotate: true   // 不同截图各一个
-        case .settings: false  // 系统标准设置窗，恒单例
+        case .settings: false  // Settings reuses the singleton workspace.
         }
     }
 }

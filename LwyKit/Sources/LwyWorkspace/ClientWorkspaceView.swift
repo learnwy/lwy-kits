@@ -7,6 +7,7 @@ import LwyI18n
 @MainActor
 public struct ClientWorkspaceView: View {
     private let registry: ClientFeatureRegistry?
+    @Binding private var requestedFeature: String?
     @State private var session = ClientSession()
     @State private var navigation: ClientNavigation
     @State private var showConnection = false
@@ -16,8 +17,9 @@ public struct ClientWorkspaceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
 
-    public init(features: [ClientFeature]) {
+    public init(features: [ClientFeature], requestedFeature: Binding<String?> = .constant(nil)) {
         registry = try? ClientFeatureRegistry(features: features)
+        _requestedFeature = requestedFeature
         _navigation = State(initialValue: ClientNavigation(selection: features.first?.id))
     }
 
@@ -51,6 +53,8 @@ public struct ClientWorkspaceView: View {
         }
         .sheet(isPresented: $showConnection) { ClientConnectionView(session: session) }
         .sheet(isPresented: $showAppearance) { WorkspaceAppearanceSheet() }
+        .onAppear(perform: selectRequestedFeature)
+        .onChange(of: requestedFeature) { _, _ in selectRequestedFeature() }
         .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $navigation.requiresConfirmation,
                             titleVisibility: .visible) {
             Button(role: .destructive) { navigation.confirmDiscard(session: session) }
@@ -171,6 +175,13 @@ public struct ClientWorkspaceView: View {
 
     private var selected: ClientFeature? {
         registry?.features.first { $0.id == navigation.selection }
+    }
+
+    private func selectRequestedFeature() {
+        guard let id = requestedFeature,
+              registry?.features.contains(where: { $0.id == id }) == true else { return }
+        requestedFeature = nil
+        navigation.select(id, session: session)
     }
 
     private func featureButton(_ feature: ClientFeature) -> some View {
