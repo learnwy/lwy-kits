@@ -1,23 +1,29 @@
-//! 原子文件写入（infra）——收口全仓 8+ 份重复的 tmp→rename 实现。
+//! Atomic file writes (infra), consolidating the 8+ duplicated tmp-then-rename implementations
+//! across the repository.
 //!
-//! 统一约定（取各副本中最严格者）：
-//! - 写临时文件 `<path>.lwytmp` → `sync_all()`（落盘）→ 可选 `chmod 0600`（在 rename 前设，避免窗口）→
-//!   原子 `rename` 到目标。
-//! - `mode: Some(0o600)` 用于 secret 文件（key/token）；`None` = 继承默认。
+//! Unified convention (taking the strictest of the copies):
+//! - Write a temp file `<path>.lwytmp`, then `sync_all()` (flush to disk), then optionally
+//!   `chmod 0600` (set before the rename to avoid a window), then atomically `rename` to the
+//!   target.
+//! - `mode: Some(0o600)` is for secret files (key/token); `None` inherits the default.
 //!
-//! 各调用方保留自己的 error 类型，用 `.map_err(...)` 包一层即可。纯 std，无新依赖。
+//! Each caller keeps its own error type and just wraps this with `.map_err(...)`. Pure std, no new
+//! dependencies.
 
 use std::io::Write;
 use std::path::Path;
 
-/// 原子写字节。`mode` = Some(unix 权限位)（如 `0o600`）则在 rename 前设于临时文件。
+/// Atomically write bytes. If `mode` is Some(unix permission bits) (such as `0o600`), it is set on
+/// the temp file before the rename.
 ///
-/// 失败清理：任何步骤出错都尽力删除临时文件，不留半成品。
+/// Failure cleanup: on an error at any step, the temp file is removed on a best-effort basis, so
+/// no half-written file is left behind.
 pub fn atomic_write(path: &Path, bytes: &[u8], mode: Option<u32>) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    // 临时文件与目标同目录（保证 rename 原子、跨盘不失败）。
+    // The temp file sits in the same directory as the target (so the rename is atomic and does not
+    // fail across disks).
     let tmp = tmp_sibling(path);
     let res = write_tmp_then_rename(&tmp, path, bytes, mode);
     if res.is_err() {
@@ -26,7 +32,7 @@ pub fn atomic_write(path: &Path, bytes: &[u8], mode: Option<u32>) -> std::io::Re
     res
 }
 
-/// 原子写字符串（便捷包装）。
+/// Atomically write a string (convenience wrapper).
 pub fn atomic_write_str(path: &Path, content: &str, mode: Option<u32>) -> std::io::Result<()> {
     atomic_write(path, content.as_bytes(), mode)
 }
@@ -42,18 +48,19 @@ fn write_tmp_then_rename(
         f.write_all(bytes)?;
         f.sync_all()?;
     }
-    // 0600 等权限：在 rename 前设于临时文件——目标一出现即已受限，无“可读窗口”。
+    // Permissions such as 0600 are set on the temp file before the rename: the target is already
+    // restricted the moment it appears, with no "readable window".
     #[cfg(unix)]
     if let Some(m) = mode {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(tmp, std::fs::Permissions::from_mode(m))?;
     }
     #[cfg(not(unix))]
-    let _ = mode; // 非 unix 忽略权限位。
+    let _ = mode; // Permission bits are ignored on non-unix.
     std::fs::rename(tmp, path)
 }
 
-/// 同目录临时文件名 `<file>.lwytmp`（同目录保证 rename 原子）。
+/// Same-directory temp file name `<file>.lwytmp` (the same directory keeps the rename atomic).
 fn tmp_sibling(path: &Path) -> std::path::PathBuf {
     let name = path
         .file_name()
