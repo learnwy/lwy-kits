@@ -1,8 +1,10 @@
-//! 有界滚动 NDJSON 事件流 + EventSink 抽象。
+//! Bounded rolling NDJSON event stream + the EventSink abstraction.
 //!
-//! writer、`read` 与 usage 查询都通过同目录稳定 sibling advisory lock 协调，
-//! 数据文件可在 compaction 时原子替换。该锁是 advisory contract；不遵守它的
-//! 外部 writer 仍可能造成丢写或损坏（尤其是同长度原地覆盖无法可靠侦测）。
+//! The writer, `read`, and usage queries all coordinate through a stable sibling advisory lock
+//! in the same directory, so the data file can be atomically replaced during compaction. The lock
+//! is an advisory contract; an external writer that does not honor it can still cause lost
+//! writes or corruption (in particular, same-length in-place overwrites cannot be reliably
+//! detected).
 
 use crate::EventError;
 use lwy_types::event::Event;
@@ -11,20 +13,20 @@ use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-/// 保留的事件流字节上限（滚动窗口）。超限触发 compaction。
+/// Byte cap on the retained event stream (rolling window). Exceeding it triggers compaction.
 pub const MAX_EVENT_STREAM_BYTES: u64 = 64 * 1024 * 1024;
 
 const LOCK_SUFFIX: &str = ".lock";
 const COMPACTION_TEMP_SUFFIX: &str = ".compact.tmp";
 const TAIL_READ_CHUNK_BYTES: u64 = 64 * 1024;
 
-/// 事件 sink：写入 + 尾部读取。
+/// Event sink: write + tail read.
 pub trait EventSink: Send + Sync {
     fn write(&self, event: &Event) -> Result<(), EventError>;
     fn read(&self, limit: usize) -> Result<Vec<Event>, EventError>;
 }
 
-/// 有界 NDJSON 事件流。
+/// A bounded NDJSON event stream.
 pub struct NdjsonSink {
     path: PathBuf,
     max_bytes: u64,
@@ -64,7 +66,8 @@ impl EventSink for NdjsonSink {
         ensure_open_regular_matches_path(&lock_file, &lock_path)?;
 
         let mut data_file = open_data_file(&self.path)?;
-        // 兼容仍只锁 data inode 的旧 writer；稳定 sibling lock 是权威协调点。
+        // Stay compatible with old writers that lock only the data inode; the stable sibling lock
+        // is the authoritative coordination point.
         data_file.lock()?;
         if append_if_fits(&mut data_file, &self.path, &record, self.max_bytes)? {
             return Ok(());
@@ -170,7 +173,8 @@ fn replace_with_compacted_tail(
     let source_bytes = data_file.metadata()?.len();
     let valid_records = read_recent_valid_records(data_file, source_bytes, max_bytes)?;
 
-    // 留出约四分之一 headroom，避免达到上限后每个新事件都触发一次 compaction。
+    // Leave about a quarter of headroom so that, once the cap is reached, not every new event
+    // triggers a compaction.
     let target_bytes = (max_bytes - max_bytes / 4).max(new_record.len() as u64);
     let mut retained_bytes = new_record.len() as u64;
     let mut retained_reverse = Vec::new();
@@ -251,7 +255,7 @@ fn read_recent_valid_records(
         for event in stream {
             match event {
                 Ok(event) => records.push(serde_json::to_vec(&event)?),
-                // 撕裂或非法的物理行不进入保留尾部。
+                // Torn or invalid physical lines do not enter the retained tail.
                 Err(_) => break,
             }
         }
@@ -466,7 +470,7 @@ fn trim_ascii_whitespace(mut bytes: &[u8]) -> &[u8] {
     bytes
 }
 
-/// 丢弃一切的 sink（测试 / 禁用 telemetry）。
+/// A sink that discards everything (tests / telemetry disabled).
 pub struct NullSink;
 
 impl EventSink for NullSink {
