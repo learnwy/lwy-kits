@@ -1,47 +1,51 @@
 import Foundation
 
-/// 本地化入口——**唯一**知道字符串资源住在哪个 bundle 的地方。
+/// Localization entry point: the **only** place that knows which bundle holds the string resources.
 ///
-/// 存在理由：不这样做的话，每个调用点都要写
-/// `LocalizedStringResource("k", bundle: .atURL(Bundle.module.bundleURL))`——
-/// 又长又重复，且 `Bundle.module` 只在**定义它的那个 target 内部**有效，
-/// 调用方一旦跨包写这行就会静默取到错误的 bundle（拿不到译文，回退成 key 本身）。
-/// 收口成一个函数后，调用点只写 `L.themeSystem`。
+/// Why it exists: otherwise every call site would have to write
+/// `LocalizedStringResource("k", bundle: .atURL(Bundle.module.bundleURL))`, which is long and
+/// repetitive, and `Bundle.module` is valid only **inside the target that defines it**; a caller
+/// that writes this line across packages silently gets the wrong bundle (no translation found,
+/// falling back to the key itself). Funneled into one function, call sites just write
+/// `L.themeSystem`.
 public enum L {
-    /// 资源所在 bundle。`Bundle.module` 在此 target 内解析，故只此一处。
+    /// The bundle holding the resources. `Bundle.module` resolves inside this target, hence only here.
     public static let bundle = Bundle.module
 
-    /// 按 key 取本地化资源。内部用；对外优先用下面的具名常量（编译期防拼错）。
+    /// Looks up a localized resource by key. Internal use; externally prefer the named constants
+    /// below (typos are caught at compile time).
     public static func key(_ k: String.LocalizationValue, locale: Locale = AppLanguage.load().locale) -> LocalizedStringResource {
         LocalizedStringResource(k, locale: locale, bundle: .atURL(bundle.bundleURL))
     }
 
-    /// 取纯 `String`（用于非 SwiftUI 场景：通知文案、菜单项、日志）。
+    /// Gets a plain `String` (for non-SwiftUI uses: notification text, menu items, logs).
     public static func string(_ k: String.LocalizationValue, locale: Locale = AppLanguage.load().locale) -> String {
         String(localized: key(k, locale: locale))
     }
 }
 
 public extension Bundle {
-    /// 文案资源所在 bundle。
+    /// The bundle holding the copy resources.
     ///
-    /// 对外暴露这一个符号，是为了让跨包调用方**永远不要**自己写 `Bundle.module`
-    /// ——那会解析到调用方自己的 bundle，查不到译文就静默回退成 key 本身。
+    /// This one symbol is exposed so that cross-package callers **never** write `Bundle.module`
+    /// themselves: that resolves to the caller's own bundle, finds no translation, and silently
+    /// falls back to the key itself.
     static var lwyI18n: Bundle { L.bundle }
 }
 
-// MARK: - 具名常量
+// MARK: - Named constants
 //
-// 为什么不让调用点直接写字符串 key：拼错 key 不会编译失败，只会在界面上显示原始 key
-// ——而且往往只在某个少见路径上才被发现。具名常量把这类错误提前到编译期。
+// Why call sites do not write string keys directly: a mistyped key does not fail to compile, it
+// just shows the raw key in the UI, and often only on some rarely used path. Named constants
+// move this class of error to compile time.
 
 public extension L {
-    // 主题
+    // Theme
     static var themeSystem: LocalizedStringResource { key("theme.system") }
     static var themeLight: LocalizedStringResource { key("theme.light") }
     static var themeDark: LocalizedStringResource { key("theme.dark") }
 
-    // 连接态
+    // Connection state
     static var connConnected: LocalizedStringResource { key("conn.connected") }
     static var connOffline: LocalizedStringResource { key("conn.offline") }
     static var connUnauthorized: LocalizedStringResource { key("conn.unauthorized") }

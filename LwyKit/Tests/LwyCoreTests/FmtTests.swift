@@ -4,13 +4,14 @@ import Foundation
 
 @Suite("区域感知格式化（AC-24）")
 struct FmtTests {
-    /// 自造格式串在非中文区域、12/24 小时制、不同日历下会全线出错——
-    /// 而这类错误没人报 bug，只是"感觉不对"。用系统格式化器就没有这个类别的问题。
+    /// Hand-rolled format strings go wrong across the board in non-Chinese locales, 12/24-hour
+    /// settings, and different calendars, and nobody files a bug for that; it just "feels off".
+    /// Using the system formatter avoids this whole class of problem.
     @Test("绝对时间非空且不是原始 Date 描述")
     func absoluteIsFormatted() {
         let s = Fmt.absolute(Date(timeIntervalSince1970: 1_756_700_000))
         #expect(!s.isEmpty)
-        #expect(!s.contains("+0000"), "疑似直接打印了 Date：\(s)")
+        #expect(!s.contains("+0000"), "looks like a Date was printed directly: \(s)")
     }
 
     @Test("字节数用系统度量，不自己除 1024")

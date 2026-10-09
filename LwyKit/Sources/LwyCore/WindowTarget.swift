@@ -1,19 +1,20 @@
 import Foundation
 
-/// 窗口标识与去重规则（AC-20）。
+/// Window identity and dedupe rules (AC-20).
 ///
-/// 为什么要建模而不是散落字符串：AC-20 要求"复用已存在的窗口而非重复开窗"，
-/// 这是**可测行为**。把窗口身份收成值类型后，"同一目标是否该复用"可以在
-/// 不启动 UI 的前提下断言；散落的 `openWindow(id: "annotate")` 只能靠人肉点。
+/// Why model this instead of scattering strings: AC-20 requires "reuse an existing window rather
+/// than opening a duplicate", which is **testable behavior**. With window identity collected into
+/// a value type, "should the same target be reused" can be asserted without launching any UI;
+/// scattered `openWindow(id: "annotate")` calls can only be checked by clicking through by hand.
 public enum WindowTarget: Hashable, Sendable, Codable {
-    /// 主窗口。可多开——不同 boundary 各一个，互不干扰。
+    /// Main window. Can be opened multiple times, one per boundary, without interfering with each other.
     case main(boundary: String)
-    /// 截图标注窗。每张截图一个，按 shotID 去重。
+    /// Screenshot annotation window. One per screenshot, deduped by shotID.
     case annotate(shotID: String)
     /// Settings destination inside the singleton main workspace (⌘,).
     case settings
 
-    /// SwiftUI `WindowGroup`/`Window` 的 scene id。
+    /// The scene id of the SwiftUI `WindowGroup`/`Window`.
     public var sceneID: String {
         switch self {
         case .main: "main"
@@ -22,10 +23,12 @@ public enum WindowTarget: Hashable, Sendable, Codable {
         }
     }
 
-    /// `openWindow(value:)` 的去重键。**相同键必须复用同一窗口**。
+    /// The dedupe key for `openWindow(value:)`. **The same key must reuse the same window**.
     ///
-    /// 注意 `settings` 与 `annotate` 的区别：设置窗全局唯一（键不含参数），
-    /// 标注窗按截图区分（键含 shotID）——同一张图再点开应聚焦原窗，不同图各开各的。
+    /// Note the difference between `settings` and `annotate`: the settings window is globally
+    /// unique (the key has no parameters), while annotation windows are distinguished per
+    /// screenshot (the key includes shotID). Opening the same image again should focus the
+    /// existing window, and different images each get their own.
     public var dedupeKey: String {
         switch self {
         case .main(let b): "main:\(b)"
@@ -34,27 +37,28 @@ public enum WindowTarget: Hashable, Sendable, Codable {
         }
     }
 
-    /// 该目标是否允许多个实例同时存在。
+    /// Whether this target allows several instances to exist at once.
     public var allowsMultipleInstances: Bool {
         switch self {
-        case .main: true       // 不同 boundary 各一个
-        case .annotate: true   // 不同截图各一个
+        case .main: true       // one per boundary
+        case .annotate: true   // one per screenshot
         case .settings: false  // Settings reuses the singleton workspace.
         }
     }
 }
 
-/// 已开窗口的登记簿——`openWindow` 的去重靠它，而不是靠 SwiftUI 猜。
+/// Registry of open windows: `openWindow` dedupe relies on it rather than on SwiftUI guessing.
 ///
-/// SwiftUI 的 `Window` 天然单例，但 `WindowGroup` 会按 value 开新窗；
-/// 要实现 AC-20 的"复用"，需要知道某个 value 是否已有窗口在。
+/// SwiftUI's `Window` is naturally a singleton, but `WindowGroup` opens a new window per value;
+/// to achieve AC-20's "reuse", we need to know whether a window already exists for a value.
 public final class WindowRegistry: @unchecked Sendable {
     private let lock = NSLock()
     private var open: Set<String> = []
 
     public init() {}
 
-    /// 请求打开某窗口。返回 `true` = 需要新开；`false` = 已存在，应聚焦而非重开。
+    /// Requests opening a window. Returns `true` = a new one must be opened; `false` = it already
+    /// exists, so focus it instead of reopening.
     public func requestOpen(_ target: WindowTarget) -> Bool {
         lock.withLock {
             let key = target.dedupeKey

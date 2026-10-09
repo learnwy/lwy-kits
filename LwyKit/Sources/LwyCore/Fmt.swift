@@ -1,26 +1,27 @@
 import Foundation
 
-/// 区域感知格式化（AC-24）。
+/// Locale-aware formatting (AC-24).
 ///
-/// 存在理由：剪贴板历史与截图列表满屏时间戳。自造 `"yyyy-MM-dd HH:mm"` 会在
-/// 非中文区域、12/24 小时制、不同日历下全线出错——而这类错误没人报 bug，只是"感觉不对"。
+/// Why it exists: the clipboard history and screenshot lists are full of timestamps. A
+/// hand-rolled `"yyyy-MM-dd HH:mm"` goes wrong across the board in non-Chinese locales, 12/24-hour
+/// settings, and different calendars, and nobody files a bug for that; it just "feels off".
 public enum Fmt {
-    /// 列表里的相对时间："3 分钟前" / "3 minutes ago"。
+    /// Relative time in lists, e.g. "3 minutes ago" (localized to the current locale).
     public static func relative(_ date: Date, to ref: Date = .now) -> String {
         date.formatted(.relative(presentation: .named))
             .isEmpty ? absolute(date) : date.formatted(.relative(presentation: .named))
     }
 
-    /// 绝对时间（详情/悬浮提示）：随区域自动切 12/24 小时制。
+    /// Absolute time (details / hover tooltip): switches between 12/24-hour clocks by locale.
     public static func absolute(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .shortened)
     }
 
-    /// 字节数："1.2 MB"——用系统度量，不自己除 1024。
+    /// Byte count, e.g. "1.2 MB": uses the system formatter instead of dividing by 1024 by hand.
     public static func bytes(_ count: Int) -> String {
         count.formatted(.byteCount(style: .file))
     }
 
-    /// 整数（历史条数等）：带区域千分位。
+    /// Integers (history entry counts and so on): with the locale's thousands separator.
     public static func count(_ n: Int) -> String { n.formatted(.number) }
 }

@@ -6,7 +6,7 @@ import Foundation
 struct AppThemeTests {
     @Test("system 不覆盖配色，light/dark 覆盖")
     func colorSchemeMapping() {
-        // system 必须是"主动跟随"而非某个固定值——映射到 nil 才不覆盖系统外观。
+        // system must be "actively following" rather than a fixed value: mapping to nil is what avoids overriding the system appearance.
         #expect(AppTheme.system.colorScheme == nil)
         #expect(AppTheme.light.colorScheme == .light)
         #expect(AppTheme.dark.colorScheme == .dark)
@@ -29,7 +29,7 @@ struct AppThemeTests {
 
     @Test("存储值损坏时回退 system 而非崩溃")
     func corruptValueFallsBack() {
-        // 真实场景：降级安装、手改 plist、或将来枚举改名。
+        // Real-world cases: downgrade installs, hand-edited plists, or a future enum rename.
         let d = UserDefaults(suiteName: "lwy.test.corrupt.\(UUID().uuidString)")!
         d.set("chartreuse", forKey: ThemeStorage.key)
         #expect(ThemeStorage.load(d) == .system)
@@ -40,7 +40,7 @@ struct AppThemeTests {
         for t in AppTheme.allCases {
             let s = String(localized: t.label)
             #expect(!s.isEmpty)
-            #expect(!s.hasPrefix("theme."), "\(t) 的标签回退成了 key：\(s)")
+            #expect(!s.hasPrefix("theme."), "the label of \(t) fell back to the key: \(s)")
         }
     }
 }
@@ -54,7 +54,7 @@ struct IconTests {
                    Icon.warning, Icon.menuBar]
         for n in all {
             #expect(!n.isEmpty)
-            #expect(!n.contains(" "), "SF Symbol 名不应含空格：\(n)")
+            #expect(!n.contains(" "), "an SF Symbol name must not contain spaces: \(n)")
         }
     }
 }

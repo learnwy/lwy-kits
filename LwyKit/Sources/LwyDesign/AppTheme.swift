@@ -1,14 +1,15 @@
 import SwiftUI
 import LwyI18n
 
-/// 应用主题：跟随系统 / 强制浅色 / 强制深色（AC-21）。
+/// App theme: follow the system / force light / force dark (AC-21).
 ///
-/// 三态而非布尔：`system` 不是"某个默认值"，而是**主动跟随**——用户改系统外观时应用要跟着变。
-/// 布尔表达不了这个区别。
+/// Three states rather than a boolean: `system` is not "some default value" but **actively
+/// following**: when the user changes the system appearance the app must follow.
+/// A boolean cannot express that difference.
 public enum AppTheme: String, CaseIterable, Sendable, Codable {
     case system, light, dark
 
-    /// 交给 SwiftUI 的 `.preferredColorScheme`。`system` → `nil` = 不覆盖。
+    /// Handed to SwiftUI's `.preferredColorScheme`. `system` → `nil` = no override.
     public var colorScheme: ColorScheme? {
         switch self {
         case .system: nil
@@ -17,7 +18,7 @@ public enum AppTheme: String, CaseIterable, Sendable, Codable {
         }
     }
 
-    /// 设置界面里的显示名。文案住在 LwyI18n，此处只引用（AC-23）。
+    /// Display name in the settings UI. The copy lives in LwyI18n; this only references it (AC-23).
     public var label: LocalizedStringResource {
         switch self {
         case .system: L.themeSystem
@@ -27,11 +28,12 @@ public enum AppTheme: String, CaseIterable, Sendable, Codable {
     }
 }
 
-/// 主题持久化。两个 app target 共用，故住在包里而非各自 app。
+/// Theme persistence. Shared by both app targets, so it lives in the package rather than in each app.
 public enum ThemeStorage {
     public static let key = "lwy.appTheme"
 
-    /// 读当前主题；无存储或值损坏时回退 `.system`（**不崩、不猜**）。
+    /// Reads the current theme; falls back to `.system` when nothing is stored or the value is
+    /// corrupt (**no crash, no guessing**).
     public static func load(_ defaults: UserDefaults = .standard) -> AppTheme {
         guard let raw = defaults.string(forKey: key), let t = AppTheme(rawValue: raw) else {
             return .system

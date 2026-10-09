@@ -10,7 +10,7 @@ private func v(_ m: String, _ b: String, _ t: TimeInterval) -> InstanceVersion {
 struct InstanceVersionTests {
     @Test("语义化版本比较，不是字符串比较")
     func semanticNotLexical() {
-        // 字符串比较会说 "0.10.0" < "0.9.0"（因为 '1' < '9'），这是经典错误。
+        // String comparison would say "0.10.0" < "0.9.0" (because '1' < '9'), a classic mistake.
         #expect(v("0.9.0", "1", 0) < v("0.10.0", "1", 0))
         #expect(v("1.0.0", "1", 0) > v("0.99.99", "1", 0))
     }
@@ -22,7 +22,7 @@ struct InstanceVersionTests {
 
     @Test("版本与构建号都相同时比构建时间——开发期唯一有区分度的一维")
     func mtimeBreaksTie() {
-        // 迭代中版本号往往不动，只有重新构建的 mtime 在前进。
+        // Across iterations the version number often stays put; only the rebuilt mtime advances.
         #expect(v("0.1.0", "1", 1000) < v("0.1.0", "1", 2000))
     }
 
@@ -37,7 +37,7 @@ struct InstanceVersionTests {
         #expect(InstanceArbiter.decide(mine: v("0.1.0", "1", 0), theirs: nil) == .takeOver)
     }
 
-    /// 用户的场景：刚构建了新代码去跑，不该被几小时前的旧实例挡住。
+    /// The user's scenario: just built new code and ran it; it must not be blocked by an old instance from hours ago.
     @Test("新版本接管旧版本")
     func newerTakesOver() {
         #expect(InstanceArbiter.decide(mine: v("0.2.0", "1", 0),
@@ -52,7 +52,7 @@ struct InstanceVersionTests {
                                        theirs: v("0.2.0", "1", 0)) == .yield)
     }
 
-    /// 同版本保留已运行的那个：双击图标不该把正在用的实例杀掉重启。
+    /// At the same version, keep the one already running: double-clicking the icon must not kill and restart the instance in use.
     @Test("同版本让位给已运行的实例")
     func sameVersionYieldsToRunning() {
         #expect(InstanceArbiter.decide(mine: v("0.1.0", "1", 1000),

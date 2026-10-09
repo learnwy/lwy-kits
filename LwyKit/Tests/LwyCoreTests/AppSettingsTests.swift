@@ -10,7 +10,7 @@ struct AppSettingsTests {
 
     @Test("未配保存目录 = 需要引导")
     func needsOnboardingWhenNoDir() {
-        // 这正是用户反馈的第 2 条：首次进去没人问过保存到哪。
+        // This is exactly item 2 of the user's feedback: on first entry nobody asked where to save.
         #expect(AppSettings.default.needsOnboarding)
         var s = AppSettings.default
         s.captureDirBookmark = Data([1, 2, 3])
@@ -66,7 +66,7 @@ struct AppSettingsTests {
 
     @Test("越界值被夹回合法区间——不信任存储值")
     func outOfRangeIsClamped() {
-        // 手改 plist、降级安装都可能写进越界值；0ms 轮询会烧 CPU。
+        // Hand-edited plists and downgrade installs can both write out-of-range values; 0ms polling would burn CPU.
         var s = AppSettings.default
         s.pollIntervalMillis = 0
         s.historyLimit = -5

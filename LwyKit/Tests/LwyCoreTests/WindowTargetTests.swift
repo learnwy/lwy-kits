@@ -4,12 +4,12 @@ import Foundation
 
 @Suite("多窗口：身份与复用（AC-20）")
 struct WindowTargetTests {
-    /// AC-20 的核心："从菜单栏或快捷键请求某功能时，复用已存在的窗口而非重复开窗"。
+    /// The core of AC-20: "when a feature is requested from the menu bar or a hotkey, reuse the existing window instead of opening a duplicate".
     @Test("同一目标第二次请求应复用，不新开")
     func secondRequestReuses() {
         let r = WindowRegistry()
-        #expect(r.requestOpen(.annotate(shotID: "s1")) == true, "首次应新开")
-        #expect(r.requestOpen(.annotate(shotID: "s1")) == false, "第二次应复用")
+        #expect(r.requestOpen(.annotate(shotID: "s1")) == true, "the first request should open a new window")
+        #expect(r.requestOpen(.annotate(shotID: "s1")) == false, "the second request should reuse it")
         #expect(r.count == 1)
     }
 
@@ -26,7 +26,7 @@ struct WindowTargetTests {
         let r = WindowRegistry()
         #expect(r.requestOpen(.main(boundary: "base")))
         #expect(r.requestOpen(.main(boundary: "self")))
-        #expect(r.requestOpen(.main(boundary: "base")) == false, "同 boundary 应复用")
+        #expect(r.requestOpen(.main(boundary: "base")) == false, "the same boundary should reuse the window")
         #expect(r.count == 2)
     }
 
@@ -45,7 +45,7 @@ struct WindowTargetTests {
         _ = r.requestOpen(.annotate(shotID: "s1"))
         r.didClose(.annotate(shotID: "s1"))
         #expect(r.isOpen(.annotate(shotID: "s1")) == false)
-        #expect(r.requestOpen(.annotate(shotID: "s1")), "关闭后应能重新打开")
+        #expect(r.requestOpen(.annotate(shotID: "s1")), "it should be possible to reopen after closing")
     }
 
     @Test("去重键不串台")
@@ -53,9 +53,9 @@ struct WindowTargetTests {
         let keys = Set([
             WindowTarget.main(boundary: "base").dedupeKey,
             WindowTarget.main(boundary: "self").dedupeKey,
-            WindowTarget.annotate(shotID: "base").dedupeKey,  // 与 main:base 同名参数，故意
+            WindowTarget.annotate(shotID: "base").dedupeKey,  // same parameter as main:base, on purpose
             WindowTarget.settings.dedupeKey,
         ])
-        #expect(keys.count == 4, "去重键发生碰撞：\(keys)")
+        #expect(keys.count == 4, "dedupe keys collided: \(keys)")
     }
 }

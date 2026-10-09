@@ -1,33 +1,36 @@
 import Foundation
 
-/// 用户可配置项——两端共享（AC-21 主题之外的其余设置）。
+/// User-configurable settings, shared by both platforms (all settings other than the AC-21 theme).
 ///
-/// 独立于 `AppTheme`：主题是 LwyDesign 的事（影响渲染），这里是**行为**配置。
-/// 都放 `@AppStorage` 会让键名散落在视图里，改一个键要全局搜——收成一处。
+/// Separate from `AppTheme`: the theme belongs to LwyDesign (it affects rendering), while this
+/// is **behavior** configuration. Putting everything in `@AppStorage` would scatter key names
+/// across views, so changing one key would need a global search; collect them in one place.
 public struct AppSettings: Sendable, Equatable, Codable {
-    /// 截图保存目录。`nil` = 尚未配置（首次运行需引导）。
+    /// Screenshot save directory. `nil` = not configured yet (first run needs onboarding).
     ///
-    /// 用书签数据而非路径字符串：Mac 沙盒下用户选的目录需要**安全作用域书签**
-    /// 才能在下次启动后继续访问，存路径字符串重启就失效。
+    /// Uses bookmark data rather than a path string: under the Mac sandbox, a directory the user
+    /// picked needs a **security-scoped bookmark** to stay accessible after the next launch; a
+    /// stored path string stops working after a restart.
     public var captureDirBookmark: Data?
-    /// 截图后自动复制到剪贴板。
+    /// Automatically copy to the clipboard after a screenshot.
     public var captureCopiesToClipboard: Bool
-    /// 截图后自动同步到已配对设备。
+    /// Automatically sync to paired devices after a screenshot.
     public var captureSyncsToPeers: Bool
-    /// 剪贴板历史上限；超出后丢弃最旧的。
+    /// Clipboard history limit; the oldest entries are discarded beyond it.
     public var historyLimit: Int
-    /// 剪贴板轮询间隔（毫秒）。C-1：macOS 无变更通知，只能轮询。
+    /// Clipboard polling interval (milliseconds). C-1: macOS has no change notification, so polling is the only option.
     public var pollIntervalMillis: Int
-    /// 区域截图快捷键（显示用；实际注册在 app 层）。
+    /// Region-screenshot hotkey (for display; the actual registration lives in the app layer).
     public var captureHotkey: String
-    /// 是否在 Dock 显示图标。
+    /// Whether to show an icon in the Dock.
     ///
-    /// `true` = 常规应用：**能被 ⌘-Tab 切换到**，Dock 有图标。
-    /// `false` = 配件应用（`LSUIElement`）：只在菜单栏，不占 Dock、不进 ⌘-Tab。
+    /// `true` = regular app: **reachable with ⌘-Tab**, with a Dock icon.
+    /// `false` = accessory app (`LSUIElement`): menu bar only, no Dock slot, absent from ⌘-Tab.
     ///
-    /// 这不是纯偏好——它决定 `NSApp.activationPolicy`，而**只有 `.regular` 的应用
-    /// 才会出现在 ⌘-Tab 里**。菜单栏工具默认藏起来更清爽，但那样就没法用键盘切回主界面。
-    /// 故做成用户可选，默认显示（用户明确要了 ⌘-Tab）。
+    /// This is not a pure preference: it determines `NSApp.activationPolicy`, and **only
+    /// `.regular` apps appear in ⌘-Tab**. Hiding a menu-bar tool is tidier by default, but then
+    /// there is no keyboard way back to the main window. So it is user-selectable and defaults
+    /// to shown (the user explicitly asked for ⌘-Tab).
     public var showsDockIcon: Bool
     /// Keep the Mac display powered on while lwy is running.
     public var keepDisplayAwake: Bool
@@ -74,14 +77,16 @@ public struct AppSettings: Sendable, Equatable, Codable {
         keepDisplayAwake = try values.decodeIfPresent(Bool.self, forKey: .keepDisplayAwake) ?? false
     }
 
-    /// 是否还需要首次引导（AC-25：没配保存目录就不该默默截图到某个猜测的位置）。
+    /// Whether first-run onboarding is still needed (AC-25: without a configured save directory,
+    /// screenshots must not silently go to some guessed location).
     public var needsOnboarding: Bool { captureDirBookmark == nil }
 
-    /// 轮询间隔的合法区间。太小空耗 CPU，太大丢复制。
+    /// Valid range for the polling interval. Too small wastes CPU, too large misses copies.
     public static let minPollMillis = 200
     public static let maxPollMillis = 5000
 
-    /// 夹取到合法区间——**不信任存储值**（手改 plist、降级安装都可能写进越界值）。
+    /// Clamps to the valid range. **Stored values are not trusted** (hand-edited plists and
+    /// downgrade installs can both write out-of-range values).
     public var sanitized: AppSettings {
         var s = self
         s.pollIntervalMillis = min(Self.maxPollMillis, max(Self.minPollMillis, pollIntervalMillis))
@@ -90,7 +95,8 @@ public struct AppSettings: Sendable, Equatable, Codable {
     }
 }
 
-/// 设置持久化。与 `ThemeStorage` 同构：损坏值回退默认，不崩不猜。
+/// Settings persistence. Mirrors `ThemeStorage`: a corrupt value falls back to the default,
+/// without crashing or guessing.
 public enum SettingsStore {
     public static let key = "lwy.appSettings"
 
