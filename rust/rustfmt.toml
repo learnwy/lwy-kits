@@ -1,9 +1,9 @@
-# rustfmt 默认风格，只改一处：不重排 `mod` 声明。
+# Default rustfmt style, with a single change: `mod` declarations are not reordered.
 #
-# `max_width` 等一律用默认（100）——格式是最不该有个人偏好的地方，
-# 用最通用的设定，读者/新贡献者/CI 三方无需协商。
+# `max_width` and the rest use the defaults (100). Formatting is the last place for personal
+# preference; the most common settings spare readers, new contributors, and CI any negotiation.
 #
-# `reorder_modules = false` 是唯一例外：`cli/src/main.rs` 的 mod 声明按
-# **关注点**分组（dispatch 面 / 领域 verb / 基础设施），字母序会把这个
-# 分组打散。这条是可读性取舍，不是风格偏好。
+# `reorder_modules = false` is the only exception: the mod declarations in `cli/src/main.rs` are
+# grouped by **concern** (dispatch surface / domain verbs / infrastructure), and alphabetical
+# order would break that grouping apart. This is a readability trade-off, not a style preference.
 reorder_modules = false
