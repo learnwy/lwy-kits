@@ -1,13 +1,18 @@
-//! frontmatter 规范化 + 结构化写入：全部经 `serde_yaml::Value`，**永不 typed emit**。
+//! Frontmatter normalization + structured writes: everything goes through `serde_yaml::Value`,
+//! **never typed emit**.
 //!
-//! **为什么用 Value 往返而非 typed struct emit**：typed struct 里的 `#[serde(flatten)]` 触发
-//! serde_yaml 0.9 的 flatten 序列化 bug——丢 `system`/`kind` 字段、序列塌成 map、污染同结构其它
-//! 字段。真实 91 档探针验证：Value 往返 lossless 91/91 + 幂等 91/91；typed emit 45/45 损坏。
-//! 见 `docs/arch/10` 与项目记忆 `entities-value-roundtrip-not-typed-emit`。
+//! **Why a Value round trip instead of typed struct emit**: `#[serde(flatten)]` in a typed
+//! struct triggers a flatten serialization bug in serde_yaml 0.9 - it drops the `system`/`kind`
+//! fields, collapses sequences into maps, and pollutes other fields of the same structure. A
+//! probe over 91 real documents verified it: the Value round trip is lossless 91/91 and
+//! idempotent 91/91; typed emit corrupted 45/45.
+//! See `docs/arch/10` and the project memory `entities-value-roundtrip-not-typed-emit`.
 //!
-//! - `normalize_document`：切分 → Value 往返 frontmatter → 接回原 body（逐字节保留）。
-//! - 写入操作（append_source 等）：直接改 `Value::Mapping`（结构化，非字符串拼接），再 emit。
-//! - typed structs 只做读侧（projection / 值校验），不参与 emit。
+//! - `normalize_document`: split -> Value round trip of the frontmatter -> re-attach the
+//!   original body (preserved byte for byte).
+//! - Write operations (append_source etc.): edit `Value::Mapping` directly (structured, not
+//!   string concatenation), then emit.
+//! - Typed structs are read-side only (projection / value validation) and take no part in emit.
 
 use super::document::{SplitError, join_document, split_document};
 use serde_yaml::{Mapping, Value};
@@ -26,18 +31,20 @@ pub enum EmitError {
     NoKey(String),
 }
 
-/// 把 frontmatter yaml 文本解析成 `Value`（保留全部字段+顺序）。
+/// Parse frontmatter yaml text into a `Value` (keeping all fields and their order).
 pub fn parse_frontmatter(fm: &str) -> Result<Value, EmitError> {
     serde_yaml::from_str(fm).map_err(|e| EmitError::Parse(e.to_string()))
 }
 
-/// 把 `Value` 规范 emit 回 yaml 文本（serde_yaml 统一风格，自带尾换行）。
+/// Emit a `Value` back to canonical yaml text (uniform serde_yaml style, trailing newline
+/// included).
 pub fn emit_value(v: &Value) -> Result<String, EmitError> {
     serde_yaml::to_string(v).map_err(|e| EmitError::Emit(e.to_string()))
 }
 
-/// 整档规范化：切分 → Value 往返 frontmatter → 接回原 body（body 逐字节保留）。
-/// 无类型参数——对三类实体一致，靠 Value 保全部字段。
+/// Whole-document normalization: split -> Value round trip of the frontmatter -> re-attach the
+/// original body (body preserved byte for byte).
+/// No type parameter - identical for all three entity classes; Value keeps every field.
 pub fn normalize_document(content: &str) -> Result<String, EmitError> {
     let doc = split_document(content)?;
     let v = parse_frontmatter(&doc.frontmatter)?;
@@ -45,13 +52,14 @@ pub fn normalize_document(content: &str) -> Result<String, EmitError> {
     Ok(join_document(&fm, &doc.body))
 }
 
-/// 取 frontmatter 顶层 Mapping（可变），供写入操作。
+/// Get the top-level frontmatter Mapping (mutable) for write operations.
 fn as_mapping_mut(v: &mut Value) -> Result<&mut Mapping, EmitError> {
     v.as_mapping_mut().ok_or(EmitError::NotMapping)
 }
 
-/// 往顶层某序列键 append 一个条目（键不存在则创建空序列）。结构化操作，非字符串拼接。
-/// 返回改后的整档字符串（body 逐字节保留）。
+/// Append one item to a top-level sequence key (creating an empty sequence if the key is
+/// absent). A structured operation, not string concatenation.
+/// Returns the whole updated document string (body preserved byte for byte).
 pub fn append_to_sequence(content: &str, key: &str, item: Value) -> Result<String, EmitError> {
     let doc = split_document(content)?;
     let mut v = parse_frontmatter(&doc.frontmatter)?;
@@ -61,14 +69,16 @@ pub fn append_to_sequence(content: &str, key: &str, item: Value) -> Result<Strin
         .or_insert(Value::Sequence(vec![]));
     match entry {
         Value::Sequence(seq) => seq.push(item),
-        // 键存在但非序列（如 null/占位）→ 覆盖成单元素序列。
+        // Key exists but is not a sequence (e.g. null/placeholder) -> overwrite with a
+        // one-element sequence.
         other => *other = Value::Sequence(vec![item]),
     }
     let fm = emit_value(&v)?;
     Ok(join_document(&fm, &doc.body))
 }
 
-/// 设置/覆盖顶层标量键（如 `updated_at`）。键不存在则插入到末尾。
+/// Set/overwrite a top-level scalar key (e.g. `updated_at`). If the key is absent it is
+/// inserted at the end.
 pub fn set_scalar(content: &str, key: &str, value: Value) -> Result<String, EmitError> {
     let doc = split_document(content)?;
     let mut v = parse_frontmatter(&doc.frontmatter)?;
@@ -78,9 +88,12 @@ pub fn set_scalar(content: &str, key: &str, value: Value) -> Result<String, Emit
     Ok(join_document(&fm, &doc.body))
 }
 
-/// 沿 `path`（顶层→深层的键序列）设置末端键的值；中间键必须已是 Mapping。
-/// 用于回填嵌套值（如 `["classification","purpose"]` 设 group 用途），走 Value 往返、非拼接。
-/// 中间键缺失或非 Mapping → Err（不静默造结构，交人工/规范化先补）。
+/// Set the value of the final key along `path` (key sequence from top level to deep); the
+/// intermediate keys must already be Mappings.
+/// Used to backfill nested values (e.g. `["classification","purpose"]` sets the group purpose),
+/// via the Value round trip, not concatenation.
+/// A missing or non-Mapping intermediate key -> Err (no silent structure creation; leave it to
+/// a human or to normalization to add first).
 pub fn set_nested_scalar(content: &str, path: &[&str], value: Value) -> Result<String, EmitError> {
     let (last, parents) = path
         .split_last()
@@ -99,15 +112,18 @@ pub fn set_nested_scalar(content: &str, path: &[&str], value: Value) -> Result<S
     Ok(join_document(&fm, &doc.body))
 }
 
-/// 若某顶层键缺失，则在末尾插入给定默认值（幂等：已存在则不动）。
-/// 用于一次性迁移插新键（people 的 `functions: []`）。返回 (改后内容, 是否插入)。
+/// If a top-level key is missing, insert the given default at the end (idempotent: left
+/// untouched if it already exists).
+/// Used for one-off migrations that add a new key (people's `functions: []`). Returns
+/// (updated content, whether inserted).
 pub fn ensure_key(content: &str, key: &str, default: Value) -> Result<(String, bool), EmitError> {
     let doc = split_document(content)?;
     let mut v = parse_frontmatter(&doc.frontmatter)?;
     let map = as_mapping_mut(&mut v)?;
     let k = Value::String(key.to_string());
     if map.contains_key(&k) {
-        // 已存在：整档仍按规范化输出（保持幂等基线），但报告未插入。
+        // Already present: still output the whole document normalized (keeping the idempotent
+        // baseline), but report not inserted.
         let fm = emit_value(&v)?;
         return Ok((join_document(&fm, &doc.body), false));
     }
@@ -163,7 +179,7 @@ sources: []
         let once = normalize_document(RAW).unwrap();
         let twice = normalize_document(&once).unwrap();
         assert_eq!(once, twice, "normalize must be idempotent");
-        // 关键字段不丢（typed emit 会丢 system/kind）。
+        // Key fields are not lost (typed emit would drop system/kind).
         assert!(
             once.contains("system: lark"),
             "source_identities.system preserved"
@@ -172,13 +188,14 @@ sources: []
             once.contains("kind: issue-diagnosis"),
             "collaborations.kind preserved"
         );
-        // body 逐字节保留。
+        // Body preserved byte for byte.
         assert!(once.contains("## 协作上下文\n\n手写正文，逐字节保留。\n"));
     }
 
     #[test]
     fn normalize_preserves_all_yaml_semantics() {
-        // 解析原始与规范化后的 frontmatter，Value 必须深度相等（零语义丢失）。
+        // Parse the original and normalized frontmatter; the Values must be deeply equal (zero
+        // semantic loss).
         let once = normalize_document(RAW).unwrap();
         let raw_fm = split_document(RAW).unwrap().frontmatter;
         let out_fm = split_document(&once).unwrap().frontmatter;
@@ -189,7 +206,7 @@ sources: []
 
     #[test]
     fn append_source_adds_exactly_one() {
-        // 先规范化到基线，再 append 一条 source。
+        // Normalize to the baseline first, then append one source.
         let base = normalize_document(RAW).unwrap();
         let mut item = Mapping::new();
         item.insert(
@@ -201,7 +218,7 @@ sources: []
             Value::String("lark-message:om_new".into()),
         );
         let out = append_to_sequence(&base, "sources", Value::Mapping(item)).unwrap();
-        // 语义上 sources 多了一条。
+        // Semantically, sources gained one entry.
         let v: Value = parse_frontmatter(&split_document(&out).unwrap().frontmatter).unwrap();
         let sources = v.get("sources").unwrap().as_sequence().unwrap();
         assert_eq!(sources.len(), 1);
@@ -209,20 +226,20 @@ sources: []
             sources[0].get("ref").unwrap().as_str(),
             Some("lark-message:om_new")
         );
-        // body 未动。
+        // Body untouched.
         assert!(out.contains("手写正文，逐字节保留。"));
-        // 再规范化零变化（append 输出已是规范形）。
+        // Normalizing again changes nothing (the append output is already canonical).
         assert_eq!(normalize_document(&out).unwrap(), out);
     }
 
     #[test]
     fn ensure_key_inserts_once_then_idempotent() {
         let base = normalize_document(RAW).unwrap();
-        // functions 不存在 → 插入。
+        // functions absent -> inserted.
         let (out, inserted) = ensure_key(&base, "functions", Value::Sequence(vec![])).unwrap();
         assert!(inserted);
         assert!(out.contains("functions: []"));
-        // 再次 ensure → 不重复插。
+        // Ensure again -> not inserted twice.
         let (out2, inserted2) = ensure_key(&out, "functions", Value::Sequence(vec![])).unwrap();
         assert!(!inserted2);
         assert_eq!(out2, out);
@@ -238,13 +255,13 @@ sources: []
         )
         .unwrap();
         assert!(out.contains("updated_at: 2026-09-01T00:00:00+08:00"));
-        // 只改一处，created_at 不动。
+        // Only one place changes; created_at is untouched.
         assert!(out.contains("created_at: 2026-07-22T19:04:43+08:00"));
     }
 
     #[test]
     fn set_nested_scalar_sets_purpose() {
-        // 带 classification.purpose 占位的 group 片段，回填真值。
+        // A group snippet with a classification.purpose placeholder; backfill the real value.
         let group = "---\nid: group:g\ntype: group\nname: G\nclassification:\n  domain:\n    value: work\n  purpose: null\n---\n# G\n";
         let out = set_nested_scalar(
             group,
@@ -253,7 +270,7 @@ sources: []
         )
         .unwrap();
         assert!(out.contains("purpose: 技术"));
-        // domain 不动。
+        // domain untouched.
         assert!(out.contains("value: work"));
     }
 

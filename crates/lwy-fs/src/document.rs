@@ -1,9 +1,10 @@
-//! 文档切分：`---\n<frontmatter>\n---\n<body>` → `(frontmatter_yaml, body)`。
+//! Document splitting: `---\n<frontmatter>\n---\n<body>` -> `(frontmatter_yaml, body)`.
 //!
-//! **body 逐字节保留**（never-touch，见 `docs/arch/10`）。切分不解析 body、不规范化。
-//! 重组时 body 原样 re-append，只有 frontmatter 区经类型化 emit。
+//! **The body is preserved byte for byte** (never-touch, see `docs/arch/10`). Splitting neither
+//! parses nor normalizes the body. On reassembly the body is re-appended as is; only the
+//! frontmatter region goes through typed emit.
 
-/// 切分错误。
+/// Split error.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum SplitError {
     #[error("missing opening `---` frontmatter fence")]
@@ -12,30 +13,34 @@ pub enum SplitError {
     NoClose,
 }
 
-/// 切分后的文档：frontmatter yaml（不含围栏）+ body（围栏后原文，逐字节保留）。
+/// A split document: frontmatter yaml (without fences) + body (the original text after the
+/// fence, preserved byte for byte).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SplitDoc {
-    /// 两条 `---` 之间的 yaml 文本（不含首尾换行归属的围栏行）。
+    /// The yaml text between the two `---` fences (excluding the fence lines themselves).
     pub frontmatter: String,
-    /// 闭合 `---` 之后的全部原文（含其后的换行与空行，逐字节保留）。
+    /// All original text after the closing `---` (including the following newline and blank
+    /// lines, preserved byte for byte).
     pub body: String,
 }
 
-/// 把文档切成 frontmatter + body。要求以 `---\n` 开头，且有闭合的行首 `---`。
+/// Split a document into frontmatter + body. It must start with `---\n` and have a closing
+/// `---` at the start of a line.
 pub fn split_document(content: &str) -> Result<SplitDoc, SplitError> {
     let rest = content.strip_prefix("---\n").ok_or(SplitError::NoOpen)?;
-    // 闭合围栏：首个行首为 `---` 的行；返回其行起始偏移。
+    // Closing fence: the first line that starts with `---`; returns its line start offset.
     let close = find_close_fence(rest).ok_or(SplitError::NoClose)?;
-    let frontmatter = rest[..close].to_string(); // 含 `---` 前的换行
-    let after = &rest[close..]; // 以 `---` 起
+    let frontmatter = rest[..close].to_string(); // includes the newline before `---`
+    let after = &rest[close..]; // starts at `---`
     let after = after.strip_prefix("---").unwrap_or(after);
-    // body 保留围栏行之后的全部原文（含紧随的换行），逐字节。
+    // The body keeps all original text after the fence line (including the newline that
+    // immediately follows), byte for byte.
     let body = after.strip_prefix('\n').unwrap_or(after).to_string();
     Ok(SplitDoc { frontmatter, body })
 }
 
-/// 重组：`---\n{frontmatter}---\n{body}`。frontmatter 由类型化 emit 提供（自带尾换行）。
-/// body 原样接回。
+/// Reassemble: `---\n{frontmatter}---\n{body}`. The frontmatter comes from typed emit (which
+/// carries its own trailing newline). The body is re-attached as is.
 pub fn join_document(frontmatter_yaml: &str, body: &str) -> String {
     let fm = if frontmatter_yaml.ends_with('\n') {
         frontmatter_yaml.to_string()
@@ -49,7 +54,7 @@ pub fn join_document(frontmatter_yaml: &str, body: &str) -> String {
     }
 }
 
-/// 找行首 `---` 闭合围栏在 `rest` 中的行起始偏移。
+/// Find the line start offset in `rest` of the closing `---` fence at the start of a line.
 fn find_close_fence(rest: &str) -> Option<usize> {
     let mut idx = 0usize;
     for line in rest.split_inclusive('\n') {
@@ -72,7 +77,7 @@ mod tests {
         let s = split_document(doc).unwrap();
         assert_eq!(s.frontmatter, "id: x\nname: A\n");
         assert_eq!(s.body, "# A\n\n正文段落。\n");
-        // 用同样的 frontmatter 重组 → 原字节。
+        // Reassemble with the same frontmatter -> original bytes.
         let rejoined = join_document(&s.frontmatter, &s.body);
         assert_eq!(rejoined, doc);
     }
@@ -88,7 +93,8 @@ mod tests {
 
     #[test]
     fn body_with_dashes_inside_preserved() {
-        // body 里出现 `---` 分隔线不应被当成围栏（闭合围栏取第一处）。
+        // A `---` rule inside the body must not be taken as a fence (the closing fence is the
+        // first one).
         let doc = "---\nid: x\n---\nbody line\n\n---\n\nmore\n";
         let s = split_document(doc).unwrap();
         assert_eq!(s.frontmatter, "id: x\n");
