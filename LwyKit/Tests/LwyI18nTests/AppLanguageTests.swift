@@ -9,7 +9,7 @@ struct AppLanguageTests {
         let en = Locale(identifier: "en")
         let zh = Locale(identifier: "zh-Hans")
         #expect(L.string("workspace.tools", locale: en) == "Tools")
-        #expect(L.string("workspace.tools", locale: zh) == "工具")
+        #expect(L.string("workspace.tools", locale: zh) == "开发工具")
         #expect(String(localized: L.key("settings.language", locale: en)) == "Language")
         #expect(String(localized: L.key("settings.language", locale: zh)) == "语言")
         #expect(L.string("workspace.tools", locale: en) == "Tools")

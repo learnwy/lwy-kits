@@ -22,7 +22,7 @@ struct ClientFeatureTests {
         #expect(registry.features(in: .tools).map(\.id) == ["utilities/color", "utilities/json"])
         #expect(registry.features(in: .workspace).map(\.id) == ["fixture"])
         #expect(registry.features[1].title(locale: Locale(identifier: "en")) == "Tools")
-        #expect(registry.features[1].title(locale: Locale(identifier: "zh-Hans")) == "工具")
+        #expect(registry.features[1].title(locale: Locale(identifier: "zh-Hans")) == "开发工具")
         #expect(registry.features[1].id == "utilities/color")
         #expect(registry.features[1].icon == .tools)
         #expect(!registry.features[1].refreshesWithConnection)
