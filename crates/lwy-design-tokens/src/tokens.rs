@@ -389,6 +389,14 @@ fn valid_hex(value: &str) -> bool {
     })
 }
 
+/// `(r, g, b, alpha)` of a validated hex literal.
+pub(crate) fn hex_channels(hex: &str) -> (u8, u8, u8, u8) {
+    let digits = hex.trim_start_matches('#');
+    let channel = |i: usize| u8::from_str_radix(&digits[i..i + 2], 16).unwrap_or(0);
+    let alpha = if digits.len() == 8 { channel(6) } else { 255 };
+    (channel(0), channel(2), channel(4), alpha)
+}
+
 fn check_name(name: &str) -> Result<(), TokensError> {
     let valid = !name.is_empty()
         && !name.starts_with('-')
