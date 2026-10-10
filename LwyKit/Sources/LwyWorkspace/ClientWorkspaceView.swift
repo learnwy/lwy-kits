@@ -8,7 +8,7 @@ import LwyI18n
 public struct ClientWorkspaceView: View {
     private let registry: ClientFeatureRegistry?
     @Binding private var requestedFeature: String?
-    @State private var session = ClientSession()
+    @State private var session: ClientSession
     @State private var navigation: ClientNavigation
     @State private var showConnection = false
     @State private var showAppearance = false
@@ -18,9 +18,12 @@ public struct ClientWorkspaceView: View {
     @Environment(\.locale) private var locale
 
     public init(features: [ClientFeature], requestedFeature: Binding<String?> = .constant(nil)) {
-        registry = try? ClientFeatureRegistry(features: features)
+        let registry = try? ClientFeatureRegistry(features: features)
+        let aliases = registry?.aliases ?? [:]
+        self.registry = registry
         _requestedFeature = requestedFeature
-        _navigation = State(initialValue: ClientNavigation(selection: features.first?.id))
+        _session = State(initialValue: ClientSession(featureAliases: aliases))
+        _navigation = State(initialValue: ClientNavigation(selection: features.first?.id, aliases: aliases))
     }
 
     public var body: some View {
@@ -178,8 +181,8 @@ public struct ClientWorkspaceView: View {
     }
 
     private func selectRequestedFeature() {
-        guard let id = requestedFeature,
-              registry?.features.contains(where: { $0.id == id }) == true else { return }
+        guard let requested = requestedFeature,
+              let id = registry?.canonicalID(for: requested) else { return }
         requestedFeature = nil
         navigation.select(id, session: session)
     }

@@ -49,7 +49,7 @@ extension ClientNavigationTests {
         let session = ClientSession()
         let navigation = ClientNavigation(selection: "editor")
         session.setUnsavedChanges(true, for: "editor")
-        navigation.select("tools.json", session: session)
+        navigation.select("utilities/json", session: session)
         navigation.cancel()
         navigation.confirmDiscard(session: session)
         #expect(navigation.selection == "editor")
@@ -61,11 +61,42 @@ extension ClientNavigationTests {
         let session = ClientSession()
         let navigation = ClientNavigation(selection: "editor")
         session.setUnsavedChanges(true, for: "editor")
-        navigation.select("tools.color", session: session)
+        navigation.select("utilities/color", session: session)
         navigation.select("editor", session: session)
         #expect(!navigation.requiresConfirmation)
         navigation.confirmDiscard(session: session)
         #expect(navigation.selection == "editor")
         #expect(session.hasUnsavedChanges(for: "editor"))
+    }
+}
+
+extension ClientNavigationTests {
+    private static let aliases = ["manager-skill": "entities/skill", "tools.json": "utilities/json"]
+
+    @Test("A draft marker reported under a renamed feature's old id still guards it, and discard clears it")
+    func renamedDraftMarkerSurvives() {
+        let session = ClientSession(featureAliases: Self.aliases)
+        let navigation = ClientNavigation(selection: "manager-skill", aliases: Self.aliases)
+        #expect(navigation.selection == "entities/skill")
+        session.setUnsavedChanges(true, for: "manager-skill")
+        #expect(session.hasUnsavedChanges(for: "entities/skill"))
+        navigation.select("tools.json", session: session)
+        #expect(navigation.requiresConfirmation)
+        #expect(navigation.selection == "entities/skill")
+        navigation.confirmDiscard(session: session)
+        #expect(navigation.selection == "utilities/json")
+        #expect(!session.hasUnsavedChanges(for: "manager-skill"))
+        #expect(!session.hasUnsavedChanges)
+    }
+
+    @Test("Selecting a feature by its old id while it is active does not ask to discard")
+    func aliasOfActiveFeature() {
+        let session = ClientSession(featureAliases: Self.aliases)
+        let navigation = ClientNavigation(selection: "entities/skill", aliases: Self.aliases)
+        session.setUnsavedChanges(true, for: "entities/skill")
+        navigation.select("manager-skill", session: session)
+        #expect(!navigation.requiresConfirmation)
+        #expect(navigation.selection == "entities/skill")
+        #expect(session.hasUnsavedChanges(for: "manager-skill"))
     }
 }

@@ -23,20 +23,27 @@ public final class ClientSession {
     private var clients: [String: ApiClient] = [:]
     private var pairedMac: MacPairingConnection?
     private var dirtyFeatures: Set<String> = []
+    /// Former feature id → current id, installed by the shell from its validated registry so a
+    /// marker reported under a renamed feature's old id still guards that feature.
+    private let featureAliases: [String: String]
 
     public var hasUnsavedChanges: Bool { !dirtyFeatures.isEmpty }
 
     public func hasUnsavedChanges(for featureID: String) -> Bool {
-        dirtyFeatures.contains(featureID)
+        dirtyFeatures.contains(canonical(featureID))
     }
 
     /// An editor reports its state; the shell owns confirmation before removing that view.
     public func setUnsavedChanges(_ dirty: Bool, for featureID: String) {
-        if dirty { dirtyFeatures.insert(featureID) }
-        else { dirtyFeatures.remove(featureID) }
+        if dirty { dirtyFeatures.insert(canonical(featureID)) }
+        else { dirtyFeatures.remove(canonical(featureID)) }
     }
 
-    public init() {}
+    public init() { featureAliases = [:] }
+
+    init(featureAliases: [String: String]) { self.featureAliases = featureAliases }
+
+    private func canonical(_ featureID: String) -> String { featureAliases[featureID] ?? featureID }
 
     /// Installs a validated connection configuration; a feature request establishes reachability.
     public func connect(endpoint: String, token: String) throws {

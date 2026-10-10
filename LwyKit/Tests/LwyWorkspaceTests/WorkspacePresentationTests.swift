@@ -26,7 +26,7 @@ struct WorkspacePresentationTests {
                 AnyView(PresentationEditorProbe(probe: probe, session: session))
             }
         ] + DeveloperTool.allCases.map { tool in
-            ClientFeature(id: "tools.\(tool.id)", title: tool.title, icon: tool.icon, group: .tools,
+            ClientFeature(id: "utilities/\(tool.id)", title: tool.title, icon: tool.icon, group: .tools,
                           refreshesWithConnection: false) { _ in
                 AnyView(UtilityToolView(tool: tool, drafts: drafts))
             }
@@ -81,7 +81,7 @@ struct WorkspacePresentationTests {
         drafts.json.deep = true
         drafts.json.inspect()
         let features = DeveloperTool.allCases.sorted { $0 == .json && $1 != .json }.map { tool in
-            ClientFeature(id: "tools.\(tool.id)", title: tool.title, icon: tool.icon, group: .tools,
+            ClientFeature(id: "utilities/\(tool.id)", title: tool.title, icon: tool.icon, group: .tools,
                           refreshesWithConnection: false) { _ in
                 AnyView(UtilityToolView(tool: tool, drafts: drafts))
             }

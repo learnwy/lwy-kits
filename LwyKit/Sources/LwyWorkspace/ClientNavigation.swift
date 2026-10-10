@@ -7,10 +7,16 @@ final class ClientNavigation {
     private(set) var selection: String?
     var requiresConfirmation = false
     private var pendingSelection: String?
+    /// Former feature id → current id, so a selected or persisted old id lands on its feature.
+    private let aliases: [String: String]
 
-    init(selection: String?) { self.selection = selection }
+    init(selection: String?, aliases: [String: String] = [:]) {
+        self.aliases = aliases
+        self.selection = selection.map { aliases[$0] ?? $0 }
+    }
 
-    func select(_ next: String?, session: ClientSession) {
+    func select(_ requested: String?, session: ClientSession) {
+        let next = requested.map { aliases[$0] ?? $0 }
         guard next != selection else { cancel(); return }
         if let selection, session.hasUnsavedChanges(for: selection) {
             pendingSelection = next
