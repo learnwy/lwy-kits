@@ -22,8 +22,6 @@ public final class ClientSession {
     private var tokens = InMemoryTokenStore()
     private var clients: [String: ApiClient] = [:]
     private var pairedMac: MacPairingConnection?
-    private var pairedAPI: ApiClient?
-    private var executionModel: ExecutionWorkspaceModel?
     private var dirtyFeatures: Set<String> = []
 
     public var hasUnsavedChanges: Bool { !dirtyFeatures.isEmpty }
@@ -61,7 +59,6 @@ public final class ClientSession {
         baseURL = url
         self.endpoint = url.absoluteString
         generation = UUID()
-        executionModel?.reset()
     }
 
     public func disconnect() {
@@ -72,7 +69,6 @@ public final class ClientSession {
         endpoint = nil
         generation = UUID()
         forgetPairedMac()
-        executionModel?.reset()
     }
 
     /// Pairing credentials stay in this app session and are never written to preferences.
@@ -85,19 +81,13 @@ public final class ClientSession {
     }
 
     func acceptPairedMac(_ connection: MacPairingConnection) {
-        pairedAPI?.clearCredential()
-        pairedAPI = nil
         pairedMac = connection
         macPairingGeneration = UUID()
-        executionModel?.reset()
     }
 
     public func forgetPairedMac() {
-        pairedAPI?.clearCredential()
-        pairedAPI = nil
         pairedMac = nil
         macPairingGeneration = UUID()
-        executionModel?.reset()
     }
 
     public func readMacDisplayAwakeStatus() async throws -> MacDisplayAwakeStatus? {
@@ -115,29 +105,6 @@ public final class ClientSession {
         let client = ApiClient(baseURL: baseURL, boundary: boundary, tokenStore: tokens)
         clients[boundary] = client
         return client
-    }
-
-    /// Tasks and Reviews share one in-memory selection and reconnect cursor owner.
-    func executionWorkspace() -> ExecutionWorkspaceModel {
-        if let executionModel { return executionModel }
-        let model = ExecutionWorkspaceModel(sources: { [weak self] in
-            guard let self else { return [] }
-            return (self.connected ? [.service] : []) + (self.pairedMac != nil ? [.pairedMac] : [])
-        }, resolve: { [weak self] source in
-            guard let self else { return nil }
-            switch source {
-            case .service:
-                guard let endpoint = self.endpoint, let api = self.api() else { return nil }
-                return ExecutionConnection(generation: self.generation, endpoint: endpoint, client: ExecutionClient(api: api))
-            case .pairedMac:
-                guard let paired = self.pairedMac else { return nil }
-                if self.pairedAPI == nil { self.pairedAPI = paired.apiClient() }
-                guard let api = self.pairedAPI else { return nil }
-                return ExecutionConnection(generation: self.macPairingGeneration, endpoint: paired.endpoint.absoluteString, client: ExecutionClient(api: api))
-            }
-        })
-        executionModel = model
-        return model
     }
 
     private static func isLoopback(_ host: String) -> Bool {
