@@ -1,0 +1,131 @@
+// Form primitives — Select / Switch / DatePicker. Select/Switch are native+styled; DatePicker
+// wraps react-day-picker (the ONLY place it's imported) as a popover calendar. `workdayOnly`
+// disables weekends. Timezone-safe date <-> string via local Y/M/D (never toISOString).
+import { useEffect, useRef, useState } from 'react';
+import { DayPicker } from 'react-day-picker';
+import { enUS, zhCN } from 'date-fns/locale';
+import { useI18n } from '../../hooks/use-i18n';
+import 'react-day-picker/style.css';
+import type { DatePickerProps, SelectProps, SwitchProps } from './types';
+
+const FIELD =
+  'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-[13px] text-fg';
+
+export function Select({ value, options, onChange, ariaLabel }: SelectProps) {
+  return (
+    <select
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={FIELD}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label as string}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function Switch({ checked, onChange, label }: SwitchProps) {
+  return (
+    <label className="flex cursor-pointer select-none items-center gap-2 text-[13px] text-fg-muted">
+      <span
+        role="switch"
+        aria-label={typeof label === 'string' ? label : undefined}
+        aria-checked={checked}
+        tabIndex={0}
+        onClick={() => onChange(!checked)}
+        onKeyDown={(e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            onChange(!checked);
+          }
+        }}
+        className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-[var(--border-strong)]'}`}
+      >
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[18px]' : 'translate-x-0.5'}`}
+        />
+      </span>
+      {label}
+    </label>
+  );
+}
+
+export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: DatePickerProps) {
+  const { locale, t } = useI18n({ 'Choose a date': '选择日期', 'Weekdays only': '仅工作日' });
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = value ? parseLocal(value) : undefined;
+
+  // close on outside click
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+
+  const pick = (d: Date | undefined) => {
+    if (!d) return;
+    let out = fmtLocal(d);
+    if (workdayOnly) out = snapToWorkday(out);
+    onChange(out);
+    setOpen(false);
+  };
+
+  return (
+    <div ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        onClick={() => setOpen((o) => !o)}
+        className={`${FIELD} inline-flex items-center gap-2`}
+        title={workdayOnly ? t('Weekdays only') : undefined}
+      >
+        <span className="tabular-nums">{value || t('Choose a date')}</span>
+        <span className="text-fg-dim">▾</span>
+      </button>
+      {open && (
+        <div className="absolute z-30 mt-1 rounded-[var(--radius)] border border-border bg-panel p-2 shadow-[var(--shadow)]">
+          <DayPicker
+            locale={locale === 'zh-CN' ? zhCN : enUS}
+            mode="single"
+            selected={selected}
+            defaultMonth={selected}
+            onSelect={pick}
+            disabled={workdayOnly ? { dayOfWeek: [0, 6] } : undefined}
+            weekStartsOn={1}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Parse YYYY-MM-DD to a local Date (midnight local; no UTC shift). */
+export function parseLocal(ymd: string): Date {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** If date (YYYY-MM-DD) is Sat/Sun, move back to Friday; else unchanged. Pure/testable.
+ * Timezone-safe: parses + formats via local Y/M/D components, never toISOString (which
+ * would shift the date across the UTC boundary in non-UTC zones). */
+export function snapToWorkday(ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const date = new Date(y, m - 1, d); // local midnight
+  const day = date.getDay(); // 0 Sun … 6 Sat
+  if (day === 6) date.setDate(date.getDate() - 1);
+  else if (day === 0) date.setDate(date.getDate() - 2);
+  return fmtLocal(date);
+}
+
+/** YYYY-MM-DD from local date components (no UTC shift). */
+export function fmtLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
