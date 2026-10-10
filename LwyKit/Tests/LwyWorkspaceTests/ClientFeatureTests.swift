@@ -92,6 +92,40 @@ struct ClientFeatureTests {
         #expect(try ClientFeatureRegistry(features: []).initialSelection == nil)
     }
 
+    @Test("Within a group, catalog features follow catalog order whatever their registration order")
+    func catalogOrderWithinGroup() throws {
+        func feature(_ id: String) -> ClientFeature {
+            ClientFeature(id: id, title: id, systemImage: "star") { _ in AnyView(EmptyView()) }
+        }
+        let registry = try ClientFeatureRegistry(features: [
+            feature("settings"), feature("entities/agent"), feature("utilities/text"), feature("history"),
+            feature("entities/skill"), feature("lwy"), feature("utilities/color"), feature("messages"),
+            feature("menu-bar-manager"), feature("reports"), feature("entities/rule"),
+        ])
+        #expect(registry.features(in: .manage).map(\.id) == ["lwy", "entities/skill", "entities/rule", "entities/agent"])
+        #expect(registry.features(in: .work).map(\.id) == ["reports", "messages"])
+        #expect(registry.features(in: .tools).map(\.id) == ["utilities/color", "utilities/text"])
+        #expect(registry.features(in: .device).map(\.id) == ["history", "menu-bar-manager", "settings"])
+        // The stored features and the initial selection keep registration order.
+        #expect(registry.features.first?.id == "settings")
+        #expect(registry.initialSelection == "settings")
+    }
+
+    @Test("Boundary features follow the catalog features of their group in registration order")
+    func boundaryFeaturesAfterCatalog() throws {
+        func feature(_ id: String, _ group: ClientFeatureGroup) -> ClientFeature {
+            ClientFeature(id: id, title: id, systemImage: "star", group: group) { _ in AnyView(EmptyView()) }
+        }
+        let registry = try ClientFeatureRegistry(features: [
+            feature("lynx-performance", .learn), feature("canteen", .work), feature("performance-course", .learn),
+            feature("algorithm-lab", .tools), feature("zz-boundary", .work), feature("reports", .workspace),
+            feature("atlas", .workspace),
+        ])
+        #expect(registry.features(in: .learn).map(\.id)
+            == ["atlas", "algorithm-lab", "lynx-performance", "performance-course"])
+        #expect(registry.features(in: .work).map(\.id) == ["reports", "canteen", "zz-boundary"])
+    }
+
     @Test("Navigation groups follow the catalog before the legacy workspace group")
     func catalogGroups() throws {
         #expect(ClientFeatureGroup.allCases.dropLast().map(\.rawValue) == CatalogGroup.allCases.map(\.rawValue))

@@ -88,7 +88,8 @@ public enum ClientFeatureRegistrationError: Error, Equatable {
 /// group for a catalog id, otherwise the registered group.
 @MainActor
 public struct ClientFeatureRegistry {
-    /// Registered features in registration order, each with its effective group.
+    /// Registered features in registration order, each with its effective group. Navigation
+    /// order within a group comes from `features(in:)`.
     public let features: [ClientFeature]
     /// Former id → current id, across every registered feature.
     public let aliases: [String: String]
@@ -140,9 +141,19 @@ public struct ClientFeatureRegistry {
         return aliases[id]
     }
 
+    /// A group's features in navigation order, owned here rather than by `features`, which keeps
+    /// registration order: catalog ids in catalog (depth-first) order, then the other features
+    /// (boundary and legacy registrations) in registration order.
     public func features(in group: ClientFeatureGroup) -> [ClientFeature] {
-        features.filter { $0.group == group }
+        let members = features.filter { $0.group == group }
+        let catalog = members.compactMap { feature in Self.catalogOrder[feature.id].map { ($0, feature) } }
+            .sorted { $0.0 < $1.0 }.map(\.1)
+        return catalog + members.filter { Self.catalogOrder[$0.id] == nil }
     }
+
+    /// Catalog id → position in `FeatureCatalog.features`.
+    private static let catalogOrder: [String: Int] = Dictionary(
+        uniqueKeysWithValues: FeatureCatalog.features.enumerated().map { ($0.element.id, $0.offset) })
 
     private static func isBlank(_ id: String) -> Bool {
         id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
