@@ -14,12 +14,15 @@
  * @param {(config: object) => Promise<any>} options.createServer Vite's `createServer`, from the
  *   caller's installed Vite.
  * @param {string} options.root Absolute directory that module paths are relative to.
+ * @param {string[]} [options.dedupe] Packages resolved once from `root`, as the React plugin does
+ *   for a production build: a linked kit (`@lwy/ui`) and the test must share one React.
  * @returns {Promise<SsrLoader>}
  */
-export async function createSsrLoader({ createServer, root }) {
+export async function createSsrLoader({ createServer, root, dedupe = ['react', 'react-dom'] }) {
   const server = await createServer({
     configFile: false,
     root,
+    resolve: { dedupe },
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: 'custom',
   });
