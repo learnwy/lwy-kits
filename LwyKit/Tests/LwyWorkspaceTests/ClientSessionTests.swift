@@ -1,28 +1,24 @@
 import Foundation
-import LwyClient
 @testable import LwyWorkspace
 import Testing
 
 @Suite("App session connection ownership")
 @MainActor
 struct ClientSessionTests {
-    @Test("Only validated connections create scoped clients and disconnect discards them")
+    @Test("Only validated connections configure the session and disconnect clears it")
     func connectionLifecycle() throws {
         let session = ClientSession()
-        #expect(session.api() == nil)
+        #expect(!session.connected)
         let initial = session.generation
         try session.connect(endpoint: "https://example.test", token: "session-token")
-        let first = try #require(session.api(boundary: "synthetic"))
-        #expect(first === session.api(boundary: "synthetic"))
         #expect(session.connected)
+        #expect(session.endpoint == "https://example.test")
         #expect(session.generation != initial)
         let generation = session.generation
         session.disconnect()
         #expect(!session.connected)
-        #expect(session.api(boundary: "synthetic") == nil)
+        #expect(session.endpoint == nil)
         #expect(session.generation != generation)
-        try session.connect(endpoint: "http://127.0.0.1:3456", token: "replacement")
-        #expect(first !== session.api(boundary: "synthetic"))
     }
 
     @Test("Invalid replacements preserve the active connection", arguments: [
@@ -51,26 +47,37 @@ struct ClientSessionTests {
         #expect(!session.connected)
     }
 
-    @Test("A paired Mac stays in memory and is forgotten on disconnect")
-    func pairedMacLifecycle() throws {
+    @Test("An attachment is created once, sees the current connection, and follows every change")
+    func attachmentsFollowTheConnection() throws {
         let session = ClientSession()
-        let endpoint = try #require(URL(string: "https://192.168.1.2:3456"))
-        let connection = try MacPairingConnection(
-            endpoint: endpoint,
-            token: String(repeating: "a", count: 64),
-            fingerprint: String(repeating: "b", count: 64)
-        )
-        let firstGeneration = session.macPairingGeneration
-        session.acceptPairedMac(connection)
-        #expect(session.pairedMacEndpoint == endpoint)
-        #expect(session.pairedMacFingerprint == String(repeating: "b", count: 64))
-        #expect(session.macPairingGeneration != firstGeneration)
-        #expect(!session.connected)
-        session.forgetPairedMac()
-        #expect(session.pairedMacEndpoint == nil)
-        session.acceptPairedMac(connection)
+        try session.connect(endpoint: "https://example.test/", token: " session-token ")
+        let probe = session.attachment(ConnectionProbe.self)
+        #expect(probe === session.attachment(ConnectionProbe.self))
+        #expect(probe.seen == [ClientConnection(baseURL: URL(string: "https://example.test/")!, token: "session-token")])
+
+        session.setUnsavedChanges(true, for: "editor")
+        try session.connect(endpoint: "http://127.0.0.1:3456", token: "replacement")
+        #expect(!session.hasUnsavedChanges)
+        #expect(probe.seen.last == ClientConnection(baseURL: URL(string: "http://127.0.0.1:3456")!, token: "replacement"))
+        #expect(throws: ClientSessionError.invalidEndpoint) {
+            try session.connect(endpoint: "http://example.test", token: "rejected")
+        }
+        #expect(probe.seen.count == 2, "a rejected replacement changes nothing")
         session.disconnect()
-        #expect(session.pairedMacEndpoint == nil)
-        #expect(session.pairedMacFingerprint == nil)
+        #expect(probe.seen.count == 3)
+        #expect(probe.seen.last == .some(nil))
+        #expect(session.attachment(DisconnectedProbe.self).seen == [nil])
     }
+}
+
+@MainActor private final class ConnectionProbe: ClientSessionAttachment {
+    var seen: [ClientConnection?]
+    init(connection: ClientConnection?) { seen = [connection] }
+    func connectionDidChange(to connection: ClientConnection?) { seen.append(connection) }
+}
+
+@MainActor private final class DisconnectedProbe: ClientSessionAttachment {
+    var seen: [ClientConnection?]
+    init(connection: ClientConnection?) { seen = [connection] }
+    func connectionDidChange(to connection: ClientConnection?) { seen.append(connection) }
 }

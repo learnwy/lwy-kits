@@ -2,23 +2,48 @@ import LwyDesign
 import SwiftUI
 
 /// Navigation groups are structural; each tool remains an independently addressable feature.
-/// The catalog's groups (`CatalogGroup`) come first, in catalog order, which is also navigation
-/// order; `workspace` is last, the compatibility group for legacy string registrations.
+/// The catalog groups come first, in catalog order, which is also navigation order; `workspace`
+/// is last, the compatibility group for legacy string registrations.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
     case manage, learn, work, runtime, tools, device, workspace
+}
 
-    /// The navigation group of a catalog group. Exhaustive, so a new catalog group fails to
-    /// compile until it has a navigation group.
-    public init(_ group: CatalogGroup) {
-        self = switch group {
-        case .manage: .manage
-        case .learn: .learn
-        case .work: .work
-        case .runtime: .runtime
-        case .tools: .tools
-        case .device: .device
+/// A product's feature catalog as the shell uses it: each catalog id with its navigation group,
+/// in catalog order. The product injects it (lwy passes the one derived from its generated
+/// `FeatureCatalog.features`); the shell never compiles a product's catalog in.
+public struct ClientFeatureCatalog: Sendable {
+    /// One catalog feature: its id and the navigation group the catalog assigns it.
+    public struct Entry: Equatable, Sendable {
+        public let id: String
+        public let group: ClientFeatureGroup
+
+        public init(id: String, group: ClientFeatureGroup) {
+            self.id = id
+            self.group = group
         }
     }
+
+    /// No catalog: every feature keeps its registered group and registration order.
+    public static let empty = ClientFeatureCatalog([])
+
+    /// Entries in catalog order.
+    public let entries: [Entry]
+    private let positions: [String: Int]
+
+    /// `entries` in catalog order; a repeated id keeps its first position and group.
+    public init(_ entries: [Entry]) {
+        self.entries = entries
+        positions = Dictionary(entries.enumerated().map { ($0.element.id, $0.offset) },
+                               uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The catalog's group for `id`, or `nil` when the catalog does not name it.
+    public func group(of id: String) -> ClientFeatureGroup? {
+        positions[id].map { entries[$0].group }
+    }
+
+    /// The position of `id` in catalog order, or `nil` when the catalog does not name it.
+    public func position(of id: String) -> Int? { positions[id] }
 }
 
 /// The host registers feature views; the shared shell never imports their implementations.
@@ -93,8 +118,10 @@ public struct ClientFeatureRegistry {
     public let features: [ClientFeature]
     /// Former id → current id, across every registered feature.
     public let aliases: [String: String]
+    /// The product's catalog, which owns the group and order of every id it names.
+    public let catalog: ClientFeatureCatalog
 
-    public init(features: [ClientFeature]) throws {
+    public init(features: [ClientFeature], catalog: ClientFeatureCatalog) throws {
         var ids = Set<String>()
         for feature in features {
             guard !Self.isBlank(feature.id) else { throw ClientFeatureRegistrationError.emptyID }
@@ -114,15 +141,16 @@ public struct ClientFeatureRegistry {
         }
         self.features = features.map { feature in
             var resolved = feature
-            resolved.group = Self.effectiveGroup(of: feature)
+            resolved.group = Self.effectiveGroup(of: feature, in: catalog)
             return resolved
         }
         self.aliases = aliases
+        self.catalog = catalog
     }
 
-    /// The catalog's group when the catalog names `feature.id`, otherwise the registered group.
-    public static func effectiveGroup(of feature: ClientFeature) -> ClientFeatureGroup {
-        FeatureCatalog.feature(id: feature.id).map { ClientFeatureGroup($0.group) } ?? feature.group
+    /// The catalog's group when `catalog` names `feature.id`, otherwise the registered group.
+    public static func effectiveGroup(of feature: ClientFeature, in catalog: ClientFeatureCatalog) -> ClientFeatureGroup {
+        catalog.group(of: feature.id) ?? feature.group
     }
 
     /// The feature selected when the workspace opens: the first registered one, independent of
@@ -146,15 +174,10 @@ public struct ClientFeatureRegistry {
     /// (boundary and legacy registrations) in registration order.
     public func features(in group: ClientFeatureGroup) -> [ClientFeature] {
         let members = features.filter { $0.group == group }
-        let catalog = members.compactMap { feature in Self.catalogOrder[feature.id].map { ($0, feature) } }
+        let named = members.compactMap { feature in catalog.position(of: feature.id).map { ($0, feature) } }
             .sorted { $0.0 < $1.0 }.map(\.1)
-        return catalog + members.filter { Self.catalogOrder[$0.id] == nil }
+        return named + members.filter { catalog.position(of: $0.id) == nil }
     }
-
-    /// Catalog id → position in `FeatureCatalog.features`.
-    private static let catalogOrder: [String: Int] = Dictionary(
-        uniqueKeysWithValues: FeatureCatalog.features.enumerated().map { ($0.element.id, $0.offset) }
-    )
 
     private static func isBlank(_ id: String) -> Bool {
         id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

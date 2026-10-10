@@ -17,8 +17,10 @@ public struct ClientWorkspaceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
 
-    public init(features: [ClientFeature], requestedFeature: Binding<String?> = .constant(nil)) {
-        let registry = try? ClientFeatureRegistry(features: features)
+    /// `catalog` is the product's feature catalog; it owns the group and order of every id it names.
+    public init(features: [ClientFeature], catalog: ClientFeatureCatalog,
+                requestedFeature: Binding<String?> = .constant(nil)) {
+        let registry = try? ClientFeatureRegistry(features: features, catalog: catalog)
         let aliases = registry?.aliases ?? [:]
         self.registry = registry
         _requestedFeature = requestedFeature

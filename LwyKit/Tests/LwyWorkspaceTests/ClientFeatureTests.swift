@@ -1,6 +1,7 @@
 import Foundation
 import LwyDesign
 import LwyI18n
+import LwyStrings
 @testable import LwyWorkspace
 import SwiftUI
 import Testing
@@ -8,6 +9,8 @@ import Testing
 @Suite("Feature assembly and localization")
 @MainActor
 struct ClientFeatureTests {
+    init() { LwyStrings.register() }
+
     private func tool(_ id: String) -> ClientFeature {
         ClientFeature(id: id, title: L.key("workspace.tools"), icon: .tools, group: .tools,
                       refreshesWithConnection: false) { _ in AnyView(Text(verbatim: "fixture")) }
@@ -50,14 +53,6 @@ struct ClientFeatureTests {
         #expect(L.string("workspace.learn", locale: Locale(identifier: "zh-Hans")) == "学习")
     }
 
-    @Test("Every catalog group maps to the same-named navigation group, in catalog order")
-    func catalogGroupMapping() {
-        for group in CatalogGroup.allCases {
-            #expect(ClientFeatureGroup(group).rawValue == group.rawValue)
-        }
-        #expect(CatalogGroup.allCases.map(ClientFeatureGroup.init) + [.workspace] == ClientFeatureGroup.allCases)
-    }
-
     @Test("A catalog id takes the catalog's group whatever it registers; other ids keep their own")
     func catalogResolvesGroup() throws {
         func feature(_ id: String, _ group: ClientFeatureGroup = .workspace) -> ClientFeature {
@@ -72,7 +67,12 @@ struct ClientFeatureTests {
         #expect(registry.features(in: .workspace).map(\.id) == ["legacy"])
         // The registration itself keeps the value the host passed.
         #expect(feature("history").group == .workspace)
-        #expect(ClientFeatureRegistry.effectiveGroup(of: feature("history")) == .device)
+        #expect(ClientFeatureRegistry.effectiveGroup(of: feature("history"), in: .fixture) == .device)
+        #expect(ClientFeatureRegistry.effectiveGroup(of: feature("history"), in: .empty) == .workspace)
+        // Without a catalog every feature keeps its registered group and registration order.
+        let uncataloged = try ClientFeatureRegistry(features: [feature("utilities/json", .learn), feature("lwy", .learn)],
+                                                    catalog: .empty)
+        #expect(uncataloged.features(in: .learn).map(\.id) == ["utilities/json", "lwy"])
     }
 
     @Test("Groups render in navigation order, workspace last and only when non-empty")
@@ -128,8 +128,7 @@ struct ClientFeatureTests {
 
     @Test("Navigation groups follow the catalog before the legacy workspace group")
     func catalogGroups() throws {
-        #expect(ClientFeatureGroup.allCases.dropLast().map(\.rawValue) == CatalogGroup.allCases.map(\.rawValue))
-        #expect(ClientFeatureGroup.allCases.last == .workspace)
+        #expect(ClientFeatureGroup.allCases == [.manage, .learn, .work, .runtime, .tools, .device, .workspace])
         let manage = ClientFeature(id: "fixture-manage", title: "Manage", systemImage: "gearshape",
                                    group: .manage) { _ in AnyView(EmptyView()) }
         let device = ClientFeature(id: "fixture-device", title: "Device", systemImage: "desktopcomputer",

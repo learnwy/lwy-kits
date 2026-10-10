@@ -1,0 +1,35 @@
+import LwyWorkspace
+import SwiftUI
+
+/// A synthetic product catalog for the shell's tests: ids and groups in the order a product
+/// catalog would list them (it mirrors the shape of lwy's, which lwy's own tests cover).
+extension ClientFeatureCatalog {
+    static let fixture = ClientFeatureCatalog(([
+        ("lwy", .manage), ("entities", .manage), ("entities/skill", .manage), ("entities/rule", .manage),
+        ("entities/agent", .manage), ("models", .manage), ("tools", .manage),
+        ("learn", .learn), ("atlas", .learn), ("algorithm-lab", .learn),
+        ("reports", .work), ("messages", .work), ("req", .work),
+        ("overview", .runtime), ("events", .runtime), ("cron", .runtime), ("install", .runtime),
+        ("utilities", .tools), ("utilities/color", .tools), ("utilities/json", .tools),
+        ("utilities/date", .tools), ("utilities/base64", .tools), ("utilities/url", .tools),
+        ("utilities/jwt", .tools), ("utilities/hash", .tools), ("utilities/uuid", .tools),
+        ("utilities/number", .tools), ("utilities/text", .tools),
+        ("history", .device), ("menu-bar-manager", .device), ("mac-status", .device), ("settings", .device),
+    ] as [(String, ClientFeatureGroup)]).map { ClientFeatureCatalog.Entry(id: $0.0, group: $0.1) })
+}
+
+@MainActor
+extension ClientFeatureRegistry {
+    /// A registry over the fixture catalog.
+    init(features: [ClientFeature]) throws {
+        try self.init(features: features, catalog: .fixture)
+    }
+}
+
+@MainActor
+extension ClientWorkspaceView {
+    /// A workspace over the fixture catalog.
+    init(features: [ClientFeature], requestedFeature: Binding<String?> = .constant(nil)) {
+        self.init(features: features, catalog: .fixture, requestedFeature: requestedFeature)
+    }
+}

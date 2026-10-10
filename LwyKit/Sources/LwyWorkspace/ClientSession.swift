@@ -1,5 +1,4 @@
 import Foundation
-import LwyClient
 import Observation
 
 public enum ClientSessionError: Error, Equatable {
@@ -7,25 +6,40 @@ public enum ClientSessionError: Error, Equatable {
     case missingToken
 }
 
+/// A validated connection configuration: the daemon origin and the credential for it.
+public struct ClientConnection: Sendable, Equatable {
+    public let baseURL: URL
+    public let token: String
+}
+
+/// Product state carried by a session, such as the transport clients derived from its connection
+/// or a paired device. The session creates each attachment type once, when it is first requested,
+/// and tells it about every later connection change; an attachment keeps its own observable
+/// state.
+@MainActor
+public protocol ClientSessionAttachment: AnyObject {
+    /// Creates the attachment for a session whose connection is currently `connection`.
+    init(connection: ClientConnection?)
+    /// The session installed a replacement connection, or disconnected (`nil`).
+    func connectionDidChange(to connection: ClientConnection?)
+}
+
 /// A connection belongs to this app session. Credentials are never written to preferences.
 @MainActor
 @Observable
 public final class ClientSession {
     public private(set) var generation = UUID()
-    public private(set) var macPairingGeneration = UUID()
     public private(set) var endpoint: String?
     public var connected: Bool { endpoint != nil }
-    public var pairedMacEndpoint: URL? { pairedMac?.endpoint }
-    public var pairedMacFingerprint: String? { pairedMac?.fingerprint }
 
-    private var baseURL: URL?
-    private var tokens = InMemoryTokenStore()
-    private var clients: [String: ApiClient] = [:]
-    private var pairedMac: MacPairingConnection?
+    private var connection: ClientConnection?
     private var dirtyFeatures: Set<String> = []
     /// Former feature id → current id, installed by the shell from its validated registry so a
     /// marker reported under a renamed feature's old id still guards that feature.
     private let featureAliases: [String: String]
+    /// Product attachments by type, in creation order. Each one owns its observable state; the
+    /// table itself is not observed, so creating one during a view update changes nothing.
+    @ObservationIgnored private var attachments: [(id: ObjectIdentifier, value: any ClientSessionAttachment)] = []
 
     public var hasUnsavedChanges: Bool { !dirtyFeatures.isEmpty }
 
@@ -45,6 +59,15 @@ public final class ClientSession {
 
     private func canonical(_ featureID: String) -> String { featureAliases[featureID] ?? featureID }
 
+    /// The session's attachment of type `type`, created on first use.
+    public func attachment<Attachment: ClientSessionAttachment>(_ type: Attachment.Type) -> Attachment {
+        let id = ObjectIdentifier(type)
+        if let existing = attachments.first(where: { $0.id == id })?.value as? Attachment { return existing }
+        let created = Attachment(connection: connection)
+        attachments.append((id, created))
+        return created
+    }
+
     /// Installs a validated connection configuration; a feature request establishes reachability.
     public func connect(endpoint: String, token: String) throws {
         let cleaned = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -57,60 +80,26 @@ public final class ClientSession {
               let url = parts.url else { throw ClientSessionError.invalidEndpoint }
         let credential = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !credential.isEmpty, !credential.contains(where: \.isNewline) else { throw ClientSessionError.missingToken }
-        tokens.setToken(nil)
-        clients.removeAll()
         dirtyFeatures.removeAll()
-        tokens = InMemoryTokenStore(credential)
-        baseURL = url
+        let replacement = ClientConnection(baseURL: url, token: credential)
+        connection = replacement
         self.endpoint = url.absoluteString
         generation = UUID()
+        notifyAttachments(replacement)
     }
 
     public func disconnect() {
-        tokens.setToken(nil)
-        clients.removeAll()
         dirtyFeatures.removeAll()
-        baseURL = nil
+        connection = nil
         endpoint = nil
         generation = UUID()
-        forgetPairedMac()
+        notifyAttachments(nil)
     }
 
-    /// Pairing credentials stay in this app session and are never written to preferences.
-    public func pairMac(using invitation: MacPairingInvitation) async throws {
-        let started = macPairingGeneration
-        let connection = try await MacPairingClient().pair(
-            invitation: invitation, deviceID: UUID().uuidString, deviceName: "lwy iPhone"
-        )
-        guard started == macPairingGeneration else { throw CancellationError() }
-        acceptPairedMac(connection)
-    }
-
-    func acceptPairedMac(_ connection: MacPairingConnection) {
-        pairedMac = connection
-        macPairingGeneration = UUID()
-    }
-
-    public func forgetPairedMac() {
-        pairedMac = nil
-        macPairingGeneration = UUID()
-    }
-
-    public func readMacDisplayAwakeStatus() async throws -> MacDisplayAwakeStatus? {
-        guard let pairedMac else { return nil }
-        let started = macPairingGeneration
-        let status = try await MacPairingClient().displayAwakeStatus(connection: pairedMac)
-        try Task.checkCancellation()
-        guard started == macPairingGeneration else { throw CancellationError() }
-        return status
-    }
-
-    public func api(boundary: String = "base") -> ApiClient? {
-        guard let baseURL else { return nil }
-        if let existing = clients[boundary] { return existing }
-        let client = ApiClient(baseURL: baseURL, boundary: boundary, tokenStore: tokens)
-        clients[boundary] = client
-        return client
+    private func notifyAttachments(_ connection: ClientConnection?) {
+        for attachment in attachments {
+            attachment.value.connectionDidChange(to: connection)
+        }
     }
 
     private static func isLoopback(_ host: String) -> Bool {
