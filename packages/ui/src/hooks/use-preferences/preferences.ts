@@ -30,7 +30,12 @@ export function parsePresentationHint(search: string): PresentationHint | null {
   return hint;
 }
 
-export function createPreferenceStore(storage?: PreferenceStorage) {
+/**
+ * With a hint, the document is embedded: the hint overrides stored values for this store's
+ * lifetime, and no choice (hinted or made inside the embedded document) is written to storage.
+ */
+export function createPreferenceStore(storage?: PreferenceStorage, hint: PresentationHint | null = null) {
+  const local: Partial<Preferences> = {};
   let snapshot: Readonly<Preferences> = read();
   const listeners = new Set<() => void>();
 
@@ -42,7 +47,7 @@ export function createPreferenceStore(storage?: PreferenceStorage) {
         if (isPreferenceValue(name, raw)) Object.assign(values, { [name]: raw });
       } catch { /* Blocked or malformed preferences use their declared defaults. */ }
     }
-    return Object.freeze(values);
+    return Object.freeze({ ...values, ...hint, ...local });
   }
   function publish(next: Readonly<Preferences>) {
     if ((Object.keys(keys) as (keyof Preferences)[]).every(name => next[name] === snapshot[name])) return;
@@ -54,7 +59,9 @@ export function createPreferenceStore(storage?: PreferenceStorage) {
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     set<K extends keyof Preferences>(name: K, value: Preferences[K]) {
       if (!isPreferenceValue(name, value)) return;
+      if (hint) Object.assign(local, { [name]: value });
       publish(Object.freeze({ ...snapshot, [name]: value }));
+      if (hint) return;
       try { storage?.setItem(keys[name], JSON.stringify(value)); } catch { /* Keep the choice in memory. */ }
     },
     refresh: () => publish(read()),

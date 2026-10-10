@@ -1,11 +1,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { createPreferenceStore, preferenceDefaults } from './preferences';
-import type { PreferenceStorage } from './types';
+import { createPreferenceStore, parsePresentationHint, preferenceDefaults } from './preferences';
+import type { PresentationHint, PreferenceStorage } from './types';
 
 function browserStorage(): PreferenceStorage | undefined {
   try { return window.localStorage; } catch { return undefined; }
 }
-const store = createPreferenceStore(browserStorage());
+/** An embedded document's hint is read once: it holds for the document's lifetime. */
+function documentHint(): PresentationHint | null {
+  try { return parsePresentationHint(window.location.search); } catch { return null; }
+}
+const store = createPreferenceStore(browserStorage(), documentHint());
 let subscriptions = 0;
 function receiveStorage(event: StorageEvent) { if (store.ownsKey(event.key)) store.refresh(); }
 function subscribe(listener: () => void) {

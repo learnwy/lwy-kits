@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPreferenceStore, preferenceDefaults, resolveLocale } from '../packages/ui/src/hooks/use-preferences/preferences.ts';
+import { createPreferenceStore, parsePresentationHint, preferenceDefaults, resolveLocale } from '../packages/ui/src/hooks/use-preferences/preferences.ts';
 import { translate } from '../packages/ui/src/hooks/use-i18n/translate.ts';
 import { readStorageValue, stringList } from '../packages/ui/src/hooks/use-local-storage/storage-value.ts';
 
@@ -34,6 +34,35 @@ test('blocked storage still supports in-memory choices', () => {
   const store = createPreferenceStore({ getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } });
   store.set('palette', 'tide');
   assert.equal(store.getSnapshot().palette, 'tide');
+});
+
+test('an embedded hint overrides stored preferences without ever writing storage', () => {
+  const writes = [];
+  const values = new Map([['lwy-theme', '"light"'], ['lwy-palette', '"cobalt"'], ['lwy-layout', '"focus"'], ['lwy-language', '"en"']]);
+  const disk = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { writes.push([key, value]); values.set(key, value); } };
+  const store = createPreferenceStore(disk, parsePresentationHint('?embedded=1&mode=dark&palette=tide&lang=zh-CN'));
+  assert.deepEqual(store.getSnapshot(), { mode: 'dark', palette: 'tide', layout: 'focus', language: 'zh-CN' });
+  store.set('palette', 'plum');
+  store.set('layout', 'workspace');
+  assert.equal(store.getSnapshot().palette, 'plum');
+  assert.equal(store.getSnapshot().layout, 'workspace');
+  assert.deepEqual(writes, []);
+  // Another window (such as the host) changing storage cannot undo the hint or the document's own choice.
+  values.set('lwy-theme', '"light"');
+  values.set('lwy-palette', '"slate"');
+  values.set('lwy-language', '"en"');
+  store.refresh();
+  assert.deepEqual(store.getSnapshot(), { mode: 'dark', palette: 'plum', layout: 'workspace', language: 'zh-CN' });
+  // A later document without the hint still sees the user's stored choices.
+  assert.deepEqual(createPreferenceStore(disk).getSnapshot(), { mode: 'light', palette: 'slate', layout: 'focus', language: 'en' });
+});
+
+test('an embedded document without hint values keeps stored values but stays read-only', () => {
+  const disk = storage({ 'lwy-palette': '"tide"' });
+  const store = createPreferenceStore(disk, parsePresentationHint('?embedded=1&palette=neon'));
+  assert.equal(store.getSnapshot().palette, 'tide');
+  store.set('mode', 'dark');
+  assert.equal(disk.getItem('lwy-theme'), null);
 });
 
 test('language follows explicit choice or system, interpolates and preserves unknown content', () => {
