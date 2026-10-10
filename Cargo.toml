@@ -1,0 +1,40 @@
+# lwy-rust Cargo workspace: product-neutral Rust mechanics consumed by path.
+# - lwy-fs: atomic and private-mode writes, frontmatter splitting and Value-preserving edits
+# - lwy-proc: bounded subprocess execution and foreground process replacement
+# - lwy-diag: the event record, sink contract, bounded NDJSON stream, and locked snapshot reads
+# - lwy-server: Axum shell helpers (bearer checks, no-redirect proxy, SPA fallback, assets)
+[workspace]
+resolver = "2"
+members = [
+    "crates/lwy-fs",
+    "crates/lwy-proc",
+    "crates/lwy-diag",
+    "crates/lwy-server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["learnwy"]
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+libc = "0.2"
+axum = "0.8"
+# Plain-HTTP upstreams only; consumers that need TLS enable it in their own manifests.
+reqwest = { version = "0.12", default-features = false }
+
+# Clippy preset from lwy-standards (`libs/standards/rust/workspace-lints.toml`), kept
+# byte-for-byte equal by `crates/lwy-fs/tests/standards-parity.rs`.
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
