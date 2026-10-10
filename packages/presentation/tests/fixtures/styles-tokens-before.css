@@ -1,0 +1,67 @@
+/* The token blocks of packages/ui/src/styles.css before slice 3 of
+   docs/arch/18-client-alignment.md moved them into design/tokens.json. Kept verbatim so
+   design-tokens.test.mjs can prove the generated tokens.css is equivalent. Do not update. */
+
+/* Design tokens — light (bare :root) */
+:root {
+  color-scheme: light;
+  --palette-light: #1677ff; --palette-dark: #69a7ff;
+  --palette-soft-light: #e6f4ff; --palette-soft-dark: #152c48;
+  --sidebar: var(--panel);
+  --sidebar-fg: var(--fg-muted);
+  --sidebar-fg-dim: var(--fg-muted);
+  --sidebar-active-bg: var(--accent-soft);
+  --sidebar-active-fg: var(--accent);
+  --sidebar-section: var(--fg-muted);
+
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --panel-2: #fafbfc;
+  --border: #e4e8ee;
+  --border-strong: #d3d9e2;
+  --fg: #16202e;
+  --fg-muted: #5a6b80;
+  --fg-dim: #68788b;
+
+  --accent: var(--palette-light);
+  --accent-fg: #ffffff;
+  --accent-soft: var(--palette-soft-light);
+
+  --ok: #0f9d58; --ok-soft: #e6f4ec;
+  --warn: #9a6510; --warn-soft: #fbf1dc;
+  --crit: #d64545; --crit-soft: #fbe9e9;
+  --info: #2563eb; --info-soft: #eaf1ff;
+
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgba(16,32,46,.06), 0 1px 3px rgba(16,32,46,.05);
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+:root[data-palette="tide"] { --palette-light: #087e80; --palette-dark: #56cccc; --palette-soft-light: #e3f5f3; --palette-soft-dark: #153738; }
+:root[data-palette="slate"] { --palette-light: #4b627d; --palette-dark: #a7bbd3; --palette-soft-light: #eaf0f6; --palette-soft-dark: #293444; }
+:root[data-palette="plum"] { --palette-light: #8054bc; --palette-dark: #c6a2f4; --palette-soft-light: #f1eafa; --palette-soft-dark: #332541; }
+/* explicit dark choice wins in both directions */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1218; --panel: #151b24; --panel-2: #11161d;
+  --border: #232c38; --border-strong: #2e3948;
+  --fg: #e6eaf0; --fg-muted: #a4afbf; --fg-dim: #96a4b8;
+  --accent: var(--palette-dark); --accent-fg: #0a1220; --accent-soft: var(--palette-soft-dark);
+  --ok: #3fca8f; --ok-soft: #123024; --warn: #e6b450; --warn-soft: #2e2612;
+  --crit: #f06a6a; --crit-soft: #2e1717; --info: #5b8dff; --info-soft: #172440;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.25);
+}
+/* system dark (no explicit choice) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d1218; --panel: #151b24; --panel-2: #11161d;
+    --border: #232c38; --border-strong: #2e3948;
+    --fg: #e6eaf0; --fg-muted: #a4afbf; --fg-dim: #96a4b8;
+    --accent: var(--palette-dark); --accent-fg: #0a1220; --accent-soft: var(--palette-soft-dark);
+    --ok: #3fca8f; --ok-soft: #123024; --warn: #e6b450; --warn-soft: #2e2612;
+    --crit: #f06a6a; --crit-soft: #2e1717; --info: #5b8dff; --info-soft: #172440;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.25);
+  }
+}

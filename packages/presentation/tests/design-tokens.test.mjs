@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+// Slice 3 of docs/arch/18-client-alignment.md moved the token blocks out of styles.css into
+// design-tokens/tokens.css, generated from design/tokens.json. The console must see the same
+// custom properties, with the same values, under the same selectors and media conditions.
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const before = read('./fixtures/styles-tokens-before.css');
+const generated = read('../packages/ui/src/design-tokens/tokens.css');
+const styles = read('../packages/ui/src/styles.css');
+
+/** Parse CSS into `(media | selector | property) → value` for every declaration. */
+function declarations(css) {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out = new Map();
+  const walk = (text, media) => {
+    let i = 0;
+    while (i < text.length) {
+      const open = text.indexOf('{', i);
+      if (open < 0) break;
+      const prelude = text.slice(i, open).replace(/^[\s\S]*;/, '').trim();
+      let depth = 1;
+      let close = open + 1;
+      for (; close < text.length && depth > 0; close++) {
+        if (text[close] === '{') depth++;
+        else if (text[close] === '}') depth--;
+      }
+      const body = text.slice(open + 1, close - 1);
+      if (prelude.startsWith('@media')) {
+        walk(body, prelude.replace(/\s+/g, ' '));
+      } else {
+        for (const decl of body.split(';')) {
+          const colon = decl.indexOf(':');
+          if (colon < 0) continue;
+          const property = decl.slice(0, colon).trim();
+          const value = decl.slice(colon + 1).trim().replace(/\s+/g, ' ');
+          out.set(`${media} | ${prelude.replace(/\s+/g, ' ')} | ${property}`, value);
+        }
+      }
+      i = close;
+    }
+  };
+  walk(source, '');
+  return out;
+}
+
+/** The `:root` token rules that styles.css itself still declares (the font stacks). */
+function rootRules(css) {
+  const map = declarations(css);
+  return new Map([...map].filter(([key]) => key.startsWith(' | :root')));
+}
+
+test('the generated tokens equal the former styles.css blocks, selector by selector', () => {
+  const expected = declarations(before);
+  const actual = new Map([...declarations(generated), ...rootRules(styles)]);
+  const added = [...actual.keys()].filter(key => !expected.has(key));
+  // The spacing scale is new, unused by existing CSS, and shared with Apple; nothing else is.
+  assert.deepEqual(added, Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`));
+  for (const [key, value] of expected) {
+    assert.equal(actual.get(key), value, key);
+  }
+  assert.equal(expected.size, actual.size - added.length);
+});
+
+test('styles.css imports the generated file and keeps no color literal in a token block', () => {
+  assert.match(styles, /@import "\.\/design-tokens\/tokens\.css";/);
+  for (const [key, value] of rootRules(styles)) {
+    assert.ok(['--mono', '--sans'].some(name => key.endsWith(`| ${name}`)), `${key}: ${value}`);
+  }
+  assert.ok(!/\[data-palette=|\[data-theme=/.test(styles.replace(/\/\*[\s\S]*?\*\//g, '')));
+});
+
+test('the generated stylesheet stands alone without Tailwind', () => {
+  assert.ok(!/@import|@theme|@tailwind|@apply/.test(generated));
+});
+
+test('the Tailwind theme mapping keeps every utility name', () => {
+  const theme = styles.slice(styles.indexOf('@theme inline'));
+  for (const role of ['bg', 'panel', 'panel-2', 'border', 'border-strong', 'fg', 'fg-muted', 'fg-dim',
+    'accent', 'accent-fg', 'accent-soft', 'ok', 'warn', 'crit', 'info', 'sidebar', 'sidebar-fg']) {
+    assert.ok(theme.includes(`--color-${role}: var(--${role});`), role);
+  }
+});
+
+test('the token resource defines every role in both modes', () => {
+  const tokens = JSON.parse(read('../../design/tokens.json'));
+  const roles = mode => Object.keys(tokens.semantic[mode]).sort();
+  assert.deepEqual(roles('light'), roles('dark'));
+  for (const palette of Object.values(tokens.palette)) {
+    for (const modes of Object.values(palette)) assert.deepEqual(Object.keys(modes).sort(), ['dark', 'light']);
+  }
+});
