@@ -1,2 +1,70 @@
 # lwy-apple
-Shared Swift kit for the lwy Mac and iOS apps (LwyKit)
+
+The shared Swift kit for the lwy Mac and iOS apps: one SwiftPM package, `LwyKit`, with the
+values, localization mechanics, design vocabulary, shared views, and workspace shell every
+product uses. It holds mechanisms and vocabularies only, never product features, catalogs,
+wording, or personal or organizational content. It depends on `lwy-standards` (SwiftFormat,
+SwiftLint) and `lwy-design` (tokens and icons); it never depends on a product.
+
+It is consumed by path: the composition root mounts it at `libs/apple`, next to the products
+(`lwy/`, `self/`, `work/...`), `libs/standards`, and `libs/design`.
+
+## Libraries
+
+| Library | Contents |
+| --- | --- |
+| `LwyCore` | Value types and formatting, instance and window identity, `AppSettings` and its storage, the developer tools' logic (`Utility*`, `JSONRepairer`) |
+| `LwyI18n` | `L.key` / `L.string` over a registered bundle (`L.register(bundle:)`), `AppLanguage`; no strings |
+| `LwyDesign` | `AppTheme`, `AppPalette`, `AppLayout`, `appPresentation()`, `EmbeddedPresentation`, `Icon`, and the generated `Tokens.swift` (`LwyTokens`, `TokenRole`) and `AppIcon.swift` |
+| `LwyUI` | `SettingsView` (theme, palette, layout, language) and the eight developer tools (`DeveloperTool`, `UtilityToolView`, `UtilitiesDrafts`) |
+| `LwyWorkspace` | `ClientFeature`, `ClientFeatureGroup`, `ClientFeatureCatalog`, `ClientFeatureRegistry`, `ClientSession` with `ClientSessionAttachment`, `ClientWorkspaceView`, and `ShellFeatures` (settings and the tools) |
+
+## Consume the kit
+
+The package lives in `LwyKit/`, not at the repository root: SwiftPM names a path dependency
+after its directory, and `libs/apple` would collide with lwy's own `clients/apple` package.
+
+```swift
+// Package.swift of a product package two levels below the composition root
+.package(path: "../../libs/apple/LwyKit"),
+// …
+.product(name: "LwyWorkspace", package: "LwyKit"),
+```
+
+XcodeGen declares it the same way (`packages: LwyKit: path: ../../libs/apple/LwyKit`).
+
+A product supplies what the kit deliberately does not own:
+
+- **Strings.** Register the bundle that holds the product's `Localizable.xcstrings` once at
+  startup, before any feature builds a localized title: `L.register(bundle: .module)` from the
+  product's own target (lwy's `LwyStrings.register()` in each app's `init`). The kit's views use
+  keys from that catalog (`workspace.*`, `settings.*`, `theme.*`, `palette.*`, `layout.*`,
+  `language.*`, `utilities.*`, `conn.*`).
+- **The catalog.** Pass a `ClientFeatureCatalog` (ids with their navigation group, in catalog
+  order) to `ClientFeatureRegistry(features:catalog:)` and `ClientWorkspaceView(features:catalog:)`.
+  A catalog id takes the catalog's group and order; any other id keeps its registered group and
+  follows in registration order.
+- **Built-ins and features.** A product's scene registers `ShellFeatures.settings(title:content:)`
+  and `ShellFeatures.tools(drafts:)` beside its own built-ins and its host's features.
+- **Session state.** Transport clients, pairings, and other per-session product state are
+  `ClientSessionAttachment`s: `session.attachment(MyState.self)` creates one per session and the
+  session tells it about each connection change (a replacement, or `nil` on disconnect).
+
+## Generated files
+
+`LwyKit/Sources/LwyDesign/design-tokens/Tokens.swift` and
+`LwyKit/Sources/LwyDesign/design-icons/AppIcon.swift` are rendered by lwy-design's
+`lwy-design-gen` from `design/tokens.json` and `design/icons.json`. Never edit them: after
+bumping `libs/design`, run `make generate` (it runs `cargo run --manifest-path
+../design/Cargo.toml --bin lwy-design-gen`), and `GeneratedFilesTests` fails until each committed
+file equals a fresh render.
+
+## Gates
+
+```sh
+make check   # SwiftFormat --lint, SwiftLint --strict (with .swiftlint-baseline.json), swift test
+```
+
+`swift test` needs `cargo` for the freshness test. Versions are annotated tags
+(`v<major>.<minor>.<patch>`); a breaking change lands in two steps (add the new API, migrate
+every product, remove the old one).

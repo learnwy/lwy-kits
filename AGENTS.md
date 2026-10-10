@@ -1,0 +1,51 @@
+# AGENTS.md — lwy-apple
+
+This repository owns the shared Swift package `LwyKit` (see `README.md`). It holds mechanisms and
+vocabularies only, never product features, catalogs, wording, or personal or organizational
+content, and it depends on no product. A file that originated in a personal or organizational
+repository never moves here; write the generic mechanism from public sources instead.
+
+Products consume the kit by path (`libs/apple/LwyKit`). Preserve every public symbol a product
+uses when moving implementation, and keep the observable contracts stable: the preference
+storage keys (`lwy.appLanguage`, theme, palette, layout), the embedded presentation hint grammar,
+the rendered token values, the registry's group and order rules, alias resolution, and the
+unsaved-draft guard. A breaking change lands in two steps (add, migrate every product, remove).
+
+The kit never compiles a product's catalog, strings, or transport in: the product injects its
+catalog (`ClientFeatureCatalog`), registers its string bundle (`L.register(bundle:)`), and keeps
+its session state in `ClientSessionAttachment`s. `LwyTestStrings` is a synthetic catalog for the
+kit's own tests and is not a product. Tests use synthetic values and isolated `UserDefaults`
+suites; they never assemble a product scene or start capture services.
+
+## Formatting, linting, and gates (from lwy-standards)
+
+This repository formats and lints with the shared configurations in `libs/standards`. Do not
+hand-format to a competing style, add a second formatter, or loosen a shared rule locally; a
+repository may tighten a rule or record an explicit, shrinking baseline with a comment.
+
+| Language | Format | Lint |
+| --- | --- | --- |
+| Rust | `cargo fmt --all -- --check` with `rustfmt.toml` copied from `libs/standards/rust/` | `cargo clippy --workspace --all-targets -- -D warnings` with the `[workspace.lints]` preset |
+| TypeScript / JavaScript / JSON / CSS | `biome format` extending `libs/standards/biome/biome.json` | `biome lint --error-on-warnings` |
+| Swift | `swiftformat --lint --base-config libs/standards/swift/.swiftformat` | `swiftlint lint --strict` with `parent_config` pointing at `libs/standards/swift/.swiftlint.yml` |
+
+Generated files are excluded from formatters and linters; their generator and its
+committed-equals-fresh test own those bytes.
+
+Run the repository's gates (`make check`, `make test`, and the platform targets it names) after
+the last change. A completion claim names each gate and its real exit status; a piped command
+must not hide the status it reports.
+
+Agents run unit and package tests only, never UI launch tests. Every `xcodebuild` passes a
+never-indexed `-derivedDataPath` (a directory containing `.metadata_never_index`), never the
+default DerivedData, and build products are removed when the task ends.
+
+Commits follow `libs/standards/git/commit-convention.md`, including the
+`Co-Authored-By: Claude <noreply@anthropic.com>` trailer.
+
+## This repository
+
+Only Swift applies here: `make lint` runs SwiftFormat and SwiftLint (`.swiftlint-baseline.json`
+holds the findings carried from lwy with the moved files; remove an entry when its code is fixed,
+never add one), `make test` runs `swift test` in `LwyKit/` (the freshness test needs `cargo`), and
+`make check` runs both. `Tokens.swift` and `AppIcon.swift` come from `make generate`.
