@@ -18,46 +18,27 @@ public enum AppPalette: String, CaseIterable, Sendable, Codable {
         }
     }
 
+    // Values come from design/tokens.json through the generated `LwyTokens`, so they equal the
+    // console's CSS variables for the same palette and mode.
+
+    /// The light-mode accent.
     public var accent: Color {
-        switch self {
-        case .cobalt: Color(red: 0.086, green: 0.467, blue: 1.0)
-        case .tide: Color(red: 0.08, green: 0.51, blue: 0.49)
-        case .slate: Color(red: 0.38, green: 0.45, blue: 0.54)
-        case .plum: Color(red: 0.61, green: 0.36, blue: 0.58)
-        }
+        LwyTokens.color(.accent, palette: self, scheme: .light)
     }
 
     /// Brighter accents retain text and control contrast on dark surfaces.
     public func accent(colorScheme: ColorScheme) -> Color {
-        guard colorScheme == .dark else { return accent }
-        return switch self {
-        case .cobalt: Color(red: 0.39, green: 0.66, blue: 1.0)
-        case .tide: Color(red: 0.31, green: 0.75, blue: 0.72)
-        case .slate: Color(red: 0.67, green: 0.73, blue: 0.82)
-        case .plum: Color(red: 0.80, green: 0.58, blue: 0.77)
-        }
+        LwyTokens.color(.accent, palette: self, scheme: colorScheme)
     }
 
+    /// The window background: the `bg` role.
     public func canvas(colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            switch self {
-            case .cobalt: Color(red: 0.08, green: 0.10, blue: 0.14)
-            case .tide: Color(red: 0.07, green: 0.11, blue: 0.12)
-            case .slate: Color(red: 0.10, green: 0.11, blue: 0.13)
-            case .plum: Color(red: 0.13, green: 0.08, blue: 0.13)
-            }
-        } else {
-            switch self {
-            case .cobalt: Color(red: 0.95, green: 0.96, blue: 0.98)
-            case .tide: Color(red: 0.94, green: 0.97, blue: 0.95)
-            case .slate: Color(red: 0.94, green: 0.95, blue: 0.97)
-            case .plum: Color(red: 0.97, green: 0.94, blue: 0.96)
-            }
-        }
+        LwyTokens.color(.bg, palette: self, scheme: colorScheme)
     }
 
+    /// Cards and panels: the `panel` role.
     public func surface(colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Color.white.opacity(0.04) : Color.white.opacity(0.85)
+        LwyTokens.color(.panel, palette: self, scheme: colorScheme)
     }
 }
 
