@@ -1,5 +1,5 @@
-import SwiftUI
 import LwyDesign
+import SwiftUI
 
 /// Navigation groups are structural; each tool remains an independently addressable feature.
 /// The catalog's groups (`CatalogGroup`) come first, in catalog order, which is also navigation
@@ -47,9 +47,9 @@ public struct ClientFeature: Identifiable {
         self.aliases = aliases
         self.title = title
         self.systemImage = systemImage
-        self.icon = nil
+        icon = nil
         self.group = group
-        self.localizedTitle = nil
+        localizedTitle = nil
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content
     }
@@ -61,9 +61,9 @@ public struct ClientFeature: Identifiable {
         self.id = id
         self.aliases = aliases
         self.title = String(localized: title)
-        self.localizedTitle = title
+        localizedTitle = title
         self.icon = icon
-        self.systemImage = icon.systemImage
+        systemImage = icon.systemImage
         self.group = group
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content
@@ -153,7 +153,8 @@ public struct ClientFeatureRegistry {
 
     /// Catalog id → position in `FeatureCatalog.features`.
     private static let catalogOrder: [String: Int] = Dictionary(
-        uniqueKeysWithValues: FeatureCatalog.features.enumerated().map { ($0.element.id, $0.offset) })
+        uniqueKeysWithValues: FeatureCatalog.features.enumerated().map { ($0.element.id, $0.offset) }
+    )
 
     private static func isBlank(_ id: String) -> Bool {
         id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

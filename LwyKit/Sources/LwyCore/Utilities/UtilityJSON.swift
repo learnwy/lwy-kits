@@ -52,7 +52,7 @@ public struct UtilityJSON: Sendable {
             .map { UtilityJSONRepair(kind: $0.key, count: $0.value.count) }
             .sorted { $0.kind.rawValue < $1.kind.rawValue }
         return Self(source: source, root: tagged, parseCount: builder.decodes, nodeCount: builder.nodes,
-                   warnings: warnings, repaired: parsed.repaired, repairs: counts)
+                    warnings: warnings, repaired: parsed.repaired, repairs: counts)
     }
 }
 
@@ -83,16 +83,15 @@ private struct JSONTreeBuilder {
     mutating func node(_ input: UtilityJSONValue, label: String, depth: Int, path: [String]) throws -> UtilityJSONNode {
         try Task.checkCancellation()
         guard depth <= 64 else { throw UtilityJSONError.depthLimit }
-        guard nodes < 10_000 else { throw UtilityJSONError.nodeLimit }
+        guard nodes < 10000 else { throw UtilityJSONError.nodeLimit }
         let id = nodes
         nodes += 1
         var value = input
         var count = 0
-        let original: String?
-        if case .string(let string) = input { original = string } else { original = nil }
+        let original: String? = if case let .string(string) = input { string } else { nil }
         if deep {
-            while case .string(let string) = value {
-                guard count < 32, decodes < 10_000 else {
+            while case let .string(string) = value {
+                guard count < 32, decodes < 10000 else {
                     decodeLimitReached = true
                     break
                 }
@@ -113,21 +112,21 @@ private struct JSONTreeBuilder {
         let text: String
         var children: [UtilityJSONNode] = []
         switch value {
-        case .object(let object):
+        case let .object(object):
             kind = .object
             text = "{\(object.count)}"
             for property in object {
-                children.append(try node(property.value, label: property.key, depth: depth + 1, path: path + [property.key]))
+                try children.append(node(property.value, label: property.key, depth: depth + 1, path: path + [property.key]))
             }
-        case .array(let array):
+        case let .array(array):
             kind = .array
             text = "[\(array.count)]"
             for (index, child) in array.enumerated() {
-                children.append(try node(child, label: String(index), depth: depth + 1, path: path + [String(index)]))
+                try children.append(node(child, label: String(index), depth: depth + 1, path: path + [String(index)]))
             }
-        case .string(let string): kind = .string; text = string
-        case .number(let token): kind = .number; text = token
-        case .boolean(let boolean): kind = .boolean; text = boolean ? "true" : "false"
+        case let .string(string): kind = .string; text = string
+        case let .number(token): kind = .number; text = token
+        case let .boolean(boolean): kind = .boolean; text = boolean ? "true" : "false"
         case .null: kind = .null; text = "null"
         }
         return UtilityJSONNode(id: id, label: label, kind: kind, value: text, children: children,
@@ -135,8 +134,8 @@ private struct JSONTreeBuilder {
                                fixed: nil, fixKinds: [], fixCount: nil)
     }
 
-    // Place fixes on the node at each fix path; children are keyed by object
-    // key or array index, both of which match UtilityJSONNode.label.
+    /// Place fixes on the node at each fix path; children are keyed by object
+    /// key or array index, both of which match UtilityJSONNode.label.
     static func tag(_ node: UtilityJSONNode, fixes: [UtilityJSONFix]) -> UtilityJSONNode {
         var here: [UtilityJSONFixKind] = []
         var buckets = [Data: [UtilityJSONFix]]()

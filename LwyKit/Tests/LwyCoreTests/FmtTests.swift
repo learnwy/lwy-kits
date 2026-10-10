@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 @testable import LwyCore
+import Testing
 
 @Suite("区域感知格式化（AC-24）")
 struct FmtTests {

@@ -7,7 +7,7 @@ import Foundation
 /// settings, and different calendars, and nobody files a bug for that; it just "feels off".
 public enum Fmt {
     /// Relative time in lists, e.g. "3 minutes ago" (localized to the current locale).
-    public static func relative(_ date: Date, to ref: Date = .now) -> String {
+    public static func relative(_ date: Date, to _: Date = .now) -> String {
         date.formatted(.relative(presentation: .named))
             .isEmpty ? absolute(date) : date.formatted(.relative(presentation: .named))
     }

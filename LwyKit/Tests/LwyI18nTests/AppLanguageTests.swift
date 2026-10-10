@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import LwyI18n
+import Testing
 
 @Suite("Runtime language selection")
 struct AppLanguageTests {

@@ -19,7 +19,7 @@ enum JSONNumberPrecision {
         guard !digits.isEmpty, digits.allSatisfy(\.isNumber) else { return nil }
         var exponent = 0
         if pieces.count == 2 {
-            guard let parsed = Int(pieces[1]), (-1_000_000...1_000_000).contains(parsed) else { return nil }
+            guard let parsed = Int(pieces[1]), (-1_000_000 ... 1_000_000).contains(parsed) else { return nil }
             exponent = parsed
         }
         exponent -= decimal.count == 2 ? decimal[1].count : 0

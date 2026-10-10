@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import LwyUI
+import Testing
 
 @Suite("In-memory utility calculations")
 @MainActor
@@ -23,7 +23,7 @@ struct UtilityTaskTests {
         try await waitUntil { job.result == "current" }
         firstRelease.signal()
         try await waitUntil { signaled(firstFinished) }
-        for _ in 0..<20 { await Task.yield() }
+        for _ in 0 ..< 20 { await Task.yield() }
         #expect(job.result == "current")
         #expect(job.error == nil)
         #expect(!job.isWorking)
@@ -45,7 +45,7 @@ struct UtilityTaskTests {
         try await waitUntil { signaled(entered) }
         draft.clear()
         release.signal()
-        for _ in 0..<20 { await Task.yield() }
+        for _ in 0 ..< 20 { await Task.yield() }
         #expect(draft.source.isEmpty)
         #expect(draft.job.result == nil)
         #expect(draft.job.error == nil)

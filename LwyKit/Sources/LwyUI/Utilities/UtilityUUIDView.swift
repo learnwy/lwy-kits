@@ -1,7 +1,7 @@
-import SwiftUI
 import LwyCore
 import LwyDesign
 import LwyI18n
+import SwiftUI
 
 struct UtilityUUIDView: View {
     @Environment(\.locale) private var locale
@@ -10,7 +10,7 @@ struct UtilityUUIDView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L.key("utilities.uuidHint")).foregroundStyle(.secondary)
-            Stepper(value: $count, in: 1...UtilityUUID.maximumCount) {
+            Stepper(value: $count, in: 1 ... UtilityUUID.maximumCount) {
                 HStack { Text(L.key("utilities.uuidCount")); Text(count.formatted()).monospacedDigit() }
             }
             HStack {
@@ -18,7 +18,7 @@ struct UtilityUUIDView: View {
                     let count = count
                     draft.job.run { try UtilityUUID.generate(count: count, using: { UUID() }).joined(separator: "\n") }
                 } label: { Text(L.key("utilities.uuidGenerate")) }
-                .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent)
                 Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
             }
             UtilityCalculationStatus(job: draft.job)

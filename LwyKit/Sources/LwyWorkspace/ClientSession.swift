@@ -1,6 +1,6 @@
 import Foundation
-import Observation
 import LwyClient
+import Observation
 
 public enum ClientSessionError: Error, Equatable {
     case invalidEndpoint
@@ -54,11 +54,9 @@ public final class ClientSession {
               parts.query == nil, parts.fragment == nil,
               parts.path.isEmpty || parts.path == "/",
               parts.scheme == "https" || (parts.scheme == "http" && Self.isLoopback(host)),
-              let url = parts.url
-        else { throw ClientSessionError.invalidEndpoint }
+              let url = parts.url else { throw ClientSessionError.invalidEndpoint }
         let credential = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !credential.isEmpty, !credential.contains(where: { $0.isNewline })
-        else { throw ClientSessionError.missingToken }
+        guard !credential.isEmpty, !credential.contains(where: \.isNewline) else { throw ClientSessionError.missingToken }
         tokens.setToken(nil)
         clients.removeAll()
         dirtyFeatures.removeAll()
@@ -82,7 +80,8 @@ public final class ClientSession {
     public func pairMac(using invitation: MacPairingInvitation) async throws {
         let started = macPairingGeneration
         let connection = try await MacPairingClient().pair(
-            invitation: invitation, deviceID: UUID().uuidString, deviceName: "lwy iPhone")
+            invitation: invitation, deviceID: UUID().uuidString, deviceName: "lwy iPhone"
+        )
         guard started == macPairingGeneration else { throw CancellationError() }
         acceptPairedMac(connection)
     }

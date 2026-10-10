@@ -1,7 +1,7 @@
-import SwiftUI
 import LwyCore
 import LwyI18n
 import Observation
+import SwiftUI
 
 @MainActor @Observable
 final class UtilityURLDraft {
@@ -29,8 +29,8 @@ struct UtilityURLView: View {
             UtilityCalculationStatus(job: draft.job)
             if let result = draft.job.result {
                 switch result {
-                case .component(let output): UtilityOutput(label: L.string("utilities.output", locale: locale), value: output)
-                case .query(let items):
+                case let .component(output): UtilityOutput(label: L.string("utilities.output", locale: locale), value: output)
+                case let .query(items):
                     Text(L.key("utilities.queryParameters")).font(.headline)
                     if items.isEmpty { Text(L.key("utilities.queryEmpty")).foregroundStyle(.secondary) }
                     LazyVStack(alignment: .leading, spacing: 10) {
@@ -46,19 +46,20 @@ struct UtilityURLView: View {
             }
         }
     }
+
     @ViewBuilder private var actions: some View {
         Button {
             let source = draft.source
-            draft.job.run { .component(try UtilityURL.encodeComponent(source)) }
+            draft.job.run { try .component(UtilityURL.encodeComponent(source)) }
         } label: { Text(L.key("utilities.encode")) }
-        .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent)
         Button {
             let source = draft.source
-            draft.job.run { .component(try UtilityURL.decodeComponent(source)) }
+            draft.job.run { try .component(UtilityURL.decodeComponent(source)) }
         } label: { Text(L.key("utilities.decode")) }
         Button {
             let source = draft.source
-            draft.job.run { .query(try UtilityURL.inspectQuery(source)) }
+            draft.job.run { try .query(UtilityURL.inspectQuery(source)) }
         } label: { Text(L.key("utilities.inspectQuery")) }
         Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
     }

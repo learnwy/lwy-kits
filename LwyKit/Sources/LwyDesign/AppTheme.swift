@@ -1,5 +1,5 @@
-import SwiftUI
 import LwyI18n
+import SwiftUI
 
 /// App theme: follow the system / force light / force dark (AC-21).
 ///

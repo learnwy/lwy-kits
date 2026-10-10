@@ -1,7 +1,7 @@
-import SwiftUI
 import LwyCore
 import LwyDesign
 import LwyI18n
+import SwiftUI
 
 /// Standalone tools workspace. App shells register each DeveloperTool as a submenu.
 public struct UtilitiesView: View {
@@ -13,7 +13,7 @@ public struct UtilitiesView: View {
             Picker(selection: $tool) {
                 ForEach(DeveloperTool.allCases) { tool in Text(tool.title).tag(tool) }
             } label: { Text(L.key("utilities.tool")) }
-            .padding()
+                .padding()
             UtilityToolView(tool: tool, drafts: drafts)
         }
     }

@@ -1,18 +1,18 @@
 import Foundation
+@testable import LwyDesign
 import SwiftUI
 import Testing
-@testable import LwyDesign
 
 @Suite("Design tokens shared with the console")
 struct TokensTests {
     /// `design/tokens.json`, read from the repository this package lives in.
     private func resource() throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()  // LwyDesignTests
-            .deletingLastPathComponent()  // Tests
-            .deletingLastPathComponent()  // apple
-            .deletingLastPathComponent()  // clients
-            .deletingLastPathComponent()  // repository root
+            .deletingLastPathComponent() // LwyDesignTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // apple
+            .deletingLastPathComponent() // clients
+            .deletingLastPathComponent() // repository root
             .appendingPathComponent("design/tokens.json")
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
         return try #require(object as? [String: Any])
@@ -33,14 +33,14 @@ struct TokensTests {
 
     @Test("Roles resolve to the console's values")
     func consoleValues() {
-        #expect(LwyTokens.rgba(.accent, palette: .cobalt, scheme: .light) == 0x1677_ffff)
-        #expect(LwyTokens.rgba(.accent, palette: .tide, scheme: .dark) == 0x56cc_ccff)
-        #expect(LwyTokens.rgba(.bg, palette: .plum, scheme: .light) == 0xf5f6_f8ff)
-        #expect(LwyTokens.rgba(.panel, palette: .slate, scheme: .dark) == 0x151b_24ff)
-        #expect(LwyTokens.rgba(.crit, palette: .cobalt, scheme: .dark) == 0xf06a_6aff)
+        #expect(LwyTokens.rgba(.accent, palette: .cobalt, scheme: .light) == 0x1677_FFFF)
+        #expect(LwyTokens.rgba(.accent, palette: .tide, scheme: .dark) == 0x56CC_CCFF)
+        #expect(LwyTokens.rgba(.bg, palette: .plum, scheme: .light) == 0xF5F6_F8FF)
+        #expect(LwyTokens.rgba(.panel, palette: .slate, scheme: .dark) == 0x151B_24FF)
+        #expect(LwyTokens.rgba(.crit, palette: .cobalt, scheme: .dark) == 0xF06A_6AFF)
         // References resolve through other roles: sidebar-active-bg → accent-soft → palette.
-        #expect(LwyTokens.rgba(.sidebarActiveBg, palette: .plum, scheme: .dark) == 0x3325_41ff)
-        #expect(LwyTokens.rgba(.sidebar, palette: .tide, scheme: .light) == 0xffff_ffff)
+        #expect(LwyTokens.rgba(.sidebarActiveBg, palette: .plum, scheme: .dark) == 0x3325_41FF)
+        #expect(LwyTokens.rgba(.sidebar, palette: .tide, scheme: .light) == 0xFFFF_FFFF)
         #expect(LwyTokens.Radius.md == 8 && LwyTokens.Radius.sm == 6)
         #expect(LwyTokens.Space.step1 == 4 && LwyTokens.Space.step8 == 32)
     }

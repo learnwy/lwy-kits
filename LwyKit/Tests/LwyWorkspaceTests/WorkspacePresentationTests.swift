@@ -1,12 +1,12 @@
 #if os(macOS)
 import AppKit
 import Foundation
-import SwiftUI
-import Testing
 import LwyDesign
 import LwyI18n
 @testable import LwyUI
 @testable import LwyWorkspace
+import SwiftUI
+import Testing
 
 /// Renders only synthetic public views; does not assemble a client scene or start capture services.
 @Suite("Workspace presentation retains editor identity", .serialized)
@@ -24,7 +24,7 @@ struct WorkspacePresentationTests {
         let features = [
             ClientFeature(id: "fixture", title: L.key("workspace.history"), icon: .clipboard) { session in
                 AnyView(PresentationEditorProbe(probe: probe, session: session))
-            }
+            },
         ] + DeveloperTool.allCases.map { tool in
             ClientFeature(id: "utilities/\(tool.id)", title: tool.title, icon: tool.icon, group: .tools,
                           refreshesWithConnection: false) { _ in
@@ -142,8 +142,8 @@ private struct PresentationProbeReport: NSViewRepresentable {
     let probe: PresentationProbeState
     let draft: String
     let locale: String
-    func makeNSView(context: Context) -> NSView { NSView() }
-    func updateNSView(_ nsView: NSView, context: Context) {
+    func makeNSView(context _: Context) -> NSView { NSView() }
+    func updateNSView(_: NSView, context _: Context) {
         probe.draft = draft
         probe.locale = locale
     }

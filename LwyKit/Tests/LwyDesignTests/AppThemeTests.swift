@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 @testable import LwyDesign
+import Testing
 
 @Suite("主题三态与持久化（AC-21）")
 struct AppThemeTests {

@@ -1,7 +1,7 @@
-import SwiftUI
 import LwyCore
-import LwyI18n
 import LwyDesign
+import LwyI18n
+import SwiftUI
 
 struct UtilityColorView: View {
     @Environment(\.locale) private var locale

@@ -1,5 +1,5 @@
-import SwiftUI
 import LwyI18n
+import SwiftUI
 
 @MainActor
 struct ClientConnectionView: View {

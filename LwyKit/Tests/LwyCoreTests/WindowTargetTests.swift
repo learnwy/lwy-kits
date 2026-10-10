@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 @testable import LwyCore
+import Testing
 
 @Suite("多窗口：身份与复用（AC-20）")
 struct WindowTargetTests {
@@ -53,7 +53,7 @@ struct WindowTargetTests {
         let keys = Set([
             WindowTarget.main(boundary: "base").dedupeKey,
             WindowTarget.main(boundary: "self").dedupeKey,
-            WindowTarget.annotate(shotID: "base").dedupeKey,  // same parameter as main:base, on purpose
+            WindowTarget.annotate(shotID: "base").dedupeKey, // same parameter as main:base, on purpose
             WindowTarget.settings.dedupeKey,
         ])
         #expect(keys.count == 4, "dedupe keys collided: \(keys)")

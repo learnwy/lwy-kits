@@ -1,5 +1,5 @@
-import SwiftUI
 import LwyI18n
+import SwiftUI
 
 public enum AppPalette: String, CaseIterable, Sendable, Codable {
     case cobalt, tide, slate, plum
@@ -56,15 +56,12 @@ public enum AppLayout: String, CaseIterable, Sendable, Codable {
         case .focus: L.key("layout.focus")
         }
     }
+
     public var icon: AppIcon { self == .workspace ? .sidebar : .focus }
 }
 
-private struct PaletteKey: EnvironmentKey { static let defaultValue = AppPalette.cobalt }
 public extension EnvironmentValues {
-    var appPalette: AppPalette {
-        get { self[PaletteKey.self] }
-        set { self[PaletteKey.self] = newValue }
-    }
+    @Entry var appPalette: AppPalette = .cobalt
 }
 
 /// Environment changes preserve child identity and in-memory drafts.

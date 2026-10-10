@@ -43,7 +43,8 @@ public struct AppSettings: Sendable, Equatable, Codable {
         pollIntervalMillis: 500,
         captureHotkey: "⇧⌘5",
         showsDockIcon: true,
-        keepDisplayAwake: false)
+        keepDisplayAwake: false
+    )
 
     public init(captureDirBookmark: Data?, captureCopiesToClipboard: Bool,
                 captureSyncsToPeers: Bool, historyLimit: Int,
@@ -90,7 +91,7 @@ public struct AppSettings: Sendable, Equatable, Codable {
     public var sanitized: AppSettings {
         var s = self
         s.pollIntervalMillis = min(Self.maxPollMillis, max(Self.minPollMillis, pollIntervalMillis))
-        s.historyLimit = min(10_000, max(10, historyLimit))
+        s.historyLimit = min(10000, max(10, historyLimit))
         return s
     }
 }
@@ -102,8 +103,7 @@ public enum SettingsStore {
 
     public static func load(_ defaults: UserDefaults = .standard) -> AppSettings {
         guard let data = defaults.data(forKey: key),
-              let s = try? JSONDecoder().decode(AppSettings.self, from: data)
-        else { return .default }
+              let s = try? JSONDecoder().decode(AppSettings.self, from: data) else { return .default }
         return s.sanitized
     }
 

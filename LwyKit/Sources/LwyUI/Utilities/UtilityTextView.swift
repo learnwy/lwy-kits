@@ -1,6 +1,6 @@
-import SwiftUI
 import LwyCore
 import LwyI18n
+import SwiftUI
 
 struct UtilityTextView: View {
     @Environment(\.locale) private var locale
@@ -33,12 +33,14 @@ struct UtilityTextView: View {
         }
         .onDisappear { statistics.clear() }
     }
+
     private func statistic(_ key: String.LocalizationValue, value: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value.formatted()).font(.title2.monospacedDigit().bold())
             Text(L.key(key)).font(.caption).foregroundStyle(.secondary)
         }
     }
+
     @ViewBuilder private var actions: some View {
         ForEach(UtilityTextOperation.allCases, id: \.self) { operation in
             Button {
@@ -48,6 +50,7 @@ struct UtilityTextView: View {
         }
         Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
     }
+
     private func operationLabel(_ operation: UtilityTextOperation) -> LocalizedStringResource {
         switch operation {
         case .uppercase: L.key("utilities.textUppercase")

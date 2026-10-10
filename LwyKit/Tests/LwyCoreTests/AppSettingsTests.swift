@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 @testable import LwyCore
+import Testing
 
 @Suite("设置持久化与首次引导（AC-25/AC-26）")
 struct AppSettingsTests {
@@ -40,9 +40,10 @@ struct AppSettingsTests {
         original.historyLimit = 1234
         original.showsDockIcon = false
         var legacy = try #require(JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(original)) as? [String: Any])
+            with: JSONEncoder().encode(original)
+        ) as? [String: Any])
         legacy.removeValue(forKey: "keepDisplayAwake")
-        d.set(try JSONSerialization.data(withJSONObject: legacy), forKey: SettingsStore.key)
+        try d.set(JSONSerialization.data(withJSONObject: legacy), forKey: SettingsStore.key)
 
         let loaded = SettingsStore.load(d)
         #expect(loaded.captureDirBookmark == original.captureDirBookmark)
@@ -78,7 +79,7 @@ struct AppSettingsTests {
         s.historyLimit = 999_999
         let c2 = s.sanitized
         #expect(c2.pollIntervalMillis == AppSettings.maxPollMillis)
-        #expect(c2.historyLimit == 10_000)
+        #expect(c2.historyLimit == 10000)
     }
 
     @Test("越界值在存盘时就被夹住，不污染磁盘")

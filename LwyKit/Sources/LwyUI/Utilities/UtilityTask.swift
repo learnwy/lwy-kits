@@ -31,15 +31,15 @@ final class UtilityTask<Value: Sendable> {
                 let value = try await withTaskCancellationHandler {
                     try await worker.value
                 } onCancel: { worker.cancel() }
-                guard !Task.isCancelled, let self, current == self.revision else { return }
-                self.result = value
-                self.isWorking = false
-                self.task = nil
+                guard !Task.isCancelled, let self, current == revision else { return }
+                result = value
+                isWorking = false
+                task = nil
             } catch {
-                guard !Task.isCancelled, let self, current == self.revision else { return }
+                guard !Task.isCancelled, let self, current == revision else { return }
                 self.error = error
-                self.isWorking = false
-                self.task = nil
+                isWorking = false
+                task = nil
             }
         }
     }

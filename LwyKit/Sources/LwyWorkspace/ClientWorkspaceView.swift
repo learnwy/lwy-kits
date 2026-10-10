@@ -1,6 +1,6 @@
-import SwiftUI
 import LwyDesign
 import LwyI18n
+import SwiftUI
 
 /// A stable content host with independently configurable sidebar and top navigation.
 /// Layout and locale changes never replace the selected feature's identity.
@@ -215,6 +215,7 @@ public struct ClientWorkspaceView: View {
         case .device: L.key("workspace.device")
         }
     }
+
     private func groupIcon(_ group: ClientFeatureGroup) -> AppIcon {
         switch group {
         case .workspace: .grid

@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 @testable import LwyCore
+import Testing
 
 private func v(_ m: String, _ b: String, _ t: TimeInterval) -> InstanceVersion {
     InstanceVersion(marketing: m, build: b, builtAt: Date(timeIntervalSince1970: t))

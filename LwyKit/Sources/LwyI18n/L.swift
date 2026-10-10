@@ -34,6 +34,7 @@ public extension Bundle {
 }
 
 // MARK: - Named constants
+
 //
 // Why call sites do not write string keys directly: a mistyped key does not fail to compile, it
 // just shows the raw key in the UI, and often only on some rarely used path. Named constants

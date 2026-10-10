@@ -15,6 +15,7 @@ public struct UtilityDate: Equatable, Sendable {
             .replacingOccurrences(of: "0+$", with: "", options: .regularExpression)
         return "\(milliseconds < 0 ? "-" : "")\(magnitude / 1000).\(fraction)"
     }
+
     public var utc: String { formatted(timeZone: TimeZone(secondsFromGMT: 0)!, pattern: "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'") }
 
     public func local(timeZone: TimeZone, locale: Locale) -> String {
@@ -47,8 +48,8 @@ public struct UtilityDate: Equatable, Sendable {
             Range(match.range(at: index), in: text).map { String(text[$0]) }
         }
         guard let year = capture(1).flatMap(Int.init), year >= 1,
-              let month = capture(2).flatMap(Int.init), (1...12).contains(month),
-              let day = capture(3).flatMap(Int.init), (1...31).contains(day) else { return nil }
+              let month = capture(2).flatMap(Int.init), (1 ... 12).contains(month),
+              let day = capture(3).flatMap(Int.init), (1 ... 31).contains(day) else { return nil }
         let hour = capture(4).flatMap(Int.init) ?? 0
         let minute = capture(5).flatMap(Int.init) ?? 0
         let second = capture(6).flatMap(Int.init) ?? 0
@@ -67,7 +68,7 @@ public struct UtilityDate: Equatable, Sendable {
         guard day <= lengths[month - 1] else { return nil }
         let priorYear = year - 1
         let days = priorYear * 365 + priorYear / 4 - priorYear / 100 + priorYear / 400
-            + lengths.prefix(month - 1).reduce(0, +) + day - 1 - 719162
+            + lengths.prefix(month - 1).reduce(0, +) + day - 1 - 719_162
         let seconds = days * 86400 + hour * 3600 + minute * 60 + second - offset
         return checked(Double(seconds * 1000 + millis))
     }

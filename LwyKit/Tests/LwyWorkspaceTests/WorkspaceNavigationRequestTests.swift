@@ -1,10 +1,10 @@
 #if os(macOS)
 import AppKit
+@testable import LwyUI
+@testable import LwyWorkspace
 import Observation
 import SwiftUI
 import Testing
-@testable import LwyUI
-@testable import LwyWorkspace
 
 @Suite("External workspace navigation", .serialized)
 @MainActor
@@ -120,11 +120,11 @@ struct WorkspaceNavigationRequestTests {
             },
             ClientFeature(id: "settings", title: "Settings", systemImage: "gearshape") { _ in
                 AnyView(Text("Settings").onAppear { probe.settingsAppearances += 1 })
-            }
+            },
         ]
         let selection = Binding<String?>(get: { request.feature }, set: { request.feature = $0 })
         let host = NSHostingView(rootView: ClientWorkspaceView(features: features,
-                                                                requestedFeature: selection))
+                                                               requestedFeature: selection))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 750),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

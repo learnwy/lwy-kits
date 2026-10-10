@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import LwyCore
+import Testing
 
 @Suite("Lossless JSON grammar")
 struct JSONGrammarTests {
@@ -57,7 +57,7 @@ struct JSONGrammarTests {
             let repaired = try UtilityJSON.parse("{a: \(number)}", deep: false, autoFix: true)
             #expect(repaired.root.children[0].value == number)
             #expect(repaired.warnings == [.numberPrecision])
-            let wrapped = String(decoding: try JSONSerialization.data(withJSONObject: [number]), as: UTF8.self)
+            let wrapped = try String(decoding: JSONSerialization.data(withJSONObject: [number]), as: UTF8.self)
             let deep = try UtilityJSON.parse(wrapped, deep: true)
             #expect(deep.root.children[0].value == number)
             #expect(deep.warnings == [.numberPrecision])

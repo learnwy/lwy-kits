@@ -1,7 +1,7 @@
-import SwiftUI
 import LwyDesign
 import LwyI18n
 import LwyUI
+import SwiftUI
 
 /// A view factory for one registered feature.
 typealias ClientFeatureContent = @MainActor (ClientSession) -> AnyView

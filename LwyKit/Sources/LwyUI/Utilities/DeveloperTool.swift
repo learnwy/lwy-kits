@@ -17,6 +17,7 @@ public enum DeveloperTool: String, CaseIterable, Identifiable, Sendable {
         case .text: L.key("utilities.text")
         }
     }
+
     public var icon: AppIcon {
         switch self {
         case .color: .color

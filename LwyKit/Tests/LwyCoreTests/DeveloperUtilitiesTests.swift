@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import LwyCore
+import Testing
 
 @Suite("Developer text tools")
 struct DeveloperUtilitiesTests {
@@ -36,7 +36,7 @@ struct DeveloperUtilitiesTests {
         let items = try UtilityURL.inspectQuery("https://example.test/p?a=1&a=2&flag&empty=&q=a+b&escaped=%2B&=x#ignored")
         #expect(items.map(\.name) == ["a", "a", "flag", "empty", "q", "escaped", ""])
         #expect(items.map(\.value) == ["1", "2", nil, "", "a b", "+", "x"])
-        #expect(items.map(\.id) == Array(0..<7))
+        #expect(items.map(\.id) == Array(0 ..< 7))
         #expect(try UtilityURL.inspectQuery("https://example.test/path").isEmpty)
         #expect(try UtilityURL.inspectQuery("https://example.test/#?not-a-query").isEmpty)
         #expect(try UtilityURL.inspectQuery("q=what?")[0].value == "what?")

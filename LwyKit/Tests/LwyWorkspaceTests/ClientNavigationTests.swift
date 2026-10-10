@@ -1,5 +1,5 @@
-import Testing
 @testable import LwyWorkspace
+import Testing
 
 @Suite("Workspace protects editor drafts")
 @MainActor

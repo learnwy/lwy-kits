@@ -1,7 +1,7 @@
 import Foundation
-import Testing
 import LwyClient
 @testable import LwyWorkspace
+import Testing
 
 @Suite("App session connection ownership")
 @MainActor
@@ -27,7 +27,7 @@ struct ClientSessionTests {
 
     @Test("Invalid replacements preserve the active connection", arguments: [
         "http://example.test", "https://token@example.test", "https://example.test/path",
-        "https://example.test?token=x", "file:///tmp/example", "https://example.test#token"
+        "https://example.test?token=x", "file:///tmp/example", "https://example.test#token",
     ])
     func refusesInvalidEndpoints(_ endpoint: String) throws {
         let session = ClientSession()
@@ -58,7 +58,8 @@ struct ClientSessionTests {
         let connection = try MacPairingConnection(
             endpoint: endpoint,
             token: String(repeating: "a", count: 64),
-            fingerprint: String(repeating: "b", count: 64))
+            fingerprint: String(repeating: "b", count: 64)
+        )
         let firstGeneration = session.macPairingGeneration
         session.acceptPairedMac(connection)
         #expect(session.pairedMacEndpoint == endpoint)

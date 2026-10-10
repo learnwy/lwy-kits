@@ -47,9 +47,11 @@ enum JSONRepairer {
             let fixes: Int
             let precisionLimited: Bool
         }
+
         private mutating func checkpoint() -> Checkpoint {
             Checkpoint(index: index, fixes: fixes.count, precisionLimited: numberPrecisionLimited)
         }
+
         private mutating func rollback(_ point: Checkpoint) {
             index = point.index
             fixes.removeLast(fixes.count - point.fixes)
@@ -60,28 +62,35 @@ enum JSONRepairer {
             guard let value else { return false }
             return value == "{" || value == "[" || value == "-" || isDigit(value) || isQuote(value) || isIdentifier(value)
         }
+
         private func peek(_ offset: Int = 0) -> Unicode.Scalar? {
             let position = index + offset
             return position < characters.count ? characters[position] : nil
         }
+
         private func fail() throws -> Never { throw UtilityJSONError.invalidJSON }
         private mutating func record(_ kind: UtilityJSONFixKind, _ path: [String]) {
             fixes.append(UtilityJSONFix(kind: kind, path: path))
         }
+
         mutating func skipWhitespace() {
             while let value = peek(), [0x20, 0x09, 0x0A, 0x0D].contains(value.value) { index += 1 }
         }
+
         private static func isDigit(_ value: Unicode.Scalar?) -> Bool {
             guard let value else { return false }
-            return (48...57).contains(value.value)
+            return (48 ... 57).contains(value.value)
         }
+
         private static func isQuote(_ value: Unicode.Scalar?) -> Bool {
             guard let value else { return false }
             return [0x22, 0x27, 0x201C, 0x201D, 0x2018, 0x2019].contains(value.value)
         }
+
         private static func isIdentifier(_ value: Unicode.Scalar) -> Bool {
-            value == "_" || value == "$" || (65...90).contains(value.value) || (97...122).contains(value.value)
+            value == "_" || value == "$" || (65 ... 90).contains(value.value) || (97 ... 122).contains(value.value)
         }
+
         private func text(_ range: Range<Int>) -> String {
             String(String.UnicodeScalarView(characters[range]))
         }
@@ -89,19 +98,19 @@ enum JSONRepairer {
         mutating func readValue(path: [String]) throws -> UtilityJSONValue {
             try Task.checkCancellation()
             guard path.count <= 64 else { throw UtilityJSONError.depthLimit }
-            guard nodes < 10_000 else { throw UtilityJSONError.nodeLimit }
+            guard nodes < 10000 else { throw UtilityJSONError.nodeLimit }
             nodes += 1
             skipWhitespace()
             guard let value = peek() else { try fail() }
-            if value == "{" { return .object(try readObject(path: path)) }
-            if value == "[" { return .array(try readArray(path: path)) }
+            if value == "{" { return try .object(readObject(path: path)) }
+            if value == "[" { return try .array(readArray(path: path)) }
             if Self.isQuote(value) {
                 guard !strict || value == "\"" else { try fail() }
                 let quoted = try readQuoted()
                 if let kind = quoted.kind { record(kind, path) }
                 return .string(quoted.value)
             }
-            if value == "-" || Self.isDigit(value) { return .number(try readNumber()) }
+            if value == "-" || Self.isDigit(value) { return try .number(readNumber()) }
             if Self.isIdentifier(value) { return try readLiteral(path: path) }
             try fail()
         }
@@ -139,10 +148,10 @@ enum JSONRepairer {
             }
         }
 
-        // Parse one member with a single backtrack point: the standard shape is
-        // key ':' value; if parsing fails at that member, rewind and recover a
-        // misplaced key quote (`"key: "value"` / `"key: 123"`). Healthy input
-        // never backtracks because strict parsing already succeeded.
+        /// Parse one member with a single backtrack point: the standard shape is
+        /// key ':' value; if parsing fails at that member, rewind and recover a
+        /// misplaced key quote (`"key: "value"` / `"key: 123"`). Healthy input
+        /// never backtracks because strict parsing already succeeded.
         private mutating func readMember(containerPath: [String]) throws -> UtilityJSONProperty {
             let point = checkpoint()
             do {
@@ -163,7 +172,7 @@ enum JSONRepairer {
             }
         }
 
-        // Confirm a key followed by ':' begins here without consuming input.
+        /// Confirm a key followed by ':' begins here without consuming input.
         private mutating func hasMemberAhead(containerPath: [String]) -> Bool {
             let point = checkpoint()
             do {
@@ -216,7 +225,7 @@ enum JSONRepairer {
             skipWhitespace()
             if peek() == "]" { index += 1; return array }
             while true {
-                array.append(try readValue(path: path + [String(array.count)]))
+                try array.append(readValue(path: path + [String(array.count)]))
                 skipWhitespace()
                 if peek() == "]" { index += 1; return array }
                 guard peek() == "," else { try fail() }
@@ -245,7 +254,7 @@ enum JSONRepairer {
                 let start = index
                 while let current = peek(), ![":", "}", ",", "]"].contains(current),
                       !current.properties.isWhitespace { index += 1 }
-                key = text(start..<index)
+                key = text(start ..< index)
                 guard !key.isEmpty else { try fail() }
                 kind = .unquotedKey
             }
@@ -270,13 +279,13 @@ enum JSONRepairer {
             try fail()
         }
 
-        // Consumes an escape positioned at the backslash, appending it to `value`.
+        /// Consumes an escape positioned at the backslash, appending it to `value`.
         private mutating func readEscaped(into value: inout String.UnicodeScalarView, quote: Unicode.Scalar) throws {
             index += 1
             guard let escaped = peek() else { try fail() }
             index += 1
             switch escaped {
-            case "u": value.append(try readUnicodeEscape())
+            case "u": try value.append(readUnicodeEscape())
             case "\"", "\\", "/": value.append(escaped)
             case "'":
                 guard quote == "'" || quote == "‘" || quote == "’" else { try fail() }
@@ -292,8 +301,8 @@ enum JSONRepairer {
 
         private mutating func readHexUnit() throws -> UInt32 {
             guard index + 4 <= characters.count else { try fail() }
-            let digits = text(index..<(index + 4))
-            guard digits.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }),
+            let digits = text(index ..< (index + 4))
+            guard digits.utf8.allSatisfy({ (48 ... 57).contains($0) || (65 ... 70).contains($0) || (97 ... 102).contains($0) }),
                   let unit = UInt32(digits, radix: 16) else { try fail() }
             index += 4
             return unit
@@ -301,11 +310,11 @@ enum JSONRepairer {
 
         private mutating func readUnicodeEscape() throws -> Unicode.Scalar {
             let first = try readHexUnit()
-            if (0xD800...0xDBFF).contains(first) {
+            if (0xD800 ... 0xDBFF).contains(first) {
                 guard peek() == "\\", peek(1) == "u" else { try fail() }
                 index += 2
                 let second = try readHexUnit()
-                guard (0xDC00...0xDFFF).contains(second),
+                guard (0xDC00 ... 0xDFFF).contains(second),
                       let scalar = Unicode.Scalar(0x10000 + (first - 0xD800) * 0x400 + second - 0xDC00) else { try fail() }
                 return scalar
             }
@@ -330,7 +339,7 @@ enum JSONRepairer {
                 guard Self.isDigit(peek()) else { try fail() }
                 while Self.isDigit(peek()) { index += 1 }
             }
-            let token = text(start..<index)
+            let token = text(start ..< index)
             if JSONNumberPrecision.isLimitedToken(token) { numberPrecisionLimited = true }
             return token
         }
@@ -338,7 +347,7 @@ enum JSONRepairer {
         private mutating func readLiteral(path: [String]) throws -> UtilityJSONValue {
             let start = index
             while let value = peek(), Self.isIdentifier(value) || Self.isDigit(value) { index += 1 }
-            switch text(start..<index) {
+            switch text(start ..< index) {
             case "true": return .boolean(true)
             case "false": return .boolean(false)
             case "null": return .null

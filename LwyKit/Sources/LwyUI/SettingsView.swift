@@ -1,6 +1,6 @@
-import SwiftUI
 import LwyDesign
 import LwyI18n
+import SwiftUI
 
 /// Harmless presentation preferences are independent of service and feature state.
 public struct SettingsView: View {
@@ -11,7 +11,7 @@ public struct SettingsView: View {
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
 
     public init(theme: Binding<AppTheme>, accessory: AnyView? = nil) {
-        self._theme = theme
+        _theme = theme
         self.accessory = accessory
     }
 

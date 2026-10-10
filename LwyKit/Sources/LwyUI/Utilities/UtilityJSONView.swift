@@ -1,7 +1,7 @@
-import SwiftUI
 import LwyCore
-import LwyI18n
 import LwyDesign
+import LwyI18n
+import SwiftUI
 
 private func kindLabel(_ kind: UtilityJSONFixKind, locale: Locale) -> String {
     switch kind {

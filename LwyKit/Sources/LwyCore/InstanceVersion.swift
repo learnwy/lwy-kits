@@ -43,7 +43,7 @@ public struct InstanceVersion: Sendable, Equatable, Comparable {
     static func compareSemantic(_ x: String, _ y: String) -> ComparisonResult {
         let xs = x.split(separator: ".").map { Int($0) ?? 0 }
         let ys = y.split(separator: ".").map { Int($0) ?? 0 }
-        for i in 0..<max(xs.count, ys.count) {
+        for i in 0 ..< max(xs.count, ys.count) {
             let a = i < xs.count ? xs[i] : 0
             let b = i < ys.count ? ys[i] : 0
             if a != b { return a < b ? .orderedAscending : .orderedDescending }
@@ -61,7 +61,8 @@ public struct InstanceVersion: Sendable, Equatable, Comparable {
         return InstanceVersion(
             marketing: info["CFBundleShortVersionString"] as? String ?? "0",
             build: info["CFBundleVersion"] as? String ?? "0",
-            builtAt: mtime ?? .distantPast)
+            builtAt: mtime ?? .distantPast
+        )
     }
 
     /// The version of another running instance (read from its bundle URL).
@@ -93,7 +94,7 @@ public enum InstanceArbiter {
     /// (avoiding a pointless restart, and avoiding a double-click on the icon killing the
     /// instance in use).
     public static func decide(mine: InstanceVersion, theirs: InstanceVersion?) -> InstanceDecision {
-        guard let theirs else { return .takeOver }   // no other instance, just run
+        guard let theirs else { return .takeOver } // no other instance, just run
         return mine > theirs ? .takeOver : .yield
     }
 }

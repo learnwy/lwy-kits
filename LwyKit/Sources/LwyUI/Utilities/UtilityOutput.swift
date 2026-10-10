@@ -1,6 +1,6 @@
-import SwiftUI
-import LwyI18n
 import LwyDesign
+import LwyI18n
+import SwiftUI
 #if os(macOS)
 import AppKit
 #else
@@ -12,8 +12,8 @@ struct UtilityOutput: View {
     let label: String
     let value: String
     /// When present, a small tag that reveals `exactValue` (rounded display).
-    var tag: String? = nil
-    var exactValue: String? = nil
+    var tag: String?
+    var exactValue: String?
     @State private var tagOpen = false
 
     var body: some View {

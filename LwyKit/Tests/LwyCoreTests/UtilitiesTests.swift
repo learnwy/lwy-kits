@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import LwyCore
+import Testing
 
 @Suite("Offline utilities")
 struct UtilitiesTests {
@@ -86,13 +86,13 @@ struct UtilitiesTests {
         }
         let tooDeep = String(repeating: "[", count: 65) + "0" + String(repeating: "]", count: 65)
         #expect(throws: UtilityJSONError.depthLimit) { try UtilityJSON.parse(tooDeep, deep: false) }
-        let tooWide = "[" + Array(repeating: "0", count: 10_000).joined(separator: ",") + "]"
+        let tooWide = "[" + Array(repeating: "0", count: 10000).joined(separator: ",") + "]"
         #expect(throws: UtilityJSONError.nodeLimit) { try UtilityJSON.parse(tooWide, deep: false) }
         #expect(throws: UtilityJSONError.invalidJSON) { try UtilityJSON.parse("{\"a\":}", deep: true) }
         let values = Array(repeating: "\"true\"", count: 5001)
         let data = try JSONSerialization.data(withJSONObject: values)
         let result = try UtilityJSON.parse(String(decoding: data, as: UTF8.self), deep: true)
-        #expect(result.parseCount == 10_000)
+        #expect(result.parseCount == 10000)
         #expect(result.warnings == [.decodeLimit])
         #expect(result.root.children.last?.kind == .string)
         #expect(result.root.children.last?.value == "\"true\"")
@@ -103,7 +103,7 @@ struct UtilitiesTests {
         let source = "0.1234567890123456789012345678901234567890123456789"
         let number = try UtilityJSON.parse(source, deep: false)
         #expect(number.warnings.contains(.numberPrecision))
-        let wrapped = String(decoding: try JSONSerialization.data(withJSONObject: [source]), as: UTF8.self)
+        let wrapped = try String(decoding: JSONSerialization.data(withJSONObject: [source]), as: UTF8.self)
         #expect(try UtilityJSON.parse(wrapped, deep: true).warnings.contains(.numberPrecision))
         #expect(try UtilityJSON.parse("{\"x\":1.25,\"text\":\"12345678901234567890\"}", deep: false).warnings.isEmpty)
     }
@@ -205,7 +205,7 @@ struct UtilitiesTests {
         #expect(UtilityDate.parse("2024-02-29T01:02:03.4Z", as: .iso)?.utc == "2024-02-29T01:02:03.400Z")
         #expect(UtilityDate.parse("-0.001", as: .seconds)?.utc == "1969-12-31T23:59:59.999Z")
         #expect(UtilityDate.parse("-1", as: .milliseconds)?.seconds == "-0.001")
-        #expect(UtilityDate.parse("123.456", as: .seconds)?.milliseconds == 123456)
+        #expect(UtilityDate.parse("123.456", as: .seconds)?.milliseconds == 123_456)
         #expect(UtilityDate.parse("0001-01-01", as: .iso)?.milliseconds == -62_135_596_800_000)
         #expect(UtilityDate.parse("0001-01-01", as: .iso)?.utc == "0001-01-01T00:00:00.000Z")
         #expect(UtilityDate.parse("1582-10-10", as: .iso)?.utc == "1582-10-10T00:00:00.000Z")

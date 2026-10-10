@@ -40,8 +40,8 @@ public enum UtilityURL {
         return try items.enumerated().map { index, item in
             try Task.checkCancellation()
             let parts = item.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-            return UtilityQueryItem(id: index, name: try decodeComponent(String(parts[0]).replacingOccurrences(of: "+", with: " ")),
-                                    value: try parts.count > 1 ? decodeComponent(String(parts[1]).replacingOccurrences(of: "+", with: " ")) : nil)
+            return try UtilityQueryItem(id: index, name: decodeComponent(String(parts[0]).replacingOccurrences(of: "+", with: " ")),
+                                        value: parts.count > 1 ? decodeComponent(String(parts[1]).replacingOccurrences(of: "+", with: " ")) : nil)
         }
     }
 }

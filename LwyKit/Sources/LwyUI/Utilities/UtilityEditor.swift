@@ -1,7 +1,7 @@
-import SwiftUI
 import LwyCore
 import LwyDesign
 import LwyI18n
+import SwiftUI
 
 struct UtilityEditor: View {
     @Environment(\.locale) private var locale

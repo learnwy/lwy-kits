@@ -20,10 +20,10 @@ public enum UtilityUUID {
 
     /// Randomness belongs to the caller; the returned values normalize the RFC version and variant bits.
     public static func generate(count: Int, using next: () -> UUID) throws -> [String] {
-        guard (1...maximumCount).contains(count) else { throw UtilityInputError.invalidBulkCount }
+        guard (1 ... maximumCount).contains(count) else { throw UtilityInputError.invalidBulkCount }
         var result: [String] = []
         result.reserveCapacity(count)
-        for _ in 0..<count {
+        for _ in 0 ..< count {
             try Task.checkCancellation()
             let uuid = next()
             // Set the RFC version and variant even for deterministic test generators.

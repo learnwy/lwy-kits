@@ -18,11 +18,10 @@ public enum UtilityHash {
     public static func digest(_ source: String, algorithm: UtilityHashAlgorithm) throws -> String {
         try UtilityInput.validate(source)
         let data = Data(source.utf8)
-        let bytes: [UInt8]
-        switch algorithm {
-        case .sha256: bytes = Array(SHA256.hash(data: data))
-        case .sha384: bytes = Array(SHA384.hash(data: data))
-        case .sha512: bytes = Array(SHA512.hash(data: data))
+        let bytes: [UInt8] = switch algorithm {
+        case .sha256: Array(SHA256.hash(data: data))
+        case .sha384: Array(SHA384.hash(data: data))
+        case .sha512: Array(SHA512.hash(data: data))
         }
         try Task.checkCancellation()
         return bytes.map { String(format: "%02x", $0) }.joined()

@@ -31,8 +31,8 @@ public enum WindowTarget: Hashable, Sendable, Codable {
     /// existing window, and different images each get their own.
     public var dedupeKey: String {
         switch self {
-        case .main(let b): "main:\(b)"
-        case .annotate(let s): "annotate:\(s)"
+        case let .main(b): "main:\(b)"
+        case let .annotate(s): "annotate:\(s)"
         case .settings: "settings"
         }
     }
@@ -40,9 +40,9 @@ public enum WindowTarget: Hashable, Sendable, Codable {
     /// Whether this target allows several instances to exist at once.
     public var allowsMultipleInstances: Bool {
         switch self {
-        case .main: true       // one per boundary
-        case .annotate: true   // one per screenshot
-        case .settings: false  // Settings reuses the singleton workspace.
+        case .main: true // one per boundary
+        case .annotate: true // one per screenshot
+        case .settings: false // Settings reuses the singleton workspace.
         }
     }
 }

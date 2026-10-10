@@ -1,6 +1,6 @@
-import SwiftUI
 import LwyCore
 import LwyI18n
+import SwiftUI
 
 struct UtilityBase64View: View {
     @Environment(\.locale) private var locale
@@ -17,6 +17,7 @@ struct UtilityBase64View: View {
             if let output = draft.job.result { UtilityOutput(label: L.string("utilities.output", locale: locale), value: output) }
         }
     }
+
     @ViewBuilder private var actions: some View {
         Button { let source = draft.source; draft.job.run { try UtilityBase64.encode(source) } }
             label: { Text(L.key("utilities.encode")) }

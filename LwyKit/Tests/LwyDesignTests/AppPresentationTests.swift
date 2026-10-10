@@ -1,7 +1,7 @@
-import Foundation
-import Testing
 import AppKit
+import Foundation
 @testable import LwyDesign
+import Testing
 
 @Suite("Presentation preferences and semantic icons")
 struct AppPresentationTests {

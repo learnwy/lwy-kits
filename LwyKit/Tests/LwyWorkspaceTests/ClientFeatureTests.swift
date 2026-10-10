@@ -1,9 +1,9 @@
 import Foundation
-import SwiftUI
-import Testing
 import LwyDesign
 import LwyI18n
 @testable import LwyWorkspace
+import SwiftUI
+import Testing
 
 @Suite("Feature assembly and localization")
 @MainActor

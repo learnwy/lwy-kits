@@ -16,7 +16,7 @@ public struct UtilityColor: Equatable, Sendable {
         guard let opening = source.firstIndex(of: "("), source.hasSuffix(")") else { return nil }
         let name = String(source[..<opening])
         guard ["rgb", "rgba", "hsl", "hsla"].contains(name) else { return nil }
-        let body = String(source[source.index(after: opening)..<source.index(before: source.endIndex)])
+        let body = String(source[source.index(after: opening) ..< source.index(before: source.endIndex)])
         let parts: [String]
         if body.contains(",") {
             guard !body.contains("/") else { return nil }
@@ -28,7 +28,7 @@ public struct UtilityColor: Equatable, Sendable {
             guard channels.count == 3 else { return nil }
             parts = channels + sections.dropFirst().map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         }
-        guard (3...4).contains(parts.count),
+        guard (3 ... 4).contains(parts.count),
               let alpha = parts.count == 4 ? channel(parts[3], maximum: 1) : 1 else { return nil }
         if name.hasPrefix("rgb") {
             guard let red = channel(parts[0], maximum: 255),
@@ -42,14 +42,13 @@ public struct UtilityColor: Equatable, Sendable {
         let chroma = 2 * min(lightness, 1 - lightness) * saturation
         let x = chroma * (1 - abs((hue / 60).truncatingRemainder(dividingBy: 2) - 1))
         let base = lightness - chroma / 2
-        let rgb: (Double, Double, Double)
-        switch hue {
-        case ..<60: rgb = (chroma, x, 0)
-        case ..<120: rgb = (x, chroma, 0)
-        case ..<180: rgb = (0, chroma, x)
-        case ..<240: rgb = (0, x, chroma)
-        case ..<300: rgb = (x, 0, chroma)
-        default: rgb = (chroma, 0, x)
+        let rgb: (Double, Double, Double) = switch hue {
+        case ..<60: (chroma, x, 0)
+        case ..<120: (x, chroma, 0)
+        case ..<180: (0, chroma, x)
+        case ..<240: (0, x, chroma)
+        case ..<300: (x, 0, chroma)
+        default: (chroma, 0, x)
         }
         return Self(red: rgb.0 + base, green: rgb.1 + base, blue: rgb.2 + base, alpha: alpha, format: .hsl)
     }
@@ -94,8 +93,8 @@ public struct UtilityColor: Equatable, Sendable {
         let raw = Self.hslValues(red: red, green: green, blue: blue)
         let formatted = "hsla(\(Self.number(raw.hue)), \(Self.number(raw.saturation))%, \(Self.number(raw.lightness))%, \(Self.number(alpha)))"
         if Self.parse(formatted)?.hex == hex { return raw }
-        // Floating-point conversion can land on the other side of a half-byte boundary.
-        // Bias only the HSL representation toward the original color's quantized bytes.
+        /// Floating-point conversion can land on the other side of a half-byte boundary.
+        /// Bias only the HSL representation toward the original color's quantized bytes.
         func inward(_ channel: Double) -> Double {
             let scaled = channel * 255
             let target = scaled.rounded()
@@ -135,7 +134,7 @@ public struct UtilityColor: Equatable, Sendable {
     private static func decimal(_ token: String) -> Double? {
         guard token.range(of: #"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$"#,
                           options: .regularExpression) != nil,
-              let value = Double(token), value.isFinite else { return nil }
+            let value = Double(token), value.isFinite else { return nil }
         return value
     }
 

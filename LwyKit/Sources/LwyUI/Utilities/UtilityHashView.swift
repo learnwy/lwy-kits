@@ -1,6 +1,6 @@
-import SwiftUI
 import LwyCore
 import LwyI18n
+import SwiftUI
 
 struct UtilityHashView: View {
     @Bindable var draft: UtilityStringDraft
@@ -12,13 +12,13 @@ struct UtilityHashView: View {
             Picker(selection: $algorithm) {
                 ForEach(UtilityHashAlgorithm.allCases, id: \.self) { Text($0.label).tag($0) }
             } label: { Text(L.key("utilities.algorithm")) }
-            .pickerStyle(.segmented)
+                .pickerStyle(.segmented)
             HStack {
                 Button {
                     let source = draft.source, algorithm = algorithm
                     draft.job.run { try UtilityHash.digest(source, algorithm: algorithm) }
                 } label: { Text(L.key("utilities.hashCalculate")) }
-                .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent)
                 Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
             }
             UtilityCalculationStatus(job: draft.job)
