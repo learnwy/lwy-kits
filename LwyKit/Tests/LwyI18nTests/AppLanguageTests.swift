@@ -1,11 +1,18 @@
 import Foundation
 @testable import LwyI18n
-import LwyStrings
+import LwyTestStrings
 import Testing
 
 @Suite("Runtime language selection")
 struct AppLanguageTests {
-    init() { LwyStrings.register() }
+    init() { TestStrings.register() }
+
+    @Test("Lookups use the registered bundle")
+    func registeredBundle() {
+        #expect(L.bundle == TestStrings.bundle)
+        #expect(Bundle.lwyI18n == TestStrings.bundle)
+        #expect(L.string("unregistered.key", locale: Locale(identifier: "en")) == "unregistered.key")
+    }
 
     @Test("Resources and plain strings switch language without a process restart")
     func explicitLanguage() {

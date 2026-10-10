@@ -10,11 +10,10 @@ struct TokensTests {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // LwyDesignTests
             .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // apple
-            .deletingLastPathComponent() // clients
-            .deletingLastPathComponent() // repository root
-            .deletingLastPathComponent() // composition root
-            .appendingPathComponent("libs/design/design/tokens.json")
+            .deletingLastPathComponent() // LwyKit
+            .deletingLastPathComponent() // repository root (libs/apple)
+            .deletingLastPathComponent() // libs
+            .appendingPathComponent("design/design/tokens.json")
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
         return try #require(object as? [String: Any])
     }

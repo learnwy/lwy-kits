@@ -1,11 +1,11 @@
 import Foundation
 @testable import LwyDesign
-import LwyStrings
+import LwyTestStrings
 import Testing
 
 @Suite("主题三态与持久化（AC-21）")
 struct AppThemeTests {
-    init() { LwyStrings.register() }
+    init() { TestStrings.register() }
 
     @Test("system 不覆盖配色，light/dark 覆盖")
     func colorSchemeMapping() {

@@ -1,7 +1,7 @@
 import Foundation
 import LwyDesign
 import LwyI18n
-import LwyStrings
+import LwyTestStrings
 @testable import LwyWorkspace
 import SwiftUI
 import Testing
@@ -9,7 +9,7 @@ import Testing
 @Suite("Feature assembly and localization")
 @MainActor
 struct ClientFeatureTests {
-    init() { LwyStrings.register() }
+    init() { TestStrings.register() }
 
     private func tool(_ id: String) -> ClientFeature {
         ClientFeature(id: id, title: L.key("workspace.tools"), icon: .tools, group: .tools,

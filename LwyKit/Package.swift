@@ -1,0 +1,51 @@
+// swift-tools-version: 6.2
+// LwyKit — the shared Swift kit of the lwy Mac and iOS apps (lwy-apple).
+//
+// Libraries are split by **reason to change**:
+//
+//   LwyCore       Pure value types, formatting, settings storage, and the developer-tool logic.
+//                 Zero dependencies.
+//   LwyI18n       Localization mechanics: `L.key` / `L.string`, `AppLanguage`, locale application.
+//                 It holds no strings; a product registers the bundle of its own catalog with
+//                 `L.register(bundle:)` at startup.
+//   LwyDesign     Theme, palette, generated design tokens and icons (`Tokens.swift`, `AppIcon.swift`
+//                 from lwy-design), and `EmbeddedPresentation`.
+//   LwyUI         Shared views: presentation settings and the developer tools.
+//   LwyWorkspace  The shell: feature registration, the registry over an injected catalog,
+//                 navigation, the session, the workspace view, and `ShellFeatures` (settings, tools).
+//
+// The kit depends on no product. Products register their features, catalog, strings, and
+// session attachments; they never reach into these targets' internals.
+//
+// The package lives in `LwyKit/` rather than at the repository root because SwiftPM names a
+// path dependency after its directory: at `libs/apple` it would be `apple`, the same identity as
+// lwy's own `clients/apple` package, and the two could not appear in one dependency graph.
+import PackageDescription
+
+let package = Package(
+    name: "LwyKit",
+    // The test catalog's source language; products choose their own.
+    defaultLocalization: "en",
+    platforms: [.macOS(.v14), .iOS(.v17)],
+    products: [
+        .library(name: "LwyCore", targets: ["LwyCore"]),
+        .library(name: "LwyI18n", targets: ["LwyI18n"]),
+        .library(name: "LwyDesign", targets: ["LwyDesign"]),
+        .library(name: "LwyUI", targets: ["LwyUI"]),
+        .library(name: "LwyWorkspace", targets: ["LwyWorkspace"]),
+    ],
+    targets: [
+        .target(name: "LwyCore"),
+        .target(name: "LwyI18n"),
+        .target(name: "LwyDesign", dependencies: ["LwyI18n"]),
+        .target(name: "LwyUI", dependencies: ["LwyCore", "LwyI18n", "LwyDesign"]),
+        .target(name: "LwyWorkspace", dependencies: ["LwyCore", "LwyI18n", "LwyDesign", "LwyUI"]),
+        // A small synthetic string catalog for the kit's own tests; not a product.
+        .target(name: "LwyTestStrings", dependencies: ["LwyI18n"], resources: [.process("Resources")]),
+        .testTarget(name: "LwyCoreTests", dependencies: ["LwyCore"]),
+        .testTarget(name: "LwyI18nTests", dependencies: ["LwyI18n", "LwyTestStrings"]),
+        .testTarget(name: "LwyDesignTests", dependencies: ["LwyDesign", "LwyTestStrings"]),
+        .testTarget(name: "LwyUITests", dependencies: ["LwyUI"]),
+        .testTarget(name: "LwyWorkspaceTests", dependencies: ["LwyWorkspace", "LwyUI", "LwyTestStrings"]),
+    ]
+)
