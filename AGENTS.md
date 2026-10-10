@@ -1,0 +1,29 @@
+# AGENTS.md — lwy-design
+
+This repository owns the design-token and icon resources under `design/` and the
+`lwy-design-tokens` crate that validates and renders them (see `README.md`). It holds
+vocabularies and mechanisms only, never product features, wording, or personal or
+organizational content, and it depends on no product or kit. Products consume it by path.
+
+A resource change is a contract change for every client: keep ids stable, never change a
+rendered value or glyph as a side effect of another task, and regenerate every consumer's
+committed outputs in the same change set that consumes the new version.
+
+## Formatting, linting, and gates (from lwy-standards)
+
+This repository formats and lints with the shared configurations in `../standards`. Do not
+hand-format to a competing style, add a second formatter, or loosen a shared rule locally; a
+repository may tighten a rule or record an explicit, shrinking baseline with a comment.
+
+| Language | Format | Lint |
+| --- | --- | --- |
+| Rust | `cargo fmt --all -- --check` with `rustfmt.toml` copied from `../standards/rust/` | `cargo clippy --workspace --all-targets -- -D warnings` with the `[workspace.lints]` preset |
+
+Generated files are excluded from formatters and linters; their generator and its
+committed-equals-fresh test own those bytes.
+
+Run `make check` after the last change. A completion claim names each gate and its real exit
+status; a piped command must not hide the status it reports.
+
+Commits follow `../standards/git/commit-convention.md`, including the
+`Co-Authored-By: Claude <noreply@anthropic.com>` trailer.
