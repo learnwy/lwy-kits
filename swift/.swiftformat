@@ -1,0 +1,27 @@
+# lwy-standards SwiftFormat configuration (SwiftFormat 0.63).
+#
+# Adopt with `swiftformat --lint --base-config <libs/standards>/swift/.swiftformat <paths>`:
+# `--base-config` keeps a repository-local `.swiftformat`, which may add excludes or a recorded
+# per-file baseline but never re-enables what this file disables or loosens an option.
+#
+# Options restate the existing Swift style where it is consistent: four-space indent, no indent
+# inside `#if`, trailing commas in collection literals only, `else {` closing a multi-line
+# `guard` on its last condition line, and single-line bodies left as written.
+
+--swift-version 6.2
+--indent 4
+--ifdef no-indent
+--trailing-commas collections-only
+--guard-else same-line
+--max-width none
+
+# Disabled because they would rewrite established, deliberate forms rather than format them:
+# - swiftTestingTestCaseNames renames test functions (test identity, filters, and history).
+# - noForceUnwrapInTests rewrites assertions into `try #require` (a behavior change per test).
+# - wrap*Bodies forbid the single-line `guard`/property/function bodies the code uses throughout.
+# - wrapMultilineStatementBraces moves `{` of a multi-line condition onto its own line; the code
+#   keeps it on the last condition line everywhere.
+--disable swiftTestingTestCaseNames
+--disable wrapMultilineStatementBraces
+--disable noForceUnwrapInTests
+--disable wrapIfStatementBodies,wrapIfExpressionBodies,wrapPropertyBodies,wrapFunctionBodies,wrapLoopBodies

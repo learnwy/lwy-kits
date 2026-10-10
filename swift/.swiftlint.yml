@@ -1,0 +1,29 @@
+# lwy-standards SwiftLint configuration (SwiftLint 0.65).
+#
+# Adopt with a repository-local `.swiftlint.yml` whose first line is
+# `parent_config: <relative path to libs/standards>/swift/.swiftlint.yml`, then run
+# `swiftlint lint --strict`. The local file may add excludes, a stricter setting, or a recorded
+# baseline; it never disables a rule enabled here.
+#
+# SwiftFormat owns layout. SwiftLint keeps its default rules for what formatting cannot express
+# (force casts and tries, complexity and size metrics, naming, unused or redundant code), minus
+# the layout rules SwiftFormat already decides, so the two tools never disagree.
+
+disabled_rules:
+  # Layout: SwiftFormat's `elseOnSameLine`, `trailingCommas`, `indent`, and `--max-width none`
+  # decide these.
+  - statement_position
+  - trailing_comma
+  - line_length
+  - opening_brace
+  - vertical_whitespace
+
+identifier_name:
+  # Coordinates, color channels, and POSIX descriptors (`x`, `r`, `fd`) are idiomatic short names.
+  min_length: 1
+  max_length: 60
+
+excluded:
+  - .build
+  - build
+  - "**/.build"
