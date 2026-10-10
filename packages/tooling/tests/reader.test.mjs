@@ -103,6 +103,7 @@ test('a reader bundle inlines the given stylesheets first, then imported CSS, da
   assert.equal(options.write, false);
   assert.equal(options.minify, true);
   assert.deepEqual(options.target, ['safari17']);
+  assert.equal(options.charset, 'ascii');
 });
 
 test('a bundle without exactly one script is rejected', async () => {

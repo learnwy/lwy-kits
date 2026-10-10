@@ -71,6 +71,8 @@ export function fillReaderShell(shell, { styles, script, data }) {
  * @property {string[]} [styles] Stylesheets inlined first, in order; CSS the entry imports follows.
  * @property {unknown} [data] Payload for the data slot.
  * @property {string[]} [target] esbuild targets; defaults to the readers' WebKit floor.
+ * @property {'ascii' | 'utf8'} [charset] esbuild's output charset: `ascii` (its default) escapes
+ *   non-ASCII text, `utf8` keeps it, which is smaller for a shell that declares UTF-8.
  * @property {object[]} [plugins] esbuild plugins, e.g. a virtual content module.
  */
 
@@ -87,6 +89,7 @@ export async function bundleReader({
   styles = [],
   data,
   target = ['safari17'],
+  charset = 'ascii',
   plugins = [],
 }) {
   const bundled = await esbuild.build({
@@ -98,6 +101,7 @@ export async function bundleReader({
     format: 'iife',
     platform: 'browser',
     target,
+    charset,
     legalComments: 'none',
     plugins,
   });
