@@ -12,16 +12,35 @@ pub enum Output {
     Css,
     /// Tokens as Swift (`TokenRole`, `LwyTokens`).
     Swift,
+    /// The icon vocabulary as a Rust `Icon` enum.
+    IconsRust,
+    /// The icon vocabulary as the browser's `Icons` map.
+    IconsTs,
+    /// The browser's icon → Lucide component table.
+    IconsLucide,
+    /// The icon vocabulary as the Apple apps' `AppIcon` enum.
+    IconsSwift,
 }
 
 impl Output {
-    pub const ALL: [Output; 2] = [Output::Css, Output::Swift];
+    pub const ALL: [Output; 6] = [
+        Output::Css,
+        Output::Swift,
+        Output::IconsRust,
+        Output::IconsTs,
+        Output::IconsLucide,
+        Output::IconsSwift,
+    ];
 
     /// The name used on the command line.
     pub fn name(self) -> &'static str {
         match self {
             Output::Css => "css",
             Output::Swift => "swift",
+            Output::IconsRust => "icons-rust",
+            Output::IconsTs => "icons-ts",
+            Output::IconsLucide => "icons-lucide",
+            Output::IconsSwift => "icons-swift",
         }
     }
 
@@ -30,6 +49,10 @@ impl Output {
         match self {
             Output::Css => crate::css::render_tokens_css(crate::tokens()),
             Output::Swift => crate::swift::render_tokens_swift(crate::tokens()),
+            Output::IconsRust => crate::icon_render::render_icons_rust(crate::icons()),
+            Output::IconsTs => crate::icon_render::render_icons_ts(crate::icons()),
+            Output::IconsLucide => crate::icon_render::render_icons_lucide(crate::icons()),
+            Output::IconsSwift => crate::icon_render::render_icons_swift(crate::icons()),
         }
     }
 }
@@ -68,7 +91,8 @@ mod tests {
         let err = "scss".parse::<Output>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "unknown output `scss`; expected one of: css, swift"
+            "unknown output `scss`; expected one of: css, swift, icons-rust, icons-ts, \
+             icons-lucide, icons-swift"
         );
     }
 
