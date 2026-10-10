@@ -203,15 +203,23 @@ public struct ClientWorkspaceView: View {
     private func groupTitle(_ group: ClientFeatureGroup) -> LocalizedStringResource {
         switch group {
         case .workspace: L.key("layout.workspace")
+        case .manage: L.key("workspace.manage")
         case .learn: L.key("workspace.learn")
+        case .work: L.key("workspace.work")
+        case .runtime: L.key("workspace.runtime")
         case .tools: L.key("workspace.tools")
+        case .device: L.key("workspace.device")
         }
     }
     private func groupIcon(_ group: ClientFeatureGroup) -> AppIcon {
         switch group {
         case .workspace: .grid
+        case .manage: .settings
         case .learn: .learn
+        case .work: .document
+        case .runtime: .events
         case .tools: .tools
+        case .device: .computer
         }
     }
 }

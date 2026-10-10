@@ -39,7 +39,7 @@ struct ClientFeatureTests {
                                   refreshesWithConnection: false) { _ in AnyView(EmptyView()) }
         let registry = try ClientFeatureRegistry(features: [workspace, learn, tool("tools.color")])
 
-        #expect(ClientFeatureGroup.allCases == [.workspace, .learn, .tools])
+        #expect(ClientFeatureGroup.allCases == [.workspace, .manage, .learn, .work, .runtime, .tools, .device])
         #expect(registry.features(in: .workspace).map(\.id) == ["history"])
         #expect(registry.features(in: .learn).map(\.id) == ["performance-course"])
         #expect(registry.features(in: .tools).map(\.id) == ["tools.color"])
@@ -48,6 +48,27 @@ struct ClientFeatureTests {
         #expect(!learn.refreshesWithConnection)
         #expect(L.string("workspace.learn", locale: Locale(identifier: "en")) == "Learn")
         #expect(L.string("workspace.learn", locale: Locale(identifier: "zh-Hans")) == "学习")
+    }
+
+    @Test("Navigation groups follow the catalog after the legacy workspace group")
+    func catalogGroups() throws {
+        #expect(ClientFeatureGroup.allCases.dropFirst().map(\.rawValue) == CatalogGroup.allCases.map(\.rawValue))
+        let manage = ClientFeature(id: "fixture-manage", title: "Manage", systemImage: "gearshape",
+                                   group: .manage) { _ in AnyView(EmptyView()) }
+        let device = ClientFeature(id: "fixture-device", title: "Device", systemImage: "desktopcomputer",
+                                   group: .device) { _ in AnyView(EmptyView()) }
+        let registry = try ClientFeatureRegistry(features: [device, manage])
+        #expect(registry.features(in: .manage).map(\.id) == ["fixture-manage"])
+        #expect(registry.features(in: .device).map(\.id) == ["fixture-device"])
+        let en = Locale(identifier: "en"), zh = Locale(identifier: "zh-Hans")
+        #expect(L.string("workspace.manage", locale: en) == "Manage")
+        #expect(L.string("workspace.manage", locale: zh) == "管理")
+        #expect(L.string("workspace.work", locale: en) == "Work")
+        #expect(L.string("workspace.work", locale: zh) == "工作")
+        #expect(L.string("workspace.runtime", locale: en) == "Runtime")
+        #expect(L.string("workspace.runtime", locale: zh) == "运行状态")
+        #expect(L.string("workspace.device", locale: en) == "Device")
+        #expect(L.string("workspace.device", locale: zh) == "设备")
     }
 
     @Test("Duplicate and blank registrations are rejected before views can share identity or dirty state")

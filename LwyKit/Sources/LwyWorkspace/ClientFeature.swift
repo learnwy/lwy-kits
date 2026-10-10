@@ -2,8 +2,10 @@ import SwiftUI
 import LwyDesign
 
 /// Navigation groups are structural; each tool remains an independently addressable feature.
+/// The catalog's groups (`CatalogGroup`) follow in catalog order; `workspace` stays first as the
+/// compatibility group for legacy string registrations.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
-    case workspace, learn, tools
+    case workspace, manage, learn, work, runtime, tools, device
 }
 
 /// The host registers feature views; the shared shell never imports their implementations.
