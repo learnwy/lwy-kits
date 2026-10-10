@@ -1,0 +1,47 @@
+# Commit convention
+
+Every lwy repository writes commit messages the same way, so history reads as one log across
+repositories and a reviewer can tell from the subject what a commit changes.
+
+## Subject
+
+```
+<type>(<scope>): <summary in the imperative, lower case, no trailing period>
+```
+
+| Type | Use for |
+| --- | --- |
+| `feat` | A capability a user or consumer can observe |
+| `fix` | A defect correction |
+| `refactor` | Structure changes with no behavior change |
+| `perf` | A measured performance improvement |
+| `test` | Tests only |
+| `docs` | Documentation only |
+| `style` | Formatter output only (record its hash in `.git-blame-ignore-revs`) |
+| `build` | Build scripts, manifests, dependency pins, tool configuration |
+| `ci` | Automation that runs the gates |
+| `chore` | Maintenance with no product effect: worklogs, pointer bumps, history imports |
+| `revert` | Reverting an earlier commit (name it in the body) |
+
+The scope names the owner that changed, using the repository's own vocabulary: a crate, package,
+or directory (`web`, `apple`, `cli`, `design`), or `composition` for submodule pointer bumps in
+the composition root. Keep the subject at or under 72 characters.
+
+## Body
+
+Wrap at 72 to 100 columns. Say why the change exists and what a reviewer should know that the
+diff does not show. Do not paste private content, personal data, or work material into a
+commit message of a public-capable repository.
+
+## Trailer
+
+A commit an agent authored or co-authored ends with exactly this trailer, after a blank line:
+
+```
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
+
+## Branches
+
+Purpose-based names, `<type>/<short-kebab-slug>` (for example `feat/shared-libs-1`), never an
+agent, model, or person name. A feature branch tracks the same-named branch on its remote.
