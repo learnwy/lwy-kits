@@ -29,9 +29,9 @@ struct ClientFeatureTests {
         #expect(registry.features[0].title(locale: Locale(identifier: "zh-Hans")) == "Fixture")
     }
 
-    @Test("Learn is the middle group and legacy registrations can opt in without changing existing callers")
+    @Test("Legacy registrations stay in the workspace group and boundary features can opt into Learn")
     func learnGroup() throws {
-        let workspace = ClientFeature(id: "history", title: "History", systemImage: "clock") { _ in
+        let workspace = ClientFeature(id: "fixture-legacy", title: "Legacy", systemImage: "clock") { _ in
             AnyView(EmptyView())
         }
         let learn = ClientFeature(id: "performance-course", title: "Performance Course",
@@ -39,8 +39,8 @@ struct ClientFeatureTests {
                                   refreshesWithConnection: false) { _ in AnyView(EmptyView()) }
         let registry = try ClientFeatureRegistry(features: [workspace, learn, tool("utilities/color")])
 
-        #expect(ClientFeatureGroup.allCases == [.workspace, .manage, .learn, .work, .runtime, .tools, .device])
-        #expect(registry.features(in: .workspace).map(\.id) == ["history"])
+        #expect(ClientFeatureGroup.allCases == [.manage, .learn, .work, .runtime, .tools, .device, .workspace])
+        #expect(registry.features(in: .workspace).map(\.id) == ["fixture-legacy"])
         #expect(registry.features(in: .learn).map(\.id) == ["performance-course"])
         #expect(registry.features(in: .tools).map(\.id) == ["utilities/color"])
         #expect(learn.icon == nil)
@@ -50,9 +50,35 @@ struct ClientFeatureTests {
         #expect(L.string("workspace.learn", locale: Locale(identifier: "zh-Hans")) == "学习")
     }
 
-    @Test("Navigation groups follow the catalog after the legacy workspace group")
+    @Test("Every catalog group maps to the same-named navigation group, in catalog order")
+    func catalogGroupMapping() {
+        for group in CatalogGroup.allCases {
+            #expect(ClientFeatureGroup(group).rawValue == group.rawValue)
+        }
+        #expect(CatalogGroup.allCases.map(ClientFeatureGroup.init) + [.workspace] == ClientFeatureGroup.allCases)
+    }
+
+    @Test("A catalog id takes the catalog's group whatever it registers; other ids keep their own")
+    func catalogResolvesGroup() throws {
+        func feature(_ id: String, _ group: ClientFeatureGroup = .workspace) -> ClientFeature {
+            ClientFeature(id: id, title: id, systemImage: "star", group: group) { _ in AnyView(EmptyView()) }
+        }
+        let registry = try ClientFeatureRegistry(features: [
+            feature("history"), feature("lwy", .tools), feature("entities/skill"), feature("reports"),
+            feature("utilities/json", .learn), feature("canteen", .work), feature("legacy"),
+        ])
+        #expect(registry.features.map(\.group) == [.device, .manage, .manage, .work, .tools, .work, .workspace])
+        #expect(registry.features(in: .device).map(\.id) == ["history"])
+        #expect(registry.features(in: .workspace).map(\.id) == ["legacy"])
+        // The registration itself keeps the value the host passed.
+        #expect(feature("history").group == .workspace)
+        #expect(ClientFeatureRegistry.effectiveGroup(of: feature("history")) == .device)
+    }
+
+    @Test("Navigation groups follow the catalog before the legacy workspace group")
     func catalogGroups() throws {
-        #expect(ClientFeatureGroup.allCases.dropFirst().map(\.rawValue) == CatalogGroup.allCases.map(\.rawValue))
+        #expect(ClientFeatureGroup.allCases.dropLast().map(\.rawValue) == CatalogGroup.allCases.map(\.rawValue))
+        #expect(ClientFeatureGroup.allCases.last == .workspace)
         let manage = ClientFeature(id: "fixture-manage", title: "Manage", systemImage: "gearshape",
                                    group: .manage) { _ in AnyView(EmptyView()) }
         let device = ClientFeature(id: "fixture-device", title: "Device", systemImage: "desktopcomputer",

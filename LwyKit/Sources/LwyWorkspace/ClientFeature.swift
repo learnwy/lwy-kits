@@ -2,10 +2,23 @@ import SwiftUI
 import LwyDesign
 
 /// Navigation groups are structural; each tool remains an independently addressable feature.
-/// The catalog's groups (`CatalogGroup`) follow in catalog order; `workspace` stays first as the
-/// compatibility group for legacy string registrations.
+/// The catalog's groups (`CatalogGroup`) come first, in catalog order, which is also navigation
+/// order; `workspace` is last, the compatibility group for legacy string registrations.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
-    case workspace, manage, learn, work, runtime, tools, device
+    case manage, learn, work, runtime, tools, device, workspace
+
+    /// The navigation group of a catalog group. Exhaustive, so a new catalog group fails to
+    /// compile until it has a navigation group.
+    public init(_ group: CatalogGroup) {
+        self = switch group {
+        case .manage: .manage
+        case .learn: .learn
+        case .work: .work
+        case .runtime: .runtime
+        case .tools: .tools
+        case .device: .device
+        }
+    }
 }
 
 /// The host registers feature views; the shared shell never imports their implementations.
@@ -18,7 +31,9 @@ public struct ClientFeature: Identifiable {
     public let title: String
     public let systemImage: String
     public let icon: AppIcon?
-    public let group: ClientFeatureGroup
+    /// The registered group. `ClientFeatureRegistry` replaces it with the catalog's group for a
+    /// feature whose id the catalog names, so a registry's features carry their effective group.
+    public fileprivate(set) var group: ClientFeatureGroup
     public let refreshesWithConnection: Bool
     private let localizedTitle: LocalizedStringResource?
     let content: @MainActor (ClientSession) -> AnyView
@@ -69,8 +84,11 @@ public enum ClientFeatureRegistrationError: Error, Equatable {
 }
 
 /// Validate the complete host assembly before handing identities to SwiftUI or the dirty guard.
+/// The registry is the single owner of a feature's effective navigation group: the catalog's
+/// group for a catalog id, otherwise the registered group.
 @MainActor
 public struct ClientFeatureRegistry {
+    /// Registered features in registration order, each with its effective group.
     public let features: [ClientFeature]
     /// Former id → current id, across every registered feature.
     public let aliases: [String: String]
@@ -93,8 +111,17 @@ public struct ClientFeatureRegistry {
                 aliases[alias] = feature.id
             }
         }
-        self.features = features
+        self.features = features.map { feature in
+            var resolved = feature
+            resolved.group = Self.effectiveGroup(of: feature)
+            return resolved
+        }
         self.aliases = aliases
+    }
+
+    /// The catalog's group when the catalog names `feature.id`, otherwise the registered group.
+    public static func effectiveGroup(of feature: ClientFeature) -> ClientFeatureGroup {
+        FeatureCatalog.feature(id: feature.id).map { ClientFeatureGroup($0.group) } ?? feature.group
     }
 
     /// The registered id for `id` or one of its aliases; `nil` when neither is registered.
