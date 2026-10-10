@@ -1,0 +1,15 @@
+{
+  "name": "@lwy/tooling",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "lwy web build and test helpers: the embedded-app Vite preset, the offline reader bundler, and the Vite SSR loader for Node tests. Dependency-free: callers pass their own Vite plugins, esbuild, and createServer.",
+  "exports": {
+    "./vite-preset": "./src/vite-preset.mjs",
+    "./reader": "./src/reader.mjs",
+    "./ssr-loader": "./src/ssr-loader.mjs"
+  },
+  "scripts": {
+    "build": "tsc --noEmit"
+  }
+}
