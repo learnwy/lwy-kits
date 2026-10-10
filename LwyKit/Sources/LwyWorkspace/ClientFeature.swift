@@ -124,6 +124,16 @@ public struct ClientFeatureRegistry {
         FeatureCatalog.feature(id: feature.id).map { ClientFeatureGroup($0.group) } ?? feature.group
     }
 
+    /// The feature selected when the workspace opens: the first registered one, independent of
+    /// navigation group order.
+    public var initialSelection: String? { features.first?.id }
+
+    /// Groups with at least one feature, in navigation order (`workspace` last). An empty group
+    /// is not shown.
+    public var groups: [ClientFeatureGroup] {
+        ClientFeatureGroup.allCases.filter { group in features.contains { $0.group == group } }
+    }
+
     /// The registered id for `id` or one of its aliases; `nil` when neither is registered.
     public func canonicalID(for id: String) -> String? {
         if features.contains(where: { $0.id == id }) { return id }

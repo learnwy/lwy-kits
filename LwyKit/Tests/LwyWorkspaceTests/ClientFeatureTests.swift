@@ -75,6 +75,23 @@ struct ClientFeatureTests {
         #expect(ClientFeatureRegistry.effectiveGroup(of: feature("history")) == .device)
     }
 
+    @Test("Groups render in navigation order, workspace last and only when non-empty")
+    func groupOrder() throws {
+        func feature(_ id: String, _ group: ClientFeatureGroup = .workspace) -> ClientFeature {
+            ClientFeature(id: id, title: id, systemImage: "star", group: group) { _ in AnyView(EmptyView()) }
+        }
+        let legacy = try ClientFeatureRegistry(features: [
+            feature("legacy"), feature("history"), feature("fixture-runtime", .runtime), feature("lwy"),
+        ])
+        #expect(legacy.groups == [.manage, .runtime, .device, .workspace])
+        #expect(legacy.initialSelection == "legacy")
+
+        let catalogOnly = try ClientFeatureRegistry(features: [feature("history"), feature("utilities/json")])
+        #expect(catalogOnly.groups == [.tools, .device])
+        #expect(catalogOnly.initialSelection == "history")
+        #expect(try ClientFeatureRegistry(features: []).initialSelection == nil)
+    }
+
     @Test("Navigation groups follow the catalog before the legacy workspace group")
     func catalogGroups() throws {
         #expect(ClientFeatureGroup.allCases.dropLast().map(\.rawValue) == CatalogGroup.allCases.map(\.rawValue))
