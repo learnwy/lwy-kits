@@ -1,6 +1,6 @@
 #![cfg(unix)]
 
-use lwy_process::{ProcessError, run_bounded};
+use lwy_proc::{ProcessError, run_bounded};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 

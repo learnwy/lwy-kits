@@ -1,0 +1,17 @@
+[package]
+name = "lwy-fs"
+description = "Atomic and private-mode file writes, frontmatter splitting, and unknown-key-preserving frontmatter edits"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

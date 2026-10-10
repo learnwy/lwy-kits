@@ -1,14 +1,12 @@
-//! Atomic file writes (infra), consolidating the 8+ duplicated tmp-then-rename implementations
-//! across the repository.
+//! Atomic file writes: one tmp-then-rename implementation instead of a copy per caller.
 //!
-//! Unified convention (taking the strictest of the copies):
+//! Convention:
 //! - Write a temp file `<path>.lwytmp`, then `sync_all()` (flush to disk), then optionally
 //!   `chmod 0600` (set before the rename to avoid a window), then atomically `rename` to the
 //!   target.
 //! - `mode: Some(0o600)` is for secret files (key/token); `None` inherits the default.
 //!
-//! Each caller keeps its own error type and just wraps this with `.map_err(...)`. Pure std, no new
-//! dependencies.
+//! Each caller keeps its own error type and just wraps this with `.map_err(...)`. Pure std.
 
 use std::io::Write;
 use std::path::Path;

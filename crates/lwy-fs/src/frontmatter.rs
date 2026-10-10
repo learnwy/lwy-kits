@@ -2,31 +2,37 @@
 //! **never typed emit**.
 //!
 //! **Why a Value round trip instead of typed struct emit**: `#[serde(flatten)]` in a typed
-//! struct triggers a flatten serialization bug in serde_yaml 0.9 - it drops the `system`/`kind`
-//! fields, collapses sequences into maps, and pollutes other fields of the same structure. A
-//! probe over 91 real documents verified it: the Value round trip is lossless 91/91 and
-//! idempotent 91/91; typed emit corrupted 45/45.
-//! See `docs/arch/10` and the project memory `entities-value-roundtrip-not-typed-emit`.
+//! struct triggers a flatten serialization bug in serde_yaml 0.9 - it drops nested fields,
+//! collapses sequences into maps, and pollutes other fields of the same structure. The Value
+//! round trip keeps every key, including keys no typed model knows about, and is idempotent.
+//! YAML comments and presentation style are not preserved; the body is.
 //!
 //! - `normalize_document`: split -> Value round trip of the frontmatter -> re-attach the
 //!   original body (preserved byte for byte).
-//! - Write operations (append_source etc.): edit `Value::Mapping` directly (structured, not
-//!   string concatenation), then emit.
-//! - Typed structs are read-side only (projection / value validation) and take no part in emit.
+//! - Write operations (`append_to_sequence` etc.): edit `Value::Mapping` directly (structured,
+//!   not string concatenation), then emit.
+//! - Typed structs belong to the read side (projection / value validation) and take no part in
+//!   emit.
 
-use super::document::{SplitError, join_document, split_document};
+use crate::document::{SplitError, join_document, split_document};
 use serde_yaml::{Mapping, Value};
 
+/// Why a frontmatter read or edit failed. A failed edit never returns partial output.
 #[derive(Debug, thiserror::Error)]
 pub enum EmitError {
+    /// The document has no complete `---` frontmatter fence.
     #[error("split: {0}")]
     Split(#[from] SplitError),
+    /// The frontmatter is not valid YAML.
     #[error("yaml parse: {0}")]
     Parse(String),
+    /// The edited value could not be serialized.
     #[error("yaml emit: {0}")]
     Emit(String),
+    /// The frontmatter (or an intermediate key of a nested path) is not a mapping.
     #[error("frontmatter is not a mapping")]
     NotMapping,
+    /// A key that the edit requires is absent.
     #[error("expected key `{0}` not found")]
     NoKey(String),
 }
@@ -44,7 +50,7 @@ pub fn emit_value(v: &Value) -> Result<String, EmitError> {
 
 /// Whole-document normalization: split -> Value round trip of the frontmatter -> re-attach the
 /// original body (body preserved byte for byte).
-/// No type parameter - identical for all three entity classes; Value keeps every field.
+/// No type parameter - identical for every document class; Value keeps every field.
 pub fn normalize_document(content: &str) -> Result<String, EmitError> {
     let doc = split_document(content)?;
     let v = parse_frontmatter(&doc.frontmatter)?;
@@ -90,8 +96,8 @@ pub fn set_scalar(content: &str, key: &str, value: Value) -> Result<String, Emit
 
 /// Set the value of the final key along `path` (key sequence from top level to deep); the
 /// intermediate keys must already be Mappings.
-/// Used to backfill nested values (e.g. `["classification","purpose"]` sets the group purpose),
-/// via the Value round trip, not concatenation.
+/// Used to backfill nested values (e.g. `["classification","purpose"]`), via the Value round
+/// trip, not concatenation.
 /// A missing or non-Mapping intermediate key -> Err (no silent structure creation; leave it to
 /// a human or to normalization to add first).
 pub fn set_nested_scalar(content: &str, path: &[&str], value: Value) -> Result<String, EmitError> {
@@ -114,7 +120,7 @@ pub fn set_nested_scalar(content: &str, path: &[&str], value: Value) -> Result<S
 
 /// If a top-level key is missing, insert the given default at the end (idempotent: left
 /// untouched if it already exists).
-/// Used for one-off migrations that add a new key (people's `functions: []`). Returns
+/// Used for one-off migrations that add a new key (such as `tags: []`). Returns
 /// (updated content, whether inserted).
 pub fn ensure_key(content: &str, key: &str, default: Value) -> Result<(String, bool), EmitError> {
     let doc = split_document(content)?;
@@ -137,41 +143,41 @@ mod tests {
     use super::*;
 
     const RAW: &str = r#"---
-id: person:test-user
-type: person
-name: 测试用户
+id: item:fixture
+type: item
+name: Fixture ñame
 aliases: []
 state: current
 created_at: "2026-07-22T19:04:43+08:00"
 updated_at: "2026-08-04T11:41:53+08:00"
-privacy: work-confidential
-source_identities:
-  - system: lark
-    id_type: open_id
-    id: "ou_fixture000"
-role_bindings:
+label: fixture-label
+identities:
+  - system: fixture-system
+    id_type: fixture-id
+    id: "fx_000"
+bindings:
   - role: contributor
-    scope: work:sample-project
+    scope: fixture:sample-project
     valid_from: "2026-02-25"
     valid_to: null
     state: explicit
     validity: current
     sources:
-      - "lark-message:om_fixture001"
-collaborations:
-  - kind: issue-diagnosis
-    scope: work:sample-project
+      - "fixture-ref:001"
+links:
+  - kind: fixture-kind
+    scope: fixture:sample-project
     state: explicit
     validity: current
     sources:
-      - "lark-thread:omt_fixture002"
+      - "fixture-ref:002"
 sources: []
 ---
-# 测试用户
+# Fixture ñame
 
-## 协作上下文
+## Notes
 
-手写正文，逐字节保留。
+Hand-written body, preserved byte for byte: ñ, ü, 正文.
 "#;
 
     #[test]
@@ -179,17 +185,16 @@ sources: []
         let once = normalize_document(RAW).unwrap();
         let twice = normalize_document(&once).unwrap();
         assert_eq!(once, twice, "normalize must be idempotent");
-        // Key fields are not lost (typed emit would drop system/kind).
+        // Nested fields are not lost (typed flatten emit would drop system/kind).
         assert!(
-            once.contains("system: lark"),
-            "source_identities.system preserved"
+            once.contains("system: fixture-system"),
+            "identities.system preserved"
         );
-        assert!(
-            once.contains("kind: issue-diagnosis"),
-            "collaborations.kind preserved"
-        );
+        assert!(once.contains("kind: fixture-kind"), "links.kind preserved");
         // Body preserved byte for byte.
-        assert!(once.contains("## 协作上下文\n\n手写正文，逐字节保留。\n"));
+        assert!(
+            once.contains("## Notes\n\nHand-written body, preserved byte for byte: ñ, ü, 正文.\n")
+        );
     }
 
     #[test]
@@ -211,11 +216,11 @@ sources: []
         let mut item = Mapping::new();
         item.insert(
             Value::String("kind".into()),
-            Value::String("lark-message".into()),
+            Value::String("fixture-ref".into()),
         );
         item.insert(
             Value::String("ref".into()),
-            Value::String("lark-message:om_new".into()),
+            Value::String("fixture-ref:new".into()),
         );
         let out = append_to_sequence(&base, "sources", Value::Mapping(item)).unwrap();
         // Semantically, sources gained one entry.
@@ -224,10 +229,10 @@ sources: []
         assert_eq!(sources.len(), 1);
         assert_eq!(
             sources[0].get("ref").unwrap().as_str(),
-            Some("lark-message:om_new")
+            Some("fixture-ref:new")
         );
         // Body untouched.
-        assert!(out.contains("手写正文，逐字节保留。"));
+        assert!(out.contains("Hand-written body, preserved byte for byte: ñ, ü, 正文."));
         // Normalizing again changes nothing (the append output is already canonical).
         assert_eq!(normalize_document(&out).unwrap(), out);
     }
@@ -235,12 +240,12 @@ sources: []
     #[test]
     fn ensure_key_inserts_once_then_idempotent() {
         let base = normalize_document(RAW).unwrap();
-        // functions absent -> inserted.
-        let (out, inserted) = ensure_key(&base, "functions", Value::Sequence(vec![])).unwrap();
+        // tags absent -> inserted.
+        let (out, inserted) = ensure_key(&base, "tags", Value::Sequence(vec![])).unwrap();
         assert!(inserted);
-        assert!(out.contains("functions: []"));
+        assert!(out.contains("tags: []"));
         // Ensure again -> not inserted twice.
-        let (out2, inserted2) = ensure_key(&out, "functions", Value::Sequence(vec![])).unwrap();
+        let (out2, inserted2) = ensure_key(&out, "tags", Value::Sequence(vec![])).unwrap();
         assert!(!inserted2);
         assert_eq!(out2, out);
     }
@@ -260,23 +265,23 @@ sources: []
     }
 
     #[test]
-    fn set_nested_scalar_sets_purpose() {
-        // A group snippet with a classification.purpose placeholder; backfill the real value.
-        let group = "---\nid: group:g\ntype: group\nname: G\nclassification:\n  domain:\n    value: work\n  purpose: null\n---\n# G\n";
+    fn set_nested_scalar_sets_a_nested_placeholder() {
+        // A snippet with a classification.purpose placeholder; backfill the real value.
+        let doc = "---\nid: item:g\ntype: item\nname: G\nclassification:\n  domain:\n    value: sample\n  purpose: null\n---\n# G\n";
         let out = set_nested_scalar(
-            group,
+            doc,
             &["classification", "purpose"],
             Value::String("技术".into()),
         )
         .unwrap();
         assert!(out.contains("purpose: 技术"));
         // domain untouched.
-        assert!(out.contains("value: work"));
+        assert!(out.contains("value: sample"));
     }
 
     #[test]
     fn set_nested_scalar_missing_parent_errors() {
-        let doc = "---\nid: group:g\ntype: group\n---\nbody\n";
+        let doc = "---\nid: item:g\ntype: item\n---\nbody\n";
         let err = set_nested_scalar(doc, &["classification", "purpose"], Value::Null).unwrap_err();
         assert!(matches!(err, EmitError::NoKey(_)));
     }

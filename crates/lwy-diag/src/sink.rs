@@ -6,48 +6,59 @@
 //! writes or corruption (in particular, same-length in-place overwrites cannot be reliably
 //! detected).
 
-use crate::EventError;
-use lwy_types::event::Event;
+use crate::{Event, EventError};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use std::ffi::OsString;
 use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
-/// Byte cap on the retained event stream (rolling window). Exceeding it triggers compaction.
+/// Default byte cap on the retained event stream (rolling window). Exceeding it triggers
+/// compaction.
 pub const MAX_EVENT_STREAM_BYTES: u64 = 64 * 1024 * 1024;
 
 const LOCK_SUFFIX: &str = ".lock";
 const COMPACTION_TEMP_SUFFIX: &str = ".compact.tmp";
 const TAIL_READ_CHUNK_BYTES: u64 = 64 * 1024;
 
-/// Event sink: write + tail read.
-pub trait EventSink: Send + Sync {
-    fn write(&self, event: &Event) -> Result<(), EventError>;
-    fn read(&self, limit: usize) -> Result<Vec<Event>, EventError>;
+/// Event sink over the host's source vocabulary `S`: write + tail read.
+pub trait EventSink<S>: Send + Sync {
+    /// Append one event. A failure leaves the stream as it was.
+    fn write(&self, event: &Event<S>) -> Result<(), EventError>;
+    /// The last `limit` events, oldest first (`usize::MAX` reads the whole retained stream).
+    fn read(&self, limit: usize) -> Result<Vec<Event<S>>, EventError>;
 }
 
-/// A bounded NDJSON event stream.
-pub struct NdjsonSink {
+/// A bounded NDJSON event stream at a host-chosen path.
+///
+/// Files are created owner-only (`0600` on Unix); a stable sibling `<file>.lock` coordinates
+/// writers, readers, and compaction.
+pub struct NdjsonSink<S> {
     path: PathBuf,
     max_bytes: u64,
+    source: PhantomData<fn() -> S>,
 }
 
-impl NdjsonSink {
+impl<S> NdjsonSink<S> {
+    /// A stream at `path` with the default [`MAX_EVENT_STREAM_BYTES`] budget.
     pub fn new(path: PathBuf) -> Self {
+        Self::with_max_bytes(path, MAX_EVENT_STREAM_BYTES)
+    }
+
+    /// A stream at `path` retaining at most `max_bytes`.
+    pub fn with_max_bytes(path: PathBuf, max_bytes: u64) -> Self {
         Self {
             path,
-            max_bytes: MAX_EVENT_STREAM_BYTES,
+            max_bytes,
+            source: PhantomData,
         }
-    }
-
-    #[cfg(test)]
-    fn with_max_bytes(path: PathBuf, max_bytes: u64) -> Self {
-        Self { path, max_bytes }
     }
 }
 
-impl EventSink for NdjsonSink {
-    fn write(&self, event: &Event) -> Result<(), EventError> {
+impl<S: Serialize + DeserializeOwned> EventSink<S> for NdjsonSink<S> {
+    fn write(&self, event: &Event<S>) -> Result<(), EventError> {
         let mut record = serde_json::to_vec(event)?;
         record.push(b'\n');
         if record.len() as u64 > self.max_bytes {
@@ -73,7 +84,7 @@ impl EventSink for NdjsonSink {
             return Ok(());
         }
 
-        replace_with_compacted_tail(
+        replace_with_compacted_tail::<S>(
             directory,
             &self.path,
             &mut data_file,
@@ -83,7 +94,7 @@ impl EventSink for NdjsonSink {
         Ok(())
     }
 
-    fn read(&self, limit: usize) -> Result<Vec<Event>, EventError> {
+    fn read(&self, limit: usize) -> Result<Vec<Event<S>>, EventError> {
         if limit == 0 {
             return Ok(Vec::new());
         }
@@ -163,7 +174,7 @@ fn append_if_fits(
     Ok(true)
 }
 
-fn replace_with_compacted_tail(
+fn replace_with_compacted_tail<S: Serialize + DeserializeOwned>(
     directory: &Path,
     data_path: &Path,
     data_file: &mut File,
@@ -171,7 +182,7 @@ fn replace_with_compacted_tail(
     max_bytes: u64,
 ) -> Result<(), EventError> {
     let source_bytes = data_file.metadata()?.len();
-    let valid_records = read_recent_valid_records(data_file, source_bytes, max_bytes)?;
+    let valid_records = read_recent_valid_records::<S>(data_file, source_bytes, max_bytes)?;
 
     // Leave about a quarter of headroom so that, once the cap is reached, not every new event
     // triggers a compaction.
@@ -221,7 +232,7 @@ fn replace_with_compacted_tail(
     Ok(())
 }
 
-fn read_recent_valid_records(
+fn read_recent_valid_records<S: Serialize + DeserializeOwned>(
     file: &mut File,
     source_bytes: u64,
     max_bytes: u64,
@@ -251,7 +262,7 @@ fn read_recent_valid_records(
         if line.is_empty() {
             continue;
         }
-        let stream = serde_json::Deserializer::from_slice(line).into_iter::<Event>();
+        let stream = serde_json::Deserializer::from_slice(line).into_iter::<Event<S>>();
         for event in stream {
             match event {
                 Ok(event) => records.push(serde_json::to_vec(&event)?),
@@ -263,12 +274,12 @@ fn read_recent_valid_records(
     Ok(records)
 }
 
-fn read_event_tail(
+fn read_event_tail<S: DeserializeOwned>(
     file: &mut File,
     declared_bytes: u64,
     limit: usize,
     max_bytes: u64,
-) -> Result<Vec<Event>, EventError> {
+) -> Result<Vec<Event<S>>, EventError> {
     let mut requested_bytes = if limit == usize::MAX {
         declared_bytes
     } else {
@@ -311,9 +322,11 @@ fn read_event_tail(
     }
 }
 
-fn parse_event_stream_strict(bytes: &[u8]) -> Result<Vec<Event>, EventError> {
+fn parse_event_stream_strict<S: DeserializeOwned>(
+    bytes: &[u8],
+) -> Result<Vec<Event<S>>, EventError> {
     serde_json::Deserializer::from_slice(bytes)
-        .into_iter::<Event>()
+        .into_iter::<Event<S>>()
         .collect::<Result<Vec<_>, _>>()
         .map_err(EventError::from)
 }
@@ -473,11 +486,11 @@ fn trim_ascii_whitespace(mut bytes: &[u8]) -> &[u8] {
 /// A sink that discards everything (tests / telemetry disabled).
 pub struct NullSink;
 
-impl EventSink for NullSink {
-    fn write(&self, _event: &Event) -> Result<(), EventError> {
+impl<S> EventSink<S> for NullSink {
+    fn write(&self, _event: &Event<S>) -> Result<(), EventError> {
         Ok(())
     }
-    fn read(&self, _limit: usize) -> Result<Vec<Event>, EventError> {
+    fn read(&self, _limit: usize) -> Result<Vec<Event<S>>, EventError> {
         Ok(vec![])
     }
 }
@@ -485,13 +498,14 @@ impl EventSink for NullSink {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lwy_types::event::EventSource;
     use serde_json::json;
 
-    fn event(index: usize, payload_bytes: usize) -> Event {
+    type TestSink = NdjsonSink<String>;
+
+    fn event(index: usize, payload_bytes: usize) -> Event<String> {
         Event {
             ts: index.to_string(),
-            source: EventSource::Cli,
+            source: "fixture".to_string(),
             event_type: "test.retention".to_string(),
             name: Some(format!("event-{index}")),
             data: Some(json!({ "payload": "x".repeat(payload_bytes) })),
@@ -503,7 +517,7 @@ mod tests {
     fn append_and_read_round_trip() {
         let temporary = tempfile::tempdir().unwrap();
         let path = temporary.path().join("events.ndjson");
-        let sink = NdjsonSink::new(path);
+        let sink = TestSink::new(path);
         for index in 0..5 {
             EventSink::write(&sink, &event(index, 4)).unwrap();
         }
@@ -516,7 +530,7 @@ mod tests {
     #[test]
     fn read_missing_stream_is_empty() {
         let temporary = tempfile::tempdir().unwrap();
-        let sink = NdjsonSink::new(temporary.path().join("events.ndjson"));
+        let sink = TestSink::new(temporary.path().join("events.ndjson"));
         assert!(EventSink::read(&sink, 10).unwrap().is_empty());
     }
 
@@ -525,7 +539,7 @@ mod tests {
         let temporary = tempfile::tempdir().unwrap();
         let path = temporary.path().join("events.ndjson");
         let max_bytes = 1_024;
-        let sink = NdjsonSink::with_max_bytes(path.clone(), max_bytes);
+        let sink = TestSink::with_max_bytes(path.clone(), max_bytes);
 
         for index in 0..40 {
             EventSink::write(&sink, &event(index, 40)).unwrap();
@@ -564,7 +578,7 @@ mod tests {
     fn oversized_record_is_rejected_without_changing_the_ledger() {
         let temporary = tempfile::tempdir().unwrap();
         let path = temporary.path().join("events.ndjson");
-        let sink = NdjsonSink::with_max_bytes(path.clone(), 256);
+        let sink = TestSink::with_max_bytes(path.clone(), 256);
         EventSink::write(&sink, &event(1, 1)).unwrap();
         let before = std::fs::read(&path).unwrap();
 
@@ -578,7 +592,7 @@ mod tests {
     fn finite_read_seeks_past_an_old_malformed_prefix() {
         let temporary = tempfile::tempdir().unwrap();
         let path = temporary.path().join("events.ndjson");
-        let sink = NdjsonSink::new(path.clone());
+        let sink = TestSink::new(path.clone());
         let first = serde_json::to_vec(&event(1, 1)).unwrap();
         let last = serde_json::to_vec(&event(2, 1)).unwrap();
         let mut bytes = vec![b'x'; (TAIL_READ_CHUNK_BYTES * 2) as usize];
@@ -604,7 +618,7 @@ mod tests {
         let path = temporary.path().join("events.ndjson");
         let first = event(1, 1);
         let first_bytes = serde_json::to_vec(&first).unwrap().len() as u64 + 1;
-        let sink = NdjsonSink::with_max_bytes(path.clone(), first_bytes + 8);
+        let sink = TestSink::with_max_bytes(path.clone(), first_bytes + 8);
         EventSink::write(&sink, &first).unwrap();
         let before = std::fs::read(&path).unwrap();
 

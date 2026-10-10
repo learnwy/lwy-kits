@@ -1,14 +1,15 @@
 //! Document splitting: `---\n<frontmatter>\n---\n<body>` -> `(frontmatter_yaml, body)`.
 //!
-//! **The body is preserved byte for byte** (never-touch, see `docs/arch/10`). Splitting neither
-//! parses nor normalizes the body. On reassembly the body is re-appended as is; only the
-//! frontmatter region goes through typed emit.
+//! **The body is preserved byte for byte.** Splitting neither parses nor normalizes the body. On
+//! reassembly the body is re-appended as is; only the frontmatter region is re-emitted.
 
 /// Split error.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum SplitError {
+    /// The document does not start with a `---` line.
     #[error("missing opening `---` frontmatter fence")]
     NoOpen,
+    /// No closing `---` line follows the opening fence.
     #[error("missing closing `---` frontmatter fence")]
     NoClose,
 }
