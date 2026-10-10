@@ -1,2 +1,51 @@
 # lwy-rust
-Shared Rust crates for lwy: fs, proc, diag, server helpers
+
+Product-neutral Rust mechanics shared by the lwy products: file writes and frontmatter editing,
+bounded subprocess execution, local event streams, and Axum shell helpers. The crates know no
+product: the host passes every path, token, prefix, vocabulary, and clock value in, and owns its
+event types, configuration, routes, and presentation. This repository depends on nothing but
+`lwy-standards` (formatting and lint settings).
+
+It is consumed by path: the composition root mounts it at `libs/rust`, next to the products
+(`lwy/`, `self/`, `work/...`) and `libs/standards`.
+
+| Crate | Owns |
+| --- | --- |
+| `crates/lwy-fs` | `atomic_write` / `atomic_write_str` (tmp-then-rename, optional mode such as `0o600` set before the rename); `split_document` / `join_document` (frontmatter fence split, body byte-preserved); `normalize_document`, `set_scalar`, `set_nested_scalar`, `append_to_sequence`, `ensure_key` (edits through `serde_yaml::Value`, unknown keys kept) |
+| `crates/lwy-proc` | `run_bounded` (feed stdin, drain stdout/stderr, timeout kills the process group, no retries) and `replace_process` (exec a foreground service with stdin from an anonymous file) |
+| `crates/lwy-diag` | `Event<S>` (record generic over the host's source vocabulary, opaque JSON payload), `EventSink<S>`, `NdjsonSink<S>` (bounded rolling stream, `0600`, sibling advisory lock, atomic compaction, tail reads), `NullSink`, `read_locked_snapshot` (bounded byte snapshot under the shared lock) |
+| `crates/lwy-server` | `Auth` with `check_bearer` / `check_primary_bearer` / `check_paired_or_primary_bearer` (primary token plus an injected paired-device predicate); `proxy_router` (longest-prefix upstream match, bearer under a protected prefix, redirects never followed, paths URL normalization would change refused); `spa_fallback_response`; `Asset`, `find_asset`, `asset_response` (exact-match embedded table, no filesystem access) |
+
+## Use from a product
+
+```toml
+# The product's [workspace.dependencies], with the path relative to its workspace root
+lwy-fs = { path = "../../libs/rust/crates/lwy-fs" }
+lwy-proc = { path = "../../libs/rust/crates/lwy-proc" }
+lwy-diag = { path = "../../libs/rust/crates/lwy-diag" }
+lwy-server = { path = "../../libs/rust/crates/lwy-server" }
+```
+
+A product layers its vocabulary on top: for example `type Event = lwy_diag::Event<MySource>`
+with a strict source enum (decoding then rejects unknown sources), its own event types and
+aggregations over `read_locked_snapshot`, and its own route assembly around the `lwy-server`
+helpers.
+
+Observable contracts a change must keep: the atomic temp-file name `<file>.lwytmp`; the event
+wire shape (`ts`, `source`, `type`, optional `name` and `data`, `private` only when true); the
+stream's lock file `<file>.lock`, compaction temp `<file>.compact.tmp`, `0600` modes, and default
+64 MiB budget; the proxy's 1 MiB request-body cap and its `401`, `404 no upstream`,
+`400 invalid upstream path`, and `502 upstream offline` responses. A breaking change lands in two
+steps (add, migrate every product, remove).
+
+## Gates
+
+```sh
+make check   # rustfmt check, Clippy with warnings denied, crate tests (incl. standards parity)
+```
+
+Requirements: a Rust toolchain and `libs/standards` checked out next to this repository.
+
+## Versions
+
+Annotated tags `v<major>.<minor>.<patch>`. Consumers record the tag in their submodule pointer.
