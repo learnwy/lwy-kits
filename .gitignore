@@ -1,0 +1,5 @@
+.build/
+.swiftpm/
+# Only local packages and no remote dependencies: the resolution file has no locking value.
+Package.resolved
+build/
