@@ -8,6 +8,8 @@ export interface Preferences {
   layout: WorkspaceLayout;
   language: Language;
 }
+/** Presentation a host passes to an embedded document; layout stays the document's own. */
+export type PresentationHint = Partial<Pick<Preferences, 'mode' | 'palette' | 'language'>>;
 export interface PreferenceStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
