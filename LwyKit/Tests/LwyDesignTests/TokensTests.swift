@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Design tokens shared with the console")
 struct TokensTests {
-    /// `design/tokens.json`, read from the repository this package lives in.
+    /// `design/tokens.json` of the shared lwy-design library, mounted next to this repository.
     private func resource() throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // LwyDesignTests
@@ -13,7 +13,8 @@ struct TokensTests {
             .deletingLastPathComponent() // apple
             .deletingLastPathComponent() // clients
             .deletingLastPathComponent() // repository root
-            .appendingPathComponent("design/tokens.json")
+            .deletingLastPathComponent() // composition root
+            .appendingPathComponent("libs/design/design/tokens.json")
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
         return try #require(object as? [String: Any])
     }
