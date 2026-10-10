@@ -40,10 +40,10 @@ consumer's formatters and linters; the test owns their bytes.
 ## Change a resource
 
 Edit the JSON, run `make check` here, then regenerate every consumer and run its tests. Today
-that is two steps after the consumers bump their `libs/design` pointer: `npm run generate` in
-`libs/web` (`tokens.css`, the console icon tables), and `lwy handbook design-tokens --apply` plus
-`lwy handbook icons --apply` in lwy (`Tokens.swift`, the Rust `Icon` enum, `AppIcon`). Each
-consumer's committed-equals-fresh test fails until its step is done. Never
+that is three steps after the consumers bump their `libs/design` pointer: `npm run generate` in
+`libs/web` (`tokens.css`, the console icon tables), `make generate` in `libs/apple`
+(`Tokens.swift`, `AppIcon`), and `lwy handbook icons --apply` in lwy (the Rust `Icon` enum).
+Each consumer's committed-equals-fresh test fails until its step is done. Never
 rename an id or change a glyph casually: a rename is a breaking change for every client that
 stores or exchanges the id. Adding an id is compatible: a client without a glyph for it shows
 the fallback.
