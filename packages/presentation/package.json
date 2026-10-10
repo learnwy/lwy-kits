@@ -1,0 +1,17 @@
+{
+  "name": "@lwy/presentation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Framework-free lwy presentation: preference vocabulary, embedded hint parser, generated design tokens, and the vanilla reader bootstrap.",
+  "main": "src/preferences.ts",
+  "types": "src/preferences.ts",
+  "exports": {
+    ".": "./src/preferences.ts",
+    "./reader": "./src/reader.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "scripts": {
+    "build": "tsc --noEmit"
+  }
+}

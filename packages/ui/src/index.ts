@@ -4,4 +4,3 @@
 // apps just add `@lwy/ui/src/**` to their Tailwind content globs (see each app's vite setup).
 export * from './components';
 export * from './hooks';
-export * from './shell-strings';

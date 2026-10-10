@@ -1,10 +1,10 @@
 /* @lwy/ui styles — Tailwind v4 + lwy design tokens.
    Consumed by every app; tokens are CSS variables so both Tailwind utilities and our
    component CSS read the same palette. Import once at the app entry.
-   Color, radius, and spacing tokens are generated from design/tokens.json into
-   design-tokens/tokens.css (`lwy handbook design-tokens --apply`); change them there. */
+   Color, radius, and spacing tokens are generated from lwy-design's design/tokens.json into
+   @lwy/presentation's tokens.css (`npm run generate` in lwy-web); change them there. */
 @import "tailwindcss";
-@import "./design-tokens/tokens.css";
+@import "@lwy/presentation/tokens.css";
 
 /* Font stacks stay with the console; Apple uses system fonts. */
 :root {

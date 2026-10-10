@@ -18,6 +18,7 @@
     "react-dom": "18.3.1"
   },
   "dependencies": {
+    "@lwy/presentation": "*",
     "lucide-react": "*",
     "marked": "*",
     "dompurify": "*",

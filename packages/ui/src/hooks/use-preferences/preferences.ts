@@ -1,55 +1,14 @@
+import { isPreferenceValue, preferenceDefaults } from '@lwy/presentation';
 import type { PresentationHint, Preferences, PreferenceStorage } from './types';
 
-export const preferenceDefaults: Readonly<Preferences> = {
-  mode: 'system',
-  palette: 'cobalt',
-  layout: 'workspace',
-  language: 'system',
-};
-/** The closed vocabulary of every preference; storage and embedded hints are validated against it. */
-export const preferenceChoices = {
-  mode: ['system', 'light', 'dark'],
-  palette: ['cobalt', 'tide', 'slate', 'plum'],
-  layout: ['workspace', 'focus'],
-  language: ['system', 'en', 'zh-CN'],
-} as const;
+// The vocabulary (choices, defaults, hint grammar, locale resolution) lives in
+// `@lwy/presentation`; this store owns only the browser storage keys and the persistence policy.
 const keys: Record<keyof Preferences, string> = {
   mode: 'lwy-theme',
   palette: 'lwy-palette',
   layout: 'lwy-layout',
   language: 'lwy-language',
 };
-/** Query parameter names of the embedded presentation hint. */
-export const presentationHintParameters: Readonly<Record<keyof PresentationHint, string>> = {
-  mode: 'mode',
-  palette: 'palette',
-  language: 'lang',
-};
-
-export function isPreferenceValue<K extends keyof Preferences>(
-  name: K,
-  value: unknown,
-): value is Preferences[K] {
-  return (
-    typeof value === 'string' && (preferenceChoices[name] as readonly string[]).includes(value)
-  );
-}
-
-/**
- * Reads the host's presentation hint from a document query string. A document is embedded only
- * when it carries `embedded=1`; otherwise there is no hint (`null`). Unknown or missing values
- * are ignored individually, so a newer host cannot break an older receiver.
- */
-export function parsePresentationHint(search: string): PresentationHint | null {
-  const params = new URLSearchParams(search);
-  if (params.get('embedded') !== '1') return null;
-  const hint: PresentationHint = {};
-  for (const name of Object.keys(presentationHintParameters) as (keyof PresentationHint)[]) {
-    const value = params.get(presentationHintParameters[name]);
-    if (isPreferenceValue(name, value)) Object.assign(hint, { [name]: value });
-  }
-  return hint;
-}
 
 /**
  * With a hint, the document is embedded: the hint overrides stored values for this store's
@@ -103,12 +62,4 @@ export function createPreferenceStore(
     refresh: () => publish(read()),
     ownsKey: (key: string | null) => key === null || Object.values(keys).includes(key),
   };
-}
-
-export function resolveLocale(
-  language: Preferences['language'],
-  systemLanguage: string,
-): 'en' | 'zh-CN' {
-  if (language !== 'system') return language;
-  return /^zh(?:-|$)/i.test(systemLanguage) ? 'zh-CN' : 'en';
 }

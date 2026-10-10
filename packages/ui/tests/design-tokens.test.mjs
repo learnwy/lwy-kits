@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-// Slice 3 of docs/arch/18-client-alignment.md moved the token blocks out of styles.css into
-// design-tokens/tokens.css, generated from libs/design's design/tokens.json. The console must
-// see the same custom properties, with the same values, under the same selectors and media
-// conditions.
+// Slice 3 of lwy's docs/arch/18-client-alignment.md moved the token blocks out of styles.css
+// into a generated tokens.css (now `@lwy/presentation/tokens.css`, rendered from lwy-design's
+// design/tokens.json). Every consumer must see the same custom properties, with the same values,
+// under the same selectors and media conditions.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const before = read('./fixtures/styles-tokens-before.css');
-const generated = read('../packages/ui/src/design-tokens/tokens.css');
-const styles = read('../packages/ui/src/styles.css');
+const generated = readFileSync(
+  fileURLToPath(import.meta.resolve('@lwy/presentation/tokens.css')),
+  'utf8',
+);
+const styles = read('../src/styles.css');
 
 /** Parse CSS into `(media | selector | property) → value` for every declaration. */
 function declarations(css) {
@@ -74,7 +78,7 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
 });
 
 test('styles.css imports the generated file and keeps no color literal in a token block', () => {
-  assert.match(styles, /@import "\.\/design-tokens\/tokens\.css";/);
+  assert.match(styles, /@import "@lwy\/presentation\/tokens\.css";/);
   for (const [key, value] of rootRules(styles)) {
     assert.ok(
       ['--mono', '--sans'].some((name) => key.endsWith(`| ${name}`)),
@@ -115,7 +119,7 @@ test('the Tailwind theme mapping keeps every utility name', () => {
 
 test('the token resource defines every role in both modes', () => {
   // The resource lives in the shared lwy-design library, mounted next to this repository.
-  const tokens = JSON.parse(read('../../../libs/design/design/tokens.json'));
+  const tokens = JSON.parse(read('../../../../design/design/tokens.json'));
   const roles = (mode) => Object.keys(tokens.semantic[mode]).sort();
   assert.deepEqual(roles('light'), roles('dark'));
   for (const palette of Object.values(tokens.palette)) {

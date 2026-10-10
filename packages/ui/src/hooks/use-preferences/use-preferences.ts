@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { createPreferenceStore, parsePresentationHint, preferenceDefaults } from './preferences';
+import { parsePresentationHint, preferenceDefaults } from '@lwy/presentation';
+import { createPreferenceStore } from './preferences';
 import type { PresentationHint, PreferenceStorage } from './types';
 
 function browserStorage(): PreferenceStorage | undefined {

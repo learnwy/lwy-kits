@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { usePreferences, resolveLocale } from '../use-preferences';
+import { resolveLocale } from '@lwy/presentation';
+import { usePreferences } from '../use-preferences';
 import { translate } from './translate';
 import type { TranslationDictionary, TranslationParameters } from './types';
 

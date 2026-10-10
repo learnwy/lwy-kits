@@ -1,4 +1,4 @@
 {
-  "extends": "../../../../libs/standards/tsconfig/tsconfig.json",
+  "extends": "../../../standards/tsconfig/tsconfig.json",
   "include": ["src"]
 }
