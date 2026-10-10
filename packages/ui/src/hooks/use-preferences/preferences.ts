@@ -79,7 +79,7 @@ export function createPreferenceStore(
     if ((Object.keys(keys) as (keyof Preferences)[]).every((name) => next[name] === snapshot[name]))
       return;
     snapshot = next;
-    listeners.forEach((listener) => listener());
+    for (const listener of listeners) listener();
   }
   return {
     getSnapshot: () => snapshot,

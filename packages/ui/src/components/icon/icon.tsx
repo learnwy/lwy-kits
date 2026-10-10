@@ -38,7 +38,7 @@ import {
   Grid2X2,
   Sun,
   Moon,
-  Map,
+  Map as MapIcon,
 } from 'lucide-react';
 import type { IconMap, IconProps } from './types';
 
@@ -81,7 +81,7 @@ const ICONS: IconMap = {
   feature: Grid2X2,
   sun: Sun,
   moon: Moon,
-  atlas: Map,
+  atlas: MapIcon,
 };
 
 export function Icon({ name, size = 16, className, strokeWidth = 2 }: IconProps) {
