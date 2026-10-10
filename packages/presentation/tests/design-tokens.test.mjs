@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 // Slice 3 of docs/arch/18-client-alignment.md moved the token blocks out of styles.css into
-// design-tokens/tokens.css, generated from design/tokens.json. The console must see the same
-// custom properties, with the same values, under the same selectors and media conditions.
+// design-tokens/tokens.css, generated from libs/design's design/tokens.json. The console must
+// see the same custom properties, with the same values, under the same selectors and media
+// conditions.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const before = read('./fixtures/styles-tokens-before.css');
 const generated = read('../packages/ui/src/design-tokens/tokens.css');
@@ -113,7 +114,8 @@ test('the Tailwind theme mapping keeps every utility name', () => {
 });
 
 test('the token resource defines every role in both modes', () => {
-  const tokens = JSON.parse(read('../../design/tokens.json'));
+  // The resource lives in the shared lwy-design library, mounted next to this repository.
+  const tokens = JSON.parse(read('../../../libs/design/design/tokens.json'));
   const roles = (mode) => Object.keys(tokens.semantic[mode]).sort();
   assert.deepEqual(roles('light'), roles('dark'));
   for (const palette of Object.values(tokens.palette)) {
