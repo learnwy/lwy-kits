@@ -1,0 +1,58 @@
+# lwy-standards self-check: every configuration formats and lints its fixtures without changes,
+# and rejects the fixtures under fixtures/rejected/. A change to a configuration that alters
+# the accepted style fails here first.
+
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
+
+BIOME := node_modules/.bin/biome
+TSC := node_modules/.bin/tsc
+RUSTFMT := rustfmt --edition 2024 --config-path rust/rustfmt.toml
+SWIFTFORMAT := swiftformat --cache ignore --config swift/.swiftformat
+SWIFTLINT := swiftlint lint --quiet --no-cache --strict --config swift/.swiftlint.yml
+
+# $(call reject,<command>,<what>): the command must fail on a rejected fixture.
+define reject
+	@if $(1) >/dev/null 2>&1; then echo "accepted a rejected fixture: $(2)" >&2; exit 1; \
+	else echo "rejected as expected: $(2)"; fi
+endef
+
+.PHONY: check
+check: rust-check biome-check tsconfig-check swift-check ## Run every self-check
+
+.PHONY: rust-check
+rust-check: ## rustfmt and the Clippy preset on fixtures/rust
+	$(RUSTFMT) --check fixtures/rust/src/lib.rs
+	$(call reject,$(RUSTFMT) --check fixtures/rejected/rust/unformatted.rs,rustfmt)
+	diff <(sed -n '/^\[workspace\.lints/,$$p' rust/workspace-lints.toml) \
+		<(sed -n '/^\[workspace\.lints/,$$p' fixtures/rust/Cargo.toml)
+	cd fixtures/rust && cargo clippy --quiet --all-targets -- -D warnings
+	cd fixtures/rust && cargo test --quiet
+
+node_modules: package.json package-lock.json
+	npm ci --no-audit --no-fund
+	@touch node_modules
+
+.PHONY: biome-check
+biome-check: node_modules ## Biome format and lint on fixtures/biome
+	$(BIOME) format --config-path biome fixtures/biome
+	$(BIOME) lint --error-on-warnings --config-path biome fixtures/biome
+	$(call reject,$(BIOME) format --config-path biome fixtures/rejected/biome/format.ts,biome format)
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/lint.ts,biome lint)
+
+.PHONY: tsconfig-check
+tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig
+	$(TSC) -p fixtures/tsconfig
+
+.PHONY: swift-check
+swift-check: ## SwiftFormat and SwiftLint on fixtures/swift
+	$(SWIFTFORMAT) --lint fixtures/swift
+	$(SWIFTLINT) fixtures/swift
+	$(call reject,$(SWIFTFORMAT) --lint fixtures/rejected/swift,swiftformat)
+	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-lint,swiftlint)
+
+.PHONY: help
+help: ## List targets
+	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
+		| awk -F':.*?## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'

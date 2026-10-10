@@ -1,0 +1,19 @@
+# Fixture crate for `make check`: formatted with rust/rustfmt.toml and linted with the Clippy
+# preset, which is copied verbatim below exactly as a consumer copies it.
+[workspace]
+
+[package]
+name = "lwy-standards-fixture"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
