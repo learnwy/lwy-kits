@@ -1,0 +1,18 @@
+[package]
+name = "lwy-server"
+description = "Axum shell helpers: bearer checks, a no-redirect longest-prefix reverse proxy, SPA fallback, embedded asset serving"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = { workspace = true }
+reqwest = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+tower = { version = "0.5", features = ["util"] }

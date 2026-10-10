@@ -1,0 +1,19 @@
+//! File-system mechanics with no product knowledge: the caller passes every path and value.
+//!
+//! - `atomic`      -- tmp-then-rename writes, optionally with private permission bits
+//! - `document`    -- split a `---` frontmatter document into frontmatter and a byte-preserved body
+//! - `frontmatter` -- normalize and edit frontmatter through `serde_yaml::Value`, keeping unknown
+//!   keys
+
+#![warn(missing_docs)]
+
+mod atomic;
+mod document;
+mod frontmatter;
+
+pub use atomic::{atomic_write, atomic_write_str};
+pub use document::{SplitDoc, SplitError, join_document, split_document};
+pub use frontmatter::{
+    EmitError, append_to_sequence, emit_value, ensure_key, normalize_document, parse_frontmatter,
+    set_nested_scalar, set_scalar,
+};

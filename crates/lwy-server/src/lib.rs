@@ -1,0 +1,22 @@
+//! Axum shell helpers with no product knowledge: the host assembles routes and passes tokens,
+//! upstream tables, prefixes, and assets in.
+//!
+//! - `auth`   -- primary/paired bearer verification (`Auth`, `check_*`)
+//! - `assets` -- exact-match lookup and serving of an embedded asset table
+//! - `spa`    -- the single-page-app fallback response
+//! - `proxy`  -- a reverse proxy that picks the longest matching path prefix, never follows
+//!   upstream redirects, and refuses paths that URL normalization would change
+
+#![warn(missing_docs)]
+
+mod assets;
+mod auth;
+mod proxy;
+mod spa;
+
+pub use assets::{Asset, asset_response, find_asset};
+pub use auth::{
+    Auth, DeviceCheck, check_bearer, check_paired_or_primary_bearer, check_primary_bearer,
+};
+pub use proxy::{Upstream, proxy_router};
+pub use spa::spa_fallback_response;
