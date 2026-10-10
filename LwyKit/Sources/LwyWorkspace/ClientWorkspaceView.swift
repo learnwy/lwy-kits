@@ -23,7 +23,7 @@ public struct ClientWorkspaceView: View {
         self.registry = registry
         _requestedFeature = requestedFeature
         _session = State(initialValue: ClientSession(featureAliases: aliases))
-        _navigation = State(initialValue: ClientNavigation(selection: features.first?.id, aliases: aliases))
+        _navigation = State(initialValue: ClientNavigation(selection: registry?.initialSelection, aliases: aliases))
     }
 
     public var body: some View {
@@ -90,8 +90,8 @@ public struct ClientWorkspaceView: View {
     private var sidebarNavigation: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                ForEach(ClientFeatureGroup.allCases, id: \.self) { group in
-                    if let features = registry?.features(in: group), !features.isEmpty {
+                ForEach(registry?.groups ?? [], id: \.self) { group in
+                    if let features = registry?.features(in: group) {
                         VStack(alignment: .leading, spacing: 5) {
                             Label { Text(groupTitle(group)) }
                                 icon: { groupIcon(group).image }
@@ -115,11 +115,8 @@ public struct ClientWorkspaceView: View {
     private var topNavigation: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(registry?.features(in: .workspace) ?? []) { feature in
-                    featureButton(feature)
-                }
-                ForEach(ClientFeatureGroup.allCases.filter { $0 != .workspace }, id: \.self) { group in
-                    if let features = registry?.features(in: group), !features.isEmpty {
+                ForEach((registry?.groups ?? []).filter { $0 != .workspace }, id: \.self) { group in
+                    if let features = registry?.features(in: group) {
                         Menu {
                             ForEach(features) { feature in
                                 Button { navigation.select(feature.id, session: session) } label: {
@@ -135,6 +132,10 @@ public struct ClientWorkspaceView: View {
                         .fixedSize()
                         .accessibilityIdentifier("workspace.\(group.rawValue)")
                     }
+                }
+                // Legacy string registrations stay directly selectable, after the catalog groups.
+                ForEach(registry?.features(in: .workspace) ?? []) { feature in
+                    featureButton(feature)
                 }
             }
             .padding(.horizontal, 16)
