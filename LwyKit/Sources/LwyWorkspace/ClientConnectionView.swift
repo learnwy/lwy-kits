@@ -1,0 +1,85 @@
+import LwyI18n
+import SwiftUI
+
+@MainActor
+struct ClientConnectionView: View {
+    @Bindable var session: ClientSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var endpoint = ""
+    @State private var token = ""
+    @State private var error: ClientSessionError?
+    @State private var confirmChange = false
+    @State private var pendingChange = ConnectionChange.configure
+
+    private enum ConnectionChange { case configure, disconnect }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(text: $endpoint) { Text(L.key("workspace.endpoint")) }
+                        .textContentType(.URL)
+                        .autocorrectionDisabled()
+                    SecureField(text: $token) { Text(L.key("workspace.token")) }
+                        .autocorrectionDisabled()
+                    Text(L.key("workspace.sessionHint"))
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let error { Text(L.key(error == .missingToken ? "workspace.invalidToken" : "workspace.invalidEndpoint")).foregroundStyle(.red) }
+                    Button { request(.configure) } label: { Text(L.key("workspace.useConnection")) }
+                        .disabled(endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
+                }
+                if let configured = session.endpoint {
+                    Section {
+                        Text(configured).font(.caption).textSelection(.enabled)
+                        Button(role: .destructive) {
+                            request(.disconnect)
+                        } label: { Text(L.key("workspace.disconnect")) }
+                    } header: { Text(L.key("workspace.configured")) }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(Text(L.key("workspace.connection")))
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { dismiss() } label: { Text(L.key("workspace.done")) }
+                }
+            }
+        }
+        .frame(minWidth: 320, minHeight: 370)
+        .onAppear { endpoint = session.endpoint ?? "http://127.0.0.1:3456" }
+        .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $confirmChange,
+                            titleVisibility: .visible) {
+            Button(role: .destructive) { perform(pendingChange) } label: { Text(L.key("workspace.discard")) }
+            Button(role: .cancel) {} label: { Text(L.key("workspace.keepEditing")) }
+        } message: { Text(L.key("workspace.discardHint")) }
+    }
+
+    private func request(_ change: ConnectionChange) {
+        if session.hasUnsavedChanges {
+            pendingChange = change
+            confirmChange = true
+        } else { perform(change) }
+    }
+
+    private func perform(_ change: ConnectionChange) {
+        switch change {
+        case .configure: configure()
+        case .disconnect:
+            session.disconnect()
+            token = ""
+            dismiss()
+        }
+    }
+
+    private func configure() {
+        do {
+            try session.connect(endpoint: endpoint, token: token)
+            token = ""
+            dismiss()
+        } catch ClientSessionError.missingToken {
+            error = .missingToken
+        } catch {
+            self.error = .invalidEndpoint
+        }
+    }
+}

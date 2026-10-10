@@ -1,0 +1,60 @@
+import Foundation
+@testable import LwyDesign
+import SwiftUI
+import Testing
+
+@Suite("Design tokens shared with the console")
+struct TokensTests {
+    /// `design/tokens.json` of the shared lwy-design library, mounted next to this repository.
+    private func resource() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // LwyDesignTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // apple
+            .deletingLastPathComponent() // clients
+            .deletingLastPathComponent() // repository root
+            .deletingLastPathComponent() // composition root
+            .appendingPathComponent("libs/design/design/tokens.json")
+        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
+        return try #require(object as? [String: Any])
+    }
+
+    @Test("Roles and palettes match the shared resource")
+    func vocabularyMatchesResource() throws {
+        let tokens = try resource()
+        let semantic = try #require(tokens["semantic"] as? [String: [String: Any]])
+        for mode in ["light", "dark"] {
+            let roles = try #require(semantic[mode]).keys.filter { $0 != "shadow" }.sorted()
+            #expect(roles == TokenRole.allCases.map(\.rawValue).sorted(), "\(mode)")
+        }
+        let palettes = try #require(tokens["palette"] as? [String: Any]).keys.sorted()
+        #expect(palettes == AppPalette.allCases.map(\.rawValue).sorted())
+        #expect(tokens["defaultPalette"] as? String == AppPalette.cobalt.rawValue)
+    }
+
+    @Test("Roles resolve to the console's values")
+    func consoleValues() {
+        #expect(LwyTokens.rgba(.accent, palette: .cobalt, scheme: .light) == 0x1677_FFFF)
+        #expect(LwyTokens.rgba(.accent, palette: .tide, scheme: .dark) == 0x56CC_CCFF)
+        #expect(LwyTokens.rgba(.bg, palette: .plum, scheme: .light) == 0xF5F6_F8FF)
+        #expect(LwyTokens.rgba(.panel, palette: .slate, scheme: .dark) == 0x151B_24FF)
+        #expect(LwyTokens.rgba(.crit, palette: .cobalt, scheme: .dark) == 0xF06A_6AFF)
+        // References resolve through other roles: sidebar-active-bg → accent-soft → palette.
+        #expect(LwyTokens.rgba(.sidebarActiveBg, palette: .plum, scheme: .dark) == 0x3325_41FF)
+        #expect(LwyTokens.rgba(.sidebar, palette: .tide, scheme: .light) == 0xFFFF_FFFF)
+        #expect(LwyTokens.Radius.md == 8 && LwyTokens.Radius.sm == 6)
+        #expect(LwyTokens.Space.step1 == 4 && LwyTokens.Space.step8 == 32)
+    }
+
+    @Test("AppPalette forwards to the shared roles")
+    func paletteForwards() {
+        for palette in AppPalette.allCases {
+            #expect(palette.accent == LwyTokens.color(.accent, palette: palette, scheme: .light))
+            for scheme in [ColorScheme.light, .dark] {
+                #expect(palette.accent(colorScheme: scheme) == LwyTokens.color(.accent, palette: palette, scheme: scheme))
+                #expect(palette.canvas(colorScheme: scheme) == LwyTokens.color(.bg, palette: palette, scheme: scheme))
+                #expect(palette.surface(colorScheme: scheme) == LwyTokens.color(.panel, palette: palette, scheme: scheme))
+            }
+        }
+    }
+}
