@@ -1,0 +1,9 @@
+# Default rustfmt style, with a single change: `mod` declarations are not reordered.
+#
+# `max_width` and the rest use the defaults (100). Formatting is the last place for personal
+# preference; the most common settings spare readers, new contributors, and CI any negotiation.
+#
+# `reorder_modules = false` is the only exception: the mod declarations in `cli/src/main.rs` are
+# grouped by **concern** (dispatch surface / domain verbs / infrastructure), and alphabetical
+# order would break that grouping apart. This is a readability trade-off, not a style preference.
+reorder_modules = false

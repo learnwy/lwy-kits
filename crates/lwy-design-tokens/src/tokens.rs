@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
-const EMBEDDED: &str = include_str!("../../../../design/tokens.json");
+const EMBEDDED: &str = include_str!("../../../design/tokens.json");
 
 /// Appearance a semantic value applies to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -419,7 +419,7 @@ fn check_length(at: &str, value: &str) -> Result<(), TokensError> {
 
 pub(crate) fn embedded() -> &'static Tokens {
     static TOKENS: LazyLock<Tokens> = LazyLock::new(|| {
-        Tokens::parse(EMBEDDED).expect("design/tokens.json is validated by lwy-design tests")
+        Tokens::parse(EMBEDDED).expect("design/tokens.json is validated by lwy-design-tokens tests")
     });
     &TOKENS
 }
