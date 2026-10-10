@@ -9,7 +9,7 @@ const identity = (text: string) => text;
 export function Sidebar({ groups, activeId, activeBoundary, onSelect, footer, label = identity }: SidebarProps) {
   return (
     <aside className="lwy-sidebar">
-      <div className="lwy-brand"><span><Icon name={Icons.Command} size={21} /></span><strong>lwy</strong><small>{label('Workspace')}</small></div>
+      <div className="lwy-brand"><span><Icon name={Icons.Command} size={21} /></span><strong>lwy</strong><small>{label('Your everyday workspace')}</small></div>
       <div className="lwy-sidebar-groups">
         {groups.map(group => <NavigationBoundary key={group.boundary} group={group} activeId={activeId}
           activeBoundary={activeBoundary} label={label} onSelect={onSelect} />)}
