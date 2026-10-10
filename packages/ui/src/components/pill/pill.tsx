@@ -11,7 +11,9 @@ const TONE: Record<PillTone, string> = {
 
 export function Pill({ tone = 'muted', children }: PillProps) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${TONE[tone]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${TONE[tone]}`}
+    >
       {children}
     </span>
   );

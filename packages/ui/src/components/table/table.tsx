@@ -9,7 +9,10 @@ export function Table<T extends Record<string, unknown>>({ columns, rows }: Tabl
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key} className="border-b border-border bg-panel-2 px-[18px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-fg-muted">
+              <th
+                key={c.key}
+                className="border-b border-border bg-panel-2 px-[18px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-fg-muted"
+              >
                 {c.label}
               </th>
             ))}
@@ -21,7 +24,10 @@ export function Table<T extends Record<string, unknown>>({ columns, rows }: Tabl
               {columns.map((c) => {
                 const cell = c.render ? c.render(row) : (row[c.key] as ReactNode);
                 return (
-                  <td key={c.key} className={`border-b border-border px-[18px] py-2.5 align-top ${c.mono ? 'font-mono text-[12px]' : ''}`}>
+                  <td
+                    key={c.key}
+                    className={`border-b border-border px-[18px] py-2.5 align-top ${c.mono ? 'font-mono text-[12px]' : ''}`}
+                  >
                     {cell == null ? '' : cell}
                   </td>
                 );

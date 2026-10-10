@@ -1,13 +1,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPreferenceStore, parsePresentationHint, preferenceDefaults, resolveLocale } from '../packages/ui/src/hooks/use-preferences/preferences.ts';
+import {
+  createPreferenceStore,
+  parsePresentationHint,
+  preferenceDefaults,
+  resolveLocale,
+} from '../packages/ui/src/hooks/use-preferences/preferences.ts';
 import { translate } from '../packages/ui/src/hooks/use-i18n/translate.ts';
-import { readStorageValue, stringList } from '../packages/ui/src/hooks/use-local-storage/storage-value.ts';
+import {
+  readStorageValue,
+  stringList,
+} from '../packages/ui/src/hooks/use-local-storage/storage-value.ts';
 
-function storage(initial = {}) { const values = new Map(Object.entries(initial)); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }; }
+function storage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+}
 
 test('invalid preferences are rejected individually and valid legacy appearance survives', () => {
-  const store = createPreferenceStore(storage({ 'lwy-theme': '"dark"', 'lwy-layout': '[]', 'lwy-palette': '"unknown"', 'lwy-language': 'null' }));
+  const store = createPreferenceStore(
+    storage({
+      'lwy-theme': '"dark"',
+      'lwy-layout': '[]',
+      'lwy-palette': '"unknown"',
+      'lwy-language': 'null',
+    }),
+  );
   assert.deepEqual(store.getSnapshot(), { ...preferenceDefaults, mode: 'dark' });
   store.set('palette', '__proto__');
   assert.equal(store.getSnapshot().palette, 'cobalt');
@@ -31,17 +52,43 @@ test('preferences notify all consumers, persist, refresh other windows and relea
 });
 
 test('blocked storage still supports in-memory choices', () => {
-  const store = createPreferenceStore({ getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } });
+  const store = createPreferenceStore({
+    getItem() {
+      throw Error('blocked');
+    },
+    setItem() {
+      throw Error('blocked');
+    },
+  });
   store.set('palette', 'tide');
   assert.equal(store.getSnapshot().palette, 'tide');
 });
 
 test('an embedded hint overrides stored preferences without ever writing storage', () => {
   const writes = [];
-  const values = new Map([['lwy-theme', '"light"'], ['lwy-palette', '"cobalt"'], ['lwy-layout', '"focus"'], ['lwy-language', '"en"']]);
-  const disk = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { writes.push([key, value]); values.set(key, value); } };
-  const store = createPreferenceStore(disk, parsePresentationHint('?embedded=1&mode=dark&palette=tide&lang=zh-CN'));
-  assert.deepEqual(store.getSnapshot(), { mode: 'dark', palette: 'tide', layout: 'focus', language: 'zh-CN' });
+  const values = new Map([
+    ['lwy-theme', '"light"'],
+    ['lwy-palette', '"cobalt"'],
+    ['lwy-layout', '"focus"'],
+    ['lwy-language', '"en"'],
+  ]);
+  const disk = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      writes.push([key, value]);
+      values.set(key, value);
+    },
+  };
+  const store = createPreferenceStore(
+    disk,
+    parsePresentationHint('?embedded=1&mode=dark&palette=tide&lang=zh-CN'),
+  );
+  assert.deepEqual(store.getSnapshot(), {
+    mode: 'dark',
+    palette: 'tide',
+    layout: 'focus',
+    language: 'zh-CN',
+  });
   store.set('palette', 'plum');
   store.set('layout', 'workspace');
   assert.equal(store.getSnapshot().palette, 'plum');
@@ -52,9 +99,19 @@ test('an embedded hint overrides stored preferences without ever writing storage
   values.set('lwy-palette', '"slate"');
   values.set('lwy-language', '"en"');
   store.refresh();
-  assert.deepEqual(store.getSnapshot(), { mode: 'dark', palette: 'plum', layout: 'workspace', language: 'zh-CN' });
+  assert.deepEqual(store.getSnapshot(), {
+    mode: 'dark',
+    palette: 'plum',
+    layout: 'workspace',
+    language: 'zh-CN',
+  });
   // A later document without the hint still sees the user's stored choices.
-  assert.deepEqual(createPreferenceStore(disk).getSnapshot(), { mode: 'light', palette: 'slate', layout: 'focus', language: 'en' });
+  assert.deepEqual(createPreferenceStore(disk).getSnapshot(), {
+    mode: 'light',
+    palette: 'slate',
+    layout: 'focus',
+    language: 'en',
+  });
 });
 
 test('an embedded document without hint values keeps stored values but stays read-only', () => {
@@ -79,7 +136,12 @@ test('language follows explicit choice or system, interpolates and preserves unk
 });
 
 test('stored primitive and favorite data cannot change the declared value shape', () => {
-  const disk = storage({ boundary: '{"secret":1}', favorites: '[1, "a"]', ok: '["a", "b"]', desc: 'false' });
+  const disk = storage({
+    boundary: '{"secret":1}',
+    favorites: '[1, "a"]',
+    ok: '["a", "b"]',
+    desc: 'false',
+  });
   assert.equal(readStorageValue(disk, 'boundary', 'base'), 'base');
   assert.deepEqual(readStorageValue(disk, 'favorites', [], stringList), []);
   assert.deepEqual(readStorageValue(disk, 'ok', [], stringList), ['a', 'b']);

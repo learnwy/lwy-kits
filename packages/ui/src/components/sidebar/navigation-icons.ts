@@ -12,11 +12,17 @@ export function boundaryIcon(group: Pick<NavGroup, 'boundary' | 'edition'>): Ico
 /** Section titles come from navigation metadata; labels may be translated for display. */
 export function sectionIcon(title: string): IconName {
   switch (title) {
-    case 'Manage': return Icons.Settings;
-    case 'Learn': return Icons.Entities;
-    case 'Work': return Icons.Reports;
-    case 'Runtime': return Icons.Events;
-    case 'Tools': return Icons.Utilities;
-    default: return Icons.Feature;
+    case 'Manage':
+      return Icons.Settings;
+    case 'Learn':
+      return Icons.Entities;
+    case 'Work':
+      return Icons.Reports;
+    case 'Runtime':
+      return Icons.Events;
+    case 'Tools':
+      return Icons.Utilities;
+    default:
+      return Icons.Feature;
   }
 }

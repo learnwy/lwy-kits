@@ -1,17 +1,38 @@
 import type { PresentationHint, Preferences, PreferenceStorage } from './types';
 
-export const preferenceDefaults: Readonly<Preferences> = { mode: 'system', palette: 'cobalt', layout: 'workspace', language: 'system' };
+export const preferenceDefaults: Readonly<Preferences> = {
+  mode: 'system',
+  palette: 'cobalt',
+  layout: 'workspace',
+  language: 'system',
+};
 /** The closed vocabulary of every preference; storage and embedded hints are validated against it. */
 export const preferenceChoices = {
-  mode: ['system', 'light', 'dark'], palette: ['cobalt', 'tide', 'slate', 'plum'],
-  layout: ['workspace', 'focus'], language: ['system', 'en', 'zh-CN'],
+  mode: ['system', 'light', 'dark'],
+  palette: ['cobalt', 'tide', 'slate', 'plum'],
+  layout: ['workspace', 'focus'],
+  language: ['system', 'en', 'zh-CN'],
 } as const;
-const keys: Record<keyof Preferences, string> = { mode: 'lwy-theme', palette: 'lwy-palette', layout: 'lwy-layout', language: 'lwy-language' };
+const keys: Record<keyof Preferences, string> = {
+  mode: 'lwy-theme',
+  palette: 'lwy-palette',
+  layout: 'lwy-layout',
+  language: 'lwy-language',
+};
 /** Query parameter names of the embedded presentation hint. */
-export const presentationHintParameters: Readonly<Record<keyof PresentationHint, string>> = { mode: 'mode', palette: 'palette', language: 'lang' };
+export const presentationHintParameters: Readonly<Record<keyof PresentationHint, string>> = {
+  mode: 'mode',
+  palette: 'palette',
+  language: 'lang',
+};
 
-export function isPreferenceValue<K extends keyof Preferences>(name: K, value: unknown): value is Preferences[K] {
-  return typeof value === 'string' && (preferenceChoices[name] as readonly string[]).includes(value);
+export function isPreferenceValue<K extends keyof Preferences>(
+  name: K,
+  value: unknown,
+): value is Preferences[K] {
+  return (
+    typeof value === 'string' && (preferenceChoices[name] as readonly string[]).includes(value)
+  );
 }
 
 /**
@@ -34,7 +55,10 @@ export function parsePresentationHint(search: string): PresentationHint | null {
  * With a hint, the document is embedded: the hint overrides stored values for this store's
  * lifetime, and no choice (hinted or made inside the embedded document) is written to storage.
  */
-export function createPreferenceStore(storage?: PreferenceStorage, hint: PresentationHint | null = null) {
+export function createPreferenceStore(
+  storage?: PreferenceStorage,
+  hint: PresentationHint | null = null,
+) {
   const local: Partial<Preferences> = {};
   let snapshot: Readonly<Preferences> = read();
   const listeners = new Set<() => void>();
@@ -45,31 +69,46 @@ export function createPreferenceStore(storage?: PreferenceStorage, hint: Present
       try {
         const raw: unknown = JSON.parse(storage?.getItem(keys[name]) ?? 'null');
         if (isPreferenceValue(name, raw)) Object.assign(values, { [name]: raw });
-      } catch { /* Blocked or malformed preferences use their declared defaults. */ }
+      } catch {
+        /* Blocked or malformed preferences use their declared defaults. */
+      }
     }
     return Object.freeze({ ...values, ...hint, ...local });
   }
   function publish(next: Readonly<Preferences>) {
-    if ((Object.keys(keys) as (keyof Preferences)[]).every(name => next[name] === snapshot[name])) return;
+    if ((Object.keys(keys) as (keyof Preferences)[]).every((name) => next[name] === snapshot[name]))
+      return;
     snapshot = next;
-    listeners.forEach(listener => listener());
+    listeners.forEach((listener) => listener());
   }
   return {
     getSnapshot: () => snapshot,
-    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     set<K extends keyof Preferences>(name: K, value: Preferences[K]) {
       if (!isPreferenceValue(name, value)) return;
       if (hint) Object.assign(local, { [name]: value });
       publish(Object.freeze({ ...snapshot, [name]: value }));
       if (hint) return;
-      try { storage?.setItem(keys[name], JSON.stringify(value)); } catch { /* Keep the choice in memory. */ }
+      try {
+        storage?.setItem(keys[name], JSON.stringify(value));
+      } catch {
+        /* Keep the choice in memory. */
+      }
     },
     refresh: () => publish(read()),
     ownsKey: (key: string | null) => key === null || Object.values(keys).includes(key),
   };
 }
 
-export function resolveLocale(language: Preferences['language'], systemLanguage: string): 'en' | 'zh-CN' {
+export function resolveLocale(
+  language: Preferences['language'],
+  systemLanguage: string,
+): 'en' | 'zh-CN' {
   if (language !== 'system') return language;
   return /^zh(?:-|$)/i.test(systemLanguage) ? 'zh-CN' : 'en';
 }

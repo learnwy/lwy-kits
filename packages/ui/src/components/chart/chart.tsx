@@ -12,10 +12,25 @@ export function LineChart({ series, width = 560, height = 160, pad = 8 }: LineCh
   const y = (v: number) => height - pad - ((v - min) * (height - 2 * pad)) / span;
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" preserveAspectRatio="none" className="block">
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      preserveAspectRatio="none"
+      className="block"
+    >
       {[0, 1, 2].map((g) => {
         const gy = pad + (g * (height - 2 * pad)) / 2;
-        return <line key={g} x1={pad} x2={width - pad} y1={gy} y2={gy} stroke="var(--border)" strokeWidth={1} />;
+        return (
+          <line
+            key={g}
+            x1={pad}
+            x2={width - pad}
+            y1={gy}
+            y2={gy}
+            stroke="var(--border)"
+            strokeWidth={1}
+          />
+        );
       })}
       {series.map((s, si) => {
         if (!s.points.length) return null;
@@ -24,9 +39,19 @@ export function LineChart({ series, width = 560, height = 160, pad = 8 }: LineCh
         return (
           <g key={si}>
             {si === 0 && (
-              <polygon points={`${pad},${height - pad} ${pts} ${width - pad},${height - pad}`} fill={color} opacity={0.14} />
+              <polygon
+                points={`${pad},${height - pad} ${pts} ${width - pad},${height - pad}`}
+                fill={color}
+                opacity={0.14}
+              />
             )}
-            <polyline points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+            <polyline
+              points={pts}
+              fill="none"
+              stroke={color}
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
           </g>
         );
       })}
@@ -39,7 +64,10 @@ export function BarRow({ label, pct, value }: BarRowProps) {
     <div className="my-[7px] flex items-center gap-3">
       <div className="w-[120px] text-[13px] text-fg-muted">{label}</div>
       <div className="h-2 flex-1 overflow-hidden rounded-md bg-panel-2">
-        <div className="h-full rounded-md bg-accent" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+        <div
+          className="h-full rounded-md bg-accent"
+          style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
+        />
       </div>
       <div className="w-[52px] text-right text-[13px] tabular-nums">{value}</div>
     </div>

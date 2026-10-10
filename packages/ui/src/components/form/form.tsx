@@ -8,13 +8,21 @@ import { useI18n } from '../../hooks/use-i18n';
 import 'react-day-picker/style.css';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';
 
-const FIELD = 'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-[13px] text-fg';
+const FIELD =
+  'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-[13px] text-fg';
 
 export function Select({ value, options, onChange, ariaLabel }: SelectProps) {
   return (
-    <select aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} className={FIELD}>
+    <select
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={FIELD}
+    >
       {options.map((o) => (
-        <option key={o.value} value={o.value}>{o.label as string}</option>
+        <option key={o.value} value={o.value}>
+          {o.label as string}
+        </option>
       ))}
     </select>
   );
@@ -29,10 +37,17 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
         aria-checked={checked}
         tabIndex={0}
         onClick={() => onChange(!checked)}
-        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onChange(!checked); } }}
+        onKeyDown={(e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            onChange(!checked);
+          }
+        }}
         className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-[var(--border-strong)]'}`}
       >
-        <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[18px]' : 'translate-x-0.5'}`}
+        />
       </span>
       {label}
     </label>
@@ -48,7 +63,9 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
   // close on outside click
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
@@ -63,8 +80,13 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
 
   return (
     <div ref={ref} className="relative inline-block">
-      <button type="button" aria-label={ariaLabel} onClick={() => setOpen((o) => !o)}
-        className={`${FIELD} inline-flex items-center gap-2`} title={workdayOnly ? t('Weekdays only') : undefined}>
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        onClick={() => setOpen((o) => !o)}
+        className={`${FIELD} inline-flex items-center gap-2`}
+        title={workdayOnly ? t('Weekdays only') : undefined}
+      >
         <span className="tabular-nums">{value || t('Choose a date')}</span>
         <span className="text-fg-dim">▾</span>
       </button>

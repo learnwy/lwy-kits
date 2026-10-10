@@ -13,9 +13,12 @@ export function useFavorites(scope: string) {
 
   const isFavorite = useCallback((id: string) => set.has(id), [ids]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggle = useCallback((id: string) => {
-    setIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }, [setIds]);
+  const toggle = useCallback(
+    (id: string) => {
+      setIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    },
+    [setIds],
+  );
 
   return { ids, isFavorite, toggle };
 }

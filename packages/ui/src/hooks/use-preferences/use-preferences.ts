@@ -3,15 +3,25 @@ import { createPreferenceStore, parsePresentationHint, preferenceDefaults } from
 import type { PresentationHint, PreferenceStorage } from './types';
 
 function browserStorage(): PreferenceStorage | undefined {
-  try { return window.localStorage; } catch { return undefined; }
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
 }
 /** An embedded document's hint is read once: it holds for the document's lifetime. */
 function documentHint(): PresentationHint | null {
-  try { return parsePresentationHint(window.location.search); } catch { return null; }
+  try {
+    return parsePresentationHint(window.location.search);
+  } catch {
+    return null;
+  }
 }
 const store = createPreferenceStore(browserStorage(), documentHint());
 let subscriptions = 0;
-function receiveStorage(event: StorageEvent) { if (store.ownsKey(event.key)) store.refresh(); }
+function receiveStorage(event: StorageEvent) {
+  if (store.ownsKey(event.key)) store.refresh();
+}
 function subscribe(listener: () => void) {
   const unsubscribe = store.subscribe(listener);
   if (subscriptions++ === 0) window.addEventListener('storage', receiveStorage);

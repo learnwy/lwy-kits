@@ -19,7 +19,9 @@ export class ApiSession {
   snapshot = () => this.state;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   setToken(token: string) {
@@ -35,19 +37,29 @@ export class ApiSession {
     const fragment = hash < 0 ? '' : path.slice(hash);
     const query = resource.indexOf('?');
     const params = new URLSearchParams(query < 0 ? '' : resource.slice(query + 1));
-    const url = boundary && boundary !== 'base' && !params.has('boundary')
-      ? resource + (query < 0 ? '?' : '&') + `boundary=${encodeURIComponent(boundary)}` + fragment
-      : path;
+    const url =
+      boundary && boundary !== 'base' && !params.has('boundary')
+        ? resource + (query < 0 ? '?' : '&') + `boundary=${encodeURIComponent(boundary)}` + fragment
+        : path;
     const headers = new Headers(options.headers);
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
-    if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    if (options.body && !headers.has('Content-Type'))
+      headers.set('Content-Type', 'application/json');
     try {
       const response = await this.send(url, { ...options, headers });
       if (token === this.state.token && !options.signal?.aborted) {
-        this.publish({ token, connection: {
-          ok: response.ok,
-          msg: response.status === 401 ? 'invalid token' : response.ok ? 'connected' : `error ${response.status}`,
-        } });
+        this.publish({
+          token,
+          connection: {
+            ok: response.ok,
+            msg:
+              response.status === 401
+                ? 'invalid token'
+                : response.ok
+                  ? 'connected'
+                  : `error ${response.status}`,
+          },
+        });
       }
       return response;
     } catch (error) {

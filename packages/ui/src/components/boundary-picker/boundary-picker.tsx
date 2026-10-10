@@ -11,12 +11,17 @@ export function BoundaryPicker({ boundaries, value, onChange }: BoundaryPickerPr
   if (boundaries.length <= 1) return null;
   return (
     <div className="mb-4 flex items-center gap-2">
-      <span className="text-[12px] font-medium uppercase tracking-wide text-fg-dim">{t('Boundary')}</span>
+      <span className="text-[12px] font-medium uppercase tracking-wide text-fg-dim">
+        {t('Boundary')}
+      </span>
       <Select
         ariaLabel={t('Boundary')}
         value={value}
         onChange={onChange}
-        options={boundaries.map((b) => ({ value: b.boundary, label: `${b.boundary} · ${b.edition}` }))}
+        options={boundaries.map((b) => ({
+          value: b.boundary,
+          label: `${b.boundary} · ${b.edition}`,
+        }))}
       />
     </div>
   );

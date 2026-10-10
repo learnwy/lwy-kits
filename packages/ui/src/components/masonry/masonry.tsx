@@ -6,7 +6,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MasonryProps } from './types';
 
-export function Masonry<T>({ items, render, columnWidth = 300, columnGutter = 14, rowGutter = 14, itemKey }: MasonryProps<T>) {
+export function Masonry<T>({
+  items,
+  render,
+  columnWidth = 300,
+  columnGutter = 14,
+  rowGutter = 14,
+  itemKey,
+}: MasonryProps<T>) {
   const ref = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState(1);
 

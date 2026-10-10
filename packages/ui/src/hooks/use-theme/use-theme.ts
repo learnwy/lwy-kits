@@ -17,8 +17,16 @@ export function useTheme() {
 
   useEffect(() => apply(mode), [apply, mode]);
 
-  const set = useCallback((m: ThemeMode) => { setPreference('mode', m); apply(m); }, [setPreference, apply]);
-  const toggle = useCallback(() => { set(NEXT[mode]); }, [mode, set]);
+  const set = useCallback(
+    (m: ThemeMode) => {
+      setPreference('mode', m);
+      apply(m);
+    },
+    [setPreference, apply],
+  );
+  const toggle = useCallback(() => {
+    set(NEXT[mode]);
+  }, [mode, set]);
 
   return { mode, set, toggle, apply };
 }
