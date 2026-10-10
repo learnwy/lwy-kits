@@ -1,0 +1,40 @@
+# AGENTS.md — lwy-web
+
+This repository owns the shared web packages `@lwy/ui`, `@lwy/presentation`, and `@lwy/tooling`
+(see `README.md`). It holds mechanisms and vocabularies only, never product pages, catalogs,
+wording, or personal or organizational content, and it depends on no product. A file that
+originated in a personal or organizational repository never moves here; write the generic
+mechanism from public sources instead.
+
+Consumers outside this repository import these packages through `file:` links. Preserve each
+package's public exports when moving implementation, and keep the observable contracts stable:
+the preference storage keys (`lwy-theme`, `lwy-palette`, `lwy-layout`, `lwy-language`), the
+embedded presentation hint grammar, the rendered token values, and component behavior. A
+breaking change lands in two steps (add, migrate every consumer, remove).
+
+Keep `@lwy/presentation` free of frameworks and dependencies, and `@lwy/tooling` free of
+runtime dependencies: callers pass their own Vite plugins, esbuild, and `createServer`. New
+components and hooks follow the kebab-case folder convention (`{name}/index.ts` re-exports,
+`{name}/{name}.tsx` implements), with focused tests under the package's `tests/`.
+
+## Formatting, linting, and gates (from lwy-standards)
+
+This repository formats and lints with the shared configurations in `../standards`. Do not
+hand-format to a competing style, add a second formatter, or loosen a shared rule locally; a
+repository may tighten a rule or record an explicit, shrinking baseline with a comment (the
+`overrides` in `biome.jsonc`: remove a file when it is fixed, never add one).
+
+| Language | Format | Lint |
+| --- | --- | --- |
+| TypeScript / JavaScript / JSON / CSS | `biome format` extending `../standards/biome/biome.json` | `biome lint --error-on-warnings` |
+
+Package `tsconfig.json` files extend `../standards/tsconfig/tsconfig.json`. Generated files
+(`tokens.css`, `icons.ts`, `lucide-icons.ts`) are excluded from formatters and linters; their
+generator (`npm run generate`) and `tests/design-outputs.test.mjs` own those bytes.
+
+Run `make check` after the last change. A completion claim names each gate and its real exit
+status; a piped command must not hide the status it reports. Agents run unit and package tests
+only, never UI launch tests.
+
+Commits follow `../standards/git/commit-convention.md`, including the
+`Co-Authored-By: Claude <noreply@anthropic.com>` trailer.
