@@ -86,6 +86,9 @@ pub struct Primitive {
     pub radius: BTreeMap<String, String>,
     /// The spacing scale, step → CSS pixels (`1` → `4px`).
     pub space: BTreeMap<u32, String>,
+    /// The compact font-size scale for dense UI text, step → CSS pixels (`1` → `10px`).
+    #[serde(rename = "font-size")]
+    pub font_size: BTreeMap<u32, String>,
 }
 
 /// One layer of a box shadow. Offsets and blur are CSS pixels.
@@ -262,6 +265,9 @@ impl Tokens {
         }
         for (step, value) in &self.primitive.space {
             check_length(&format!("primitive.space.{step}"), value)?;
+        }
+        for (step, value) in &self.primitive.font_size {
+            check_length(&format!("primitive.font-size.{step}"), value)?;
         }
 
         if !self.palette.contains_key(&self.default_palette) {
@@ -699,6 +705,10 @@ mod tests {
         assert!(matches!(err, TokensError::UnknownDefaultPalette(p) if p == "ocean"));
         let err = with(|doc| doc["primitive"]["space"]["3"] = "0.75rem".into()).unwrap_err();
         assert!(matches!(err, TokensError::InvalidLength { .. }));
+        let err = with(|doc| doc["primitive"]["font-size"]["2"] = "0.7em".into()).unwrap_err();
+        assert!(
+            matches!(err, TokensError::InvalidLength { at, .. } if at == "primitive.font-size.2")
+        );
         let err = with(|doc| doc["primitive"]["radius"]["Large"] = "12px".into()).unwrap_err();
         assert!(matches!(err, TokensError::InvalidName(n) if n == "Large"));
         let err = with(|doc| {

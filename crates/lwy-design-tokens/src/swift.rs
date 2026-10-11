@@ -86,6 +86,13 @@ pub fn render_tokens_swift(tokens: &Tokens) -> String {
             value.trim_end_matches("px")
         ));
     }
+    out.push_str("    }\n\n    /// The compact font-size scale in points, for dense UI text.\n    public enum FontSize {\n");
+    for (step, value) in &tokens.primitive.font_size {
+        out.push_str(&format!(
+            "        public static let step{step}: CGFloat = {}\n",
+            value.trim_end_matches("px")
+        ));
+    }
     out.push_str(
         "    }\n\n    \
          public static func color(_ role: TokenRole, palette: AppPalette, scheme: ColorScheme) -> Color {\n        \
@@ -153,6 +160,11 @@ mod tests {
         assert!(swift.contains("case .tide: return dark ? 0x56ccccff : 0x087e80ff\n"));
         assert!(swift.contains("public static let md: CGFloat = 8\n"));
         assert!(swift.contains("public static let lg: CGFloat = 16\n"));
+        assert!(
+            swift.contains(
+                "public enum FontSize {\n        public static let step1: CGFloat = 10\n"
+            )
+        );
         assert!(swift.contains("public static let step8: CGFloat = 32\n"));
     }
 

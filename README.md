@@ -11,7 +11,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 
 | Path | Contents |
 | --- | --- |
-| `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16) and spacing scales; palette accents per mode; semantic roles per mode |
+| `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16), spacing, and compact font-size (`1`–`4` = 10–13) scales; palette accents per mode; semantic roles per mode |
 | `design/icons.json` | The icon vocabulary: kebab-case `id`, optional `lucide` component and `sfSymbol` name, and the `fallback` id |
 | `crates/lwy-design-tokens` | Parses, validates, resolves, and renders both resources (embedded at compile time) |
 | `crates/lwy-design-tokens/src/bin/lwy-design-gen.rs` | `lwy-design-gen <output> <path>`: writes one output to a consumer path |
