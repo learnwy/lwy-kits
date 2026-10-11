@@ -204,6 +204,7 @@ mod tests {
             "  --palette-swatch-slate: #4b627d;\n",
             "  --palette-swatch-plum: #8054bc;\n",
             "  --radius: 8px;\n",
+            "  --radius-lg: 16px;\n",
             "  --radius-sm: 6px;\n",
             "  --shadow: 0 1px 2px rgba(16,32,46,.06), 0 1px 3px rgba(16,32,46,.05);\n",
             ":root[data-palette=\"tide\"] { --palette-light: #087e80; --palette-dark: #56cccc; \
