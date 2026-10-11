@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createSsrLoader } from '@lwy/tooling/ssr-loader';
+import { JSDOM } from 'jsdom';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+
+// DOMPurify binds the global window when it loads, so the DOM exists before the component does.
+globalThis.window = new JSDOM('').window;
+const loader = await createSsrLoader({
+  createServer,
+  root: fileURLToPath(new URL('../', import.meta.url)),
+});
+after(() => loader.close());
+const { Markdown } = await loader.load('/src/components/markdown/markdown.tsx');
+
+const render = (source) => renderToStaticMarkup(createElement(Markdown, { source }));
+
+test('Markdown drops forbidden tags and event handlers but keeps the content', () => {
+  const html = render(
+    [
+      '# Title',
+      '',
+      'Text with <img src="x" onerror="alert(1)"> and <a href="https://example.invalid" onclick="steal()">a link</a>.',
+      '',
+      '<script>alert(2)</script>',
+      '<style>body { display: none }</style>',
+      '<iframe src="https://example.invalid"></iframe>',
+      '<base href="https://example.invalid/">',
+      '<link rel="stylesheet" href="https://example.invalid/x.css">',
+    ].join('\n'),
+  );
+  assert.match(html, /<h1[^>]*>Title<\/h1>/);
+  assert.match(html, /<a href="https:\/\/example\.invalid">a link<\/a>/);
+  for (const forbidden of [/<script/i, /<style/i, /<iframe/i, /<base/i, /<link/i, /\son\w+=/i]) {
+    assert.doesNotMatch(html, forbidden, String(forbidden));
+  }
+});
+
+test('Markdown keeps wrapping tables for horizontal scrolling', () => {
+  const html = render('| a | b |\n| - | - |\n| 1 | 2 |');
+  assert.match(html, /<div class="lwy-md-table-wrap"><table>/);
+});
