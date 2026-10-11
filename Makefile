@@ -23,11 +23,22 @@ node_modules: package.json package-lock.json
 	@touch node_modules
 
 .PHONY: check
-check: siblings node_modules ## Biome lint and format check, type-check every package, then the tests
+check: siblings node_modules ## Biome lint and format check, type-check every package, the tests, docs currency
 	$(NPM) run lint
 	$(NPM) run format:check
 	$(NPM) run build
 	$(NPM) test
+	$(MAKE) docs-check
+
+.PHONY: docs
+docs: node_modules ## Regenerate the API reference in docs/api with TypeDoc
+	$(NPM) run docs
+
+.PHONY: docs-check
+docs-check: node_modules ## The committed API reference equals a fresh TypeDoc render
+	@fresh=$$(mktemp -d); trap 'rm -rf "$$fresh"' EXIT; \
+		$(NPM) run docs -- --out "$$fresh" --logLevel Warn >/dev/null; \
+		diff -r docs/api "$$fresh" || { echo "docs/api is stale; run make docs" >&2; exit 1; }
 
 .PHONY: test
 test: siblings node_modules ## Package tests (Node test runner), incl. generated-file freshness

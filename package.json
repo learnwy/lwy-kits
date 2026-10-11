@@ -12,6 +12,7 @@
     "build": "npm run build --workspaces",
     "test": "node --test packages/*/tests/*.test.mjs tests/*.test.mjs",
     "generate": "node scripts/generate-design.mjs",
+    "docs": "typedoc",
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format ."
@@ -34,7 +35,8 @@
     "@types/dompurify": "3.0.5",
     "@types/node": "22.19.17",
     "@biomejs/biome": "2.5.14",
-    "jsdom": "25.0.1"
+    "jsdom": "25.0.1",
+    "typedoc": "0.28.20"
   },
   "version": "0.4.0"
 }

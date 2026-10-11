@@ -61,10 +61,15 @@ run `npm run generate` (it runs `cargo run --manifest-path ../design/Cargo.toml 
 lwy-design-gen`), and `tests/design-outputs.test.mjs` fails until each committed file equals a
 fresh render. Biome excludes them.
 
+`docs/api/` is the API reference of the three packages, rendered by TypeDoc (a pinned dev
+dependency; `typedoc.json` lists the entry points). Open `docs/api/index.html`. After changing
+a public declaration or its doc comment, run `make docs`; `make docs-check` (part of
+`make check`) fails until the committed reference equals a fresh render.
+
 ## Gates
 
 ```sh
-make check   # npm ci if needed, Biome lint + format check, tsc for every package, npm test
+make check   # npm ci if needed, Biome lint + format check, tsc for every package, npm test, docs-check
 ```
 
 Requirements: Node 22.18 or newer (TypeScript stripping in tests), a Rust toolchain (freshness
