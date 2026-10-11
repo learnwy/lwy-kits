@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createSsrLoader } from '@lwy/tooling/ssr-loader';
+import { createServer } from 'vite';
+
+const loader = await createSsrLoader({
+  createServer,
+  root: fileURLToPath(new URL('../', import.meta.url)),
+});
+after(() => loader.close());
+const { ALWAYS_FORBIDDEN_TAGS, renderMarkdown, sanitizerConfig } =
+  await loader.load('/src/markdown.ts');
+
+test('without a policy the HTML profile applies and active content is forbidden', () => {
+  const config = sanitizerConfig();
+  assert.deepEqual(config.USE_PROFILES, { html: true });
+  assert.equal(config.ALLOWED_TAGS, undefined);
+  assert.deepEqual(config.FORBID_TAGS, [...ALWAYS_FORBIDDEN_TAGS]);
+});
+
+test('an allow-list can never admit an always-forbidden tag, in any case', () => {
+  const config = sanitizerConfig({
+    allowedTags: ['p', 'SCRIPT', 'a', 'iframe', 'style'],
+    allowedAttributes: ['href'],
+  });
+  assert.deepEqual(config.ALLOWED_TAGS, ['p', 'a']);
+  assert.deepEqual(config.ALLOWED_ATTR, ['href']);
+  assert.equal(config.USE_PROFILES, undefined);
+});
+
+test('extra forbidden tags add to the fixed set without duplicates', () => {
+  const config = sanitizerConfig({ forbidTags: ['img', 'script', 'form'] });
+  assert.deepEqual(config.FORBID_TAGS, [...ALWAYS_FORBIDDEN_TAGS, 'img', 'form']);
+});
+
+test('without a browser DOM rendering fails closed instead of returning raw HTML', () => {
+  assert.throws(() => renderMarkdown('<script>alert(1)</script>'), /browser DOM/);
+});

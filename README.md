@@ -14,7 +14,7 @@ It is consumed by path: the composition root mounts it at `libs/web`, next to th
 | Package | Contents | Consumers |
 | --- | --- | --- |
 | `@lwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, and `styles.css` (Tailwind v4 theme over the tokens) | The lwy console, boundary React services (canteen) |
-| `@lwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; `@lwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`); `@lwy/presentation/tokens.css` (generated, standalone CSS) | `@lwy/ui`, the console (preferences panel, embedded iframes), the offline learning readers |
+| `@lwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; `@lwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`); `@lwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@lwy/presentation/tokens.css` (generated, standalone CSS) | `@lwy/ui`, the console (preferences panel, embedded iframes), the offline learning readers |
 | `@lwy/tooling` (`packages/tooling`) | `@lwy/tooling/vite-preset` (`embeddedAppConfig`: predictable `assets/` names for a Rust-embedded app), `@lwy/tooling/reader` (`bundleReader`: one offline HTML file from a shell, an entry, stylesheets, and data), `@lwy/tooling/ssr-loader` (`createSsrLoader`: load TS/TSX modules through Vite in Node tests) | The console and canteen (preset, loader), both readers (bundler) |
 
 Packages ship TypeScript or ESM source; consumers compile them with their own bundler. The
@@ -33,8 +33,9 @@ Declare a `file:` dependency on the package directory and install:
 npm links the directory. `@lwy/ui` resolves its own imports (React wrappers, Lucide, Marked,
 DOMPurify, date libraries, Tailwind's CSS entry) from this repository's `node_modules`, so run
 `npm ci` here before building a consumer that uses it; Vite's React plugin dedupes React to the
-consumer's copy. `@lwy/presentation` and `@lwy/tooling` have no dependencies and need no install
-here. A consumer that uses `@lwy/ui` also adds `@source` for `libs/web/packages/ui/src` to its
+consumer's copy. `@lwy/presentation/markdown` resolves Marked and DOMPurify the same way, so a
+consumer that imports it also runs `npm ci` here first; the rest of `@lwy/presentation` and
+`@lwy/tooling` have no dependencies and need no install here. A consumer that uses `@lwy/ui` also adds `@source` for `libs/web/packages/ui/src` to its
 Tailwind entry so the kit's utility classes are generated.
 
 ```ts
