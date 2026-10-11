@@ -30,6 +30,10 @@ pub enum SnapshotError {
         /// The caller's budget.
         max_bytes: u64,
     },
+    /// The stream's length changed while it was read under the shared lock (a writer that does
+    /// not take the coordination lock).
+    #[error("stream changed during the shared-lock read")]
+    Changed,
 }
 
 /// Read the whole stream at `path` under the writer's shared lock, refusing more than
@@ -88,9 +92,7 @@ pub fn read_locked_snapshot(path: &Path, max_bytes: u64) -> Result<Option<Vec<u8
     let path_after_read = std::fs::symlink_metadata(path)?;
     ensure_open_file_matches(path, &path_after_read, &file)?;
     if file.metadata()?.len() != bytes.len() as u64 {
-        return Err(
-            io::Error::other("usage event stream changed during the shared-lock read").into(),
-        );
+        return Err(SnapshotError::Changed);
     }
     Ok(Some(bytes))
 }
@@ -125,6 +127,15 @@ fn same_physical_file(_left: &Metadata, _right: &Metadata) -> bool {
 mod tests {
     use super::*;
     use crate::{Event, EventSink, NdjsonSink};
+
+    #[test]
+    fn a_concurrent_change_is_its_own_error_without_product_wording() {
+        // The host decides how to word it (lwy names its usage stream).
+        assert_eq!(
+            SnapshotError::Changed.to_string(),
+            "stream changed during the shared-lock read"
+        );
+    }
 
     #[test]
     fn missing_directory_or_file_is_none() {
