@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.0 — 2026-10-11
+
+gate workflow template; commit-message check documented
+
+- ci(standards): a gate workflow template, adopted by lwy-standards (9f84c32)
+- docs(git): describe the inline commit-message check (8cc3a5a)
+
 ## v0.2.0 — 2026-10-11
 
 One release script for every lwy library
