@@ -31,10 +31,13 @@ MODULES := LwyCore LwyI18n LwyDesign LwyUI LwyWorkspace
 docs: ## Build the DocC archive of every LwyKit library into build-docc/ (warnings fail)
 	mkdir -p $(DOCS)
 	touch $(DOCS)/.metadata_never_index
-	cd $(KIT) && swift package --scratch-path $(DOCS)/.build dump-symbol-graph \
-		--minimum-access-level public
-	@graphs=$$(find $(DOCS)/.build -type d -name symbolgraph | head -n 1); \
-	test -n "$$graphs" || { echo "no symbol graphs under $(DOCS)/.build" >&2; exit 1; }; \
+	@# The graphs come from the package's own build (shared with `swift test`); old graph
+	@# directories are removed first so only this run's graphs, from one directory, are used.
+	@[ ! -d $(KIT)/.build ] || find $(KIT)/.build -type d -name symbolgraph -prune -exec rm -rf {} +
+	cd $(KIT) && swift package dump-symbol-graph --minimum-access-level public
+	@graphs=$$(find $(KIT)/.build -type d -name symbolgraph); \
+	test "$$(printf '%s\n' "$$graphs" | grep -c .)" = 1 || \
+		{ echo "expected one symbolgraph directory under $(KIT)/.build, found: $$graphs" >&2; exit 1; }; \
 	for module in $(MODULES); do \
 		rm -rf "$(DOCS)/graphs/$$module" "$(DOCS)/$$module.doccarchive"; \
 		mkdir -p "$(DOCS)/graphs/$$module"; \
