@@ -20,8 +20,6 @@
   "dependencies": {
     "@lwy/presentation": "*",
     "lucide-react": "*",
-    "marked": "*",
-    "dompurify": "*",
     "react-day-picker": "*",
     "date-fns": "*"
   }
