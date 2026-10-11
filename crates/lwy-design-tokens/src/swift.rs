@@ -1,7 +1,7 @@
 //! Render the tokens as Swift (`lwy-design-gen swift`): a `TokenRole` enum of every semantic
-//! color role, and `LwyTokens` with each role resolved per palette and scheme plus the radius and
-//! spacing scales. The output expects the consumer to define `AppPalette` with one case per
-//! palette.
+//! color role, and `LwyTokens` with each role resolved per palette and scheme plus the radius,
+//! spacing, and font-size scales. The output expects the consumer to define `AppPalette` with one
+//! case per palette.
 
 use crate::tokens::{Mode, Tokens, hex_channels};
 
