@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.5.0 — 2026-10-11
+
+LwyLog, code roles, and the font-size scale
+
+- test(LwyCore): drop the LwyLog test that only restated the initializer (5179d9f)
+- feat(LwyDesign): LwyTokens.FontSize from the design tokens (ac407f6)
+- feat(LwyDesign): TokenRole.codeBg and codeFg from the design tokens (8f31125)
+- feat(LwyCore): LwyLog, a per-subsystem logger under a privacy rule (4d655dd)
+
 ## v0.4.0 — 2026-10-11
 
 radius.lg, status views, bundled reader
