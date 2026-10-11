@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 — 2026-10-11
+
+the gate workflow fetches npm tarballs from the public registry
+
+- fix(ci): fetch npm tarballs from the public registry on the runner (0c39afd)
+
 ## v0.3.0 — 2026-10-11
 
 gate workflow template; commit-message check documented
