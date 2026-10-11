@@ -88,7 +88,7 @@ git add CHANGELOG.md
 git diff --name-only | while IFS= read -r path; do git add -- "$path"; done
 message="chore(release): $tag"
 if [ -n "${RELEASE_TRAILER:-}" ]; then
-  message=$(printf '%s\n\n%s\n%s' "$message" "$summary" "$RELEASE_TRAILER")
+  message=$(printf '%s\n\n%s\n\n%s' "$message" "$summary" "$RELEASE_TRAILER")
 else
   message=$(printf '%s\n\n%s' "$message" "$summary")
 fi

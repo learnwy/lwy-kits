@@ -83,8 +83,8 @@ check "the changelog entry has the summary" grep -qx 'Second fixture release' "$
 check "the changelog lists the commits since the previous tag" grep -q '^- fix(one): second (' "$repo/CHANGELOG.md"
 check "the changelog leaves out commits before the previous tag" bash -c "! grep -q 'feat(one): first' '$repo/CHANGELOG.md'"
 check "the release commit is the new HEAD" test "$(git -C "$repo" log -1 --format=%s)" = "chore(release): v0.2.0"
-check "the release commit carries the trailer" \
-  bash -c "git -C '$repo' log -1 --format=%B | grep -qx 'Co-Authored-By: Fixture <fixture@example.invalid>'"
+check "the release commit carries the trailer as a git trailer" \
+  test "$(git -C "$repo" log -1 --format='%(trailers:key=Co-Authored-By,valueonly)' | head -1)" = "Fixture <fixture@example.invalid>"
 check "the tag is annotated with the repository name and summary" \
   test "$(git -C "$repo" tag -l --format='%(objecttype) %(contents:subject)' v0.2.0)" = "tag lwy-fixture v0.2.0: Second fixture release"
 check "the tree is clean after the release" test -z "$(git -C "$repo" status --porcelain)"
