@@ -16,7 +16,8 @@ export interface SelectProps {
 export interface SwitchProps {
   checked: boolean;
   onChange: (v: boolean) => void;
-  label?: ReactNode;
+  /** The visible label, which is also the switch's accessible name. */
+  label: ReactNode;
 }
 
 export interface DatePickerProps {

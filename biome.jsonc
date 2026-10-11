@@ -39,10 +39,6 @@
       "linter": { "rules": { "a11y": { "noAutofocus": "off" } } }
     },
     {
-      "includes": ["packages/ui/src/components/form/form.tsx"],
-      "linter": { "rules": { "a11y": { "noLabelWithoutControl": "off" } } }
-    },
-    {
       "includes": ["packages/ui/src/components/chart/chart.tsx"],
       "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } }
     },

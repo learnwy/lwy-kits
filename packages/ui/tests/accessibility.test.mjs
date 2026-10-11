@@ -73,19 +73,22 @@ test('Select is a native select named by its label', async () => {
   await view.unmount();
 });
 
-test('Switch is named by its visible label and toggles with Space and Enter', async () => {
+test('Switch is one native button named by its label; a click on the label toggles it', async () => {
   const changes = [];
   const view = await mount(
     createElement(Switch, { checked: false, onChange: (v) => changes.push(v), label: 'Favorites' }),
   );
   const control = view.container.querySelector('[role="switch"]');
+  // A native button is focusable and activated by Enter and Space by the browser itself.
+  assert.equal(control.tagName, 'BUTTON');
+  assert.equal(control.getAttribute('type'), 'button');
   assert.equal(accessibleName(control), 'Favorites');
-  assert.equal(control.getAttribute('tabindex'), '0');
   assert.equal(control.getAttribute('aria-checked'), 'false');
-  await press(control, ' ');
-  await press(control, 'Enter');
-  await press(control, 'a');
-  assert.deepEqual(changes, [true, true]);
+  const labelText = [...control.querySelectorAll('span')].find(
+    (s) => s.textContent === 'Favorites',
+  );
+  await act(async () => labelText.click());
+  assert.deepEqual(changes, [true]);
   await view.unmount();
 
   // A rich label names the switch too.
@@ -120,6 +123,16 @@ test('DatePicker announces its popup, opens a named dialog, and Escape returns f
   assert.equal(view.container.querySelector('[role="dialog"]'), null);
   assert.equal(button.getAttribute('aria-expanded'), 'false');
   assert.equal(document.activeElement, button);
+
+  // Tabbing out of the open calendar closes it.
+  const outside = document.createElement('button');
+  document.body.append(outside);
+  await act(async () => button.click());
+  assert.ok(view.container.querySelector('[role="dialog"]'));
+  await act(async () => outside.focus());
+  assert.equal(view.container.querySelector('[role="dialog"]'), null);
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  outside.remove();
   await view.unmount();
 });
 
