@@ -15,7 +15,7 @@ It is consumed by path: the composition root mounts it at `libs/apple`, next to 
 | --- | --- |
 | `LwyCore` | Value types and formatting, instance and window identity, `AppSettings` and its storage, the developer tools' logic (`Utility*`, `JSONRepairer`) |
 | `LwyI18n` | `L.key` / `L.string` over a registered bundle (`L.register(bundle:)`), `AppLanguage`; no strings |
-| `LwyDesign` | `AppTheme`, `AppPalette`, `AppLayout`, `appPresentation()`, `EmbeddedPresentation`, `Icon`, and the generated `Tokens.swift` (`LwyTokens`, `TokenRole`) and `AppIcon.swift` |
+| `LwyDesign` | `AppTheme`, `AppPalette`, `AppLayout`, `appPresentation()`, `EmbeddedPresentation`, `Icon`, `TokenStyle` (`.foregroundStyle(.token(.crit))`: a token role resolved against the drawing color scheme), and the generated `Tokens.swift` (`LwyTokens`, `TokenRole`) and `AppIcon.swift` |
 | `LwyUI` | `SettingsView` (theme, palette, layout, language) and the eight developer tools (`DeveloperTool`, `UtilityToolView`, `UtilitiesDrafts`) |
 | `LwyWorkspace` | `ClientFeature`, `ClientFeatureGroup`, `ClientFeatureCatalog`, `ClientFeatureRegistry`, `ClientSession` with `ClientSessionAttachment`, `ClientWorkspaceView`, and `ShellFeatures` (settings and the tools) |
 
