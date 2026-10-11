@@ -23,12 +23,16 @@ node_modules: package.json package-lock.json
 	@touch node_modules
 
 .PHONY: check
-check: siblings node_modules ## Biome lint and format check, type-check every package, the tests, docs currency
+check: siblings lockfile-check node_modules ## Lockfile registry, Biome lint and format check, type-check every package, the tests, docs currency
 	$(NPM) run lint
 	$(NPM) run format:check
 	$(NPM) run build
 	$(NPM) test
 	$(MAKE) docs-check
+
+.PHONY: lockfile-check
+lockfile-check: siblings ## Every resolved URL in the npm lockfile is on registry.npmjs.org (lwy-standards)
+	$(STANDARDS)/lockfile/check.sh package-lock.json
 
 .PHONY: docs
 docs: siblings node_modules ## Regenerate the API reference in docs/api with TypeDoc
