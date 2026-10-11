@@ -34,6 +34,15 @@ fn rustfmt_config_equals_the_standard() {
 }
 
 #[test]
+fn editorconfig_equals_the_standard() {
+    assert_eq!(
+        workspace_file(".editorconfig"),
+        standards_file("editorconfig/.editorconfig"),
+        ".editorconfig drifted from libs/standards/editorconfig/.editorconfig; copy the library file"
+    );
+}
+
+#[test]
 fn workspace_lints_contain_the_standard_preset() {
     let preset = standards_file("rust/workspace-lints.toml");
     let start = preset
