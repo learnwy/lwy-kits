@@ -3,7 +3,7 @@
 //! The host builds the `std::process::Command` (argv, environment, cwd, stderr policy) and
 //! passes it in; this crate owns only feeding input, draining output, timeouts, and cleanup.
 
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 mod error;
 mod replace;

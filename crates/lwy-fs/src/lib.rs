@@ -5,7 +5,7 @@
 //! - `frontmatter` -- normalize and edit frontmatter through `serde_yaml::Value`, keeping unknown
 //!   keys
 
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 mod atomic;
 mod document;

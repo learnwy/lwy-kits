@@ -48,5 +48,5 @@ Commits follow `libs/standards/git/commit-convention.md`, including the
 
 Only Rust applies here: `make check` runs the rustfmt check, Clippy with warnings denied, and
 `cargo test --workspace` (including `crates/lwy-fs/tests/standards-parity.rs`, which keeps
-`rustfmt.toml` and the Clippy preset equal to `libs/standards`). Public items carry docs
-(`#![warn(missing_docs)]` in every crate).
+`rustfmt.toml` and the Clippy preset equal to `libs/standards`). Every public item carries docs
+(`#![deny(missing_docs)]` in every crate, so an undocumented item fails the build).

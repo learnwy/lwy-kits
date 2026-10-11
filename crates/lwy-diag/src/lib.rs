@@ -9,7 +9,7 @@
 //!   tail reads) + `NullSink`
 //! - `snapshot` -- a bounded byte snapshot of a stream under the writer's shared lock
 
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 mod error;
 mod event;

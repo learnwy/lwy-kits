@@ -7,7 +7,7 @@
 //! - `proxy`  -- a reverse proxy that picks the longest matching path prefix, never follows
 //!   upstream redirects, and refuses paths that URL normalization would change
 
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 mod assets;
 mod auth;
