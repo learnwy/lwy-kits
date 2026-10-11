@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.5.0 — 2026-10-11
+
+code-block roles and a compact font-size scale
+
+- docs(tokens): the Swift renderer also emits the font-size scale (4d2031c)
+- docs(tokens): rewrap the contrast test header (3f8fe80)
+- feat(tokens): a compact font-size scale (cfe4101)
+- feat(tokens): code-bg and code-fg roles for code blocks (b45abbd)
+
 ## v0.4.0 — 2026-10-11
 
 radius.lg token
