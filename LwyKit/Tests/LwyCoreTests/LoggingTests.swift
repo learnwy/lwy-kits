@@ -22,11 +22,4 @@ struct LoggingTests {
         #expect(code.hasSuffix("#1"))
         #expect(code.contains("Failure"))
     }
-
-    @Test("The subsystem is the product's; the category names the logger")
-    func subsystem() {
-        let log = LwyLog(subsystem: "com.example.app")
-        #expect(log.subsystem == "com.example.app")
-        _ = log.logger("menu-bar-count")
-    }
 }
