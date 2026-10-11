@@ -3,9 +3,10 @@
 //! background. AA for normal text needs a ratio of at least 4.5:1. A new failing pair fails the
 //! build; changing a token to fix one is a visible change that needs its own decision.
 //!
-//! Baseline: the pairs below AA when the test was added (2026-10-11) are listed in
-//! `KNOWN_BELOW_AA` and await that decision. The list must match exactly: a new failure fails,
-//! and a fixed pair fails until its entry is removed, so the list only shrinks.
+//! Baseline: `KNOWN_BELOW_AA` lists pairs accepted below AA pending a decision. It must match
+//! exactly: a new failure fails, and a fixed pair fails until its entry is removed, so the list
+//! only shrinks. It is empty: the 13 pairs found when the test was added were fixed the same day
+//! (2026-10-11, user-approved: light `ok`, `warn`, `crit`, and cobalt's accent darkened).
 
 use lwy_design_tokens::{Mode, tokens};
 
@@ -21,23 +22,9 @@ const PAIRS: [(&str, &str); 6] = [
 
 const AA_NORMAL_TEXT: f64 = 4.5;
 
-/// `palette/mode: fg on bg` pairs below AA on 2026-10-11 (ratios in the comments). Remove an
-/// entry when its tokens change; never add one.
-const KNOWN_BELOW_AA: [&str; 13] = [
-    "cobalt/light: accent-fg on accent", // #ffffff on #1677ff = 4.10:1
-    "cobalt/light: ok on ok-soft",       // #0f9d58 on #e6f4ec = 3.09:1
-    "cobalt/light: warn on warn-soft",   // #9a6510 on #fbf1dc = 4.41:1
-    "cobalt/light: crit on crit-soft",   // #d64545 on #fbe9e9 = 3.74:1
-    "plum/light: ok on ok-soft",
-    "plum/light: warn on warn-soft",
-    "plum/light: crit on crit-soft",
-    "slate/light: ok on ok-soft",
-    "slate/light: warn on warn-soft",
-    "slate/light: crit on crit-soft",
-    "tide/light: ok on ok-soft",
-    "tide/light: warn on warn-soft",
-    "tide/light: crit on crit-soft",
-];
+/// `palette/mode: fg on bg` pairs accepted below AA (with their ratio in a comment). Remove an
+/// entry when its tokens change; adding one needs an explicit design decision.
+const KNOWN_BELOW_AA: [&str; 0] = [];
 
 fn channel(c: u8) -> f64 {
     let c = f64::from(c) / 255.0;

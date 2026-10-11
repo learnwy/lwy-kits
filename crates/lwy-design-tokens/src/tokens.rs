@@ -80,7 +80,7 @@ impl<'a> ColorRef<'a> {
 /// The primitive tier: literal values that semantic roles and palettes refer to.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Primitive {
-    /// Named literal colors (`blue-600` → `#1677ff`).
+    /// Named literal colors (`blue-600` → `#046dff`).
     pub color: BTreeMap<String, String>,
     /// Corner radii in CSS pixels (`md` → `8px`).
     pub radius: BTreeMap<String, String>,
@@ -537,7 +537,7 @@ mod tests {
         );
         assert_eq!(
             tokens.resolve("accent", Mode::Light, "cobalt"),
-            Some("#1677ff")
+            Some("#046dff")
         );
         assert_eq!(
             tokens.resolve("accent", Mode::Dark, "tide"),
