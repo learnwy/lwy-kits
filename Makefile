@@ -20,7 +20,11 @@ siblings:
 		exit 1; }
 
 .PHONY: check
-check: lint test ## SwiftFormat lint, SwiftLint strict, then the package tests
+check: editorconfig lint test ## .editorconfig parity, SwiftFormat lint, SwiftLint strict, then the package tests
+
+.PHONY: editorconfig
+editorconfig: siblings ## The repository's .editorconfig equals lwy-standards' copy
+	diff .editorconfig "$(STANDARDS)/editorconfig/.editorconfig"
 
 .PHONY: lint
 lint: siblings ## SwiftFormat (--lint) and SwiftLint (--strict) with the lwy-standards configurations
