@@ -3,3 +3,5 @@
 # Only local packages and no remote dependencies: the resolution file has no locking value.
 Package.resolved
 build/
+# DocC archives and their symbol graphs (`make docs`).
+build-docc/

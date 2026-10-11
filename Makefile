@@ -20,7 +20,34 @@ siblings:
 		exit 1; }
 
 .PHONY: check
-check: editorconfig lint test ## .editorconfig parity, SwiftFormat lint, SwiftLint strict, then the package tests
+check: editorconfig lint test docs ## .editorconfig parity, SwiftFormat lint, SwiftLint strict, the package tests, the DocC build
+
+# DocC archives of every library, built from symbol graphs with the toolchain's docc (no package
+# plugin) into a never-indexed directory that git ignores.
+DOCS := $(abspath $(CURDIR)/build-docc)
+MODULES := LwyCore LwyI18n LwyDesign LwyUI LwyWorkspace
+
+.PHONY: docs
+docs: ## Build the DocC archive of every LwyKit library into build-docc/ (warnings fail)
+	mkdir -p $(DOCS)
+	touch $(DOCS)/.metadata_never_index
+	cd $(KIT) && swift package --scratch-path $(DOCS)/.build dump-symbol-graph \
+		--minimum-access-level public
+	@graphs=$$(find $(DOCS)/.build -type d -name symbolgraph | head -n 1); \
+	test -n "$$graphs" || { echo "no symbol graphs under $(DOCS)/.build" >&2; exit 1; }; \
+	for module in $(MODULES); do \
+		rm -rf "$(DOCS)/graphs/$$module" "$(DOCS)/$$module.doccarchive"; \
+		mkdir -p "$(DOCS)/graphs/$$module"; \
+		cp "$$graphs/$$module.symbols.json" "$(DOCS)/graphs/$$module/" || exit 1; \
+		cp "$$graphs/$$module"@*.symbols.json "$(DOCS)/graphs/$$module/" 2>/dev/null || true; \
+		xcrun docc convert "$(KIT)/Sources/$$module/$$module.docc" \
+			--additional-symbol-graph-dir "$(DOCS)/graphs/$$module" \
+			--output-path "$(DOCS)/$$module.doccarchive" \
+			--fallback-display-name "$$module" \
+			--fallback-bundle-identifier "learnwy.lwy-apple.$$module" \
+			--warnings-as-errors >/dev/null || exit 1; \
+		echo "docc: $$module"; \
+	done
 
 .PHONY: editorconfig
 editorconfig: siblings ## The repository's .editorconfig equals lwy-standards' copy

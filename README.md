@@ -62,8 +62,14 @@ file equals a fresh render.
 ## Gates
 
 ```sh
-make check   # SwiftFormat --lint, SwiftLint --strict (with .swiftlint-baseline.json), swift test
+make check   # SwiftFormat --lint, SwiftLint --strict (with .swiftlint-baseline.json), swift test, make docs
+make docs    # DocC archive of every library into build-docc/ (warnings fail; never indexed, ignored)
 ```
+
+Each library has a documentation catalog (`Sources/<Library>/<Library>.docc`) with its landing
+page. `make docs` builds the archives from SwiftPM's symbol graphs with the toolchain's `docc`,
+so no package plugin is needed; open one with `xcrun docc preview
+LwyKit/Sources/LwyUI/LwyUI.docc --additional-symbol-graph-dir build-docc/graphs/LwyUI`.
 
 `swift test` needs `cargo` for the freshness test. Versions are annotated tags
 (`v<major>.<minor>.<patch>`); a breaking change lands in two steps (add the new API, migrate
