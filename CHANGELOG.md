@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.0 — 2026-10-11
+
+popover and dialog elevations and a backdrop role
+
+- feat(tokens): popover and dialog elevations and a backdrop role (ed25c45)
+
 ## v0.5.0 — 2026-10-11
 
 code-block roles and a compact font-size scale
