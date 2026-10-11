@@ -37,7 +37,7 @@
     { "id": "json", "lucide": "Braces", "sfSymbol": "curlybraces" },
     { "id": "jwt", "lucide": "KeyRound" },
     { "id": "language", "lucide": "Languages", "sfSymbol": "globe" },
-    { "id": "learn", "sfSymbol": "books.vertical" },
+    { "id": "learn", "lucide": "Library", "sfSymbol": "books.vertical" },
     { "id": "memory", "sfSymbol": "memorychip" },
     { "id": "menu", "lucide": "Menu" },
     { "id": "menu-bar", "sfSymbol": "square.stack.3d.up" },

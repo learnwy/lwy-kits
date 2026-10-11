@@ -190,7 +190,10 @@ mod tests {
         assert_eq!(sf("reports"), Some("doc.text"));
         assert_eq!(sf("utilities"), Some("wrench.and.screwdriver"));
         assert_eq!(sf("feature"), Some("square.grid.2x2"));
-        assert_eq!(icons.lucide().count(), 39);
+        // The algorithm lab shows `learn` on every client (user decision 2026-10-11): the
+        // console's Lucide counterpart of books.vertical.
+        assert_eq!(lucide("learn"), Some("Library"));
+        assert_eq!(icons.lucide().count(), 40);
         assert_eq!(icons.sf_symbols().count(), 52);
     }
 
