@@ -32,6 +32,28 @@ impl EventSink<String> for MemorySink {
     }
 }
 
+/// The events once `expected` have been written (writes run on the blocking pool), plus a short
+/// grace period so an unexpected extra write would be seen too.
+async fn written(sink: &MemorySink, expected: usize) -> Vec<Event<String>> {
+    for _ in 0..200 {
+        if sink.read(usize::MAX).unwrap().len() >= expected {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    sink.read(usize::MAX).unwrap()
+}
+
+fn data(events: &[Event<String>], field: &str) -> Vec<serde_json::Value> {
+    let mut values: Vec<_> = events
+        .iter()
+        .map(|event| event.data.as_ref().unwrap()[field].clone())
+        .collect();
+    values.sort_by_key(|value| value.to_string());
+    values
+}
+
 fn clock_at(now: &Arc<AtomicU64>) -> Clock {
     let now = now.clone();
     Arc::new(move || now.load(Ordering::SeqCst))
@@ -89,18 +111,16 @@ async fn a_request_with_a_token_and_a_body_produces_an_event_without_either() {
         StatusCode::BAD_GATEWAY
     );
 
-    let events = sink.read(usize::MAX).unwrap();
+    let events = written(&sink, 2).await;
     assert_eq!(events.len(), 2);
-    for (event, class) in events.iter().zip(["4xx", "5xx"]) {
+    for event in &events {
         assert_eq!(event.event_type, REQUEST_DIAGNOSTIC_EVENT);
         assert_eq!(event.name.as_deref(), Some("api"));
         assert_eq!(event.source, "daemon");
         assert_eq!(event.ts, "1000");
-        assert_eq!(
-            event.data,
-            Some(serde_json::json!({ "class": class, "count": 1 }))
-        );
+        assert_eq!(event.data.as_ref().unwrap()["count"], 1);
     }
+    assert_eq!(data(&events, "class"), ["4xx", "5xx"]);
     let wire = serde_json::to_string(&events).unwrap();
     for secret in [
         "secret-token",
@@ -130,22 +150,12 @@ async fn failures_inside_a_window_are_counted_into_the_next_event() {
     for _ in 0..5 {
         send(&router, "stale", "").await;
     }
-    assert_eq!(
-        sink.read(usize::MAX).unwrap().len(),
-        1,
-        "one event per window"
-    );
+    assert_eq!(written(&sink, 1).await.len(), 1, "one event per window");
     now.store(10_000, Ordering::SeqCst);
     send(&router, "stale", "").await;
 
-    let counts: Vec<_> = sink
-        .read(usize::MAX)
-        .unwrap()
-        .iter()
-        .map(|event| event.data.as_ref().unwrap()["count"].as_u64().unwrap())
-        .collect();
     assert_eq!(
-        counts,
+        data(&written(&sink, 2).await, "count"),
         [1, 5],
         "the second event covers the four held back plus itself"
     );
@@ -163,16 +173,10 @@ async fn successes_are_not_recorded_and_classes_are_counted_apart() {
     );
     let router = diagnostics.observe(app(), "api");
     assert_eq!(send(&router, "right-token", "").await, StatusCode::OK);
-    assert!(sink.read(usize::MAX).unwrap().is_empty());
+    assert!(written(&sink, 0).await.is_empty());
     send(&router, "stale", "").await;
     send(&router, "right-token", "body").await;
-    let classes: Vec<_> = sink
-        .read(usize::MAX)
-        .unwrap()
-        .iter()
-        .map(|event| event.data.as_ref().unwrap()["class"].clone())
-        .collect();
-    assert_eq!(classes, ["4xx", "5xx"]);
+    assert_eq!(data(&written(&sink, 2).await, "class"), ["4xx", "5xx"]);
 }
 
 #[tokio::test]

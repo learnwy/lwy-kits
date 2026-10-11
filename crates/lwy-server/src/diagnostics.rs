@@ -11,9 +11,9 @@
 //! instead of filling the bounded stream. Counts still pending when traffic stops are not
 //! written, so a count is a lower bound and a missing event does not prove success.
 //!
-//! Writing goes through the host's `EventSink`; a failed write is dropped without console output,
-//! and the response is returned unchanged either way. The write runs on the request's task: the
-//! window bounds it to one small append per component and class, so no blocking pool is needed.
+//! Writing goes through the host's `EventSink` on Tokio's blocking pool, because a file sink
+//! locks and may compact its stream; the response does not wait for it. A failed write is dropped
+//! without console output, and writes of different windows may land in either order.
 
 use axum::Router;
 use axum::extract::Request;
@@ -114,7 +114,7 @@ impl<S: Clone + Send + Sync + 'static> RequestDiagnostics<S> {
     }
 
     /// Count one response; write an event when its window allows.
-    pub fn record(&self, component: &'static str, status: StatusCode) {
+    fn record(&self, component: &'static str, status: StatusCode) {
         let Some(class) = StatusClass::of(status) else {
             return;
         };
@@ -140,7 +140,12 @@ impl<S: Clone + Send + Sync + 'static> RequestDiagnostics<S> {
             data: Some(serde_json::json!({ "class": class.as_str(), "count": count })),
             private: false,
         };
-        // Diagnostics never change the response or print; a lost event is acceptable.
-        let _ = self.sink.write(&event);
+        // The sink takes a file lock and may compact the stream, so the write runs on the
+        // blocking pool instead of the request's worker. Diagnostics never change the response
+        // or print; a lost event is acceptable.
+        let sink = self.sink.clone();
+        tokio::task::spawn_blocking(move || {
+            let _ = sink.write(&event);
+        });
     }
 }
