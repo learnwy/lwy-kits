@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.0 — 2026-10-11
+
+DocC catalogs and build check; backdrop role
+
+- fix(apple): make docs uses only this run's symbol graphs, from the test build (aa7acfe)
+- feat(LwyDesign): the backdrop role from the design tokens (cfe65c4)
+- docs(apple): DocC catalogs for every library with a build check (58d277b)
+
 ## v0.5.0 — 2026-10-11
 
 LwyLog, code roles, and the font-size scale
