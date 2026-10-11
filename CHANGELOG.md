@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0 — 2026-10-11
+
+radius.lg token
+
+- feat(tokens): add the radius.lg (16) primitive (e46c755)
+
 ## v0.3.0 — 2026-10-11
 
 Documented crate, WCAG AA contrast test and color fix, complete catalog icons
