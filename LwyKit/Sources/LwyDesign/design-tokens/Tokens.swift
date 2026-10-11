@@ -8,6 +8,7 @@ public enum TokenRole: String, CaseIterable, Sendable {
     case accent
     case accentFg = "accent-fg"
     case accentSoft = "accent-soft"
+    case backdrop
     case bg
     case border
     case borderStrong = "border-strong"
@@ -93,6 +94,7 @@ public enum LwyTokens {
             case .slate: return dark ? 0x293444ff : 0xeaf0f6ff
             case .tide: return dark ? 0x153738ff : 0xe3f5f3ff
             }
+        case .backdrop: return dark ? 0x00000066 : 0x00000066
         case .bg: return dark ? 0x0d1218ff : 0xf5f6f8ff
         case .border: return dark ? 0x232c38ff : 0xe4e8eeff
         case .borderStrong: return dark ? 0x2e3948ff : 0xd3d9e2ff

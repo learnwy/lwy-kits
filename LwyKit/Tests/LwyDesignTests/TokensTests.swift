@@ -23,7 +23,10 @@ struct TokensTests {
         let tokens = try resource()
         let semantic = try #require(tokens["semantic"] as? [String: [String: Any]])
         for mode in ["light", "dark"] {
-            let roles = try #require(semantic[mode]).keys.filter { $0 != "shadow" }.sorted()
+            // Shadows and elevations are layer lists, not color roles.
+            let roles = try #require(semantic[mode]).keys
+                .filter { $0 != "shadow" && $0 != "elevation" }
+                .sorted()
             #expect(roles == TokenRole.allCases.map(\.rawValue).sorted(), "\(mode)")
         }
         let palettes = try #require(tokens["palette"] as? [String: Any]).keys.sorted()
