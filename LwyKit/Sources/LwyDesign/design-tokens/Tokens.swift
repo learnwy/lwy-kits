@@ -55,6 +55,14 @@ public enum LwyTokens {
         public static let step8: CGFloat = 32
     }
 
+    /// The compact font-size scale in points, for dense UI text.
+    public enum FontSize {
+        public static let step1: CGFloat = 10
+        public static let step2: CGFloat = 11
+        public static let step3: CGFloat = 12
+        public static let step4: CGFloat = 13
+    }
+
     public static func color(_ role: TokenRole, palette: AppPalette, scheme: ColorScheme) -> Color {
         let value = rgba(role, palette: palette, scheme: scheme)
         return Color(
