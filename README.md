@@ -18,6 +18,7 @@ beside `libs/`.
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
 | `agents/` | `AGENTS.fragment.md`: the gate, no-UI-test, and derived-data rules for an agent guide |
+| `ci/` | `gate.yml`: the GitHub Actions workflow that runs a repository's `make check` |
 | `fixtures/` | Inputs for the self-check; `fixtures/rejected/` must fail |
 
 ## Adopt each tool
@@ -62,6 +63,18 @@ comment in the local config. Tool versions: SwiftFormat 0.63, SwiftLint 0.65.
 
 **Agent guide.** Paste `agents/AGENTS.fragment.md` into the repository's `AGENTS.md`, adjusting
 the paths to where `libs/standards` sits relative to it.
+
+## Run the gate in CI
+
+`ci/gate.yml` runs `make check` on pushes to `main` and on pull requests, on macOS with pinned
+Rust, Node, SwiftFormat, and SwiftLint versions, using no secrets (`contents: read`). Copy it to
+`.github/workflows/gate.yml`; this repository runs it as is, and `make ci-check` keeps its copy
+equal to the template.
+
+A repository whose gate needs sibling lwy repositories (the libraries, lwy, and self all do)
+cannot adopt it yet: those repositories are private, and the workflow's token cannot read
+another private repository. That needs either a read-only token secret or public repositories,
+which is the owner's decision. work is not on GitHub.
 
 ## Self-check
 

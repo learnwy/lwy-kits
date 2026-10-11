@@ -19,7 +19,11 @@ define reject
 endef
 
 .PHONY: check
-check: editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ## Run every self-check
+check: editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+
+.PHONY: ci-check
+ci-check: ## This repository's own workflow equals the gate template it ships
+	diff ci/gate.yml .github/workflows/gate.yml
 
 .PHONY: release-check
 release-check: ## The release script against throwaway fixture repositories
