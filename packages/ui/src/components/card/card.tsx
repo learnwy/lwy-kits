@@ -1,6 +1,5 @@
 // Card family — StatCard / SectionCard / ItemCard / Empty. Panels read theme tokens.
-import type { KeyboardEvent, ReactNode } from 'react';
-import { isActivationKey } from '../keyboard';
+import type { ReactNode } from 'react';
 
 const PANEL = 'bg-panel border border-border rounded-[var(--radius)] shadow-[var(--shadow)]';
 
@@ -55,41 +54,34 @@ export function ItemCard({
   tag?: ReactNode;
   onClick?: () => void;
 }) {
-  const clickable = onClick
-    ? 'cursor-pointer transition-colors hover:border-accent hover:bg-accent-soft focus-visible:border-accent'
-    : '';
-  // A clickable card is a button for keyboard and assistive technology: focusable, named by its
-  // content, and activated by Enter or Space.
-  const button = onClick
-    ? {
-        role: 'button',
-        tabIndex: 0,
-        onKeyDown: (event: KeyboardEvent) => {
-          if (isActivationKey(event.key)) {
-            event.preventDefault();
-            onClick();
-          }
-        },
-      }
-    : {};
-  return (
-    <div
-      onClick={onClick}
-      {...button}
-      className={`rounded-[var(--radius-sm)] border border-border bg-panel-2 px-3 py-[11px] ${clickable}`}
-    >
-      <div className="break-words font-mono text-[12.5px] font-medium">
+  const card = 'rounded-[var(--radius-sm)] border border-border bg-panel-2 px-3 py-[11px]';
+  // Phrasing content only, so the same markup is valid inside a button.
+  const content = (
+    <>
+      <span className="block break-words font-mono text-[12.5px] font-medium">
         {name}
         {tag != null && (
           <span className="ml-[7px] rounded-full bg-accent-soft px-2 py-0.5 text-[9.5px] text-accent">
             {tag}
           </span>
         )}
-      </div>
+      </span>
       {description != null && (
-        <div className="mt-1 line-clamp-3 text-fs-3 text-fg-muted">{description}</div>
+        <span className="mt-1 line-clamp-3 block text-fs-3 text-fg-muted">{description}</span>
       )}
-    </div>
+    </>
+  );
+  if (!onClick) return <div className={card}>{content}</div>;
+  // A clickable card is a native button: focusable, named by its content, activated by Enter
+  // and Space.
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${card} block w-full cursor-pointer text-left transition-colors hover:border-accent hover:bg-accent-soft focus-visible:border-accent`}
+    >
+      {content}
+    </button>
   );
 }
 
