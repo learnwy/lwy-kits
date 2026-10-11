@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.4.0 — 2026-10-11
+
+renderMarkdown, code roles, font-size scale, standalone reader theme; pins marked 18.0.14 and dompurify 3.4.15
+
+- test(ui): Markdown drops forbidden tags and event handlers (7db91b1)
+- fix(presentation): an honest markdown policy, one kit pipeline, dompurify 3.4.15 (23e5bfd)
+- feat(presentation): startStandaloneTheme for readers opened without a host (a546305)
+- build(deps): pin marked 18.0.14 for the kit (b92e4c3)
+- feat(ui): text-fs-1 to text-fs-4 from the font-size tokens (e6007e3)
+- feat(presentation): render the code-bg and code-fg roles (6768d16)
+- feat(presentation): renderMarkdown, a framework-free sanitizing renderer (2a9a0b8)
+
 ## v0.3.0 — 2026-10-11
 
 --radius-lg design token
