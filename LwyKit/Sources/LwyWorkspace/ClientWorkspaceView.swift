@@ -51,7 +51,7 @@ public struct ClientWorkspaceView: View {
                     .background(palette.surface(colorScheme: colorScheme))
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.06)))
-                    .padding(sidebar ? [.trailing, .bottom] : [.horizontal, .bottom], 16)
+                    .padding(sidebar ? [.trailing, .bottom] : [.horizontal, .bottom], LwyTokens.Space.step4)
                 }
             }
             .background(palette.canvas(colorScheme: colorScheme))
@@ -70,7 +70,7 @@ public struct ClientWorkspaceView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: LwyTokens.Space.step3) {
             AppIcon.menuBar.image.font(.title2).foregroundStyle(palette.accent(colorScheme: colorScheme))
             Text(verbatim: "lwy").font(.system(.title2, design: .rounded, weight: .bold))
             Text(L.key("workspace.tagline")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -91,7 +91,7 @@ public struct ClientWorkspaceView: View {
 
     private var sidebarNavigation: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: LwyTokens.Space.step6) {
                 ForEach(registry?.groups ?? [], id: \.self) { group in
                     if let features = registry?.features(in: group) {
                         VStack(alignment: .leading, spacing: 5) {
@@ -99,7 +99,7 @@ public struct ClientWorkspaceView: View {
                                 icon: { groupIcon(group).image }
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
-                                .padding(.horizontal, 12)
+                                .padding(.horizontal, LwyTokens.Space.step3)
                                 .padding(.bottom, 6)
                             ForEach(features) { feature in
                                 featureButton(feature)
@@ -108,15 +108,15 @@ public struct ClientWorkspaceView: View {
                     }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 20)
+            .padding(.horizontal, LwyTokens.Space.step3)
+            .padding(.bottom, LwyTokens.Space.step5)
         }
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var topNavigation: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: LwyTokens.Space.step2) {
                 ForEach((registry?.groups ?? []).filter { $0 != .workspace }, id: \.self) { group in
                     if let features = registry?.features(in: group) {
                         Menu {
@@ -140,14 +140,14 @@ public struct ClientWorkspaceView: View {
                     featureButton(feature)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+            .padding(.horizontal, LwyTokens.Space.step4)
+            .padding(.bottom, LwyTokens.Space.step3)
         }
         .accessibilityIdentifier("workspace.navigation")
     }
 
     private var featureHeading: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: LwyTokens.Space.step3) {
             if let feature = selected {
                 Image(systemName: feature.systemImage).foregroundStyle(palette.accent(colorScheme: colorScheme))
                 Text(feature.title(locale: locale)).font(.title3.weight(.semibold))
@@ -158,7 +158,7 @@ public struct ClientWorkspaceView: View {
                 }
             }
         }
-        .padding(20)
+        .padding(LwyTokens.Space.step5)
     }
 
     @ViewBuilder private var selectedFeature: some View {
@@ -195,7 +195,7 @@ public struct ClientWorkspaceView: View {
             Label(feature.title(locale: locale), systemImage: feature.systemImage)
                 .font(.callout.weight(navigation.selection == feature.id ? .semibold : .regular))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12).padding(.vertical, 10)
+                .padding(.horizontal, LwyTokens.Space.step3).padding(.vertical, 10)
                 .background(navigation.selection == feature.id ? palette.accent.opacity(0.13) : .clear,
                             in: RoundedRectangle(cornerRadius: 9))
                 .foregroundStyle(navigation.selection == feature.id ? palette.accent(colorScheme: colorScheme) : .primary)

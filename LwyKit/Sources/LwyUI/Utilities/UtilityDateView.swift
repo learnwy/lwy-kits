@@ -9,7 +9,7 @@ struct UtilityDateView: View {
     @Binding var mode: UtilityDateInput
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.dateHint")).foregroundStyle(.secondary)
             Picker(selection: $mode) {
                 Text("ISO 8601").tag(UtilityDateInput.iso)

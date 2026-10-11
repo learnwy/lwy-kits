@@ -1,4 +1,5 @@
 import LwyCore
+import LwyDesign
 import LwyI18n
 import SwiftUI
 
@@ -7,11 +8,11 @@ struct UtilityTextView: View {
     @Bindable var draft: UtilityStringDraft
     @State private var statistics = UtilityTask<UtilityTextStatistics>()
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.textHint")).foregroundStyle(.secondary)
             UtilityEditor(source: $draft.source)
             if let statistics = statistics.result {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], spacing: LwyTokens.Space.step3) {
                     statistic("utilities.textCharacters", value: statistics.characters)
                     statistic("utilities.textScalars", value: statistics.scalars)
                     statistic("utilities.textBytes", value: statistics.bytes)
@@ -35,7 +36,7 @@ struct UtilityTextView: View {
     }
 
     private func statistic(_ key: String.LocalizationValue, value: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step1) {
             Text(value.formatted()).font(.title2.monospacedDigit().bold())
             Text(L.key(key)).font(.caption).foregroundStyle(.secondary)
         }

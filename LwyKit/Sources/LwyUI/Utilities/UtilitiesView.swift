@@ -59,11 +59,11 @@ public struct UtilityToolView: View {
                     case .text: UtilityTextView(draft: drafts.text)
                     }
                 }
-                .padding(20)
+                .padding(LwyTokens.Space.step5)
                 .background(palette.surface(colorScheme: colorScheme), in: RoundedRectangle(cornerRadius: 18))
                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.06)))
             }
-            .padding(20)
+            .padding(LwyTokens.Space.step5)
             .frame(maxWidth: 1100, alignment: .leading)
             .frame(maxWidth: .infinity)
         }

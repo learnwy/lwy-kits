@@ -49,7 +49,7 @@ struct UtilityOutput: View {
             Text(value).font(.system(.body, design: .monospaced)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(12)
+        .padding(LwyTokens.Space.step3)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
     }
 }

@@ -14,7 +14,7 @@ struct UtilityEditor: View {
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
                 .frame(minHeight: 150, maxHeight: 240)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.25)))
+                .overlay(RoundedRectangle(cornerRadius: LwyTokens.Radius.md).stroke(.secondary.opacity(0.25)))
                 .accessibilityLabel(L.string("utilities.input", locale: locale))
             Text(inputHint).font(.caption).foregroundStyle(.secondary)
         }

@@ -8,7 +8,7 @@ struct UtilityColorView: View {
     @Binding var source: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.colorHint")).foregroundStyle(.secondary)
             TextField(L.string("utilities.colorInput", locale: locale), text: $source)
                 .textFieldStyle(.roundedBorder)

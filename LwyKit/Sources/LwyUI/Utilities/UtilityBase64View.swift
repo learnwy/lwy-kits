@@ -1,4 +1,5 @@
 import LwyCore
+import LwyDesign
 import LwyI18n
 import SwiftUI
 
@@ -6,7 +7,7 @@ struct UtilityBase64View: View {
     @Environment(\.locale) private var locale
     @Bindable var draft: UtilityStringDraft
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.base64Hint")).foregroundStyle(.secondary)
             UtilityEditor(source: $draft.source, inputHint: L.key("utilities.base64Limit"))
             ViewThatFits(in: .horizontal) {

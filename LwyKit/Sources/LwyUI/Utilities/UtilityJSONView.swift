@@ -20,16 +20,16 @@ struct UtilityJSONView: View {
     @Bindable var draft: UtilityJSONDraft
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.jsonHint")).foregroundStyle(.secondary)
             Text(L.key("utilities.jsonInput")).font(.headline)
             TextEditor(text: $draft.source)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
                 .frame(minHeight: 160, maxHeight: 260)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.3)))
+                .overlay(RoundedRectangle(cornerRadius: LwyTokens.Radius.md).stroke(.secondary.opacity(0.3)))
                 .accessibilityLabel(L.string("utilities.jsonInput", locale: locale))
-            HStack(spacing: 20) {
+            HStack(spacing: LwyTokens.Space.step5) {
                 Toggle(isOn: $draft.deep) { Text(L.key("utilities.deep")) }
                 Toggle(isOn: $draft.autoFix) { Text(L.key("utilities.autoFix")) }
             }
@@ -50,7 +50,7 @@ struct UtilityJSONView: View {
             }
             if draft.job.isWorking { ProgressView() }
             if let result = draft.job.result {
-                HStack(spacing: 12) {
+                HStack(spacing: LwyTokens.Space.step3) {
                     Label { Text(result.nodeCount.formatted()) } icon: { AppIcon.json.image }
                     Spacer()
                     Text("+\(result.parseCount) " + L.string("utilities.parseTag", locale: locale))
@@ -107,11 +107,11 @@ private struct UtilityJSONNodeView: View {
             if node.isContainer {
                 DisclosureGroup(isExpanded: $expanded) {
                     if expanded {
-                        LazyVStack(alignment: .leading, spacing: 8) {
+                        LazyVStack(alignment: .leading, spacing: LwyTokens.Space.step2) {
                             ForEach(node.children) { child in
                                 AnyView(UtilityJSONNodeView(node: child, depth: depth + 1))
                             }
-                        }.padding(.leading, 8)
+                        }.padding(.leading, LwyTokens.Space.step2)
                     }
                 } label: { nodeLabel }
             } else { nodeLabel }
@@ -127,7 +127,7 @@ private struct UtilityJSONNodeView: View {
     }
 
     private var nodeLabel: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step1) {
             HStack(alignment: .firstTextBaseline) {
                 Text(node.label).fontWeight(.semibold).lineLimit(2)
                 if node.parseCount > 0 {

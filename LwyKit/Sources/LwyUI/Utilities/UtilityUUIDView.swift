@@ -8,7 +8,7 @@ struct UtilityUUIDView: View {
     @Bindable var draft: UtilityStringDraft
     @Binding var count: Int
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.uuidHint")).foregroundStyle(.secondary)
             Stepper(value: $count, in: 1 ... UtilityUUID.maximumCount) {
                 HStack { Text(L.key("utilities.uuidCount")); Text(count.formatted()).monospacedDigit() }

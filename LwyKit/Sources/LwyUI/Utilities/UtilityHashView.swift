@@ -1,4 +1,5 @@
 import LwyCore
+import LwyDesign
 import LwyI18n
 import SwiftUI
 
@@ -6,7 +7,7 @@ struct UtilityHashView: View {
     @Bindable var draft: UtilityStringDraft
     @Binding var algorithm: UtilityHashAlgorithm
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.hashHint")).foregroundStyle(.secondary)
             UtilityEditor(source: $draft.source)
             Picker(selection: $algorithm) {

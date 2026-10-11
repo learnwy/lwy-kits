@@ -1,4 +1,5 @@
 import LwyCore
+import LwyDesign
 import LwyI18n
 import Observation
 import SwiftUI
@@ -19,7 +20,7 @@ struct UtilityURLView: View {
     @Environment(\.locale) private var locale
     @Bindable var draft: UtilityURLDraft
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
             Text(L.key("utilities.urlHint")).foregroundStyle(.secondary)
             UtilityEditor(source: $draft.source)
             ViewThatFits(in: .horizontal) {
