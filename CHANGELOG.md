@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.2 — 2026-10-11
+
+lockfiles on the public registry, with a lockfile check
+
+- build(standards): lockfiles on the public registry, with a check (6a09a52)
+
 ## v0.3.1 — 2026-10-11
 
 the gate workflow fetches npm tarballs from the public registry
