@@ -1,0 +1,11 @@
+# Changelog
+
+## v0.3.0 — 2026-10-11
+
+Documented crate, WCAG AA contrast test and color fix, complete catalog icons
+
+- feat(icons): learn gains a Lucide glyph, Library (c21e842)
+- fix(tokens): light status colors and cobalt's accent meet WCAG AA (b831d2f)
+- feat(icons): SF Symbols for the catalog icons the Apple apps already draw (ef79798)
+- test(tokens): WCAG AA contrast for text pairs in both modes and every palette (8acefc6)
+- docs(lwy-design-tokens): every public item documented, enforced by deny(missing_docs) (beb26f8)
