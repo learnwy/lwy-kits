@@ -1,6 +1,6 @@
 [package]
 name = "lwy-server"
-description = "Axum shell helpers: bearer checks, a no-redirect longest-prefix reverse proxy, SPA fallback, embedded asset serving"
+description = "Axum shell helpers: bearer checks, a no-redirect longest-prefix reverse proxy, SPA fallback, embedded asset serving, request diagnostics"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,7 +11,9 @@ workspace = true
 
 [dependencies]
 axum = { workspace = true }
+lwy-diag = { path = "../lwy-diag" }
 reqwest = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }

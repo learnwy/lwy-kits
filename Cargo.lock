@@ -481,7 +481,9 @@ name = "lwy-server"
 version = "0.4.0"
 dependencies = [
  "axum",
+ "lwy-diag",
  "reqwest",
+ "serde_json",
  "tokio",
  "tower",
 ]

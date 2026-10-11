@@ -6,11 +6,13 @@
 //! - `spa`    -- the single-page-app fallback response
 //! - `proxy`  -- a reverse proxy that picks the longest matching path prefix, never follows
 //!   upstream redirects, and refuses paths that URL normalization would change
+//! - `diagnostics` -- failed responses as coalesced `lwy-diag` events with no request content
 
 #![deny(missing_docs)]
 
 mod assets;
 mod auth;
+mod diagnostics;
 mod proxy;
 mod spa;
 
@@ -20,5 +22,6 @@ pub use assets::{
 pub use auth::{
     Auth, DeviceCheck, check_bearer, check_paired_or_primary_bearer, check_primary_bearer,
 };
+pub use diagnostics::{Clock, REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
 pub use proxy::{Upstream, proxy_router};
 pub use spa::spa_fallback_response;
