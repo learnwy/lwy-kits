@@ -73,15 +73,23 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
     ...Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
   ]);
   for (const [palette, hex] of [
-    ['cobalt', '#1677ff'],
+    ['cobalt', '#046dff'],
     ['tide', '#087e80'],
     ['slate', '#4b627d'],
     ['plum', '#8054bc'],
   ]) {
     assert.equal(actual.get(` | :root | --palette-swatch-${palette}`), hex, palette);
   }
+  // Changed since the former blocks, user-approved for WCAG AA (2026-10-11): cobalt's light
+  // accent and the light status colors; every other declaration is unchanged.
+  const changed = new Map([
+    [' | :root | --palette-light', '#046dff'],
+    [' | :root | --ok', '#0c7c46'],
+    [' | :root | --warn', '#986310'],
+    [' | :root | --crit', '#cb2d2d'],
+  ]);
   for (const [key, value] of expected) {
-    assert.equal(actual.get(key), value, key);
+    assert.equal(actual.get(key), changed.get(key) ?? value, key);
   }
   assert.equal(expected.size, actual.size - added.length);
 });
