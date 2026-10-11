@@ -10,4 +10,6 @@ export interface Column<T> {
 export interface TableProps<T> {
   columns: Column<T>[];
   rows: T[];
+  /** The table's accessible name, when no visible heading names it. */
+  label?: string;
 }

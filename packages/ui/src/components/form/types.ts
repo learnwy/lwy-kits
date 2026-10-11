@@ -9,7 +9,8 @@ export interface SelectProps {
   value: string;
   options: SelectOption[];
   onChange: (v: string) => void;
-  ariaLabel?: string;
+  /** The control's accessible name; a select has no visible label of its own. */
+  ariaLabel: string;
 }
 
 export interface SwitchProps {
@@ -22,5 +23,6 @@ export interface DatePickerProps {
   value: string;
   onChange: (v: string) => void;
   workdayOnly?: boolean;
-  ariaLabel?: string;
+  /** The picker's accessible name (the button shows only the date). */
+  ariaLabel: string;
 }

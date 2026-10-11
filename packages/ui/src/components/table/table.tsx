@@ -2,15 +2,16 @@
 import type { ReactNode } from 'react';
 import type { TableProps } from './types';
 
-export function Table<T extends Record<string, unknown>>({ columns, rows }: TableProps<T>) {
+export function Table<T extends Record<string, unknown>>({ columns, rows, label }: TableProps<T>) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-fs-4">
+      <table aria-label={label} className="w-full border-collapse text-fs-4">
         <thead>
           <tr>
             {columns.map((c) => (
               <th
                 key={c.key}
+                scope="col"
                 className="border-b border-border bg-panel-2 px-[18px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-fg-muted"
               >
                 {c.label}

@@ -1,5 +1,6 @@
 // Card family — StatCard / SectionCard / ItemCard / Empty. Panels read theme tokens.
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { isActivationKey } from '../keyboard';
 
 const PANEL = 'bg-panel border border-border rounded-[var(--radius)] shadow-[var(--shadow)]';
 
@@ -55,11 +56,26 @@ export function ItemCard({
   onClick?: () => void;
 }) {
   const clickable = onClick
-    ? 'cursor-pointer transition-colors hover:border-accent hover:bg-accent-soft'
+    ? 'cursor-pointer transition-colors hover:border-accent hover:bg-accent-soft focus-visible:border-accent'
     : '';
+  // A clickable card is a button for keyboard and assistive technology: focusable, named by its
+  // content, and activated by Enter or Space.
+  const button = onClick
+    ? {
+        role: 'button',
+        tabIndex: 0,
+        onKeyDown: (event: KeyboardEvent) => {
+          if (isActivationKey(event.key)) {
+            event.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
   return (
     <div
       onClick={onClick}
+      {...button}
       className={`rounded-[var(--radius-sm)] border border-border bg-panel-2 px-3 py-[11px] ${clickable}`}
     >
       <div className="break-words font-mono text-[12.5px] font-medium">

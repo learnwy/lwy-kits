@@ -1,10 +1,11 @@
 // Form primitives — Select / Switch / DatePicker. Select/Switch are native+styled; DatePicker
 // wraps react-day-picker (the ONLY place it's imported) as a popover calendar. `workdayOnly`
 // disables weekends. Timezone-safe date <-> string via local Y/M/D (never toISOString).
-import { useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { enUS, zhCN } from 'date-fns/locale';
 import { useI18n } from '../../hooks/use-i18n';
+import { isActivationKey, isDismissKey } from '../keyboard';
 import 'react-day-picker/style.css';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';
 
@@ -29,16 +30,17 @@ export function Select({ value, options, onChange, ariaLabel }: SelectProps) {
 }
 
 export function Switch({ checked, onChange, label }: SwitchProps) {
+  const labelId = useId();
   return (
     <label className="flex cursor-pointer select-none items-center gap-2 text-fs-4 text-fg-muted">
       <span
         role="switch"
-        aria-label={typeof label === 'string' ? label : undefined}
+        aria-labelledby={label != null ? labelId : undefined}
         aria-checked={checked}
         tabIndex={0}
         onClick={() => onChange(!checked)}
         onKeyDown={(e) => {
-          if (e.key === ' ' || e.key === 'Enter') {
+          if (isActivationKey(e.key)) {
             e.preventDefault();
             onChange(!checked);
           }
@@ -49,7 +51,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
           className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[18px]' : 'translate-x-0.5'}`}
         />
       </span>
-      {label}
+      {label != null && <span id={labelId}>{label}</span>}
     </label>
   );
 }
@@ -58,6 +60,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
   const { locale, t } = useI18n({ 'Choose a date': '选择日期', 'Weekdays only': '仅工作日' });
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const selected = value ? parseLocal(value) : undefined;
 
   // close on outside click
@@ -70,28 +73,51 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+
   const pick = (d: Date | undefined) => {
     if (!d) return;
     let out = fmtLocal(d);
     if (workdayOnly) out = snapToWorkday(out);
     onChange(out);
-    setOpen(false);
+    close();
+  };
+
+  const dismissOnEscape = (e: KeyboardEvent) => {
+    if (open && isDismissKey(e.key)) {
+      e.preventDefault();
+      close();
+    }
   };
 
   return (
     <div ref={ref} className="relative inline-block">
       <button
+        ref={trigger}
         type="button"
         aria-label={ariaLabel}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={dismissOnEscape}
         className={`${FIELD} inline-flex items-center gap-2`}
         title={workdayOnly ? t('Weekdays only') : undefined}
       >
         <span className="tabular-nums">{value || t('Choose a date')}</span>
-        <span className="text-fg-dim">▾</span>
+        <span className="text-fg-dim" aria-hidden="true">
+          ▾
+        </span>
       </button>
       {open && (
-        <div className="absolute z-30 mt-1 rounded-[var(--radius)] border border-border bg-panel p-2 shadow-[var(--shadow)]">
+        <div
+          role="dialog"
+          aria-label={ariaLabel}
+          onKeyDown={dismissOnEscape}
+          className="absolute z-30 mt-1 rounded-[var(--radius)] border border-border bg-panel p-2 shadow-[var(--shadow)]"
+        >
           <DayPicker
             locale={locale === 'zh-CN' ? zhCN : enUS}
             mode="single"
@@ -100,6 +126,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
             onSelect={pick}
             disabled={workdayOnly ? { dayOfWeek: [0, 6] } : undefined}
             weekStartsOn={1}
+            autoFocus
           />
         </div>
       )}
