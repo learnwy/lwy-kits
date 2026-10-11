@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.5.0 — 2026-10-11
+
+accessibility baseline (Select, DatePicker, and Switch names now required: breaking), TypeDoc reference, elevation tokens, public-registry lockfile
+
+- build(web): lockfile on the public registry, checked in make check (197ce1a)
+- fix(web): docs-check compares TypeDoc's compressed data by content (5562f24)
+- docs(web): regenerate the API reference for the Switch change (be28f97)
+- fix(ui): accessibility review fixes for Switch, DatePicker, ItemCard (84f6193)
+- feat(ui): the drawer uses the shared dialog elevation and backdrop (4323bd2)
+- fix(ui): a clickable ItemCard is a native button (3832de6)
+- docs(web): a TypeDoc API reference with a currency check (c8dac59)
+- fix(ui): accessible names and keyboard paths for the main components (063b102)
+
 ## v0.4.0 — 2026-10-11
 
 renderMarkdown, code roles, font-size scale, standalone reader theme; pins marked 18.0.14 and dompurify 3.4.15
