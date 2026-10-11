@@ -55,7 +55,8 @@ export function ItemCard({
   onClick?: () => void;
 }) {
   const card = 'rounded-[var(--radius-sm)] border border-border bg-panel-2 px-3 py-[11px]';
-  // Phrasing content only, so the same markup is valid inside a button.
+  // Phrasing content only, so the same markup is valid inside a button. The description's
+  // line-clamp sets display: -webkit-box, which is block-level; adding `block` would undo it.
   const content = (
     <>
       <span className="block break-words font-mono text-[12.5px] font-medium">
@@ -67,7 +68,7 @@ export function ItemCard({
         )}
       </span>
       {description != null && (
-        <span className="mt-1 line-clamp-3 block text-fs-3 text-fg-muted">{description}</span>
+        <span className="mt-1 line-clamp-3 text-fs-3 text-fg-muted">{description}</span>
       )}
     </>
   );
