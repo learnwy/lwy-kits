@@ -7,6 +7,7 @@ import SwiftUI
 public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case base64
     case battery
+    case canteen
     case charging
     case check
     case chevronLeft
@@ -55,6 +56,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         switch self {
         case .base64: "character.cursor.ibeam"
         case .battery: "battery.100"
+        case .canteen: "fork.knife"
         case .charging: "bolt.fill"
         case .check: "checkmark"
         case .chevronLeft: "chevron.left"
