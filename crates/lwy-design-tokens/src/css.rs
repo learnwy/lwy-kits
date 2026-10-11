@@ -136,6 +136,15 @@ pub fn render_tokens_css(tokens: &Tokens) -> String {
     for decl in palette_vars(&tokens.default_palette) {
         out.push_str(&format!("  {decl}\n"));
     }
+    // Every palette's light accent under its own name, independent of the active palette and
+    // mode, so a palette picker can show all of them at once.
+    for palette in tokens.palettes() {
+        let value = tokens
+            .palette_value(palette, "accent", Mode::Light)
+            .and_then(|v| tokens.literal(v))
+            .expect("validated palettes define every key and mode");
+        out.push_str(&format!("  --palette-swatch-{palette}: {value};\n"));
+    }
     for role in tokens.roles() {
         let value = tokens.value(role, Mode::Light).unwrap_or("");
         out.push_str(&format!(
@@ -190,6 +199,10 @@ mod tests {
             "  --palette-soft-dark: #152c48;\n",
             "  --accent: var(--palette-light);\n",
             "  --sidebar-active-bg: var(--accent-soft);\n",
+            "  --palette-swatch-cobalt: #1677ff;\n",
+            "  --palette-swatch-tide: #087e80;\n",
+            "  --palette-swatch-slate: #4b627d;\n",
+            "  --palette-swatch-plum: #8054bc;\n",
             "  --radius: 8px;\n",
             "  --radius-sm: 6px;\n",
             "  --shadow: 0 1px 2px rgba(16,32,46,.06), 0 1px 3px rgba(16,32,46,.05);\n",

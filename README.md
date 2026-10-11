@@ -20,7 +20,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 
 | Output | Renders | Consumer expectation |
 | --- | --- | --- |
-| `css` | Standalone CSS custom properties (`:root`, `[data-palette]`, explicit and system dark) | Loaded by any page; no Tailwind directives |
+| `css` | Standalone CSS custom properties (`:root`, `[data-palette]`, explicit and system dark), plus `--palette-swatch-<palette>` (each palette's light accent, for a palette picker) | Loaded by any page; no Tailwind directives |
 | `swift` | `TokenRole` and `LwyTokens` (colors per palette and scheme, radius, spacing) | The module defines `AppPalette` with one case per palette |
 | `icons-rust` | A serde `Icon` enum of every id, `ALL`, and `as_str` | The crate depends on `serde` with `derive` |
 | `icons-ts` | `Icons`, `IconName`, and `resolveIcon` for the ids with a Lucide glyph | — |
