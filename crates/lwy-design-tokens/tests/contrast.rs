@@ -1,6 +1,6 @@
 //! WCAG 2.x contrast for the text-on-surface pairs every client draws, in both modes and every
-//! palette: body text on the canvas, text on an accent fill, and each status color on its soft
-//! background. AA for normal text needs a ratio of at least 4.5:1. A new failing pair fails the
+//! palette: body text on the canvas, text on an accent fill, each status color on its soft
+//! background, and code-block text on its palette-tinted background. AA for normal text needs a ratio of at least 4.5:1. A new failing pair fails the
 //! build; changing a token to fix one is a visible change that needs its own decision.
 //!
 //! Baseline: `KNOWN_BELOW_AA` lists pairs accepted below AA pending a decision. It must match
@@ -11,13 +11,14 @@
 use lwy_design_tokens::{Mode, tokens};
 
 /// Foreground role on background role.
-const PAIRS: [(&str, &str); 6] = [
+const PAIRS: [(&str, &str); 7] = [
     ("fg", "bg"),
     ("accent-fg", "accent"),
     ("ok", "ok-soft"),
     ("warn", "warn-soft"),
     ("crit", "crit-soft"),
     ("info", "info-soft"),
+    ("code-fg", "code-bg"),
 ];
 
 const AA_NORMAL_TEXT: f64 = 4.5;

@@ -554,7 +554,16 @@ mod tests {
         );
         assert_eq!(tokens.resolve("nope", Mode::Light, "cobalt"), None);
         assert_eq!(tokens.resolve("bg", Mode::Light, "nope"), None);
-        assert_eq!(tokens.roles().count(), 25);
+        // The code-block roles follow the palette's soft accent and the body text.
+        assert_eq!(
+            tokens.resolve("code-bg", Mode::Dark, "plum"),
+            tokens.resolve("accent-soft", Mode::Dark, "plum")
+        );
+        assert_eq!(
+            tokens.resolve("code-fg", Mode::Light, "tide"),
+            tokens.resolve("fg", Mode::Light, "tide")
+        );
+        assert_eq!(tokens.roles().count(), 27);
         for role in tokens.roles() {
             for mode in Mode::ALL {
                 for palette in tokens.palettes() {
