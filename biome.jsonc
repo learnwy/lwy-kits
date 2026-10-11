@@ -30,15 +30,8 @@
   "overrides": [
     {
       // Keyboard and semantics work on interactive elements: a design and behavior change.
-      "includes": [
-        "packages/ui/src/components/card/card.tsx",
-        "packages/ui/src/components/drawer/drawer.tsx"
-      ],
+      "includes": ["packages/ui/src/components/drawer/drawer.tsx"],
       "linter": { "rules": { "a11y": { "useKeyWithClickEvents": "off" } } }
-    },
-    {
-      "includes": ["packages/ui/src/components/card/card.tsx"],
-      "linter": { "rules": { "a11y": { "noStaticElementInteractions": "off" } } }
     },
     {
       // Dialogs and panels move focus on open deliberately.

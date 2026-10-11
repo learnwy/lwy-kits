@@ -160,23 +160,24 @@ test('Drawer is a dialog named by its title with a named close button', () => {
   assert.ok(close.getAttribute('aria-label').length > 0);
 });
 
-test('a clickable ItemCard is a focusable button activated by Enter and Space', async () => {
+test('a clickable ItemCard is a native button named by its content', async () => {
   let clicks = 0;
   const view = await mount(
     createElement(ItemCard, { name: 'demo', description: 'a rule', onClick: () => clicks++ }),
   );
   const card = view.container.firstElementChild;
-  assert.equal(card.getAttribute('role'), 'button');
-  assert.equal(card.getAttribute('tabindex'), '0');
+  // A native button is focusable and activated by Enter and Space by the browser itself.
+  assert.equal(card.tagName, 'BUTTON');
+  assert.equal(card.getAttribute('type'), 'button');
   assert.match(accessibleName(card), /demo/);
-  await press(card, 'Enter');
-  await press(card, ' ');
-  await press(card, 'x');
-  assert.equal(clicks, 2);
+  assert.equal(card.querySelector('div'), null, 'only phrasing content inside the button');
+  await act(async () => card.click());
+  assert.equal(clicks, 1);
   await view.unmount();
 
   const plain = await mount(createElement(ItemCard, { name: 'demo' }));
   const still = plain.container.firstElementChild;
+  assert.equal(still.tagName, 'DIV');
   assert.equal(still.getAttribute('role'), null);
   assert.equal(still.getAttribute('tabindex'), null);
   await plain.unmount();
