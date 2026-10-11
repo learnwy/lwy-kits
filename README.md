@@ -28,7 +28,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | `icons-swift` | `AppIcon` (case names are camelCase ids, also the raw values) with `systemImage` and `image` | SwiftUI |
 
 ```sh
-cargo run --bin lwy-design-gen -- css ../../lwy/web/packages/ui/src/design-tokens/tokens.css
+cargo run --bin lwy-design-gen -- css ../web/packages/presentation/src/tokens.css
 cargo run --bin lwy-design-gen -- --list
 ```
 
