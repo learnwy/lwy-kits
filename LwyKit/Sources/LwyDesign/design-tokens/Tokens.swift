@@ -11,6 +11,8 @@ public enum TokenRole: String, CaseIterable, Sendable {
     case bg
     case border
     case borderStrong = "border-strong"
+    case codeBg = "code-bg"
+    case codeFg = "code-fg"
     case crit
     case critSoft = "crit-soft"
     case fg
@@ -86,6 +88,14 @@ public enum LwyTokens {
         case .bg: return dark ? 0x0d1218ff : 0xf5f6f8ff
         case .border: return dark ? 0x232c38ff : 0xe4e8eeff
         case .borderStrong: return dark ? 0x2e3948ff : 0xd3d9e2ff
+        case .codeBg:
+            switch palette {
+            case .cobalt: return dark ? 0x152c48ff : 0xe6f4ffff
+            case .plum: return dark ? 0x332541ff : 0xf1eafaff
+            case .slate: return dark ? 0x293444ff : 0xeaf0f6ff
+            case .tide: return dark ? 0x153738ff : 0xe3f5f3ff
+            }
+        case .codeFg: return dark ? 0xe6eaf0ff : 0x16202eff
         case .crit: return dark ? 0xf06a6aff : 0xcb2d2dff
         case .critSoft: return dark ? 0x2e1717ff : 0xfbe9e9ff
         case .fg: return dark ? 0xe6eaf0ff : 0x16202eff
