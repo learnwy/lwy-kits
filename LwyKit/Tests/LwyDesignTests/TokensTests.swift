@@ -33,7 +33,9 @@ struct TokensTests {
 
     @Test("Roles resolve to the console's values")
     func consoleValues() {
-        #expect(LwyTokens.rgba(.accent, palette: .cobalt, scheme: .light) == 0x1677_FFFF)
+        // Cobalt's light accent and the light status colors were darkened for WCAG AA (2026-10-11).
+        #expect(LwyTokens.rgba(.accent, palette: .cobalt, scheme: .light) == 0x046D_FFFF)
+        #expect(LwyTokens.rgba(.crit, palette: .cobalt, scheme: .light) == 0xCB2D_2DFF)
         #expect(LwyTokens.rgba(.accent, palette: .tide, scheme: .dark) == 0x56CC_CCFF)
         #expect(LwyTokens.rgba(.bg, palette: .plum, scheme: .light) == 0xF5F6_F8FF)
         #expect(LwyTokens.rgba(.panel, palette: .slate, scheme: .dark) == 0x151B_24FF)

@@ -69,7 +69,7 @@ public enum LwyTokens {
         switch role {
         case .accent:
             switch palette {
-            case .cobalt: return dark ? 0x69a7ffff : 0x1677ffff
+            case .cobalt: return dark ? 0x69a7ffff : 0x046dffff
             case .plum: return dark ? 0xc6a2f4ff : 0x8054bcff
             case .slate: return dark ? 0xa7bbd3ff : 0x4b627dff
             case .tide: return dark ? 0x56ccccff : 0x087e80ff
@@ -85,14 +85,14 @@ public enum LwyTokens {
         case .bg: return dark ? 0x0d1218ff : 0xf5f6f8ff
         case .border: return dark ? 0x232c38ff : 0xe4e8eeff
         case .borderStrong: return dark ? 0x2e3948ff : 0xd3d9e2ff
-        case .crit: return dark ? 0xf06a6aff : 0xd64545ff
+        case .crit: return dark ? 0xf06a6aff : 0xcb2d2dff
         case .critSoft: return dark ? 0x2e1717ff : 0xfbe9e9ff
         case .fg: return dark ? 0xe6eaf0ff : 0x16202eff
         case .fgDim: return dark ? 0x96a4b8ff : 0x68788bff
         case .fgMuted: return dark ? 0xa4afbfff : 0x5a6b80ff
         case .info: return dark ? 0x5b8dffff : 0x2563ebff
         case .infoSoft: return dark ? 0x172440ff : 0xeaf1ffff
-        case .ok: return dark ? 0x3fca8fff : 0x0f9d58ff
+        case .ok: return dark ? 0x3fca8fff : 0x0c7c46ff
         case .okSoft: return dark ? 0x123024ff : 0xe6f4ecff
         case .panel: return dark ? 0x151b24ff : 0xffffffff
         case .panel2: return dark ? 0x11161dff : 0xfafbfcff
@@ -106,7 +106,7 @@ public enum LwyTokens {
             }
         case .sidebarActiveFg:
             switch palette {
-            case .cobalt: return dark ? 0x69a7ffff : 0x1677ffff
+            case .cobalt: return dark ? 0x69a7ffff : 0x046dffff
             case .plum: return dark ? 0xc6a2f4ff : 0x8054bcff
             case .slate: return dark ? 0xa7bbd3ff : 0x4b627dff
             case .tide: return dark ? 0x56ccccff : 0x087e80ff
@@ -114,7 +114,7 @@ public enum LwyTokens {
         case .sidebarFg: return dark ? 0xa4afbfff : 0x5a6b80ff
         case .sidebarFgDim: return dark ? 0xa4afbfff : 0x5a6b80ff
         case .sidebarSection: return dark ? 0xa4afbfff : 0x5a6b80ff
-        case .warn: return dark ? 0xe6b450ff : 0x9a6510ff
+        case .warn: return dark ? 0xe6b450ff : 0x986310ff
         case .warnSoft: return dark ? 0x2e2612ff : 0xfbf1dcff
         }
     }
