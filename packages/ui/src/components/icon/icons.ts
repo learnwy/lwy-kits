@@ -24,6 +24,7 @@ export const Icons = {
   Json: 'json',
   Jwt: 'jwt',
   Language: 'language',
+  Learn: 'learn',
   Menu: 'menu',
   Messages: 'messages',
   Models: 'models',
