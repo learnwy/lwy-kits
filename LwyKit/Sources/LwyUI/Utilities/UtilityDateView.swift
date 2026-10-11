@@ -36,7 +36,7 @@ struct UtilityDateView: View {
                 UtilityOutput(label: L.string("utilities.epochMilliseconds", locale: locale), value: String(date.milliseconds))
             } else if !source.isEmpty {
                 Label { Text(L.key("utilities.dateInvalid")) } icon: { AppIcon.warning.image }
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.token(.crit))
             }
         }
     }

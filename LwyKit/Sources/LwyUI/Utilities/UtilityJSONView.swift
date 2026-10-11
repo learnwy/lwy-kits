@@ -46,7 +46,7 @@ struct UtilityJSONView: View {
             }
             if let error = draft.job.error as? UtilityJSONError {
                 Label { Text(errorText(error)) } icon: { AppIcon.warning.image }
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.token(.crit))
             }
             if draft.job.isWorking { ProgressView() }
             if let result = draft.job.result {
@@ -56,7 +56,7 @@ struct UtilityJSONView: View {
                     Text("+\(result.parseCount) " + L.string("utilities.parseTag", locale: locale))
                     if result.repaired {
                         Text("+\(fixTotal(result)) " + L.string("utilities.autoFixedTag", locale: locale))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.token(.warn))
                             .help(result.repairs
                                 .map { "\(kindLabel($0.kind, locale: locale)) ×\($0.count)" }
                                 .joined(separator: " · "))
@@ -64,11 +64,11 @@ struct UtilityJSONView: View {
                 }.font(.caption).foregroundStyle(.secondary)
                 if result.warnings.contains(.decodeLimit) {
                     Label { Text(L.key("utilities.decodeLimit")) } icon: { AppIcon.warning.image }
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.token(.warn))
                 }
                 if result.warnings.contains(.numberPrecision) {
                     Label { Text(L.key("utilities.numberPrecision")) } icon: { AppIcon.warning.image }
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.token(.warn))
                 }
                 UtilityJSONNodeView(node: result.root, depth: 0)
             }
@@ -141,8 +141,8 @@ private struct UtilityJSONNodeView: View {
                     Text("+\(node.fixCount ?? 0) " + L.string("utilities.fixedTag", locale: locale))
                         .font(.caption2.bold())
                         .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(.orange.opacity(0.14), in: Capsule())
-                        .foregroundStyle(.orange)
+                        .background(.token(.warnSoft), in: Capsule())
+                        .foregroundStyle(.token(.warn))
                         .help(node.fixKinds.map { kindLabel($0, locale: locale) }.joined(separator: " · "))
                 }
             }

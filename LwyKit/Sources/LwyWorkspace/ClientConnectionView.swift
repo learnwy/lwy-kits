@@ -1,3 +1,4 @@
+import LwyDesign
 import LwyI18n
 import SwiftUI
 
@@ -24,7 +25,7 @@ struct ClientConnectionView: View {
                         .autocorrectionDisabled()
                     Text(L.key("workspace.sessionHint"))
                         .font(.caption).foregroundStyle(.secondary)
-                    if let error { Text(L.key(error == .missingToken ? "workspace.invalidToken" : "workspace.invalidEndpoint")).foregroundStyle(.red) }
+                    if let error { Text(L.key(error == .missingToken ? "workspace.invalidToken" : "workspace.invalidEndpoint")).foregroundStyle(.token(.crit)) }
                     Button { request(.configure) } label: { Text(L.key("workspace.useConnection")) }
                         .disabled(endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
                 }

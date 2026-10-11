@@ -38,7 +38,7 @@ struct UtilityColorView: View {
                 Text(L.key("utilities.hexHint")).font(.caption).foregroundStyle(.secondary)
             } else if !source.isEmpty {
                 Label { Text(L.key("utilities.colorInvalid")) } icon: { AppIcon.warning.image }
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.token(.crit))
             }
         }
     }

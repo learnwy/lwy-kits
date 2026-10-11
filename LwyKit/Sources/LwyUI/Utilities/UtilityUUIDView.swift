@@ -39,11 +39,11 @@ struct UtilityUUIDView: View {
                     }.font(.callout)
                     if info.isVersion4 {
                         Label { Text(L.key("utilities.uuidValidV4")) } icon: { AppIcon.check.image }
-                            .foregroundStyle(.green)
+                            .foregroundStyle(.token(.ok))
                     }
                 } else {
                     Label { Text(L.key("utilities.uuidInvalid")) } icon: { AppIcon.warning.image }
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.token(.crit))
                 }
             }
         }

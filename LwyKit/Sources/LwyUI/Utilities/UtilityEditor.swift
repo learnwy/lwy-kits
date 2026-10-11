@@ -29,7 +29,7 @@ struct UtilityCalculationStatus<Value: Sendable>: View {
         }
         if let error = job.error {
             Label { Text(errorLabel(error)) } icon: { AppIcon.warning.image }
-                .foregroundStyle(.red)
+                .foregroundStyle(.token(.crit))
         }
     }
 
