@@ -25,7 +25,11 @@ public struct EmbeddedPresentation: Equatable, Sendable {
     }
 
     /// The web vocabulary names Simplified Chinese `zh-CN`; Apple stores `zh-Hans`.
-    public var webLanguage: String {
+    public var webLanguage: String { Self.webLanguage(language) }
+
+    /// The one mapping from the Apple language setting to the web `lang` value; the hint builder
+    /// and `isHintQuery` both read it.
+    static func webLanguage(_ language: AppLanguage) -> String {
         switch language {
         case .system: "system"
         case .english: "en"
@@ -61,7 +65,7 @@ public struct EmbeddedPresentation: Equatable, Sendable {
             case "embedded": if value != "1" { return false }
             case "mode": if AppTheme(rawValue: value) == nil { return false }
             case "palette": if AppPalette(rawValue: value) == nil { return false }
-            case "lang": if !["system", "en", "zh-CN"].contains(value) { return false }
+            case "lang": if !AppLanguage.allCases.map(webLanguage).contains(value) { return false }
             default: return false
             }
         }
