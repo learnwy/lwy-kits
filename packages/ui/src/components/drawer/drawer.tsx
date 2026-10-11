@@ -31,7 +31,7 @@ export function Drawer({ open, onClose, title, path, files, children }: DrawerPr
             {title ?? t('Details')}
           </span>
           {path != null && (
-            <span className="break-all font-mono text-[11px] text-fg-dim">{path}</span>
+            <span className="break-all font-mono text-fs-2 text-fg-dim">{path}</span>
           )}
           <button
             type="button"

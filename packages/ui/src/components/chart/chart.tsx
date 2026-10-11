@@ -62,14 +62,14 @@ export function LineChart({ series, width = 560, height = 160, pad = 8 }: LineCh
 export function BarRow({ label, pct, value }: BarRowProps) {
   return (
     <div className="my-[7px] flex items-center gap-3">
-      <div className="w-[120px] text-[13px] text-fg-muted">{label}</div>
+      <div className="w-[120px] text-fs-4 text-fg-muted">{label}</div>
       <div className="h-2 flex-1 overflow-hidden rounded-md bg-panel-2">
         <div
           className="h-full rounded-md bg-accent"
           style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
         />
       </div>
-      <div className="w-[52px] text-right text-[13px] tabular-nums">{value}</div>
+      <div className="w-[52px] text-right text-fs-4 tabular-nums">{value}</div>
     </div>
   );
 }

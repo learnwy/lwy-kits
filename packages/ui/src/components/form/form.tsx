@@ -9,7 +9,7 @@ import 'react-day-picker/style.css';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';
 
 const FIELD =
-  'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-[13px] text-fg';
+  'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-fs-4 text-fg';
 
 export function Select({ value, options, onChange, ariaLabel }: SelectProps) {
   return (
@@ -30,7 +30,7 @@ export function Select({ value, options, onChange, ariaLabel }: SelectProps) {
 
 export function Switch({ checked, onChange, label }: SwitchProps) {
   return (
-    <label className="flex cursor-pointer select-none items-center gap-2 text-[13px] text-fg-muted">
+    <label className="flex cursor-pointer select-none items-center gap-2 text-fs-4 text-fg-muted">
       <span
         role="switch"
         aria-label={typeof label === 'string' ? label : undefined}

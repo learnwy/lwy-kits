@@ -75,6 +75,7 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
     ' | :root | --code-fg',
     ' | :root | --radius-lg',
     ...Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
+    ...Array.from({ length: 4 }, (_, i) => ` | :root | --font-size-${i + 1}`),
     ' | :root[data-theme="dark"] | --code-bg',
     '@media (prefers-color-scheme: dark) | :root:not([data-theme="light"]) | --code-bg',
   ]);
@@ -109,6 +110,20 @@ test('styles.css imports the generated file and keeps no color literal in a toke
     );
   }
   assert.ok(!/\[data-palette=|\[data-theme=/.test(styles.replace(/\/\*[\s\S]*?\*\//g, '')));
+});
+
+test('text-fs-1 … text-fs-4 resolve to the former arbitrary sizes 10, 11, 12, 13 px', () => {
+  const tokens = declarations(generated);
+  const theme = styles.slice(styles.indexOf('@theme inline'));
+  for (const [step, px] of [
+    [1, '10px'],
+    [2, '11px'],
+    [3, '12px'],
+    [4, '13px'],
+  ]) {
+    assert.equal(tokens.get(` | :root | --font-size-${step}`), px, `step ${step}`);
+    assert.ok(theme.includes(`--text-fs-${step}: var(--font-size-${step});`), `text-fs-${step}`);
+  }
 });
 
 test('the generated stylesheet stands alone without Tailwind', () => {

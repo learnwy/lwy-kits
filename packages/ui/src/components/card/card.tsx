@@ -14,9 +14,9 @@ export function StatCard({
 }) {
   return (
     <div className={`${PANEL} px-[18px] py-4`}>
-      <h3 className="m-0 mb-1 text-[13px] font-medium text-fg-muted">{label}</h3>
+      <h3 className="m-0 mb-1 text-fs-4 font-medium text-fg-muted">{label}</h3>
       <div className="text-[27px] font-bold tracking-tight tabular-nums">{value}</div>
-      {sub != null && <div className="mt-0.5 text-[12px] text-fg-dim">{sub}</div>}
+      {sub != null && <div className="mt-0.5 text-fs-3 text-fg-dim">{sub}</div>}
     </div>
   );
 }
@@ -35,7 +35,7 @@ export function SectionCard({
       <header className="flex items-center gap-2.5 border-b border-border px-[18px] py-3.5 text-[14px] font-semibold">
         {title}
         {count != null && (
-          <span className="text-[12px] font-normal text-fg-dim tabular-nums">{count}</span>
+          <span className="text-fs-3 font-normal text-fg-dim tabular-nums">{count}</span>
         )}
       </header>
       <div className="px-[18px] py-4">{children}</div>
@@ -71,12 +71,12 @@ export function ItemCard({
         )}
       </div>
       {description != null && (
-        <div className="mt-1 line-clamp-3 text-[12px] text-fg-muted">{description}</div>
+        <div className="mt-1 line-clamp-3 text-fs-3 text-fg-muted">{description}</div>
       )}
     </div>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="py-2 text-[13px] italic text-fg-dim">{children}</div>;
+  return <div className="py-2 text-fs-4 italic text-fg-dim">{children}</div>;
 }

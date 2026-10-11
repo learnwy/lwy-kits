@@ -5,7 +5,7 @@ import type { TableProps } from './types';
 export function Table<T extends Record<string, unknown>>({ columns, rows }: TableProps<T>) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[13px]">
+      <table className="w-full border-collapse text-fs-4">
         <thead>
           <tr>
             {columns.map((c) => (
@@ -26,7 +26,7 @@ export function Table<T extends Record<string, unknown>>({ columns, rows }: Tabl
                 return (
                   <td
                     key={c.key}
-                    className={`border-b border-border px-[18px] py-2.5 align-top ${c.mono ? 'font-mono text-[12px]' : ''}`}
+                    className={`border-b border-border px-[18px] py-2.5 align-top ${c.mono ? 'font-mono text-fs-3' : ''}`}
                   >
                     {cell == null ? '' : cell}
                   </td>
