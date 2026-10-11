@@ -66,11 +66,20 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
   const expected = declarations(before);
   const actual = new Map([...declarations(generated), ...rootRules(styles)]);
   const added = [...actual.keys()].filter((key) => !expected.has(key));
-  // The spacing scale is new, unused by existing CSS, and shared with Apple; nothing else is.
-  assert.deepEqual(
-    added,
-    Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
-  );
+  // Added since the former blocks: the per-palette swatches (each palette's light accent, for
+  // the palette picker) and the spacing scale shared with Apple; nothing else is new.
+  assert.deepEqual(added, [
+    ...['cobalt', 'plum', 'slate', 'tide'].map((p) => ` | :root | --palette-swatch-${p}`),
+    ...Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
+  ]);
+  for (const [palette, hex] of [
+    ['cobalt', '#1677ff'],
+    ['tide', '#087e80'],
+    ['slate', '#4b627d'],
+    ['plum', '#8054bc'],
+  ]) {
+    assert.equal(actual.get(` | :root | --palette-swatch-${palette}`), hex, palette);
+  }
   for (const [key, value] of expected) {
     assert.equal(actual.get(key), value, key);
   }

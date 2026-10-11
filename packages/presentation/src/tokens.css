@@ -9,6 +9,10 @@
   --palette-dark: #69a7ff;
   --palette-soft-light: #e6f4ff;
   --palette-soft-dark: #152c48;
+  --palette-swatch-cobalt: #1677ff;
+  --palette-swatch-plum: #8054bc;
+  --palette-swatch-slate: #4b627d;
+  --palette-swatch-tide: #087e80;
   --accent: var(--palette-light);
   --accent-fg: #ffffff;
   --accent-soft: var(--palette-soft-light);
