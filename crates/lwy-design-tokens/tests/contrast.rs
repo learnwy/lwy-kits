@@ -1,7 +1,8 @@
 //! WCAG 2.x contrast for the text-on-surface pairs every client draws, in both modes and every
 //! palette: body text on the canvas, text on an accent fill, each status color on its soft
-//! background, and code-block text on its palette-tinted background. AA for normal text needs a ratio of at least 4.5:1. A new failing pair fails the
-//! build; changing a token to fix one is a visible change that needs its own decision.
+//! background, and code-block text on its palette-tinted background. AA for normal text needs a
+//! ratio of at least 4.5:1. A new failing pair fails the build; changing a token to fix one is a
+//! visible change that needs its own decision.
 //!
 //! Baseline: `KNOWN_BELOW_AA` lists pairs accepted below AA pending a decision. It must match
 //! exactly: a new failure fails, and a fixed pair fails until its entry is removed, so the list
