@@ -195,11 +195,11 @@ mod tests {
             "standalone"
         );
         for expected in [
-            "  --palette-light: #1677ff;\n",
+            "  --palette-light: #046dff;\n",
             "  --palette-soft-dark: #152c48;\n",
             "  --accent: var(--palette-light);\n",
             "  --sidebar-active-bg: var(--accent-soft);\n",
-            "  --palette-swatch-cobalt: #1677ff;\n",
+            "  --palette-swatch-cobalt: #046dff;\n",
             "  --palette-swatch-tide: #087e80;\n",
             "  --palette-swatch-slate: #4b627d;\n",
             "  --palette-swatch-plum: #8054bc;\n",
