@@ -19,19 +19,25 @@ test('without a policy the HTML profile applies and active content is forbidden'
   assert.deepEqual(config.FORBID_TAGS, [...ALWAYS_FORBIDDEN_TAGS]);
 });
 
-test('an allow-list can never admit an always-forbidden tag, in any case', () => {
+test('an allow-list can never admit an always-forbidden tag or an event handler, in any case', () => {
   const config = sanitizerConfig({
-    allowedTags: ['p', 'SCRIPT', 'a', 'iframe', 'style'],
-    allowedAttributes: ['href'],
+    allowedTags: ['p', 'SCRIPT', 'a', 'iframe', 'style', 'base', 'Link', 'meta'],
+    allowedAttributes: ['href', 'onerror', 'ONCLICK', 'title'],
   });
   assert.deepEqual(config.ALLOWED_TAGS, ['p', 'a']);
-  assert.deepEqual(config.ALLOWED_ATTR, ['href']);
+  assert.deepEqual(config.ALLOWED_ATTR, ['href', 'title']);
   assert.equal(config.USE_PROFILES, undefined);
 });
 
-test('extra forbidden tags add to the fixed set without duplicates', () => {
-  const config = sanitizerConfig({ forbidTags: ['img', 'script', 'form'] });
+test('an attribute allow-list without a tag allow-list is refused, not silently ignored', () => {
+  assert.throws(() => sanitizerConfig({ allowedAttributes: ['href'] }), /needs allowedTags/);
+});
+
+test('extra forbidden tags add to the fixed set without duplicates, in any case', () => {
+  const config = sanitizerConfig({ forbidTags: ['img', 'SCRIPT', 'form'] });
   assert.deepEqual(config.FORBID_TAGS, [...ALWAYS_FORBIDDEN_TAGS, 'img', 'form']);
+  const allowed = sanitizerConfig({ allowedTags: ['p', 'img'], forbidTags: ['IMG'] });
+  assert.deepEqual(allowed.ALLOWED_TAGS, ['p']);
 });
 
 test('without a browser DOM rendering fails closed instead of returning raw HTML', () => {
