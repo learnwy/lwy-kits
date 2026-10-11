@@ -19,7 +19,12 @@ define reject
 endef
 
 .PHONY: check
-check: editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+check: lockfile-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+
+.PHONY: lockfile-check
+lockfile-check: ## Every resolved URL in this repository's npm lockfile is on registry.npmjs.org
+	lockfile/test.sh
+	lockfile/check.sh package-lock.json
 
 .PHONY: ci-check
 ci-check: ## This repository's own workflow equals the gate template it ships

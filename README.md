@@ -76,6 +76,14 @@ cannot adopt it yet: those repositories are private, and the workflow's token ca
 another private repository. That needs either a read-only token secret or public repositories,
 which is the owner's decision. work is not on GitHub.
 
+## Keep lockfiles on the public registry
+
+`lockfile/check.sh <package-lock.json>...` fails when any `resolved` URL is not on
+`https://registry.npmjs.org/`: a library lockfile must not record an organization-internal
+registry, and a hosted CI runner cannot reach one. Run it from the repository's `make check`
+(this repository and lwy-web do). To regenerate a lockfile, remove it and run `npm install` with
+`NPM_CONFIG_REGISTRY=https://registry.npmjs.org/` and a fresh `--cache`.
+
 ## Self-check
 
 ```sh
