@@ -50,6 +50,29 @@ export function parsePresentationHint(search: string): PresentationHint | null {
   return hint;
 }
 
+/**
+ * Builds an embedded document's source with the host's presentation hint, the inverse of
+ * `parsePresentationHint`: `embedded=1` plus `mode`, `palette`, and `lang`, each only when set to
+ * a value of the vocabulary. The document's own query and fragment are preserved; an existing
+ * `embedded` parameter, or a hint parameter the hint sets, is replaced rather than duplicated.
+ *
+ * The hint carries presentation only, never credentials, tokens, or identity.
+ */
+export function embeddedPath(path: string, presentation: PresentationHint = {}): string {
+  const hash = path.indexOf('#');
+  const resource = hash < 0 ? path : path.slice(0, hash);
+  const fragment = hash < 0 ? '' : path.slice(hash);
+  const query = resource.indexOf('?');
+  const pathname = query < 0 ? resource : resource.slice(0, query);
+  const params = new URLSearchParams(query < 0 ? '' : resource.slice(query + 1));
+  params.set('embedded', '1');
+  for (const name of Object.keys(presentationHintParameters) as (keyof PresentationHint)[]) {
+    const value = presentation[name];
+    if (isPreferenceValue(name, value)) params.set(presentationHintParameters[name], value);
+  }
+  return `${pathname}?${params}${fragment}`;
+}
+
 export function resolveLocale(language: Preferences['language'], systemLanguage: string): Locale {
   if (language !== 'system') return language;
   return /^zh(?:-|$)/i.test(systemLanguage) ? 'zh-CN' : 'en';
