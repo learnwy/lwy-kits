@@ -41,6 +41,14 @@ A commit an agent authored or co-authored ends with exactly this trailer, after 
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
+## Check
+
+In an agent session, lwy's `lwy-cmdguard` PreToolUse hook reads an inline `git commit -m`
+message in a composition repository (the root, its submodules, and their worktrees) and refuses
+one whose subject has an unknown type, no scope, more than 72 characters, or a trailing period,
+or that does not end with the trailer above. A message it cannot read literally (`-F`, an
+editor, a shell expansion) is not checked, so the rest of this page still applies by hand.
+
 ## Branches
 
 Purpose-based names, `<type>/<short-kebab-slug>` (for example `feat/shared-libs-1`), never an
