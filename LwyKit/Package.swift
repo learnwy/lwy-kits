@@ -3,7 +3,8 @@
 //
 // Libraries are split by **reason to change**:
 //
-//   LwyCore       Pure value types, formatting, settings storage, and the developer-tool logic.
+//   LwyCore       Pure value types, formatting, settings storage, the developer-tool logic, and
+//                 `LwyLog` (per-subsystem `os.Logger` under a codes-and-counts privacy rule).
 //                 Zero dependencies.
 //   LwyI18n       Localization mechanics: `L.key` / `L.string`, `AppLanguage`, locale application.
 //                 It holds no strings; a product registers the bundle of its own catalog with
