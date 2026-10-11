@@ -67,9 +67,11 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
   const actual = new Map([...declarations(generated), ...rootRules(styles)]);
   const added = [...actual.keys()].filter((key) => !expected.has(key));
   // Added since the former blocks: the per-palette swatches (each palette's light accent, for
-  // the palette picker) and the spacing scale shared with Apple; nothing else is new.
+  // the palette picker), the large card radius, and the spacing scale shared with Apple; nothing
+  // else is new.
   assert.deepEqual(added, [
     ...['cobalt', 'plum', 'slate', 'tide'].map((p) => ` | :root | --palette-swatch-${p}`),
+    ' | :root | --radius-lg',
     ...Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
   ]);
   for (const [palette, hex] of [
