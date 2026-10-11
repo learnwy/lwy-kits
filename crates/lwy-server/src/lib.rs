@@ -14,7 +14,9 @@ mod auth;
 mod proxy;
 mod spa;
 
-pub use assets::{Asset, asset_response, find_asset};
+pub use assets::{
+    Asset, BinaryAsset, asset_response, binary_asset_response, find_asset, find_binary_asset,
+};
 pub use auth::{
     Auth, DeviceCheck, check_bearer, check_paired_or_primary_bearer, check_primary_bearer,
 };
