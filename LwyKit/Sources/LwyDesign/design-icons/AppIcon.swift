@@ -25,14 +25,17 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case entities
     case error
     case events
+    case feature
     case focus
     case grid
     case hash
+    case history
     case json
     case language
     case learn
     case memory
     case menuBar
+    case messages
     case models
     case network
     case networkOffline
@@ -41,14 +44,17 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case processor
     case quit
     case refresh
+    case reports
     case screenshot
     case search
     case settings
     case sidebar
+    case status
     case text
     case tools
     case upload
     case url
+    case utilities
     case uuid
     case warning
 
@@ -74,14 +80,17 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .entities: "cube.box"
         case .error: "exclamationmark.circle"
         case .events: "list.bullet.rectangle"
+        case .feature: "square.grid.2x2"
         case .focus: "rectangle.topthird.inset.filled"
         case .grid: "square.grid.2x2"
         case .hash: "number"
+        case .history: "doc.on.clipboard"
         case .json: "curlybraces"
         case .language: "globe"
         case .learn: "books.vertical"
         case .memory: "memorychip"
         case .menuBar: "square.stack.3d.up"
+        case .messages: "message"
         case .models: "brain"
         case .network: "network"
         case .networkOffline: "network.slash"
@@ -90,14 +99,17 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .processor: "cpu"
         case .quit: "power"
         case .refresh: "arrow.clockwise"
+        case .reports: "doc.text"
         case .screenshot: "camera.viewfinder"
         case .search: "magnifyingglass"
         case .settings: "gearshape"
         case .sidebar: "sidebar.left"
+        case .status: "network"
         case .text: "text.alignleft"
         case .tools: "wrench.and.screwdriver"
         case .upload: "arrow.up"
         case .url: "link"
+        case .utilities: "wrench.and.screwdriver"
         case .uuid: "key"
         case .warning: "exclamationmark.triangle.fill"
         }
