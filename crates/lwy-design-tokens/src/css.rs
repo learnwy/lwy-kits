@@ -54,8 +54,20 @@ fn css_px(n: u32) -> String {
 }
 
 fn css_shadow(tokens: &Tokens, mode: Mode) -> String {
+    css_layers(tokens, &tokens.semantic[&mode].shadow)
+}
+
+/// `--shadow-<name>` of every elevation in `mode`, in name order.
+fn css_elevations(tokens: &Tokens, mode: Mode) -> Vec<(String, String)> {
     tokens.semantic[&mode]
-        .shadow
+        .elevation
+        .iter()
+        .map(|(name, layers)| (format!("--shadow-{name}"), css_layers(tokens, layers)))
+        .collect()
+}
+
+fn css_layers(tokens: &Tokens, layers: &[crate::tokens::ShadowLayer]) -> String {
+    layers
         .iter()
         .map(|layer| {
             let hex = tokens
@@ -104,6 +116,12 @@ fn css_dark_declarations(tokens: &Tokens, indent: &str) -> String {
     );
     if light != dark {
         out.push_str(&format!("{indent}--shadow: {dark};\n"));
+    }
+    let light = css_elevations(tokens, Mode::Light);
+    for (name, dark) in css_elevations(tokens, Mode::Dark) {
+        if !light.iter().any(|(n, value)| *n == name && *value == dark) {
+            out.push_str(&format!("{indent}{name}: {dark};\n"));
+        }
     }
     out
 }
@@ -156,6 +174,9 @@ pub fn render_tokens_css(tokens: &Tokens) -> String {
         "  --shadow: {};\n",
         css_shadow(tokens, Mode::Light)
     ));
+    for (name, value) in css_elevations(tokens, Mode::Light) {
+        out.push_str(&format!("  {name}: {value};\n"));
+    }
     for (name, value) in &tokens.primitive.radius {
         out.push_str(&format!("  {}: {value};\n", radius_css_var(name)));
     }
@@ -206,6 +227,9 @@ mod tests {
             "  --palette-swatch-tide: #087e80;\n",
             "  --palette-swatch-slate: #4b627d;\n",
             "  --palette-swatch-plum: #8054bc;\n",
+            "  --backdrop: #00000066;\n",
+            "  --shadow-dialog: 0 20px 70px rgba(0,0,0,.2);\n",
+            "  --shadow-popover: 0 8px 28px rgba(0,0,0,.15);\n",
             "  --radius: 8px;\n",
             "  --radius-lg: 16px;\n",
             "  --radius-sm: 6px;\n",

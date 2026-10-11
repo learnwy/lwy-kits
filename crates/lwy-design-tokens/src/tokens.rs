@@ -4,7 +4,7 @@
 //! - `primitive` — named hex colors, plus the radius and spacing scales;
 //! - `palette` — per selectable palette, the accent values for each [`Mode`];
 //! - `semantic` — per [`Mode`], every role a client renders (`bg`, `fg`, `accent`, …) plus the
-//!   panel shadow.
+//!   panel shadow and the named elevations (`popover`, `dialog`).
 //!
 //! A color value is written as one of:
 //! - `#rrggbb` or `#rrggbbaa` — a literal;
@@ -112,6 +112,9 @@ pub struct ShadowLayer {
 pub struct SemanticMode {
     /// The `--shadow` layers of this mode.
     pub shadow: Vec<ShadowLayer>,
+    /// Elevation name (`popover`, `dialog`) → the layers of `--shadow-<name>` in this mode.
+    #[serde(default)]
+    pub elevation: BTreeMap<String, Vec<ShadowLayer>>,
     /// Role name → color value.
     #[serde(flatten)]
     pub colors: BTreeMap<String, String>,
@@ -362,13 +365,37 @@ impl Tokens {
                     current = next;
                 }
             }
-            for (i, layer) in semantic.shadow.iter().enumerate() {
-                let at = format!("semantic.{}.shadow[{i}]", mode.as_str());
-                self.check_literal(&at, &layer.color)?;
-                if !(0.0..=1.0).contains(&layer.opacity) {
-                    return Err(TokensError::InvalidOpacity {
-                        at,
-                        value: layer.opacity,
+            let shadows = std::iter::once(("shadow".to_string(), &semantic.shadow)).chain(
+                semantic
+                    .elevation
+                    .iter()
+                    .map(|(name, layers)| (format!("elevation.{name}"), layers)),
+            );
+            for (field, layers) in shadows {
+                for (i, layer) in layers.iter().enumerate() {
+                    let at = format!("semantic.{}.{field}[{i}]", mode.as_str());
+                    self.check_literal(&at, &layer.color)?;
+                    if !(0.0..=1.0).contains(&layer.opacity) {
+                        return Err(TokensError::InvalidOpacity {
+                            at,
+                            value: layer.opacity,
+                        });
+                    }
+                }
+            }
+        }
+        // Every mode defines the same elevations, with kebab-case names.
+        let names: BTreeSet<&String> = modes
+            .iter()
+            .flat_map(|(_, semantic)| semantic.elevation.keys())
+            .collect();
+        for &(mode, semantic) in &modes {
+            for name in &names {
+                check_name(name)?;
+                if !semantic.elevation.contains_key(*name) {
+                    return Err(TokensError::MissingRole {
+                        role: format!("elevation.{name}"),
+                        mode: mode.as_str(),
                     });
                 }
             }
@@ -569,7 +596,7 @@ mod tests {
             tokens.resolve("code-fg", Mode::Light, "tide"),
             tokens.resolve("fg", Mode::Light, "tide")
         );
-        assert_eq!(tokens.roles().count(), 27);
+        assert_eq!(tokens.roles().count(), 28);
         for role in tokens.roles() {
             for mode in Mode::ALL {
                 for palette in tokens.palettes() {
@@ -672,6 +699,28 @@ mod tests {
         })
         .unwrap_err();
         assert!(matches!(err, TokensError::ReferenceNotAllowed { .. }));
+    }
+
+    #[test]
+    fn rejects_an_elevation_defined_in_only_one_mode_or_with_a_bad_layer() {
+        let err = with(|doc| {
+            doc["semantic"]["dark"]["elevation"]
+                .as_object_mut()
+                .unwrap()
+                .remove("dialog");
+        })
+        .unwrap_err();
+        assert!(matches!(
+            err,
+            TokensError::MissingRole { role, mode: "dark" } if role == "elevation.dialog"
+        ));
+        let err =
+            with(|doc| doc["semantic"]["light"]["elevation"]["popover"][0]["opacity"] = 2.into())
+                .unwrap_err();
+        assert!(matches!(
+            err,
+            TokensError::InvalidOpacity { at, .. } if at == "semantic.light.elevation.popover[0]"
+        ));
     }
 
     #[test]
