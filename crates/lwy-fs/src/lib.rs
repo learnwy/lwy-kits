@@ -4,15 +4,19 @@
 //! - `document`    -- split a `---` frontmatter document into frontmatter and a byte-preserved body
 //! - `frontmatter` -- normalize and edit frontmatter through `serde_yaml::Value`, keeping unknown
 //!   keys
+//! - `edit`        -- read, parse, edit, and atomically write back a user-owned document; malformed
+//!   input is an error and is never overwritten
 
 #![deny(missing_docs)]
 
 mod atomic;
 mod document;
+mod edit;
 mod frontmatter;
 
 pub use atomic::{atomic_write, atomic_write_str};
 pub use document::{SplitDoc, SplitError, join_document, split_document};
+pub use edit::{EditError, EditOptions, Existing, edit_document};
 pub use frontmatter::{
     EmitError, append_to_sequence, emit_value, ensure_key, normalize_document, parse_frontmatter,
     set_nested_scalar, set_scalar,
