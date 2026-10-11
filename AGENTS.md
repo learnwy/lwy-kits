@@ -40,5 +40,6 @@ Commits follow `git/commit-convention.md`, including the
 
 `make check` is the gate: rustfmt and Clippy on `fixtures/rust`, Biome and `tsc` on
 `fixtures/biome` and `fixtures/tsconfig`, SwiftFormat and SwiftLint on `fixtures/swift`, each
-tool rejecting its fixture under `fixtures/rejected/`, and the repository's own `.editorconfig`
-equal to `editorconfig/.editorconfig`.
+tool rejecting its fixture under `fixtures/rejected/`, the repository's own `.editorconfig`
+equal to `editorconfig/.editorconfig`, and `release/test.sh` (the release script against fixture
+repositories). Every lwy library tags with `release/release.sh` (see the README).

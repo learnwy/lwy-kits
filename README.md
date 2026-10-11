@@ -81,3 +81,23 @@ toolchain, Node (Biome and TypeScript are pinned in `package.json`; `make` runs 
 
 Annotated tags `v<major>.<minor>.<patch>`. A change that makes previously accepted code fail is
 a minor version bump while below 1.0, and lands only after every consumer passes with it.
+
+## Release a library
+
+Every lwy library releases with `release/release.sh`, run from the library's own checkout on its
+landed `main` with a clean tree:
+
+```sh
+../standards/release/release.sh 0.3.0 "One line on what this release adds"
+```
+
+It sets the version in every manifest the repository has (the root `Cargo.toml`
+`[workspace.package]` or `[package]` version with `Cargo.lock` refreshed offline; the root
+`package.json` and its npm workspaces with `package-lock.json`), prepends a `CHANGELOG.md` entry
+listing the commit subjects since the previous tag, commits `chore(release): v<version>`, and
+creates the annotated tag `v<version>` with the message `lwy-<name> v<version>: <summary>`. It
+never pushes: it prints the exact-ref pushes for the branch and the tag. `RELEASE_DATE` overrides
+the entry date and `RELEASE_TRAILER` appends a trailer line (agent-made releases add the
+`Co-Authored-By` line). Commit subjects become the changelog, so they must already be fit for a
+public-capable repository (the commit convention requires that). `make check` runs
+`release/test.sh` against throwaway fixture repositories.

@@ -19,7 +19,11 @@ define reject
 endef
 
 .PHONY: check
-check: editorconfig-check rust-check biome-check tsconfig-check swift-check ## Run every self-check
+check: editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ## Run every self-check
+
+.PHONY: release-check
+release-check: ## The release script against throwaway fixture repositories
+	release/test.sh
 
 .PHONY: editorconfig-check
 editorconfig-check: ## This repository's own .editorconfig equals the one it ships
