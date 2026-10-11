@@ -7,7 +7,8 @@ organizational content, and it depends on no product or kit. Products consume it
 
 A resource change is a contract change for every client: keep ids stable, never change a
 rendered value or glyph as a side effect of another task, and regenerate every consumer's
-committed outputs in the same change set that consumes the new version.
+committed outputs in the same change set that consumes the new version. Every public item of the
+crate carries docs (`#![deny(missing_docs)]`).
 
 ## Formatting, linting, and gates (from lwy-standards)
 

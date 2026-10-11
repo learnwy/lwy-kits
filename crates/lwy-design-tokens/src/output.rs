@@ -23,6 +23,7 @@ pub enum Output {
 }
 
 impl Output {
+    /// Every output, in `lwy-design-gen --list` order.
     pub const ALL: [Output; 6] = [
         Output::Css,
         Output::Swift,

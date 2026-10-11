@@ -29,9 +29,11 @@ pub struct IconDef {
     pub sf_symbol: Option<String>,
 }
 
+/// The whole `icons.json` resource: the vocabulary and its fallback.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Icons {
+    /// The resource format version.
     pub version: u32,
     /// The id a renderer shows for an id it does not know.
     pub fallback: String,
@@ -39,23 +41,41 @@ pub struct Icons {
     pub icons: Vec<IconDef>,
 }
 
+/// Why `icons.json` was rejected.
 #[derive(Debug, thiserror::Error)]
 pub enum IconsError {
+    /// The resource is not valid JSON.
     #[error("icons.json is not valid JSON: {0}")]
     Json(#[from] serde_json::Error),
+    /// An id is not kebab-case with letter-led segments.
     #[error("icons.json: `{0}` is not a kebab-case id whose segments start with a letter")]
     InvalidId(String),
+    /// An id appears twice.
     #[error("icons.json: id `{0}` is defined twice")]
     DuplicateId(String),
+    /// A Lucide mapping is not a component name.
     #[error("icons.json: `{id}`: `{value}` is not a Lucide component name")]
-    InvalidLucide { id: String, value: String },
+    InvalidLucide {
+        /// The icon id.
+        id: String,
+        /// The mapping as written.
+        value: String,
+    },
+    /// An SF Symbol mapping is not a symbol name.
     #[error("icons.json: `{id}`: `{value}` is not an SF Symbol name")]
-    InvalidSfSymbol { id: String, value: String },
+    InvalidSfSymbol {
+        /// The icon id.
+        id: String,
+        /// The mapping as written.
+        value: String,
+    },
+    /// The fallback id has no Lucide glyph.
     #[error("icons.json: fallback `{0}` is not an icon with a Lucide glyph")]
     InvalidFallback(String),
 }
 
 impl Icons {
+    /// Parse and validate an `icons.json` document.
     pub fn parse(json: &str) -> Result<Icons, IconsError> {
         let icons: Icons = serde_json::from_str(json)?;
         icons.validate()?;

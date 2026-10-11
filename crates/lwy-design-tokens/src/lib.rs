@@ -12,6 +12,8 @@
 //! - `icon_render` — the icon vocabulary as Rust, TypeScript, Lucide, and Swift tables
 //! - `output`      — the named outputs and their rendering
 
+#![deny(missing_docs)]
+
 pub mod css;
 pub mod icon_render;
 pub mod icons;
