@@ -325,10 +325,10 @@ button:disabled {
   border-left: 1px solid var(--border-strong);
   background: var(--panel);
   color: var(--fg);
-  box-shadow: -8px 0 30px rgb(8 14 22 / 22%);
+  box-shadow: var(--shadow-dialog);
 }
 .lwy-detail-dialog::backdrop {
-  background: rgb(8 14 22 / 44%);
+  background: var(--backdrop);
 }
 .lwy-detail-panel {
   display: flex;
