@@ -10,8 +10,24 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { applyPresentationHint, hintedLocale, startReaderPresentation } =
+const { applyPresentationHint, hintedLocale, startReaderPresentation, startStandaloneTheme } =
   await loader.load('/src/reader.ts');
+
+/** An in-memory `Storage`; `failing` makes every access throw like a blocked origin. */
+function storage(entries = {}, failing = false) {
+  const map = new Map(Object.entries(entries));
+  return {
+    map,
+    getItem(key) {
+      if (failing) throw new Error('blocked');
+      return map.get(key) ?? null;
+    },
+    setItem(key, value) {
+      if (failing) throw new Error('blocked');
+      map.set(key, value);
+    },
+  };
+}
 
 /** The part of an `HTMLElement` the bootstrap touches. */
 function element(dataset = {}) {
@@ -59,4 +75,44 @@ test('starting a reader parses, applies, and reports the hint in one step', () =
     locale: undefined,
   });
   assert.deepEqual(plain.dataset, {});
+});
+
+test('a standalone reader applies its stored choice and keeps each change', () => {
+  const store = storage({ 'reader.mode': 'dark' });
+  const root = element({ palette: 'plum' });
+  const theme = startStandaloneTheme(root, store, 'reader.mode');
+  assert.equal(theme.mode, 'dark');
+  assert.deepEqual(root.dataset, { theme: 'dark', palette: 'plum' });
+  theme.set('light');
+  assert.deepEqual(root.dataset, { theme: 'light', palette: 'plum' });
+  assert.equal(store.map.get('reader.mode'), 'light');
+  theme.set('system');
+  assert.equal(theme.mode, 'system');
+  assert.deepEqual(root.dataset, { palette: 'plum' });
+  assert.equal(store.map.get('reader.mode'), 'system');
+  // A second page with the same storage starts from the stored choice.
+  assert.equal(startStandaloneTheme(element(), store, 'reader.mode').mode, 'system');
+});
+
+test('a standalone reader with nothing valid stored, or no storage, follows the system', () => {
+  for (const store of [storage(), storage({ 'reader.mode': 'sepia' }), undefined]) {
+    const root = element({ theme: 'dark' });
+    assert.equal(startStandaloneTheme(root, store, 'reader.mode').mode, 'system');
+    assert.deepEqual(root.dataset, {});
+  }
+});
+
+test('blocked storage never breaks the reader; the choice still applies to the page', () => {
+  const root = element();
+  const theme = startStandaloneTheme(root, storage({}, true), 'reader.mode');
+  assert.equal(theme.mode, 'system');
+  theme.set('dark');
+  assert.equal(theme.mode, 'dark');
+  assert.deepEqual(root.dataset, { theme: 'dark' });
+});
+
+test('each reader keeps its own key', () => {
+  const store = storage({ 'a.mode': 'dark', 'b.mode': 'light' });
+  assert.equal(startStandaloneTheme(element(), store, 'a.mode').mode, 'dark');
+  assert.equal(startStandaloneTheme(element(), store, 'b.mode').mode, 'light');
 });

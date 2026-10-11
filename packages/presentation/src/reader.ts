@@ -1,8 +1,10 @@
 // Bootstrap for vanilla pages (the offline learning readers) that load the generated
 // `tokens.css` instead of `@lwy/ui`. It applies the host's presentation hint to the document the
-// way `usePreferenceAppearance` does for React apps, and never reads or writes storage.
-import { parsePresentationHint, resolveLocale } from './preferences';
-import type { Locale, PresentationHint } from './types';
+// way `usePreferenceAppearance` does for React apps. An embedded page never touches storage; a
+// page opened standalone (no hint) may keep its own appearance choice through
+// `startStandaloneTheme`, with the storage the page passes in.
+import { isPreferenceValue, parsePresentationHint, resolveLocale } from './preferences';
+import type { AppearanceMode, Locale, PresentationHint } from './types';
 
 /** What a vanilla page learned from its document URL. */
 export interface ReaderPresentation {
@@ -39,4 +41,53 @@ export function startReaderPresentation(
   const hint = parsePresentationHint(search);
   applyPresentationHint(root, hint);
   return { hint, locale: hintedLocale(hint, systemLanguage) };
+}
+
+/** The part of `Storage` a standalone reader needs; reads and writes may throw. */
+export interface ReaderThemeStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** A standalone reader's appearance choice: `system` follows `prefers-color-scheme` live. */
+export interface StandaloneTheme {
+  /** The choice in effect. */
+  readonly mode: AppearanceMode;
+  /** Applies `mode` to the document and stores it; a storage failure keeps it for this page. */
+  set(mode: AppearanceMode): void;
+}
+
+/**
+ * For a reader opened without a host hint: applies the stored appearance (`system` when nothing
+ * valid is stored or storage is unavailable) and returns the control that changes it. `key` is
+ * the reader's own storage key, so each reader keeps its own choice. Call it only when
+ * `startReaderPresentation` reported no hint; an embedded reader follows its host.
+ */
+export function startStandaloneTheme(
+  root: HTMLElement,
+  storage: ReaderThemeStorage | undefined,
+  key: string,
+): StandaloneTheme {
+  let mode: AppearanceMode = 'system';
+  try {
+    const stored = storage?.getItem(key);
+    if (isPreferenceValue('mode', stored)) mode = stored;
+  } catch {
+    // Unavailable storage (privacy mode, file origin policy) leaves the system appearance.
+  }
+  applyPresentationHint(root, { mode });
+  return {
+    get mode() {
+      return mode;
+    },
+    set(next) {
+      mode = next;
+      applyPresentationHint(root, { mode });
+      try {
+        storage?.setItem(key, mode);
+      } catch {
+        // The choice still applies to this page.
+      }
+    },
+  };
 }
