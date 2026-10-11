@@ -49,8 +49,11 @@ public struct ClientWorkspaceView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     .background(palette.surface(colorScheme: colorScheme))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.06)))
+                    .clipShape(RoundedRectangle(cornerRadius: LwyTokens.Radius.lg))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LwyTokens.Radius.lg)
+                            .strokeBorder(.primary.opacity(0.06))
+                    )
                     .padding(sidebar ? [.trailing, .bottom] : [.horizontal, .bottom], LwyTokens.Space.step4)
                 }
             }

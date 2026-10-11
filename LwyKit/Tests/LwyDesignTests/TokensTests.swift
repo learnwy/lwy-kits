@@ -44,6 +44,7 @@ struct TokensTests {
         #expect(LwyTokens.rgba(.sidebarActiveBg, palette: .plum, scheme: .dark) == 0x3325_41FF)
         #expect(LwyTokens.rgba(.sidebar, palette: .tide, scheme: .light) == 0xFFFF_FFFF)
         #expect(LwyTokens.Radius.md == 8 && LwyTokens.Radius.sm == 6)
+        #expect(LwyTokens.Radius.lg == 16)
         #expect(LwyTokens.Space.step1 == 4 && LwyTokens.Space.step8 == 32)
     }
 

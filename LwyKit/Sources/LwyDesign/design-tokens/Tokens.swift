@@ -36,6 +36,7 @@ public enum TokenRole: String, CaseIterable, Sendable {
 public enum LwyTokens {
     /// Corner radii in points.
     public enum Radius {
+        public static let lg: CGFloat = 16
         public static let md: CGFloat = 8
         public static let sm: CGFloat = 6
     }
