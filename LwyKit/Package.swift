@@ -10,7 +10,8 @@
 //                 `L.register(bundle:)` at startup.
 //   LwyDesign     Theme, palette, generated design tokens and icons (`Tokens.swift`, `AppIcon.swift`
 //                 from lwy-design), and `EmbeddedPresentation`.
-//   LwyUI         Shared views: presentation settings and the developer tools.
+//   LwyUI         Shared views: presentation settings, the developer tools, status views, and the
+//                 bundled reader.
 //   LwyWorkspace  The shell: feature registration, the registry over an injected catalog,
 //                 navigation, the session, the workspace view, and `ShellFeatures` (settings, tools).
 //
@@ -45,7 +46,7 @@ let package = Package(
         .testTarget(name: "LwyCoreTests", dependencies: ["LwyCore"]),
         .testTarget(name: "LwyI18nTests", dependencies: ["LwyI18n", "LwyTestStrings"]),
         .testTarget(name: "LwyDesignTests", dependencies: ["LwyDesign", "LwyTestStrings"]),
-        .testTarget(name: "LwyUITests", dependencies: ["LwyUI"]),
+        .testTarget(name: "LwyUITests", dependencies: ["LwyUI", "LwyDesign"]),
         .testTarget(name: "LwyWorkspaceTests", dependencies: ["LwyWorkspace", "LwyUI", "LwyTestStrings"]),
     ]
 )
