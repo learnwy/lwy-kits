@@ -160,10 +160,12 @@ mod tests {
         assert_eq!(lucide("feature"), Some("Grid2X2"));
         assert_eq!(sf("menu-bar"), Some("square.stack.3d.up"));
         assert_eq!(sf("warning"), Some("exclamationmark.triangle.fill"));
+        // The Apple canteen feature's glyph, so it uses the vocabulary instead of a literal.
+        assert_eq!(sf("canteen"), Some("fork.knife"));
         // Ids the feature catalog uses without a glyph on either client stay in the vocabulary.
         assert!(icons.get("history").is_some() && icons.get("status").is_some());
         assert_eq!(icons.lucide().count(), 39);
-        assert_eq!(icons.sf_symbols().count(), 45);
+        assert_eq!(icons.sf_symbols().count(), 46);
     }
 
     fn with(mutate: impl FnOnce(&mut serde_json::Value)) -> Result<Icons, IconsError> {

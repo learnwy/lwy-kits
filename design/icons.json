@@ -5,7 +5,7 @@
     { "id": "atlas", "lucide": "Map" },
     { "id": "base64", "lucide": "Binary", "sfSymbol": "character.cursor.ibeam" },
     { "id": "battery", "sfSymbol": "battery.100" },
-    { "id": "canteen", "lucide": "UtensilsCrossed" },
+    { "id": "canteen", "lucide": "UtensilsCrossed", "sfSymbol": "fork.knife" },
     { "id": "charging", "sfSymbol": "bolt.fill" },
     { "id": "check", "lucide": "Check", "sfSymbol": "checkmark" },
     { "id": "chevron-down", "lucide": "ChevronDown" },
