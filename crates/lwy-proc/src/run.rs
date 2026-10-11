@@ -20,7 +20,7 @@ pub fn run_bounded(
 ) -> Result<Output, ProcessError> {
     std::thread::scope(|scope| {
         std::thread::Builder::new()
-            .name("lwy-process".into())
+            .name("lwy-proc".into())
             .spawn_scoped(scope, move || {
                 tokio::runtime::Builder::new_current_thread()
                     .enable_all()
