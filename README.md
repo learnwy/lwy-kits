@@ -71,7 +71,8 @@ make check
 
 It runs rustfmt and Clippy on `fixtures/rust` (and checks the fixture carries the preset
 verbatim), Biome and `tsc` on `fixtures/biome`, and SwiftFormat and SwiftLint on
-`fixtures/swift`; each must pass unchanged. Each tool must also reject its fixture under
+`fixtures/swift`; each must pass unchanged. It also checks that this repository's own
+`.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under
 `fixtures/rejected/`, which proves the configuration is actually applied. Requirements: a Rust
 toolchain, Node (Biome and TypeScript are pinned in `package.json`; `make` runs `npm ci`), and
 `swiftformat` and `swiftlint` on `PATH`.

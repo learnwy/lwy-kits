@@ -19,7 +19,11 @@ define reject
 endef
 
 .PHONY: check
-check: rust-check biome-check tsconfig-check swift-check ## Run every self-check
+check: editorconfig-check rust-check biome-check tsconfig-check swift-check ## Run every self-check
+
+.PHONY: editorconfig-check
+editorconfig-check: ## This repository's own .editorconfig equals the one it ships
+	diff .editorconfig editorconfig/.editorconfig
 
 .PHONY: rust-check
 rust-check: ## rustfmt and the Clippy preset on fixtures/rust
