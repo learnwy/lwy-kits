@@ -20,7 +20,8 @@ pub use assets::{
     Asset, BinaryAsset, asset_response, binary_asset_response, find_asset, find_binary_asset,
 };
 pub use auth::{
-    Auth, DeviceCheck, check_bearer, check_paired_or_primary_bearer, check_primary_bearer,
+    Auth, DeviceCheck, ScopeCheck, check_bearer, check_paired_or_primary_bearer,
+    check_primary_bearer, check_scoped_or_primary_bearer,
 };
 pub use diagnostics::{Clock, REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
 pub use proxy::{Upstream, proxy_router};

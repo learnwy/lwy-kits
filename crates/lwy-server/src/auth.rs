@@ -8,13 +8,21 @@ use std::sync::Arc;
 /// revocation takes effect immediately.
 pub type DeviceCheck = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
-/// Bearer authentication capability: one **primary** token + an optional **device verifier**.
+/// Verifies a **scoped** token for one request path: the host mints tokens that are valid only
+/// for the routes of one extension (a hosted page never holds the primary token), and this
+/// predicate answers whether `(token, path)` is within that scope. Consulted on every request,
+/// so expiry and revocation take effect immediately.
+pub type ScopeCheck = Arc<dyn Fn(&str, &str) -> bool + Send + Sync>;
+
+/// Bearer authentication capability: one **primary** token + an optional **device verifier**
+/// + an optional **scope verifier**.
 ///
-/// This type does no file I/O; device verification is an injected closure.
+/// This type does no file I/O; device and scope verification are injected closures.
 #[derive(Clone)]
 pub struct Auth {
     primary: Arc<String>,
     device_check: Option<DeviceCheck>,
+    scope_check: Option<ScopeCheck>,
 }
 
 impl Auth {
@@ -23,6 +31,7 @@ impl Auth {
         Self {
             primary: Arc::new(primary.into()),
             device_check: None,
+            scope_check: None,
         }
     }
 
@@ -30,6 +39,26 @@ impl Auth {
     pub fn with_device_check(mut self, f: DeviceCheck) -> Self {
         self.device_check = Some(f);
         self
+    }
+
+    /// Attach the scoped-token verifier.
+    pub fn with_scope_check(mut self, f: ScopeCheck) -> Self {
+        self.scope_check = Some(f);
+        self
+    }
+
+    /// Whether a nonempty token may reach `path`: the primary always, a scoped token only where
+    /// its scope verifier admits it. Paired devices are not admitted here.
+    pub fn accepts_for_path(&self, token: &str, path: &str) -> bool {
+        if self.accepts_primary(token) {
+            return true;
+        }
+        !token.is_empty()
+            && self
+                .scope_check
+                .as_ref()
+                .map(|f| f(token, path))
+                .unwrap_or(false)
     }
 
     /// Whether a token is valid for a route that explicitly admits paired devices.
@@ -81,6 +110,20 @@ pub fn check_paired_or_primary_bearer(
     }
 }
 
+/// Validate the primary bearer, or a scoped token whose scope admits this request path. For
+/// routes an extension's own page may call: its proxied API, its store, its events.
+pub fn check_scoped_or_primary_bearer(
+    headers: &HeaderMap,
+    path: &str,
+    auth: &Auth,
+) -> Result<(), (StatusCode, &'static str)> {
+    if auth.accepts_for_path(bearer_token(headers), path) {
+        Ok(())
+    } else {
+        Err((StatusCode::UNAUTHORIZED, "missing or invalid bearer token"))
+    }
+}
+
 fn bearer_token(headers: &HeaderMap) -> &str {
     let raw = headers
         .get("authorization")
@@ -113,6 +156,32 @@ mod tests {
         assert!(check_bearer(&h, &auth).is_err(), "no header → 401");
         h.insert("authorization", "Bearer ".parse().unwrap());
         assert!(check_bearer(&h, &auth).is_err(), "empty bearer → 401");
+    }
+
+    #[test]
+    fn scoped_token_is_admitted_only_where_its_scope_says() {
+        // A hosted page holds a token minted for one extension; it reaches that extension's
+        // routes and nothing else. The primary is admitted everywhere; a device token nowhere.
+        let auth = Auth::new("primary")
+            .with_scope_check(Arc::new(|token: &str, path: &str| {
+                token == "ext-tok" && path.starts_with("/api/canteen")
+            }))
+            .with_device_check(Arc::new(|t: &str| t == "dev-tok"));
+        let mut h = HeaderMap::new();
+        h.insert("authorization", "Bearer ext-tok".parse().unwrap());
+        assert!(check_scoped_or_primary_bearer(&h, "/api/canteen/menu", &auth).is_ok());
+        assert!(check_scoped_or_primary_bearer(&h, "/api/entities", &auth).is_err());
+        assert!(
+            check_bearer(&h, &auth).is_err(),
+            "primary-only routes still refuse it"
+        );
+        h.insert("authorization", "Bearer primary".parse().unwrap());
+        assert!(check_scoped_or_primary_bearer(&h, "/api/entities", &auth).is_ok());
+        h.insert("authorization", "Bearer dev-tok".parse().unwrap());
+        assert!(check_scoped_or_primary_bearer(&h, "/api/canteen/menu", &auth).is_err());
+        let plain = Auth::new("primary");
+        h.insert("authorization", "Bearer ext-tok".parse().unwrap());
+        assert!(check_scoped_or_primary_bearer(&h, "/api/canteen/menu", &plain).is_err());
     }
 
     #[test]

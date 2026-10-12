@@ -6,7 +6,7 @@
 //! public route cannot be turned into a protected one), and upstream redirects are returned to
 //! the client, never followed.
 
-use crate::auth::{Auth, check_bearer};
+use crate::auth::{Auth, check_scoped_or_primary_bearer};
 use axum::{
     Router,
     body::Body,
@@ -71,8 +71,10 @@ pub fn proxy_router(
 /// Forward to the upstream with the longest matching path prefix.
 async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
     let path = req.uri().path().to_string();
+    // The primary bearer, or a scoped token whose scope admits this path (an extension's own
+    // page reaching its own proxied API).
     if path.starts_with(st.protected_prefix)
-        && let Err(error) = check_bearer(req.headers(), &st.bearer)
+        && let Err(error) = check_scoped_or_primary_bearer(req.headers(), &path, &st.bearer)
     {
         return error.into_response();
     }
@@ -182,6 +184,45 @@ mod tests {
     #[test]
     fn empty_table_mounts_nothing() {
         assert!(proxy_router(vec![], "/api/", Arc::new(Auth::new("t"))).is_none());
+    }
+
+    #[tokio::test]
+    async fn scoped_token_reaches_only_its_own_protected_prefix() {
+        let base = spawn_upstream("app").await;
+        let auth = Auth::new("primary").with_scope_check(Arc::new(|token: &str, path: &str| {
+            token == "scoped" && path.starts_with("/api/app")
+        }));
+        let router = proxy_router(
+            vec![
+                Upstream {
+                    path: "/api/app".into(),
+                    base: base.clone(),
+                },
+                Upstream {
+                    path: "/api/other".into(),
+                    base,
+                },
+            ],
+            "/api/",
+            Arc::new(auth),
+        )
+        .unwrap();
+        assert_eq!(
+            send(&router, "/api/app/menu", Some("scoped")).await.0,
+            StatusCode::OK
+        );
+        assert_eq!(
+            send(&router, "/api/other/menu", Some("scoped")).await.0,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            send(&router, "/api/other/menu", Some("primary")).await.0,
+            StatusCode::OK
+        );
+        assert_eq!(
+            send(&router, "/api/app/menu", None).await.0,
+            StatusCode::UNAUTHORIZED
+        );
     }
 
     #[tokio::test]
