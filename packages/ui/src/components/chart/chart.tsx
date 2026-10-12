@@ -34,7 +34,11 @@ export function LineChart({ series, width = 560, height = 160, pad = 8 }: LineCh
       })}
       {series.map((s, si) => {
         if (!s.points.length) return null;
-        const pts = s.points.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+        // One bucket has no slope to draw: it spans the width as a level, not a point at the
+        // left edge whose area fill would read as a wedge.
+        const points = s.points.length === 1 ? [s.points[0], s.points[0]] : s.points;
+        const at = (i: number) => (s.points.length === 1 ? (i === 0 ? pad : width - pad) : x(i));
+        const pts = points.map((v, i) => `${at(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
         const color = s.color || 'var(--accent)';
         return (
           <g key={si}>
