@@ -16,6 +16,8 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
 
     public let origin: URL
     public private(set) var page: URL
+    /// A cached bundle directory the page may be read from instead of the daemon (offline).
+    public let fileRoot: URL?
     private let services: ExtensionHostServices
     private let onFailure: @MainActor () -> Void
     private let openExternal: @MainActor (URL) -> Void
@@ -24,13 +26,15 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     ///   - origin: The daemon base URL; only its scheme, host, and port may be navigated.
     ///   - page: The first page to load (already carrying the presentation hint).
     ///   - services: What the page may ask of its host.
+    ///   - fileRoot: A cached bundle directory; file URLs inside it are navigable (offline).
     ///   - onFailure: Called when a load fails (a load cancelled by a newer one is not a failure).
     ///   - openExternal: Opens an admitted external link; the system browser by default.
-    public init(origin: URL, page: URL, services: ExtensionHostServices,
+    public init(origin: URL, page: URL, services: ExtensionHostServices, fileRoot: URL? = nil,
                 onFailure: @escaping @MainActor () -> Void = {},
                 openExternal: @escaping @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser) {
         self.origin = origin
         self.page = page
+        self.fileRoot = fileRoot
         self.services = services
         self.onFailure = onFailure
         self.openExternal = openExternal
@@ -39,7 +43,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     /// Classifies a requested navigation.
     public func route(for url: URL?, navigationType: WKNavigationType) -> BundledReaderRoute {
         guard let url else { return .blocked }
-        if sameOrigin(url) { return .document }
+        if sameOrigin(url) || insideFileRoot(url) { return .document }
         if navigationType == .linkActivated, isPublicHTTPS(url) { return .externalLink }
         return .blocked
     }
@@ -51,7 +55,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         configuration.userContentController.add(self, name: Self.handlerName)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
-        view.load(URLRequest(url: page))
+        load(page, in: view)
         return view
     }
 
@@ -59,7 +63,21 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     public func apply(page next: URL, to view: WKWebView) {
         guard next != page else { return }
         page = next
-        view.load(URLRequest(url: next))
+        load(next, in: view)
+    }
+
+    private func load(_ url: URL, in view: WKWebView) {
+        if url.isFileURL, let fileRoot {
+            view.loadFileURL(url, allowingReadAccessTo: fileRoot)
+        } else {
+            view.load(URLRequest(url: url))
+        }
+    }
+
+    private func insideFileRoot(_ url: URL) -> Bool {
+        guard url.isFileURL, let fileRoot else { return false }
+        let root = fileRoot.standardizedFileURL.path
+        return url.standardizedFileURL.path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
     }
 
     /// Releases the handler the web view retains.
@@ -113,7 +131,9 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     }
 
     private func sameOrigin(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == origin.scheme?.lowercased()
+        // A file URL is never "the origin"; offline documents are admitted by the file root only.
+        !url.isFileURL && !origin.isFileURL
+            && url.scheme?.lowercased() == origin.scheme?.lowercased()
             && url.host?.lowercased() == origin.host?.lowercased()
             && (url.port ?? defaultPort(url.scheme)) == (origin.port ?? defaultPort(origin.scheme))
             && url.user == nil && url.password == nil
@@ -153,12 +173,29 @@ public struct WebExtensionView: View {
         EmbeddedPresentation(themeValue: theme, paletteValue: palette, languageValue: language)
     }
 
+    /// Online: the page on the daemon. Otherwise the cached bundle document, when the feature
+    /// is offline-capable and its snapshot is cached.
+    private struct Source {
+        let origin: URL
+        let page: URL
+        let fileRoot: URL?
+    }
+
+    private var source: Source? {
+        if let origin = host.baseURL,
+           let page = ExtensionCatalog.url(for: feature, baseURL: origin, presentation: presentation) {
+            return Source(origin: origin, page: page, fileRoot: nil)
+        }
+        guard let document = host.offlineDocument(for: feature) else { return nil }
+        return Source(origin: document, page: presentation.url(for: document),
+                      fileRoot: document.deletingLastPathComponent())
+    }
+
     public var body: some View {
-        let page = host.baseURL.flatMap { ExtensionCatalog.url(for: feature, baseURL: $0, presentation: presentation) }
         Group {
-            if let origin = host.baseURL, let page, !failed {
-                WebExtensionWebView(origin: origin, page: page, services: host.services(for: extensionID),
-                                    failed: $failed)
+            if let source, !failed {
+                WebExtensionWebView(origin: source.origin, page: source.page, fileRoot: source.fileRoot,
+                                    services: host.services(for: extensionID), failed: $failed)
             } else {
                 ContentUnavailableView {
                     Label { Text(L.key("workspace.extensionUnavailable")) } icon: { AppIcon.networkOffline.image }
@@ -180,12 +217,15 @@ public struct WebExtensionView: View {
 private struct WebExtensionWebView: NSViewRepresentable {
     let origin: URL
     let page: URL
+    let fileRoot: URL?
     let services: ExtensionHostServices
     @Binding var failed: Bool
 
     func makeCoordinator() -> WebExtensionController {
         let failed = $failed
-        return WebExtensionController(origin: origin, page: page, services: services) { failed.wrappedValue = true }
+        return WebExtensionController(origin: origin, page: page, services: services, fileRoot: fileRoot) {
+            failed.wrappedValue = true
+        }
     }
 
     func makeNSView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
@@ -198,12 +238,15 @@ private struct WebExtensionWebView: NSViewRepresentable {
 private struct WebExtensionWebView: UIViewRepresentable {
     let origin: URL
     let page: URL
+    let fileRoot: URL?
     let services: ExtensionHostServices
     @Binding var failed: Bool
 
     func makeCoordinator() -> WebExtensionController {
         let failed = $failed
-        return WebExtensionController(origin: origin, page: page, services: services) { failed.wrappedValue = true }
+        return WebExtensionController(origin: origin, page: page, services: services, fileRoot: fileRoot) {
+            failed.wrappedValue = true
+        }
     }
 
     func makeUIView(context: Context) -> WKWebView { context.coordinator.makeWebView() }

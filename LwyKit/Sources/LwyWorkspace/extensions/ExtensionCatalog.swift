@@ -31,10 +31,12 @@ public struct ExtensionFeatureEntry: Decodable, Equatable, Sendable {
     /// `service` (proxied through the daemon) or `static` (served from `/ext/<id>/`).
     public let ui: String
     public let offline: Bool
+    /// Content hash of an offline bundle; the cache keeps that bundle under this identity.
+    public let snapshot: String?
 
     public init(id: String, menu: String, path: String, group: String, order: Int = 0, icon: String? = nil,
                 titles: [String: String]? = nil, needs: String = "daemon", ui: String = "service",
-                offline: Bool = false) {
+                offline: Bool = false, snapshot: String? = nil) {
         self.id = id
         self.menu = menu
         self.path = path
@@ -45,6 +47,13 @@ public struct ExtensionFeatureEntry: Decodable, Equatable, Sendable {
         self.needs = needs
         self.ui = ui
         self.offline = offline
+        self.snapshot = snapshot
+    }
+
+    /// The bundle file the feature's path names (`algorithm-lab.html`), else `index.html`.
+    public var bundleDocument: String {
+        let last = URLComponents(string: path)?.path.split(separator: "/").last.map(String.init) ?? ""
+        return last.contains(".") ? last : "index.html"
     }
 
     /// The catalog group the manifest declared; an unknown one lands in the compatibility group.

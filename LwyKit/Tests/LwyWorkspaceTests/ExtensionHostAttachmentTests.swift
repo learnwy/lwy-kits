@@ -15,6 +15,16 @@ struct ExtensionHostAttachmentTests {
         var requests: [URLRequest] = []
         var minted = 0
         var registryStatus = 200
+        /// Whether the registry also lists an offline static bundle (`lab`).
+        var offlineBundle = false
+        static let labHash = String(repeating: "ab", count: 32)
+        private var labEntry: String {
+            """
+            ,{"id":"lab","boundary":"base","edition":"oss",
+              "features":[{"id":"lab","menu":"Lab","path":"/ext/lab/algorithm-lab.html","group":"learn","order":3,
+                           "needs":"offline","ui":"static","offline":true,"snapshot":"\(Self.labHash)"}]}
+            """
+        }
 
         func transport(_ request: URLRequest) async throws -> (Data, URLResponse) {
             requests.append(request)
@@ -32,7 +42,12 @@ struct ExtensionHostAttachmentTests {
                   "features":[{"id":"canteen","menu":"Canteen","path":"/canteen-app","group":"work","order":1,
                                "needs":"daemon","ui":"service","offline":false},
                               {"id":"hidden","menu":"Hidden","path":"/x","group":"work","order":2,
-                               "needs":"daemon","ui":"native","offline":false}]}]
+                               "needs":"daemon","ui":"native","offline":false}]}\(offlineBundle ? labEntry : "")]
+                """)
+            case "/api/extensions/lab/snapshot":
+                guard auth == "Bearer \(ExtensionHostAttachmentTests.primary)" else { return response(401, "") }
+                return response(200, """
+                {"hash":"\(Self.labHash)","files":[{"path":"algorithm-lab.html","size":5},{"path":"assets/app.js","size":2}]}
                 """)
             case "/api/ext/canteen/token":
                 guard request.httpMethod == "POST", auth == "Bearer \(ExtensionHostAttachmentTests.primary)" else {
@@ -41,16 +56,56 @@ struct ExtensionHostAttachmentTests {
                 minted += 1
                 return response(200, "{\"token\":\"scoped-\(minted)\",\"expires_in\":3600}")
             default:
+                if let body = Self.labFiles[path] { return response(200, body) }
                 guard auth.hasPrefix("Bearer scoped-") else { return response(401, "") }
                 if path.hasSuffix("/store/missing") { return response(404, "no such key") }
                 return response(200, "{\"menu\":[]}")
             }
         }
+
+        /// The offline bundle's files, served without a token like the daemon's `/ext/` route.
+        static let labFiles = ["/ext/lab/algorithm-lab.html": "<h1>x", "/ext/lab/assets/app.js": "1;"]
     }
 
-    private func attachment(_ daemon: Daemon, now: @escaping () -> Date = Date.init) -> ExtensionHostAttachment {
-        ExtensionHostAttachment(connection: ClientConnection(baseURL: Self.base, token: Self.primary),
+    private func cacheRoot(_ tag: String) -> URL {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lwy-ext-cache-\(ProcessInfo.processInfo.processIdentifier)-\(tag)", isDirectory: true)
+        try? FileManager.default.removeItem(at: root)
+        return root
+    }
+
+    private func attachment(_ daemon: Daemon, cache: ExtensionCache? = nil, connected: Bool = true,
+                            now: @escaping () -> Date = Date.init) -> ExtensionHostAttachment {
+        ExtensionHostAttachment(connection: connected ? ClientConnection(baseURL: Self.base, token: Self.primary) : nil,
+                                cache: cache ?? ExtensionCache(root: cacheRoot("default")),
                                 transport: { try await daemon.transport($0) }, now: now)
+    }
+
+    @Test("Offline bundles are cached under their snapshot hash and register without a daemon")
+    func offlineCache() async throws {
+        let daemon = Daemon()
+        daemon.offlineBundle = true
+        let cache = ExtensionCache(root: cacheRoot("offline"))
+        let online = attachment(daemon, cache: cache)
+        await online.refresh()
+        #expect(online.features.map(\.id) == ["canteen", "lab"])
+        let cached = try #require(cache.cached(feature: "lab", hash: Daemon.labHash))
+        #expect(FileManager.default.fileExists(atPath: cached.appendingPathComponent("algorithm-lab.html").path))
+        #expect(FileManager.default.fileExists(atPath: cached.appendingPathComponent("assets/app.js").path))
+        let fetched = daemon.requests.compactMap { $0.url?.path }.filter { $0.hasPrefix("/ext/lab/") }
+        #expect(fetched == ["/ext/lab/algorithm-lab.html", "/ext/lab/assets/app.js"])
+        // A second refresh finds the bundle cached and fetches nothing again.
+        let before = daemon.requests.count
+        await online.refresh()
+        #expect(daemon.requests.count == before + 1)
+        // Without a daemon, only the cached offline feature registers, from the saved registry.
+        let offline = attachment(daemon, cache: cache, connected: false)
+        #expect(offline.features.map(\.id) == ["lab"])
+        let lab = try #require(offline.entries.first?.features.first)
+        #expect(offline.offlineDocument(for: lab)?.lastPathComponent == "algorithm-lab.html")
+        let canteen = ExtensionFeatureEntry(id: "canteen", menu: "Canteen", path: "/canteen-app", group: "work")
+        #expect(offline.offlineDocument(for: canteen) == nil)
+        try? FileManager.default.removeItem(at: cache.root)
     }
 
     @Test("Refresh registers one web feature per hosted entry and skips unknown UI kinds")

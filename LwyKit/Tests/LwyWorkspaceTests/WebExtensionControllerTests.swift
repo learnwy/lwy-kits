@@ -58,6 +58,21 @@ struct WebExtensionControllerTests {
         }
     }
 
+    @Test("Offline, only file URLs inside the cached bundle are navigable")
+    func fileRoot() {
+        let root = URL(fileURLWithPath: "/Cache/lab/abc", isDirectory: true)
+        let web = WebExtensionController(origin: root, page: root.appendingPathComponent("algorithm-lab.html"),
+                                         services: NoServices(), fileRoot: root, openExternal: { _ in })
+        #expect(web.route(for: root.appendingPathComponent("algorithm-lab.html?embedded=1"), navigationType: .other) == .document)
+        #expect(web.route(for: root.appendingPathComponent("assets/app.js"), navigationType: .other) == .document)
+        #expect(web.route(for: URL(fileURLWithPath: "/Cache/lab/abcd/x.html"), navigationType: .other) == .blocked)
+        #expect(web.route(for: URL(fileURLWithPath: "/Cache/lab/abc/../other/x.html"), navigationType: .other) == .blocked)
+        #expect(web.route(for: URL(fileURLWithPath: "/etc/hosts"), navigationType: .other) == .blocked)
+        let online = controller()
+        #expect(online.route(for: root.appendingPathComponent("algorithm-lab.html"), navigationType: .other) == .blocked,
+                "without a file root no file URL is navigable")
+    }
+
     @Test("Applying the same page is a no-op and a new page replaces it")
     func apply() {
         let web = controller()

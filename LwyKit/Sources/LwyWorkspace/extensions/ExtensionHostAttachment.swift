@@ -30,19 +30,26 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
                                     languageValue: defaults.string(forKey: AppLanguage.storageKey) ?? "")
     }
 
+    /// Offline copies of static bundles, kept across connections.
+    public let cache: ExtensionCache
+
     @ObservationIgnored private var connection: ClientConnection?
     @ObservationIgnored private var tokens: [String: (token: String, expires: Date)] = [:]
     @ObservationIgnored private var now: () -> Date = Date.init
 
-    public init(connection: ClientConnection?) {
-        self.connection = connection
+    public required convenience init(connection: ClientConnection?) {
+        self.init(connection: connection, cache: ExtensionCache(),
+                  transport: { try await URLSession.shared.data(for: $0) }, now: Date.init)
     }
 
-    /// For tests: a fixed clock.
-    init(connection: ClientConnection?, transport: @escaping Transport, now: @escaping () -> Date) {
+    /// Injectable cache, transport, and clock.
+    public init(connection: ClientConnection?, cache: ExtensionCache, transport: @escaping Transport,
+                now: @escaping () -> Date) {
         self.connection = connection
+        self.cache = cache
         self.transport = transport
         self.now = now
+        if connection == nil { loadOffline() }
     }
 
     public func connectionDidChange(to connection: ClientConnection?) {
@@ -51,15 +58,15 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         entries = []
         features = []
         failure = nil
+        if connection == nil { loadOffline() }
     }
 
     public var baseURL: URL? { connection?.baseURL }
 
-    /// Reload the registry from the connected daemon; disconnected means an empty registry.
+    /// Reload the registry from the connected daemon; disconnected means the offline registry.
     public func refresh() async {
         guard let connection else {
-            entries = []
-            features = []
+            loadOffline()
             return
         }
         do {
@@ -69,14 +76,66 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
             }
             let decoded = try ExtensionCatalog.decode(data)
             entries = decoded
-            features = decoded.flatMap { entry in
-                entry.features
-                    .filter { $0.ui == "service" || $0.ui == "static" }
-                    .map { WebClientFeature.make(extension: entry.id, feature: $0, host: self) }
-            }
+            features = hosted(decoded)
             failure = nil
+            try? cache.saveRegistry(data)
+            await syncOffline(decoded, connection: connection)
         } catch {
             failure = error.localizedDescription
+        }
+    }
+
+    /// The cached bundle document for an offline feature, when its snapshot is cached.
+    public func offlineDocument(for feature: ExtensionFeatureEntry) -> URL? {
+        guard feature.offline, let hash = feature.snapshot,
+              let directory = cache.cached(feature: feature.id, hash: hash) else { return nil }
+        let document = directory.appendingPathComponent(feature.bundleDocument)
+        return FileManager.default.fileExists(atPath: document.path) ? document : nil
+    }
+
+    private func hosted(_ entries: [ExtensionEntry]) -> [ClientFeature] {
+        entries.flatMap { entry in
+            entry.features
+                .filter { $0.ui == "service" || $0.ui == "static" }
+                .map { WebClientFeature.make(extension: entry.id, feature: $0, host: self) }
+        }
+    }
+
+    /// Without a daemon, the last registry's offline features whose bundles are cached.
+    private func loadOffline() {
+        guard let saved = cache.loadRegistry() else { return }
+        let available = saved.map { entry in
+            ExtensionEntry(id: entry.id, boundary: entry.boundary, edition: entry.edition,
+                           features: entry.features.filter { offlineDocument(for: $0) != nil })
+        }.filter { !$0.features.isEmpty }
+        entries = available
+        features = hosted(available)
+    }
+
+    /// Fetch each offline bundle the registry names and not yet cached.
+    private func syncOffline(_ entries: [ExtensionEntry], connection: ClientConnection) async {
+        for feature in entries.flatMap(\.features) where feature.offline && feature.snapshot != nil {
+            guard let hash = feature.snapshot, cache.cached(feature: feature.id, hash: hash) == nil else { continue }
+            do {
+                let (data, response) = try await transport(request(
+                    connection, path: "/api/extensions/\(encode(feature.id))/snapshot", token: connection.token
+                ))
+                guard status(response) == 200 else { continue }
+                let snapshot = try JSONDecoder().decode(ExtensionSnapshot.self, from: data)
+                guard snapshot.hash == hash else { continue }
+                try await cache.sync(feature: feature.id, snapshot: snapshot) { path in
+                    let url = URL(string: "/ext/\(self.encode(feature.id))/\(path)", relativeTo: connection.baseURL)?.absoluteURL
+                        ?? connection.baseURL
+                    let (bytes, response) = try await self.transport(URLRequest(url: url))
+                    guard self.status(response) == 200 else {
+                        throw ExtensionHostError.transport("bundle file \(path) answered \(self.status(response))")
+                    }
+                    return bytes
+                }
+            } catch {
+                // The feature still opens online; the next refresh retries the cache.
+                continue
+            }
         }
     }
 
