@@ -96,7 +96,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     private func hosted(_ entries: [ExtensionEntry]) -> [ClientFeature] {
         entries.flatMap { entry in
             entry.features
-                .filter { $0.ui == "service" || $0.ui == "static" }
+                .filter { ["service", "static", "route"].contains($0.ui) }
                 .map { WebClientFeature.make(extension: entry.id, feature: $0, host: self) }
         }
     }
