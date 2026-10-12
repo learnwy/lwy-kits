@@ -258,10 +258,33 @@ async function dispatch(
  * window on the page's own origin are accepted. Throws when the page is not embedded, so a
  * standalone open fails loudly instead of waiting on a host that is not there.
  */
+/** The WebKit message handler name a native shell installs, and the DOM event it replies on. */
+export const WEBKIT_HANDLER = 'lwyHost';
+export const WEBKIT_EVENT = 'lwy-host-message';
+
+interface WebKitBridge {
+  webkit?: { messageHandlers?: Record<string, { postMessage(message: unknown): void }> };
+}
+
 export function connectHost(options: { timeoutMs?: number } = {}): Host & { close(): void } {
-  if (typeof window === 'undefined' || window.parent === window) {
-    throw new Error('not embedded in an lwy host');
+  if (typeof window === 'undefined') throw new Error('not embedded in an lwy host');
+  // A native shell (a WebKit web view) comes first: it installs a message handler and delivers
+  // replies as DOM events on this window.
+  const native = (window as unknown as WebKitBridge).webkit?.messageHandlers?.[WEBKIT_HANDLER];
+  if (native) {
+    return createHostClient(
+      {
+        send: (message) => native.postMessage(message),
+        subscribe(listener) {
+          const handler = (event: Event) => listener((event as CustomEvent).detail);
+          window.addEventListener(WEBKIT_EVENT, handler);
+          return () => window.removeEventListener(WEBKIT_EVENT, handler);
+        },
+      },
+      options,
+    );
   }
+  if (window.parent === window) throw new Error('not embedded in an lwy host');
   const parent = window.parent;
   const origin = window.location.origin;
   return createHostClient(
