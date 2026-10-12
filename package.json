@@ -5,6 +5,7 @@
   "description": "Shared lwy web kit: @lwy/ui (React), @lwy/presentation (framework-free), @lwy/tooling (build and test helpers).",
   "workspaces": [
     "packages/presentation",
+    "packages/host",
     "packages/ui",
     "packages/tooling"
   ],

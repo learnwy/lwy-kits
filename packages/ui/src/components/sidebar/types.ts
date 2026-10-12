@@ -9,6 +9,10 @@ export interface NavItem {
   proxied?: boolean;
   boundary?: string;
   icon?: IconName;
+  /** Title per language tag for an extension item; `menu` is the wire-language title. */
+  titles?: Record<string, string>;
+  /** The extension (package) that declared this item; set for hosted items only. */
+  extension?: string;
   children?: NavItem[];
 }
 

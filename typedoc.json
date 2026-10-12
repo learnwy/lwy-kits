@@ -7,6 +7,7 @@
     "packages/presentation/src/preferences.ts",
     "packages/presentation/src/reader.ts",
     "packages/presentation/src/markdown.ts",
+    "packages/host/src/index.ts",
     "packages/tooling/src/ssr-loader.mjs",
     "packages/tooling/src/vite-preset.mjs",
     "packages/tooling/src/reader.mjs"
