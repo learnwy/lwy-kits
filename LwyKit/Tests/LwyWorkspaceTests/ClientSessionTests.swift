@@ -70,6 +70,39 @@ struct ClientSessionTests {
     }
 }
 
+@Suite("App session credential store")
+@MainActor
+struct ClientSessionCredentialTests {
+    @Test("A saved connection is restored at creation, written on connect, and cleared on disconnect")
+    func storeLifecycle() throws {
+        let saved = ClientConnection(baseURL: URL(string: "https://example.test")!, token: "kept")
+        let store = InMemoryCredentialStore(saved)
+        let session = ClientSession(credentials: store)
+        #expect(session.connected)
+        #expect(session.endpoint == "https://example.test")
+        #expect(session.attachment(ConnectionProbe.self).seen == [saved])
+
+        try session.connect(endpoint: "http://127.0.0.1:3456", token: "replacement")
+        #expect(store.load() == ClientConnection(baseURL: URL(string: "http://127.0.0.1:3456")!, token: "replacement"))
+
+        #expect(throws: ClientSessionError.missingToken) {
+            try session.connect(endpoint: "http://127.0.0.1:3456", token: " ")
+        }
+        #expect(store.load()?.token == "replacement", "a rejected connection is not saved")
+
+        session.disconnect()
+        #expect(store.load() == nil)
+        #expect(ClientSession(credentials: store).connected == false)
+    }
+
+    @Test("Without a store every session starts disconnected")
+    func noStore() throws {
+        let session = ClientSession()
+        try session.connect(endpoint: "https://example.test", token: "session-token")
+        #expect(!ClientSession().connected)
+    }
+}
+
 @MainActor private final class ConnectionProbe: ClientSessionAttachment {
     var seen: [ClientConnection?]
     init(connection: ClientConnection?) { seen = [connection] }

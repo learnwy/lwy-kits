@@ -24,7 +24,10 @@ public protocol ClientSessionAttachment: AnyObject {
     func connectionDidChange(to connection: ClientConnection?)
 }
 
-/// A connection belongs to this app session. Credentials are never written to preferences.
+/// A connection belongs to this app session. Credentials are never written to preferences;
+/// a host that wants the connection remembered between launches passes a
+/// `ClientCredentialStore` (the apps pass the Keychain), which the session restores from at
+/// creation, writes on every accepted connection, and clears on disconnect.
 @MainActor
 @Observable
 public final class ClientSession {
@@ -53,9 +56,20 @@ public final class ClientSession {
         else { dirtyFeatures.remove(canonical(featureID)) }
     }
 
-    public init() { featureAliases = [:] }
+    private let credentials: ClientCredentialStore
 
-    init(featureAliases: [String: String]) { self.featureAliases = featureAliases }
+    public convenience init(credentials: ClientCredentialStore = NoCredentialStore()) {
+        self.init(featureAliases: [:], credentials: credentials)
+    }
+
+    init(featureAliases: [String: String], credentials: ClientCredentialStore = NoCredentialStore()) {
+        self.featureAliases = featureAliases
+        self.credentials = credentials
+        if let saved = credentials.load() {
+            connection = saved
+            endpoint = saved.baseURL.absoluteString
+        }
+    }
 
     private func canonical(_ featureID: String) -> String { featureAliases[featureID] ?? featureID }
 
@@ -85,6 +99,7 @@ public final class ClientSession {
         connection = replacement
         self.endpoint = url.absoluteString
         generation = UUID()
+        credentials.save(replacement)
         notifyAttachments(replacement)
     }
 
@@ -93,6 +108,7 @@ public final class ClientSession {
         connection = nil
         endpoint = nil
         generation = UUID()
+        credentials.clear()
         notifyAttachments(nil)
     }
 

@@ -22,16 +22,18 @@ public struct ClientWorkspaceView: View {
     /// `catalog` is the product's feature catalog; it owns the group and order of every id it
     /// names. With `hostsExtensions`, the extensions the connected daemon lists are registered
     /// beside `features` at runtime (lwy arch/21); a compiled feature keeps its id when both
-    /// name it.
+    /// name it. `credentials` is where the session keeps its connection between launches; the
+    /// default keeps nothing.
     public init(features: [ClientFeature], catalog: ClientFeatureCatalog,
-                requestedFeature: Binding<String?> = .constant(nil), hostsExtensions: Bool = true) {
+                requestedFeature: Binding<String?> = .constant(nil), hostsExtensions: Bool = true,
+                credentials: ClientCredentialStore = NoCredentialStore()) {
         let registry = try? ClientFeatureRegistry(features: features, catalog: catalog)
         let aliases = registry?.aliases ?? [:]
         baseFeatures = features
         self.catalog = catalog
         self.hostsExtensions = hostsExtensions
         _requestedFeature = requestedFeature
-        _session = State(initialValue: ClientSession(featureAliases: aliases))
+        _session = State(initialValue: ClientSession(featureAliases: aliases, credentials: credentials))
         _navigation = State(initialValue: ClientNavigation(selection: registry?.initialSelection, aliases: aliases))
     }
 
