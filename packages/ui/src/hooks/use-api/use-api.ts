@@ -1,12 +1,41 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { WEBKIT_HANDLER, connectHost } from '@lwy/host';
 import { ApiSession } from './session';
 
 export type ApiOptions = RequestInit;
 export type ConnCallback = (ok: boolean, msg: string) => void;
 const TOKEN_KEY = 'lwy-token';
+/** The placeholder token of a session whose host attaches the real one. */
+export const HOST_TOKEN = 'host';
 let session: ApiSession | undefined;
 
+/**
+ * Under a native host (an lwy app's web view) the page holds no token: every request goes to
+ * the host, which attaches a token scoped to this extension. Returns `undefined` elsewhere.
+ */
+function hostedSession(): ApiSession | undefined {
+  const bridge = (window as unknown as { webkit?: { messageHandlers?: Record<string, unknown> } })
+    .webkit?.messageHandlers?.[WEBKIT_HANDLER];
+  if (!bridge) return undefined;
+  const host = connectHost();
+  const send: typeof fetch = async (input, init = {}) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const headers: Record<string, string> = {};
+    new Headers(init.headers).forEach((value, key) => {
+      if (key.toLowerCase() !== 'authorization') headers[key] = value;
+    });
+    const result = await host.call(url, {
+      method: init.method ?? 'GET',
+      headers,
+      body: typeof init.body === 'string' ? init.body : undefined,
+    });
+    return new Response(result.body, { status: result.status, headers: result.headers });
+  };
+  return new ApiSession(HOST_TOKEN, () => {}, send);
+}
+
 function browserSession(): ApiSession {
+  if (!session) session = hostedSession();
   if (!session) {
     let token = '';
     try {
