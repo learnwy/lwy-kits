@@ -40,9 +40,11 @@ public struct ClientWorkspaceView: View {
         try? ClientFeatureRegistry(features: baseFeatures + hostedFeatures, catalog: catalog)
     }
 
+    /// The daemon's features minus the ids the compiled ones own, former ids included, so a
+    /// registry entry can never make the whole registration invalid.
     private var hostedFeatures: [ClientFeature] {
         guard hostsExtensions else { return [] }
-        let compiled = Set(baseFeatures.map(\.id))
+        let compiled = Set(baseFeatures.flatMap { [$0.id] + $0.aliases })
         return session.attachment(ExtensionHostAttachment.self).features.filter { !compiled.contains($0.id) }
     }
 
@@ -82,8 +84,13 @@ public struct ClientWorkspaceView: View {
         .onAppear(perform: selectRequestedFeature)
         .onChange(of: requestedFeature) { _, _ in selectRequestedFeature() }
         .task(id: session.generation) {
-            guard hostsExtensions, session.connected else { return }
-            await session.attachment(ExtensionHostAttachment.self).refresh()
+            if hostsExtensions, session.connected {
+                await session.attachment(ExtensionHostAttachment.self).refresh()
+            }
+            // A selected hosted feature this connection no longer lists has no page to show;
+            // land on the first feature instead of an empty content host.
+            guard !Task.isCancelled, navigation.selection != nil, selected == nil else { return }
+            navigation.select(registry?.initialSelection, session: session)
         }
         .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $navigation.requiresConfirmation,
                             titleVisibility: .visible) {

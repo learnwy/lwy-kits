@@ -9,8 +9,8 @@ public enum ClientFeatureGroup: String, CaseIterable, Sendable {
 }
 
 /// A product's feature catalog as the shell uses it: each catalog id with its navigation group,
-/// in catalog order. The product injects it (lwy passes the one derived from its generated
-/// `FeatureCatalog.features`); the shell never compiles a product's catalog in.
+/// in catalog order. The product injects it (lwy passes `.empty` since its features arrive from
+/// the daemon's extension registry at runtime); the shell never compiles a product's catalog in.
 public struct ClientFeatureCatalog: Sendable {
     /// One catalog feature: its id and the navigation group the catalog assigns it.
     public struct Entry: Equatable, Sendable {
@@ -61,6 +61,9 @@ public struct ClientFeature: Identifiable {
     public fileprivate(set) var group: ClientFeatureGroup
     public let refreshesWithConnection: Bool
     private let localizedTitle: LocalizedStringResource?
+    /// Wording from a locale-keyed runtime source (a hosted feature's manifest titles) rather
+    /// than the string catalog; `title(locale:)` resolves through it.
+    private let titleResolver: ((Locale) -> String)?
     let content: @MainActor (ClientSession) -> AnyView
 
     /// Compatibility boundary for externally supplied symbols and localized titles.
@@ -75,6 +78,7 @@ public struct ClientFeature: Identifiable {
         icon = nil
         self.group = group
         localizedTitle = nil
+        titleResolver = nil
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content
     }
@@ -87,6 +91,7 @@ public struct ClientFeature: Identifiable {
         self.aliases = aliases
         self.title = String(localized: title)
         localizedTitle = title
+        titleResolver = nil
         self.icon = icon
         systemImage = icon.systemImage
         self.group = group
@@ -94,7 +99,25 @@ public struct ClientFeature: Identifiable {
         self.content = content
     }
 
+    /// A feature registered at runtime whose title comes from `title(locale)`, so the shell shows
+    /// it in the app's language like a catalog-titled feature.
+    init(id: String, title: @escaping (Locale) -> String, systemImage: String,
+         group: ClientFeatureGroup, refreshesWithConnection: Bool,
+         content: @escaping @MainActor (ClientSession) -> AnyView) {
+        self.id = id
+        aliases = []
+        self.title = title(.current)
+        localizedTitle = nil
+        titleResolver = title
+        icon = nil
+        self.systemImage = systemImage
+        self.group = group
+        self.refreshesWithConnection = refreshesWithConnection
+        self.content = content
+    }
+
     public func title(locale: Locale) -> String {
+        if let titleResolver { return titleResolver(locale) }
         guard var resource = localizedTitle else { return title }
         resource.locale = locale
         return String(localized: resource)

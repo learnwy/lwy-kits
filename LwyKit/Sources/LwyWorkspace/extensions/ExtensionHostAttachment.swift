@@ -71,6 +71,9 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         }
         do {
             let (data, response) = try await transport(request(connection, path: "/api/extensions", token: connection.token))
+            // The session replaced or dropped the connection while the registry was in flight:
+            // that daemon's answer belongs to a session that no longer exists.
+            guard self.connection == connection else { return }
             guard status(response) == 200 else {
                 throw ExtensionHostError.transport("extension registry answered \(status(response))")
             }
@@ -124,8 +127,11 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
                 let snapshot = try JSONDecoder().decode(ExtensionSnapshot.self, from: data)
                 guard snapshot.hash == hash else { continue }
                 try await cache.sync(feature: feature.id, snapshot: snapshot) { path in
-                    let url = URL(string: "/ext/\(self.encode(feature.id))/\(path)", relativeTo: connection.baseURL)?.absoluteURL
-                        ?? connection.baseURL
+                    // Public bundle files carry no token; each path component is encoded so a
+                    // file name the URL grammar rejects fails the sync instead of caching the
+                    // daemon's root document under that name.
+                    let encodedPath = path.split(separator: "/").map { self.encode(String($0)) }.joined(separator: "/")
+                    let url = try self.url(connection, path: "/ext/\(self.encode(feature.id))/\(encodedPath)")
                     let (bytes, response) = try await self.transport(URLRequest(url: url))
                     guard self.status(response) == 200 else {
                         throw ExtensionHostError.transport("bundle file \(path) answered \(self.status(response))")
@@ -141,9 +147,17 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
 
     /// A live token scoped to `extension`, minted with the primary when none is cached.
     public func scopedToken(for extensionID: String) async throws -> String {
-        if let cached = tokens[extensionID], cached.expires > now().addingTimeInterval(60) {
-            return cached.token
-        }
+        if let cached = liveToken(for: extensionID) { return cached }
+        return try await mintScopedToken(for: extensionID)
+    }
+
+    /// The cached token for `extensionID` while it has more than a minute left.
+    private func liveToken(for extensionID: String) -> String? {
+        guard let cached = tokens[extensionID], cached.expires > now().addingTimeInterval(60) else { return nil }
+        return cached.token
+    }
+
+    private func mintScopedToken(for extensionID: String) async throws -> String {
         guard let connection else { throw ExtensionHostError.refused("not connected") }
         let (data, response) = try await transport(request(
             connection, path: "/api/ext/\(encode(extensionID))/token", token: connection.token, method: "POST"
@@ -154,6 +168,8 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
               let expiresIn = object["expires_in"] as? Double else {
             throw ExtensionHostError.transport("cannot mint a token for \(extensionID)")
         }
+        // A token minted by a daemon the session has since left must not serve the next one.
+        guard self.connection == connection else { throw ExtensionHostError.refused("not connected") }
         tokens[extensionID] = (token, now().addingTimeInterval(expiresIn))
         return token
     }
@@ -163,8 +179,23 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
                      init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
         guard path.hasPrefix("/api/") else { throw ExtensionHostError.refused("only /api/ paths may be called") }
         guard let connection else { throw ExtensionHostError.refused("not connected") }
-        let token = try await scopedToken(for: extensionID)
-        var request = request(connection, path: path, token: token, method: callInit.method)
+        let reusedToken = liveToken(for: extensionID) != nil
+        let result = try await send(connection, path: path, token: scopedToken(for: extensionID), init: callInit)
+        // Scoped tokens live in the daemon's memory, so a restart invalidates every cached one
+        // (lwy arch/21) long before it expires here: mint once more and retry a reused token.
+        guard result.status == 401, reusedToken else { return result }
+        tokens[extensionID] = nil
+        return try await send(connection, path: path, token: mintScopedToken(for: extensionID), init: callInit)
+    }
+
+    private func send(_ connection: ClientConnection, path: String, token: String,
+                      init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
+        var request = try request(connection, path: path, token: token, method: callInit.method)
+        // The resolved path must stay under `/api/`: dot segments in the page's path are not a
+        // way onto another route with this token.
+        guard request.url?.path.hasPrefix("/api/") == true else {
+            throw ExtensionHostError.refused("only /api/ paths may be called")
+        }
         for (name, value) in callInit.headers where name.lowercased() != "authorization" {
             request.setValue(value, forHTTPHeaderField: name)
         }
@@ -184,11 +215,20 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     }
 
     private func request(_ connection: ClientConnection, path: String, token: String,
-                         method: String = "GET") -> URLRequest {
-        var request = URLRequest(url: URL(string: path, relativeTo: connection.baseURL)?.absoluteURL ?? connection.baseURL)
+                         method: String = "GET") throws -> URLRequest {
+        var request = try URLRequest(url: url(connection, path: path))
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         return request
+    }
+
+    /// `path` on the daemon origin; a path the URL grammar rejects is refused rather than sent
+    /// to the origin's root.
+    private func url(_ connection: ClientConnection, path: String) throws -> URL {
+        guard let url = URL(string: path, relativeTo: connection.baseURL)?.absoluteURL else {
+            throw ExtensionHostError.refused("invalid path")
+        }
+        return url
     }
 
     private func status(_ response: URLResponse) -> Int { (response as? HTTPURLResponse)?.statusCode ?? 0 }

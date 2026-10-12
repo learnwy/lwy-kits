@@ -9,12 +9,13 @@ public enum WebClientFeature {
     public static func make(extension extensionID: String, feature: ExtensionFeatureEntry,
                             host: ExtensionHostAttachment) -> ClientFeature {
         ClientFeature(id: feature.id,
-                      title: feature.title(for: Locale.current),
+                      title: { feature.title(for: $0) },
                       systemImage: AppIcon(wireName: feature.icon).systemImage,
                       group: feature.navigationGroup,
-                      refreshesWithConnection: true) { _ in
-            AnyView(WebExtensionView(extensionID: extensionID, feature: feature, host: host))
-        }
+                      refreshesWithConnection: true,
+                      content: { _ in
+                          AnyView(WebExtensionView(extensionID: extensionID, feature: feature, host: host))
+                      })
     }
 }
 
