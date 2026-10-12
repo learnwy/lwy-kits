@@ -139,6 +139,16 @@ public struct ClientWorkspaceView: View {
                         }
                     }
                 }
+                // A registry fetch that failed used to be silent: the hosted features just
+                // never appeared. Say so where they would have been listed.
+                if hostsExtensions, let failure = session.attachment(ExtensionHostAttachment.self).failure {
+                    Label { Text(L.key("workspace.extensionRegistryFailed")) } icon: { AppIcon.warning.image }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, LwyTokens.Space.step3)
+                        .help(Text(verbatim: failure))
+                        .accessibilityIdentifier("workspace.extensionRegistryFailed")
+                }
             }
             .padding(.horizontal, LwyTokens.Space.step3)
             .padding(.bottom, LwyTokens.Space.step5)
