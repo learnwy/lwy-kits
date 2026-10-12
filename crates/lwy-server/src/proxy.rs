@@ -58,12 +58,14 @@ pub fn proxy_router(
         bearer,
     };
     let mut router = Router::new();
-    // Register a prefix proxy for each path (path and path/*).
+    // Register a prefix proxy for each path: the path itself, the path with a trailing slash
+    // (axum's `{*rest}` never matches an empty tail), and everything below it.
     for up in state.upstreams.iter() {
-        router = router.route(&up.path, any(proxy_handler)).route(
-            &format!("{}/{{*rest}}", up.path.trim_end_matches('/')),
-            any(proxy_handler),
-        );
+        let prefix = up.path.trim_end_matches('/');
+        router = router
+            .route(prefix, any(proxy_handler))
+            .route(&format!("{prefix}/"), any(proxy_handler))
+            .route(&format!("{prefix}/{{*rest}}"), any(proxy_handler));
     }
     Some(router.with_state(state))
 }
@@ -252,6 +254,11 @@ mod tests {
         assert_eq!(
             send(&router, "/app/page", None).await,
             (StatusCode::OK, "outer /app/page".into())
+        );
+        // The bare prefix with a trailing slash is the app's own index, not the shell's.
+        assert_eq!(
+            send(&router, "/app/", None).await,
+            (StatusCode::OK, "outer /app/".into())
         );
         assert_eq!(
             send(&router, "/app/nested/page", None).await,
