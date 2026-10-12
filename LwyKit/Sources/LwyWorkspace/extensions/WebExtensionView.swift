@@ -1,0 +1,215 @@
+import LwyDesign
+import LwyI18n
+import LwyUI
+import SwiftUI
+import WebKit
+
+/// Owns one web view that shows a hosted extension page from the daemon origin and serves it the
+/// host API over the `lwyHost` WebKit message handler. Navigation stays on the daemon origin;
+/// an activated public `https` link opens outside; anything else is blocked.
+@MainActor
+public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    /// The name the page's `@lwy/host` looks for under `window.webkit.messageHandlers`.
+    public static let handlerName = "lwyHost"
+    /// The DOM event the host dispatches to deliver replies and events to the page.
+    public static let eventName = "lwy-host-message"
+
+    public let origin: URL
+    public private(set) var page: URL
+    private let services: ExtensionHostServices
+    private let onFailure: @MainActor () -> Void
+    private let openExternal: @MainActor (URL) -> Void
+
+    /// - Parameters:
+    ///   - origin: The daemon base URL; only its scheme, host, and port may be navigated.
+    ///   - page: The first page to load (already carrying the presentation hint).
+    ///   - services: What the page may ask of its host.
+    ///   - onFailure: Called when a load fails (a load cancelled by a newer one is not a failure).
+    ///   - openExternal: Opens an admitted external link; the system browser by default.
+    public init(origin: URL, page: URL, services: ExtensionHostServices,
+                onFailure: @escaping @MainActor () -> Void = {},
+                openExternal: @escaping @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser) {
+        self.origin = origin
+        self.page = page
+        self.services = services
+        self.onFailure = onFailure
+        self.openExternal = openExternal
+    }
+
+    /// Classifies a requested navigation.
+    public func route(for url: URL?, navigationType: WKNavigationType) -> BundledReaderRoute {
+        guard let url else { return .blocked }
+        if sameOrigin(url) { return .document }
+        if navigationType == .linkActivated, isPublicHTTPS(url) { return .externalLink }
+        return .blocked
+    }
+
+    /// A new web view with no persistent website data, the host handler installed, loading the page.
+    public func makeWebView() -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.userContentController.add(self, name: Self.handlerName)
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.navigationDelegate = self
+        view.load(URLRequest(url: page))
+        return view
+    }
+
+    /// Loads a new page URL (a presentation change) when it differs from the current one.
+    public func apply(page next: URL, to view: WKWebView) {
+        guard next != page else { return }
+        page = next
+        view.load(URLRequest(url: next))
+    }
+
+    /// Releases the handler the web view retains.
+    public func detach(_ view: WKWebView) {
+        view.stopLoading()
+        view.navigationDelegate = nil
+        view.configuration.userContentController.removeScriptMessageHandler(forName: Self.handlerName)
+    }
+
+    /// The script that delivers one host message to the page.
+    public static func deliveryScript(for message: [String: Any]) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: message),
+              let json = String(data: data, encoding: .utf8) else { return nil }
+        return "window.dispatchEvent(new CustomEvent('\(eventName)', { detail: \(json) }));"
+    }
+
+    public func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+        let body = message.body
+        let view = message.webView
+        Task { @MainActor [services] in
+            guard let reply = await ExtensionHostProtocol.dispatch(body, services: services),
+                  let script = Self.deliveryScript(for: reply), let view else { return }
+            _ = try? await view.evaluateJavaScript(script)
+        }
+    }
+
+    public func webView(_: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                        decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        let url = navigationAction.request.url
+        switch route(for: url, navigationType: navigationAction.navigationType) {
+        case .document:
+            decisionHandler(.allow)
+        case .externalLink:
+            decisionHandler(.cancel)
+            if let url { openExternal(url) }
+        case .blocked:
+            decisionHandler(.cancel)
+        }
+    }
+
+    public func webView(_: WKWebView, didFail _: WKNavigation!, withError error: Error) { report(error) }
+
+    public func webView(_: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) {
+        report(error)
+    }
+
+    private func report(_ error: Error) {
+        let failure = error as NSError
+        if failure.domain == NSURLErrorDomain, failure.code == NSURLErrorCancelled { return }
+        onFailure()
+    }
+
+    private func sameOrigin(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == origin.scheme?.lowercased()
+            && url.host?.lowercased() == origin.host?.lowercased()
+            && (url.port ?? defaultPort(url.scheme)) == (origin.port ?? defaultPort(origin.scheme))
+            && url.user == nil && url.password == nil
+    }
+
+    private func defaultPort(_ scheme: String?) -> Int? {
+        switch scheme?.lowercased() {
+        case "https": 443
+        case "http": 80
+        default: nil
+        }
+    }
+
+    private func isPublicHTTPS(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" && url.host?.isEmpty == false && url.user == nil && url.password == nil
+    }
+}
+
+/// A hosted extension page under the app's presentation. Disconnected or failed, it shows the
+/// shell's own wording; a notice the page raised is shown as an alert.
+public struct WebExtensionView: View {
+    private let extensionID: String
+    private let feature: ExtensionFeatureEntry
+    private let host: ExtensionHostAttachment
+    @State private var failed = false
+    @AppStorage(ThemeStorage.key) private var theme = AppTheme.system.rawValue
+    @AppStorage(AppPalette.storageKey) private var palette = AppPalette.cobalt.rawValue
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
+
+    public init(extensionID: String, feature: ExtensionFeatureEntry, host: ExtensionHostAttachment) {
+        self.extensionID = extensionID
+        self.feature = feature
+        self.host = host
+    }
+
+    private var presentation: EmbeddedPresentation {
+        EmbeddedPresentation(themeValue: theme, paletteValue: palette, languageValue: language)
+    }
+
+    public var body: some View {
+        let page = host.baseURL.flatMap { ExtensionCatalog.url(for: feature, baseURL: $0, presentation: presentation) }
+        Group {
+            if let origin = host.baseURL, let page, !failed {
+                WebExtensionWebView(origin: origin, page: page, services: host.services(for: extensionID),
+                                    failed: $failed)
+            } else {
+                ContentUnavailableView {
+                    Label { Text(L.key("workspace.extensionUnavailable")) } icon: { AppIcon.networkOffline.image }
+                } description: { Text(L.key("workspace.extensionUnavailableHint")) }
+            }
+        }
+        .alert(host.notices.last?.title ?? "", isPresented: Binding(
+            get: { !host.notices.isEmpty },
+            set: { shown in if !shown { host.notices.removeAll() } }
+        )) {
+            Button(role: .cancel) {} label: { Text(L.key("workspace.dismissNotice")) }
+        } message: {
+            if let body = host.notices.last?.body { Text(verbatim: body) }
+        }
+    }
+}
+
+#if os(macOS)
+private struct WebExtensionWebView: NSViewRepresentable {
+    let origin: URL
+    let page: URL
+    let services: ExtensionHostServices
+    @Binding var failed: Bool
+
+    func makeCoordinator() -> WebExtensionController {
+        let failed = $failed
+        return WebExtensionController(origin: origin, page: page, services: services) { failed.wrappedValue = true }
+    }
+
+    func makeNSView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
+
+    func updateNSView(_ view: WKWebView, context: Context) { context.coordinator.apply(page: page, to: view) }
+
+    static func dismantleNSView(_ view: WKWebView, coordinator: WebExtensionController) { coordinator.detach(view) }
+}
+#else
+private struct WebExtensionWebView: UIViewRepresentable {
+    let origin: URL
+    let page: URL
+    let services: ExtensionHostServices
+    @Binding var failed: Bool
+
+    func makeCoordinator() -> WebExtensionController {
+        let failed = $failed
+        return WebExtensionController(origin: origin, page: page, services: services) { failed.wrappedValue = true }
+    }
+
+    func makeUIView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
+
+    func updateUIView(_ view: WKWebView, context: Context) { context.coordinator.apply(page: page, to: view) }
+
+    static func dismantleUIView(_ view: WKWebView, coordinator: WebExtensionController) { coordinator.detach(view) }
+}
+#endif

@@ -1,0 +1,217 @@
+import Foundation
+import LwyDesign
+import LwyI18n
+import LwyUI
+import Observation
+
+/// The session's extension host (lwy arch/21): fetches the daemon's extension registry when a
+/// connection is installed, turns each hosted feature into a `ClientFeature`, and makes every
+/// daemon call a page asks for with a token scoped to that page's extension. The primary token
+/// stays in this object; a page never receives it.
+@MainActor
+@Observable
+public final class ExtensionHostAttachment: ClientSessionAttachment {
+    /// One HTTP exchange; `URLSession` by default, injectable for tests.
+    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
+    public private(set) var entries: [ExtensionEntry] = []
+    public private(set) var features: [ClientFeature] = []
+    /// Why the last refresh produced no registry, for the shell to show; `nil` when it succeeded.
+    public private(set) var failure: String?
+    /// Notices pages asked the host to show, newest last; the hosting view presents them.
+    public var notices: [ExtensionNotice] = []
+
+    @ObservationIgnored public var transport: Transport = { try await URLSession.shared.data(for: $0) }
+    /// The app's current presentation, read at call time so a page sees the latest setting.
+    @ObservationIgnored public var presentation: @MainActor () -> EmbeddedPresentation = {
+        let defaults = UserDefaults.standard
+        return EmbeddedPresentation(themeValue: defaults.string(forKey: ThemeStorage.key) ?? "",
+                                    paletteValue: defaults.string(forKey: AppPalette.storageKey) ?? "",
+                                    languageValue: defaults.string(forKey: AppLanguage.storageKey) ?? "")
+    }
+
+    @ObservationIgnored private var connection: ClientConnection?
+    @ObservationIgnored private var tokens: [String: (token: String, expires: Date)] = [:]
+    @ObservationIgnored private var now: () -> Date = Date.init
+
+    public init(connection: ClientConnection?) {
+        self.connection = connection
+    }
+
+    /// For tests: a fixed clock.
+    init(connection: ClientConnection?, transport: @escaping Transport, now: @escaping () -> Date) {
+        self.connection = connection
+        self.transport = transport
+        self.now = now
+    }
+
+    public func connectionDidChange(to connection: ClientConnection?) {
+        self.connection = connection
+        tokens = [:]
+        entries = []
+        features = []
+        failure = nil
+    }
+
+    public var baseURL: URL? { connection?.baseURL }
+
+    /// Reload the registry from the connected daemon; disconnected means an empty registry.
+    public func refresh() async {
+        guard let connection else {
+            entries = []
+            features = []
+            return
+        }
+        do {
+            let (data, response) = try await transport(request(connection, path: "/api/extensions", token: connection.token))
+            guard status(response) == 200 else {
+                throw ExtensionHostError.transport("extension registry answered \(status(response))")
+            }
+            let decoded = try ExtensionCatalog.decode(data)
+            entries = decoded
+            features = decoded.flatMap { entry in
+                entry.features
+                    .filter { $0.ui == "service" || $0.ui == "static" }
+                    .map { WebClientFeature.make(extension: entry.id, feature: $0, host: self) }
+            }
+            failure = nil
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    /// A live token scoped to `extension`, minted with the primary when none is cached.
+    public func scopedToken(for extensionID: String) async throws -> String {
+        if let cached = tokens[extensionID], cached.expires > now().addingTimeInterval(60) {
+            return cached.token
+        }
+        guard let connection else { throw ExtensionHostError.refused("not connected") }
+        let (data, response) = try await transport(request(
+            connection, path: "/api/ext/\(encode(extensionID))/token", token: connection.token, method: "POST"
+        ))
+        guard status(response) == 200,
+              let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let token = object["token"] as? String,
+              let expiresIn = object["expires_in"] as? Double else {
+            throw ExtensionHostError.transport("cannot mint a token for \(extensionID)")
+        }
+        tokens[extensionID] = (token, now().addingTimeInterval(expiresIn))
+        return token
+    }
+
+    /// A daemon call on behalf of `extension`'s page: `/api/` paths only, scoped token attached.
+    public func call(extension extensionID: String, path: String,
+                     init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
+        guard path.hasPrefix("/api/") else { throw ExtensionHostError.refused("only /api/ paths may be called") }
+        guard let connection else { throw ExtensionHostError.refused("not connected") }
+        let token = try await scopedToken(for: extensionID)
+        var request = request(connection, path: path, token: token, method: callInit.method)
+        for (name, value) in callInit.headers where name.lowercased() != "authorization" {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        request.httpBody = callInit.body?.data(using: .utf8)
+        let (data, response) = try await transport(request)
+        var headers: [String: String] = [:]
+        for (name, value) in (response as? HTTPURLResponse)?.allHeaderFields ?? [:] {
+            if let name = name as? String, let value = value as? String { headers[name.lowercased()] = value }
+        }
+        return ExtensionHostCallResult(status: status(response), headers: headers,
+                                       body: String(bytes: data, encoding: .utf8) ?? "")
+    }
+
+    /// The host services one page of `extension` talks to.
+    public func services(for extensionID: String) -> ExtensionHostServices {
+        AttachmentHostServices(extensionID: extensionID, host: self)
+    }
+
+    private func request(_ connection: ClientConnection, path: String, token: String,
+                         method: String = "GET") -> URLRequest {
+        var request = URLRequest(url: URL(string: path, relativeTo: connection.baseURL)?.absoluteURL ?? connection.baseURL)
+        request.httpMethod = method
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    private func status(_ response: URLResponse) -> Int { (response as? HTTPURLResponse)?.statusCode ?? 0 }
+
+    private func encode(_ component: String) -> String {
+        component.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? component
+    }
+}
+
+/// A notice a page asked the host to show.
+public struct ExtensionNotice: Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public let title: String
+    public let body: String?
+
+    public init(title: String, body: String?) {
+        id = UUID()
+        self.title = title
+        self.body = body
+    }
+}
+
+/// `ExtensionHostServices` for one extension, backed by the attachment.
+@MainActor
+final class AttachmentHostServices: ExtensionHostServices {
+    private let extensionID: String
+    private unowned let host: ExtensionHostAttachment
+    /// Opens an admitted external link; the system browser by default.
+    var openExternal: @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser
+
+    init(extensionID: String, host: ExtensionHostAttachment) {
+        self.extensionID = extensionID
+        self.host = host
+    }
+
+    func presentation() -> [String: String] {
+        let hint = host.presentation()
+        return ["mode": hint.theme.rawValue, "palette": hint.palette.rawValue, "language": hint.webLanguage]
+    }
+
+    func call(path: String, init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
+        try await host.call(extension: extensionID, path: path, init: callInit)
+    }
+
+    private func storePath(_ key: String) -> String {
+        let safe = key.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? key
+        let ext = extensionID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? extensionID
+        return "/api/ext/\(ext)/store/\(safe)"
+    }
+
+    func storeGet(key: String) async throws -> Any? {
+        let result = try await call(path: storePath(key), init: ExtensionHostCallInit())
+        if result.status == 404 { return nil }
+        guard result.status == 200, let data = result.body.data(using: .utf8) else {
+            throw ExtensionHostError.transport("store read failed (\(result.status))")
+        }
+        return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+    }
+
+    func storeSet(key: String, value: Any?) async throws {
+        let data = try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: [.fragmentsAllowed])
+        let result = try await call(path: storePath(key), init: ExtensionHostCallInit(
+            method: "PUT", headers: ["content-type": "application/json"],
+            body: String(bytes: data, encoding: .utf8) ?? "null"
+        ))
+        guard result.status == 204 else { throw ExtensionHostError.transport("store write failed (\(result.status))") }
+    }
+
+    func storeDelete(key: String) async throws {
+        let result = try await call(path: storePath(key), init: ExtensionHostCallInit(method: "DELETE"))
+        guard result.status == 204 else { throw ExtensionHostError.transport("store delete failed (\(result.status))") }
+    }
+
+    func notify(title: String, body: String?) async throws {
+        host.notices.append(ExtensionNotice(title: title, body: body))
+    }
+
+    func open(url: String) async throws {
+        guard let target = URL(string: url), target.scheme?.lowercased() == "https",
+              target.host?.isEmpty == false, target.user == nil, target.password == nil else {
+            throw ExtensionHostError.refused("only public https URLs may be opened")
+        }
+        openExternal(target)
+    }
+}

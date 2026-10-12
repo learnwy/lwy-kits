@@ -1,0 +1,126 @@
+import Foundation
+import LwyDesign
+@testable import LwyWorkspace
+import Testing
+
+@Suite("Extension host attachment: registry, scoped tokens, calls")
+@MainActor
+struct ExtensionHostAttachmentTests {
+    private static let primary = "primary-secret"
+    private static let base = URL(string: "http://127.0.0.1:3456")!
+
+    /// A fake daemon that records every request and answers the registry, minting, and data.
+    @MainActor
+    private final class Daemon {
+        var requests: [URLRequest] = []
+        var minted = 0
+        var registryStatus = 200
+
+        func transport(_ request: URLRequest) async throws -> (Data, URLResponse) {
+            requests.append(request)
+            let path = request.url?.path ?? ""
+            let auth = request.value(forHTTPHeaderField: "Authorization") ?? ""
+            func response(_ status: Int, _ body: String) -> (Data, URLResponse) {
+                (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil,
+                                                  headerFields: ["Content-Type": "application/json"])!)
+            }
+            switch path {
+            case "/api/extensions":
+                guard auth == "Bearer \(ExtensionHostAttachmentTests.primary)" else { return response(401, "") }
+                return response(registryStatus, """
+                [{"id":"canteen","boundary":"work","edition":"internal",
+                  "features":[{"id":"canteen","menu":"Canteen","path":"/canteen-app","group":"work","order":1,
+                               "needs":"daemon","ui":"service","offline":false},
+                              {"id":"hidden","menu":"Hidden","path":"/x","group":"work","order":2,
+                               "needs":"daemon","ui":"native","offline":false}]}]
+                """)
+            case "/api/ext/canteen/token":
+                guard request.httpMethod == "POST", auth == "Bearer \(ExtensionHostAttachmentTests.primary)" else {
+                    return response(401, "")
+                }
+                minted += 1
+                return response(200, "{\"token\":\"scoped-\(minted)\",\"expires_in\":3600}")
+            default:
+                guard auth.hasPrefix("Bearer scoped-") else { return response(401, "") }
+                if path.hasSuffix("/store/missing") { return response(404, "no such key") }
+                return response(200, "{\"menu\":[]}")
+            }
+        }
+    }
+
+    private func attachment(_ daemon: Daemon, now: @escaping () -> Date = Date.init) -> ExtensionHostAttachment {
+        ExtensionHostAttachment(connection: ClientConnection(baseURL: Self.base, token: Self.primary),
+                                transport: { try await daemon.transport($0) }, now: now)
+    }
+
+    @Test("Refresh registers one web feature per hosted entry and skips unknown UI kinds")
+    func refresh() async {
+        let daemon = Daemon()
+        let host = attachment(daemon)
+        await host.refresh()
+        #expect(host.failure == nil)
+        #expect(host.entries.map(\.id) == ["canteen"])
+        #expect(host.features.map(\.id) == ["canteen"])
+        #expect(host.features.first?.group == .work)
+        daemon.registryStatus = 500
+        await host.refresh()
+        #expect(host.failure?.isEmpty == false)
+        host.connectionDidChange(to: nil)
+        #expect(host.features.isEmpty && host.entries.isEmpty && host.failure == nil)
+        await host.refresh()
+        #expect(host.features.isEmpty)
+    }
+
+    @Test("Calls carry a scoped token minted once with the primary, and never the primary itself")
+    func scopedCalls() async throws {
+        let daemon = Daemon()
+        let host = attachment(daemon)
+        let first = try await host.call(extension: "canteen", path: "/api/canteen/menu", init: ExtensionHostCallInit())
+        #expect(first.status == 200 && first.body == "{\"menu\":[]}")
+        #expect(first.headers["content-type"] == "application/json")
+        _ = try await host.call(extension: "canteen", path: "/api/canteen/menu",
+                                init: ExtensionHostCallInit(method: "POST", headers: ["Authorization": "Bearer forged"],
+                                                            body: "{}"))
+        #expect(daemon.minted == 1)
+        let data = daemon.requests.filter { $0.url?.path != "/api/ext/canteen/token" }
+        #expect(data.count == 2)
+        for request in data {
+            #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer scoped-1")
+        }
+        #expect(data.last?.httpMethod == "POST")
+        #expect(data.last?.httpBody == Data("{}".utf8))
+        await #expect(throws: ExtensionHostError.refused("only /api/ paths may be called")) {
+            try await host.call(extension: "canteen", path: "/ext/other/", init: ExtensionHostCallInit())
+        }
+    }
+
+    @Test("A token is re-minted once it is about to expire")
+    func expiry() async throws {
+        let daemon = Daemon()
+        var clock = Date(timeIntervalSince1970: 1000)
+        let host = attachment(daemon) { clock }
+        _ = try await host.scopedToken(for: "canteen")
+        _ = try await host.scopedToken(for: "canteen")
+        #expect(daemon.minted == 1)
+        clock = clock.addingTimeInterval(3600 - 30)
+        _ = try await host.scopedToken(for: "canteen")
+        #expect(daemon.minted == 2)
+    }
+
+    @Test("The services for one extension translate store and notify onto the attachment")
+    func services() async throws {
+        let daemon = Daemon()
+        let host = attachment(daemon)
+        host.presentation = { EmbeddedPresentation(theme: .dark, palette: .tide, language: .simplifiedChinese) }
+        let services = host.services(for: "canteen")
+        #expect(services.presentation() == ["mode": "dark", "palette": "tide", "language": "zh-CN"])
+        let stored = try await services.storeGet(key: "prefs")
+        #expect(stored is [String: Any])
+        #expect(try await services.storeGet(key: "missing") == nil)
+        try await services.notify(title: "Hello", body: "world")
+        #expect(host.notices.map(\.title) == ["Hello"])
+        await #expect(throws: ExtensionHostError.self) { try await services.open(url: "http://insecure.example/") }
+        let paths = daemon.requests.compactMap { $0.url?.path }
+        #expect(paths.contains("/api/ext/canteen/store/prefs"))
+    }
+}

@@ -6,7 +6,9 @@ import SwiftUI
 /// Layout and locale changes never replace the selected feature's identity.
 @MainActor
 public struct ClientWorkspaceView: View {
-    private let registry: ClientFeatureRegistry?
+    private let baseFeatures: [ClientFeature]
+    private let catalog: ClientFeatureCatalog
+    private let hostsExtensions: Bool
     @Binding private var requestedFeature: String?
     @State private var session: ClientSession
     @State private var navigation: ClientNavigation
@@ -17,15 +19,31 @@ public struct ClientWorkspaceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
 
-    /// `catalog` is the product's feature catalog; it owns the group and order of every id it names.
+    /// `catalog` is the product's feature catalog; it owns the group and order of every id it
+    /// names. With `hostsExtensions`, the extensions the connected daemon lists are registered
+    /// beside `features` at runtime (lwy arch/21); a compiled feature keeps its id when both
+    /// name it.
     public init(features: [ClientFeature], catalog: ClientFeatureCatalog,
-                requestedFeature: Binding<String?> = .constant(nil)) {
+                requestedFeature: Binding<String?> = .constant(nil), hostsExtensions: Bool = true) {
         let registry = try? ClientFeatureRegistry(features: features, catalog: catalog)
         let aliases = registry?.aliases ?? [:]
-        self.registry = registry
+        baseFeatures = features
+        self.catalog = catalog
+        self.hostsExtensions = hostsExtensions
         _requestedFeature = requestedFeature
         _session = State(initialValue: ClientSession(featureAliases: aliases))
         _navigation = State(initialValue: ClientNavigation(selection: registry?.initialSelection, aliases: aliases))
+    }
+
+    /// The compiled features plus the hosted ones the daemon listed, validated together.
+    private var registry: ClientFeatureRegistry? {
+        try? ClientFeatureRegistry(features: baseFeatures + hostedFeatures, catalog: catalog)
+    }
+
+    private var hostedFeatures: [ClientFeature] {
+        guard hostsExtensions else { return [] }
+        let compiled = Set(baseFeatures.map(\.id))
+        return session.attachment(ExtensionHostAttachment.self).features.filter { !compiled.contains($0.id) }
     }
 
     public var body: some View {
@@ -63,6 +81,10 @@ public struct ClientWorkspaceView: View {
         .sheet(isPresented: $showAppearance) { WorkspaceAppearanceSheet() }
         .onAppear(perform: selectRequestedFeature)
         .onChange(of: requestedFeature) { _, _ in selectRequestedFeature() }
+        .task(id: session.generation) {
+            guard hostsExtensions, session.connected else { return }
+            await session.attachment(ExtensionHostAttachment.self).refresh()
+        }
         .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $navigation.requiresConfirmation,
                             titleVisibility: .visible) {
             Button(role: .destructive) { navigation.confirmDiscard(session: session) }
