@@ -45,9 +45,11 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 
 In an agent session, lwy's `lwy-cmdguard` PreToolUse hook reads an inline `git commit -m`
 message in a composition repository (the root, its submodules, and their worktrees) and refuses
-one whose subject has an unknown type, no scope, more than 72 characters, or a trailing period,
-or that does not end with the trailer above. A message it cannot read literally (`-F`, an
-editor, a shell expansion) is not checked, so the rest of this page still applies by hand.
+one whose subject has an unknown type or that does not end with the trailer above. The scope,
+the 72-character subject, and the missing period stay as guidance for the author; the gate
+stopped refusing them on 2026-10-13 because they blocked more legitimate commits than they
+caught mistakes. A message it cannot read literally (`-F`, an editor, a shell expansion) is not
+checked, so the rest of this page still applies by hand.
 
 ## Branches
 
