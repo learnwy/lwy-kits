@@ -40,8 +40,8 @@ Agents run unit and package tests only, never UI launch tests. Every `xcodebuild
 never-indexed `-derivedDataPath` (a directory containing `.metadata_never_index`), never the
 default DerivedData, and build products are removed when the task ends.
 
-Commits follow `libs/standards/git/commit-convention.md`, including the
-`Co-Authored-By: Claude <noreply@anthropic.com>` trailer.
+Commits follow `libs/standards/git/commit-convention.md`, including the active agent's
+`Co-Authored-By: <agent> <model> <email>` trailer.
 
 ## This repository
 
