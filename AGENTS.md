@@ -36,5 +36,5 @@ Run `make check` after the last change. A completion claim names each gate and i
 status; a piped command must not hide the status it reports. Agents run unit and package tests
 only, never UI launch tests.
 
-Commits follow `../standards/git/commit-convention.md`, including the
-`Co-Authored-By: Claude <noreply@anthropic.com>` trailer.
+Commits follow `../standards/git/commit-convention.md`, including the active agent's
+`Co-Authored-By: <agent> <model> <email>` trailer.
