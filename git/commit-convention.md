@@ -35,17 +35,28 @@ commit message of a public-capable repository.
 
 ## Trailer
 
-A commit an agent authored or co-authored ends with exactly this trailer, after a blank line:
+A commit an agent authored or co-authored ends, after a blank line, with the agent's own
+attribution trailer in Git's co-author form, naming the agent, the model it ran, and the
+address:
 
 ```
-Co-Authored-By: Claude <noreply@anthropic.com>
+Co-Authored-By: <agent> <model> <email>
 ```
+
+The convention fixes the shape, not the identity: the name and address are whatever the active
+agent attributes itself as, and they change with the agent and its model. Claude Code running
+Claude Fable 5.1 writes `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`; another
+agent or model writes its own. The model matters because the agent name alone does not say
+what wrote the commit. The address is what the hosting platform uses to link the credit to an
+account, so keep the one the agent's vendor publishes rather than inventing one. Git reads the
+key case-insensitively.
 
 ## Check
 
 In an agent session, lwy's `lwy-cmdguard` PreToolUse hook reads an inline `git commit -m`
 message in a composition repository (the root, its submodules, and their worktrees) and refuses
-one whose subject has an unknown type or that does not end with the trailer above. The scope,
+one whose subject has an unknown type or that does not end with a trailer of the shape above.
+The scope,
 the 72-character subject, and the missing period stay as guidance for the author; the gate
 stopped refusing them on 2026-10-13 because they blocked more legitimate commits than they
 caught mistakes. A message it cannot read literally (`-F`, an editor, a shell expansion) is not
