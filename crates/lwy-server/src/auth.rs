@@ -26,10 +26,15 @@ pub struct Auth {
 }
 
 impl Auth {
-    /// Primary token only.
+    /// Primary token only. Surrounding ASCII whitespace (a token file's trailing newline) is
+    /// removed, so the stored token compares the same way as a trimmed bearer.
     pub fn new(primary: impl Into<String>) -> Self {
+        let primary: String = primary.into();
+        let primary = primary
+            .trim_matches(|c: char| c.is_ascii_whitespace())
+            .to_string();
         Self {
-            primary: Arc::new(primary.into()),
+            primary: Arc::new(primary),
             device_check: None,
             scope_check: None,
         }
@@ -124,12 +129,16 @@ pub fn check_scoped_or_primary_bearer(
     }
 }
 
+/// The token after `Bearer `, with surrounding ASCII whitespace (spaces, tabs, CR, LF) removed.
+/// A token that is empty after trimming is absent, and every `accepts*` refuses an empty token.
 fn bearer_token(headers: &HeaderMap) -> &str {
     let raw = headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    raw.strip_prefix("Bearer ").unwrap_or("")
+    raw.strip_prefix("Bearer ")
+        .unwrap_or("")
+        .trim_matches(|c: char| c.is_ascii_whitespace())
 }
 
 #[cfg(test)]
@@ -145,6 +154,36 @@ mod tests {
         assert!(check_bearer(&h, &auth).is_ok());
         h.insert("authorization", "Bearer wrong".parse().unwrap());
         assert!(check_bearer(&h, &auth).is_err());
+    }
+
+    #[test]
+    fn surrounding_whitespace_is_trimmed_on_both_sides() {
+        // A pasted token often carries a trailing newline or spaces; a token file ends in `\n`.
+        // An HTTP header value cannot carry CR or LF (the parser rejects or strips them), so the
+        // header cases use spaces and tabs; the stored side covers the newline.
+        let auth = Auth::new("secret\n");
+        let mut h = HeaderMap::new();
+        for value in ["Bearer secret  ", "Bearer \tsecret\t", "Bearer   secret"] {
+            h.insert("authorization", value.parse().unwrap());
+            assert!(check_bearer(&h, &auth).is_ok(), "`{value}` is accepted");
+            assert!(check_paired_or_primary_bearer(&h, &auth).is_ok());
+        }
+        h.insert("authorization", "Bearer other  ".parse().unwrap());
+        assert!(
+            check_bearer(&h, &auth).is_err(),
+            "a different token is refused"
+        );
+        h.insert("authorization", "Bearer  \t ".parse().unwrap());
+        assert!(
+            check_bearer(&h, &auth).is_err(),
+            "whitespace only is absent"
+        );
+        assert!(check_paired_or_primary_bearer(&h, &auth).is_err());
+        let blank = Auth::new(" \n");
+        assert!(
+            check_bearer(&h, &blank).is_err(),
+            "a blank primary never matches a blank bearer"
+        );
     }
 
     #[test]
