@@ -5,7 +5,7 @@ import SwiftUI
 /// The catalog groups come first, in catalog order, which is also navigation order; `workspace`
 /// is last, the compatibility group for legacy string registrations.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
-    case manage, learn, work, runtime, tools, device, workspace
+    case manage, learn, work, runtime, tools, device, research, workspace
 }
 
 /// A product's feature catalog as the shell uses it: each catalog id with its navigation group,

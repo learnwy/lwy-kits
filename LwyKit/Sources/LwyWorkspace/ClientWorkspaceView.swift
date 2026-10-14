@@ -263,7 +263,10 @@ public struct ClientWorkspaceView: View {
         .accessibilityIdentifier("workspace.feature.\(feature.id)")
         .accessibilityAddTraits(navigation.selection == feature.id ? .isSelected : [])
     }
+}
 
+/// Each navigation group's heading and icon.
+extension ClientWorkspaceView {
     private func groupTitle(_ group: ClientFeatureGroup) -> LocalizedStringResource {
         switch group {
         case .workspace: L.key("layout.workspace")
@@ -273,6 +276,7 @@ public struct ClientWorkspaceView: View {
         case .runtime: L.key("workspace.runtime")
         case .tools: L.key("workspace.tools")
         case .device: L.key("workspace.device")
+        case .research: L.key("workspace.research")
         }
     }
 
@@ -285,6 +289,7 @@ public struct ClientWorkspaceView: View {
         case .runtime: .events
         case .tools: .tools
         case .device: .computer
+        case .research: .search
         }
     }
 }

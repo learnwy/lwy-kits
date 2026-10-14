@@ -42,7 +42,8 @@ struct ClientFeatureTests {
                                   refreshesWithConnection: false) { _ in AnyView(EmptyView()) }
         let registry = try ClientFeatureRegistry(features: [workspace, learn, tool("utilities/color")])
 
-        #expect(ClientFeatureGroup.allCases == [.manage, .learn, .work, .runtime, .tools, .device, .workspace])
+        #expect(ClientFeatureGroup.allCases == [.manage, .learn, .work, .runtime, .tools, .device, .research,
+                                                .workspace])
         #expect(registry.features(in: .workspace).map(\.id) == ["fixture-legacy"])
         #expect(registry.features(in: .learn).map(\.id) == ["performance-course"])
         #expect(registry.features(in: .tools).map(\.id) == ["utilities/color"])
@@ -128,7 +129,10 @@ struct ClientFeatureTests {
 
     @Test("Navigation groups follow the catalog before the legacy workspace group")
     func catalogGroups() throws {
-        #expect(ClientFeatureGroup.allCases == [.manage, .learn, .work, .runtime, .tools, .device, .workspace])
+        #expect(ClientFeatureGroup.allCases == [.manage, .learn, .work, .runtime, .tools, .device, .research,
+                                                .workspace])
+        // A manifest naming the newest catalog group lands in it, not in `workspace`.
+        #expect(ClientFeatureGroup(rawValue: "research") == .research)
         let manage = ClientFeature(id: "fixture-manage", title: "Manage", systemImage: "gearshape",
                                    group: .manage) { _ in AnyView(EmptyView()) }
         let device = ClientFeature(id: "fixture-device", title: "Device", systemImage: "desktopcomputer",
