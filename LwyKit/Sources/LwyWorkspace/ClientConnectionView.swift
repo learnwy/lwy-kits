@@ -2,10 +2,23 @@ import LwyDesign
 import LwyI18n
 import SwiftUI
 
+/// Where a product shows the connection form.
+public enum ClientConnectionPlacement: Sendable {
+    /// A sheet opened from the workspace header (the default).
+    case sheet
+    /// The product's settings feature (id `settings`) embeds ``ClientConnectionSettings``; the
+    /// workspace shows no header button and sends the user to that feature instead.
+    case settingsFeature
+}
+
+/// The connection form: endpoint, token, the credential check, and disconnect. A settings page
+/// embeds it directly; the workspace also presents it as a sheet. A connection is installed
+/// only after `ClientSession.verifyAndConnect` succeeds, and replacing or dropping it asks first
+/// while a feature has unsaved changes.
 @MainActor
-struct ClientConnectionView: View {
+public struct ClientConnectionSettings: View {
     @Bindable var session: ClientSession
-    @Environment(\.dismiss) private var dismiss
+    private let onFinish: (() -> Void)?
     @State private var endpoint = ""
     @State private var token = ""
     @State private var error: ClientSessionError?
@@ -15,44 +28,42 @@ struct ClientConnectionView: View {
 
     private enum ConnectionChange { case configure, disconnect }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField(text: $endpoint) { Text(L.key("workspace.endpoint")) }
-                        .textContentType(.URL)
-                        .autocorrectionDisabled()
-                    SecureField(text: $token) { Text(L.key("workspace.token")) }
-                        .autocorrectionDisabled()
-                    Text(L.key("workspace.sessionHint"))
-                        .font(.caption).foregroundStyle(.secondary)
-                    if let error { Text(L.key(String.LocalizationValue(Self.messageKey(for: error)))).foregroundStyle(.token(.crit)) }
-                    Button { request(.configure) } label: {
-                        HStack(spacing: 8) {
-                            Text(L.key("workspace.useConnection"))
-                            if checking { ProgressView().controlSize(.small) }
-                        }
+    /// `onFinish` runs after a connection is accepted or dropped, so a sheet can close.
+    public init(session: ClientSession, onFinish: (() -> Void)? = nil) {
+        self.session = session
+        self.onFinish = onFinish
+    }
+
+    public var body: some View {
+        Form {
+            Section {
+                TextField(text: $endpoint) { Text(L.key("workspace.endpoint")) }
+                    .textContentType(.URL)
+                    .autocorrectionDisabled()
+                SecureField(text: $token) { Text(L.key("workspace.token")) }
+                    .autocorrectionDisabled()
+                Text(L.key("workspace.sessionHint"))
+                    .font(.caption).foregroundStyle(.secondary)
+                if let error { Text(L.key(String.LocalizationValue(Self.messageKey(for: error)))).foregroundStyle(.token(.crit)) }
+                Button { request(.configure) } label: {
+                    HStack(spacing: 8) {
+                        Text(L.key("workspace.useConnection"))
+                        if checking { ProgressView().controlSize(.small) }
                     }
-                    .disabled(checking || endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
                 }
-                if let configured = session.endpoint {
-                    Section {
-                        Text(configured).font(.caption).textSelection(.enabled)
-                        Button(role: .destructive) {
-                            request(.disconnect)
-                        } label: { Text(L.key("workspace.disconnect")) }
-                    } header: { Text(L.key("workspace.configured")) }
-                }
+                .disabled(checking || endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
             }
-            .formStyle(.grouped)
-            .navigationTitle(Text(L.key("workspace.connection")))
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Text(L.key("workspace.done")) }
-                }
+            if let configured = session.endpoint {
+                Section {
+                    Text(configured).font(.caption).textSelection(.enabled)
+                    Button(role: .destructive) {
+                        request(.disconnect)
+                    } label: { Text(L.key("workspace.disconnect")) }
+                } header: { Text(L.key("workspace.configured")) }
             }
         }
-        .frame(minWidth: 320, minHeight: 370)
+        .formStyle(.grouped)
+        .accessibilityIdentifier("settings.connection")
         .onAppear { endpoint = session.endpoint ?? "http://127.0.0.1:3456" }
         .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $confirmChange,
                             titleVisibility: .visible) {
@@ -74,7 +85,8 @@ struct ClientConnectionView: View {
         case .disconnect:
             session.disconnect()
             token = ""
-            dismiss()
+            error = nil
+            onFinish?()
         }
     }
 
@@ -87,7 +99,7 @@ struct ClientConnectionView: View {
             do {
                 try await session.verifyAndConnect(endpoint: endpoint, token: token)
                 token = ""
-                dismiss()
+                onFinish?()
             } catch let failure as ClientSessionError {
                 error = failure
             } catch {
@@ -103,5 +115,25 @@ struct ClientConnectionView: View {
         case .invalidToken: "workspace.tokenRejected"
         case .unreachable: "workspace.unreachable"
         }
+    }
+}
+
+/// ``ClientConnectionSettings`` as the workspace's sheet (``ClientConnectionPlacement/sheet``).
+@MainActor
+struct ClientConnectionView: View {
+    let session: ClientSession
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ClientConnectionSettings(session: session) { dismiss() }
+                .navigationTitle(Text(L.key("workspace.connection")))
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button { dismiss() } label: { Text(L.key("workspace.done")) }
+                    }
+                }
+        }
+        .frame(minWidth: 320, minHeight: 370)
     }
 }

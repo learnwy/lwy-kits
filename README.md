@@ -46,6 +46,13 @@ A product supplies what the kit deliberately does not own:
   follows in registration order.
 - **Built-ins and features.** A product's scene registers `ShellFeatures.settings(title:content:)`
   and `ShellFeatures.tools(drafts:)` beside its own built-ins and its host's features.
+- **The connection form.** `ClientWorkspaceView(connectionPlacement:)` chooses where the
+  endpoint and token are entered. `.sheet` (the default) keeps a header button that presents the
+  form. `.settingsFeature` removes that button: the product's settings view embeds
+  `ClientConnectionSettings(session:)` and shows it when `session.connectionSettingsRequested`
+  is set, then calls `clearConnectionSettingsRequest()`. Either way, a feature that needs the
+  daemon shows a notice while disconnected or after the registry refuses the token (401), and
+  its button opens the form.
 - **Session state.** Transport clients, pairings, and other per-session product state are
   `ClientSessionAttachment`s: `session.attachment(MyState.self)` creates one per session and the
   session tells it about each connection change (a replacement, or `nil` on disconnect).

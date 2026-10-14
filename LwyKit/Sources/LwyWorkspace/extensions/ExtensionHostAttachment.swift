@@ -18,6 +18,9 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     public private(set) var features: [ClientFeature] = []
     /// Why the last refresh produced no registry, for the shell to show; `nil` when it succeeded.
     public private(set) var failure: String?
+    /// The daemon refused the session's token (401) on the last registry refresh, so the shell
+    /// can send the user to the connection settings; `false` for any other outcome.
+    public private(set) var credentialRefused = false
     /// Notices pages asked the host to show, newest last; the hosting view presents them.
     public var notices: [ExtensionNotice] = []
 
@@ -58,6 +61,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         entries = []
         features = []
         failure = nil
+        credentialRefused = false
         if connection == nil { loadOffline() }
     }
 
@@ -70,10 +74,19 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
             return
         }
         do {
-            let (data, response) = try await transport(request(connection, path: "/api/extensions", token: connection.token))
+            let data: Data
+            let response: URLResponse
+            do {
+                (data, response) = try await transport(request(connection, path: "/api/extensions", token: connection.token))
+            } catch {
+                // No answer says nothing about the token.
+                if self.connection == connection { credentialRefused = false }
+                throw error
+            }
             // The session replaced or dropped the connection while the registry was in flight:
             // that daemon's answer belongs to a session that no longer exists.
             guard self.connection == connection else { return }
+            credentialRefused = status(response) == 401
             guard status(response) == 200 else {
                 throw ExtensionHostError.transport("extension registry answered \(status(response))")
             }

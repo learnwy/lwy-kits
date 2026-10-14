@@ -9,6 +9,7 @@ public struct ClientWorkspaceView: View {
     private let baseFeatures: [ClientFeature]
     private let catalog: ClientFeatureCatalog
     private let hostsExtensions: Bool
+    private let connectionPlacement: ClientConnectionPlacement
     @Binding private var requestedFeature: String?
     @State private var session: ClientSession
     @State private var navigation: ClientNavigation
@@ -23,15 +24,19 @@ public struct ClientWorkspaceView: View {
     /// names. With `hostsExtensions`, the extensions the connected daemon lists are registered
     /// beside `features` at runtime (lwy arch/21); a compiled feature keeps its id when both
     /// name it. `credentials` is where the session keeps its connection between launches; the
-    /// default keeps nothing.
+    /// default keeps nothing. `connectionPlacement` says where the connection form lives: a
+    /// header sheet, or the product's settings feature, which then embeds
+    /// ``ClientConnectionSettings``.
     public init(features: [ClientFeature], catalog: ClientFeatureCatalog,
                 requestedFeature: Binding<String?> = .constant(nil), hostsExtensions: Bool = true,
-                credentials: ClientCredentialStore = NoCredentialStore()) {
+                credentials: ClientCredentialStore = NoCredentialStore(),
+                connectionPlacement: ClientConnectionPlacement = .sheet) {
         let registry = try? ClientFeatureRegistry(features: features, catalog: catalog)
         let aliases = registry?.aliases ?? [:]
         baseFeatures = features
         self.catalog = catalog
         self.hostsExtensions = hostsExtensions
+        self.connectionPlacement = connectionPlacement
         _requestedFeature = requestedFeature
         _session = State(initialValue: ClientSession(featureAliases: aliases, credentials: credentials))
         _navigation = State(initialValue: ClientNavigation(selection: registry?.initialSelection, aliases: aliases))
@@ -67,6 +72,11 @@ public struct ClientWorkspaceView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         featureHeading
                         Divider()
+                        if let notice = currentConnectionNotice {
+                            WorkspaceConnectionNotice(notice: notice, placement: connectionPlacement,
+                                                      open: openConnectionSettings)
+                            Divider()
+                        }
                         selectedFeature
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -112,11 +122,15 @@ public struct ClientWorkspaceView: View {
             Button { showAppearance = true } label: { AppIcon.palette.image }
                 .accessibilityLabel(Text(L.key("settings.personalize")))
                 .help(Text(L.key("settings.personalize")))
-            Button { showConnection = true } label: {
-                (session.connected ? AppIcon.network : AppIcon.networkOffline).image
+            // With the form in Settings the connection is configured once there; the header
+            // keeps no entry for it, and the notice below the heading leads there when needed.
+            if connectionPlacement == .sheet {
+                Button { showConnection = true } label: {
+                    (session.connected ? AppIcon.network : AppIcon.networkOffline).image
+                }
+                .accessibilityLabel(Text(L.key("workspace.connection")))
+                .help(Text(L.key("workspace.connection")))
             }
-            .accessibilityLabel(Text(L.key("workspace.connection")))
-            .help(Text(L.key("workspace.connection")))
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 22)
@@ -272,5 +286,29 @@ public struct ClientWorkspaceView: View {
         case .tools: .tools
         case .device: .computer
         }
+    }
+}
+
+/// The connection notice and where its button leads.
+extension ClientWorkspaceView {
+    private var currentConnectionNotice: ConnectionNotice? {
+        guard let feature = selected else { return nil }
+        return ConnectionNotice.current(
+            connected: session.connected,
+            refused: hostsExtensions && session.attachment(ExtensionHostAttachment.self).credentialRefused,
+            featureNeedsConnection: feature.refreshesWithConnection
+        )
+    }
+
+    /// Shows the connection form where the product placed it; a settings placement without a
+    /// registered settings feature still gets the sheet, so the user is never left without one.
+    private func openConnectionSettings() {
+        let settings = registry?.features.contains { $0.id == ShellFeatures.settingsID } == true
+        guard connectionPlacement == .settingsFeature, settings else {
+            showConnection = true
+            return
+        }
+        session.requestConnectionSettings()
+        navigation.select(ShellFeatures.settingsID, session: session)
     }
 }

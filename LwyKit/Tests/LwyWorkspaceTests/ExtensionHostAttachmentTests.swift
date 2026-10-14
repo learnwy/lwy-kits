@@ -126,6 +126,26 @@ struct ExtensionHostAttachmentTests {
         #expect(host.features.isEmpty)
     }
 
+    @Test("A refused token is reported for the shell; another failure or a new connection clears it")
+    func credentialRefused() async {
+        let daemon = Daemon()
+        let host = ExtensionHostAttachment(connection: ClientConnection(baseURL: Self.base, token: "stale"),
+                                           cache: ExtensionCache(root: cacheRoot("refused")),
+                                           transport: { try await daemon.transport($0) }, now: Date.init)
+        await host.refresh()
+        #expect(host.credentialRefused)
+        #expect(host.failure != nil)
+        host.connectionDidChange(to: ClientConnection(baseURL: Self.base, token: Self.primary))
+        #expect(!host.credentialRefused)
+        daemon.registryStatus = 500
+        await host.refresh()
+        #expect(!host.credentialRefused)
+        #expect(host.failure != nil)
+        daemon.registryStatus = 200
+        await host.refresh()
+        #expect(!host.credentialRefused && host.failure == nil)
+    }
+
     @Test("Calls carry a scoped token minted once with the primary, and never the primary itself")
     func scopedCalls() async throws {
         let daemon = Daemon()

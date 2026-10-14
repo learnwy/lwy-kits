@@ -63,6 +63,18 @@ public final class ClientSession {
         else { dirtyFeatures.remove(canonical(featureID)) }
     }
 
+    /// The user asked the shell to fix the connection while the connection form lives in the
+    /// settings feature (`ClientConnectionPlacement.settingsFeature`). The settings view that
+    /// hosts ``ClientConnectionSettings`` shows it and then calls
+    /// ``clearConnectionSettingsRequest()``.
+    public private(set) var connectionSettingsRequested = false
+
+    /// Asks the settings feature to show its connection section the next time it appears.
+    public func requestConnectionSettings() { connectionSettingsRequested = true }
+
+    /// The settings feature showed the connection section.
+    public func clearConnectionSettingsRequest() { connectionSettingsRequested = false }
+
     private let credentials: ClientCredentialStore
     /// Carries the credential check of `verifyAndConnect`.
     @ObservationIgnored public var transport: Transport = { try await URLSession.shared.data(for: $0) }

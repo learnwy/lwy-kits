@@ -11,10 +11,14 @@ public typealias ClientFeatureContent = @MainActor (ClientSession) -> AnyView
 /// status) and its host's features.
 @MainActor
 public enum ShellFeatures {
+    /// The settings feature's id; the workspace selects it to show the connection form when the
+    /// product places that form there (``ClientConnectionPlacement/settingsFeature``).
+    public static let settingsID = "settings"
+
     /// The settings feature, with the product's view and title.
     public static func settings(title: LocalizedStringResource = L.key("settings.title"),
                                 content: @escaping ClientFeatureContent) -> ClientFeature {
-        ClientFeature(id: "settings", title: title, icon: .settings,
+        ClientFeature(id: settingsID, title: title, icon: .settings,
                       refreshesWithConnection: false, content: content)
     }
 

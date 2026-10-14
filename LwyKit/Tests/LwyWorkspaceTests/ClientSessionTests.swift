@@ -183,10 +183,29 @@ struct ClientSessionVerificationTests {
 
     @Test("Each failure has its own message key")
     func messageKeys() {
-        #expect(ClientConnectionView.messageKey(for: .missingToken) == "workspace.invalidToken")
-        #expect(ClientConnectionView.messageKey(for: .invalidEndpoint) == "workspace.invalidEndpoint")
-        #expect(ClientConnectionView.messageKey(for: .invalidToken) == "workspace.tokenRejected")
-        #expect(ClientConnectionView.messageKey(for: .unreachable) == "workspace.unreachable")
+        #expect(ClientConnectionSettings.messageKey(for: .missingToken) == "workspace.invalidToken")
+        #expect(ClientConnectionSettings.messageKey(for: .invalidEndpoint) == "workspace.invalidEndpoint")
+        #expect(ClientConnectionSettings.messageKey(for: .invalidToken) == "workspace.tokenRejected")
+        #expect(ClientConnectionSettings.messageKey(for: .unreachable) == "workspace.unreachable")
+    }
+
+    @Test("A connection settings request stays until the settings feature clears it")
+    func connectionSettingsRequest() {
+        let session = ClientSession()
+        #expect(!session.connectionSettingsRequested)
+        session.requestConnectionSettings()
+        #expect(session.connectionSettingsRequested)
+        session.clearConnectionSettingsRequest()
+        #expect(!session.connectionSettingsRequested)
+    }
+
+    @Test("Only a feature that needs the daemon carries a connection notice")
+    func connectionNotice() {
+        #expect(ConnectionNotice.current(connected: false, refused: false, featureNeedsConnection: true) == .notConnected)
+        #expect(ConnectionNotice.current(connected: true, refused: true, featureNeedsConnection: true) == .refused)
+        #expect(ConnectionNotice.current(connected: true, refused: false, featureNeedsConnection: true) == nil)
+        #expect(ConnectionNotice.current(connected: false, refused: false, featureNeedsConnection: false) == nil)
+        #expect(ConnectionNotice.current(connected: true, refused: true, featureNeedsConnection: false) == nil)
     }
 }
 
