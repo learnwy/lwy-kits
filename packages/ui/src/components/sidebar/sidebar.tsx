@@ -1,19 +1,26 @@
 import { useEffect, useId, useState } from 'react';
 import { Icon, Icons, type IconName } from '../icon';
-import type { NavGroup, NavItem, SidebarProps } from './types';
-import { navigationSections, type NavigationSection as Section } from './navigation-sections';
-import { boundaryIcon, sectionIcon } from './navigation-icons';
+import { activeMenuItem, asMenuItem, menuGroups } from './menu-groups';
+import type { MenuGroup, MenuItem, NavItem, SidebarProps } from './types';
 
 const identity = (text: string) => text;
 
+/**
+ * The workspace sidebar: menu group → item, the same two levels the Apple shell shows. Items of
+ * every boundary join the catalog group they declare (see `menuGroups`); the group holding the
+ * active route opens, the others start collapsed.
+ */
 export function Sidebar({
   groups,
+  groupOrder,
   activeId,
   activeBoundary,
   onSelect,
   footer,
   label = identity,
 }: SidebarProps) {
+  const menus = menuGroups(groups, groupOrder);
+  const active = activeMenuItem(menus, activeId, activeBoundary);
   return (
     <aside className="lwy-sidebar">
       <div className="lwy-brand">
@@ -24,12 +31,11 @@ export function Sidebar({
         <small>{label('Your everyday workspace')}</small>
       </div>
       <div className="lwy-sidebar-groups">
-        {groups.map((group) => (
-          <NavigationBoundary
-            key={group.boundary}
-            group={group}
-            activeId={activeId}
-            activeBoundary={activeBoundary}
+        {menus.map((menu) => (
+          <NavigationSection
+            key={menu.id}
+            menu={menu}
+            active={active}
             label={label}
             onSelect={onSelect}
           />
@@ -40,119 +46,46 @@ export function Sidebar({
   );
 }
 
-function NavigationBoundary({
-  group,
-  activeId,
-  activeBoundary,
-  onSelect,
-  label,
-}: {
-  group: NavGroup;
-  activeId: string | null;
-  activeBoundary?: string;
-  onSelect: (item: NavItem) => void;
-  label: (text: string) => string;
-}) {
-  const scopedActiveId = !activeBoundary || group.boundary === activeBoundary ? activeId : null;
-  const active =
-    group.boundary === activeBoundary ||
-    group.items.some((item) => containsActiveItem(item, scopedActiveId));
-  const [expanded, setExpanded] = useState(active);
-  const panelId = useId();
-  useEffect(() => {
-    if (active) setExpanded(true);
-  }, [active, activeId]);
-  const select = (item: NavItem) =>
-    onSelect({ ...item, boundary: item.boundary ?? group.boundary });
-
-  return (
-    <section className="lwy-nav-group" aria-label={label(group.label)}>
-      <Disclosure
-        title={group.label}
-        icon={boundaryIcon(group)}
-        expanded={expanded}
-        panelId={panelId}
-        onToggle={() => setExpanded(!expanded)}
-        label={label}
-      />
-      <div id={panelId} className="lwy-nav-boundary-items" hidden={!expanded}>
-        {navigationSections(group).map((section) =>
-          usesItemDisclosures(group, section) ? (
-            <div key={section.title} className="lwy-nav-direct-items">
-              {section.items.map((item) => (
-                <NavigationItem
-                  key={item.id}
-                  item={item}
-                  activeId={scopedActiveId}
-                  label={label}
-                  onSelect={select}
-                />
-              ))}
-            </div>
-          ) : (
-            <NavigationSection
-              key={section.title}
-              title={section.title}
-              items={section.items}
-              activeId={scopedActiveId}
-              label={label}
-              onSelect={select}
-            />
-          ),
-        )}
-      </div>
-    </section>
-  );
-}
-
-function usesItemDisclosures(group: NavGroup, section: Section): boolean {
-  if (section.title === group.label) return true;
-  const item = section.items[0];
-  return section.items.length === 1 && item.menu === section.title && !!item.children?.length;
-}
-
 function NavigationSection({
-  title,
-  items,
-  activeId,
+  menu,
+  active,
   onSelect,
   label,
 }: {
-  title: string;
-  items: NavItem[];
-  activeId: string | null;
+  menu: MenuGroup;
+  active: MenuItem | undefined;
   onSelect: (item: NavItem) => void;
   label: (text: string) => string;
 }) {
-  const active = items.some((item) => containsActiveItem(item, activeId));
-  const [expanded, setExpanded] = useState(active);
+  const containsActive = menu.items.some((item) => contains(item, active));
+  const [expanded, setExpanded] = useState(containsActive);
   const panelId = useId();
   useEffect(() => {
-    if (active) setExpanded(true);
-  }, [active, activeId]);
+    if (containsActive) setExpanded(true);
+  }, [containsActive]);
 
   return (
-    <div className="lwy-nav-section" role="group" aria-label={label(title)}>
+    <section className="lwy-nav-group" aria-label={label(menu.title)}>
       <Disclosure
-        title={title}
-        icon={sectionIcon(title)}
+        title={menu.title}
+        icon={menu.icon}
         expanded={expanded}
         panelId={panelId}
         onToggle={() => setExpanded(!expanded)}
         label={label}
       />
       <div id={panelId} className="lwy-nav-section-items" hidden={!expanded}>
-        {items.map((item) => (
+        {menu.items.map((item) => (
           <NavigationItem
-            key={item.id}
+            key={`${item.boundary}:${item.id}`}
             item={item}
-            activeId={activeId}
+            active={active}
             onSelect={onSelect}
             label={label}
           />
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -190,58 +123,59 @@ function Disclosure({
 
 function NavigationItem({
   item,
-  activeId,
+  active,
   onSelect,
   label,
 }: {
-  item: NavItem;
-  activeId: string | null;
+  item: MenuItem;
+  active: MenuItem | undefined;
   onSelect: (item: NavItem) => void;
   label: (text: string) => string;
 }) {
-  const activeChild = hasActiveDescendant(item, activeId);
-  const shouldOpen = item.id === activeId || activeChild;
+  const children = (item.children ?? []).map((child) => asMenuItem(child, item.boundary));
+  const isActive = same(item, active);
+  const activeChild = children.some((child) => contains(child, active));
+  const shouldOpen = isActive || activeChild;
   const [expanded, setExpanded] = useState(shouldOpen);
   const panelId = useId();
   useEffect(() => {
     setExpanded(shouldOpen);
   }, [shouldOpen]);
-  const open = expanded;
-  const active = item.id === activeId;
   return (
     <div className="lwy-nav-item-group">
       <div
-        className={`lwy-nav-row ${active ? 'is-active' : ''} ${activeChild ? 'has-active-child' : ''}`}
+        className={`lwy-nav-row ${isActive ? 'is-active' : ''} ${activeChild ? 'has-active-child' : ''}`}
       >
         <button
           type="button"
-          aria-current={active ? 'page' : undefined}
+          aria-current={isActive ? 'page' : undefined}
           onClick={() => onSelect(item)}
         >
           <Icon name={item.icon ?? Icons.Feature} size={17} />
           <span>{label(item.menu)}</span>
+          {item.badge && <small className="lwy-nav-badge">{label(item.badge)}</small>}
           {item.proxied && <Icon name={Icons.External} size={12} />}
         </button>
-        {item.children?.length ? (
+        {children.length ? (
           <button
             className="lwy-nav-expander"
             type="button"
-            aria-label={label('Toggle') + ' ' + label(item.menu)}
-            aria-expanded={open}
+            aria-label={`${label('Toggle')} ${label(item.menu)}`}
+            aria-expanded={expanded}
             aria-controls={panelId}
-            onClick={() => setExpanded(!open)}
+            onClick={() => setExpanded(!expanded)}
           >
-            <Icon name={open ? Icons.ChevronDown : Icons.ChevronRight} size={13} />
+            <Icon name={expanded ? Icons.ChevronDown : Icons.ChevronRight} size={13} />
           </button>
         ) : null}
       </div>
-      {item.children?.length ? (
-        <div id={panelId} className="lwy-nav-children" hidden={!open}>
-          {item.children.map((child) => (
+      {children.length ? (
+        <div id={panelId} className="lwy-nav-children" hidden={!expanded}>
+          {children.map((child) => (
             <NavigationItem
               key={child.id}
               item={child}
-              activeId={activeId}
+              active={active}
               onSelect={onSelect}
               label={label}
             />
@@ -252,13 +186,13 @@ function NavigationItem({
   );
 }
 
-function containsActiveItem(item: NavItem, activeId: string | null): boolean {
-  return item.id === activeId || hasActiveDescendant(item, activeId);
+function same(item: MenuItem, active: MenuItem | undefined): boolean {
+  return !!active && item.id === active.id && item.boundary === active.boundary;
 }
 
-function hasActiveDescendant(item: NavItem, activeId: string | null): boolean {
+function contains(item: MenuItem, active: MenuItem | undefined): boolean {
   return (
-    !!activeId &&
-    !!item.children?.some((child) => child.id === activeId || hasActiveDescendant(child, activeId))
+    same(item, active) ||
+    (item.children ?? []).some((child) => contains(asMenuItem(child, item.boundary), active))
   );
 }

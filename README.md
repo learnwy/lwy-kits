@@ -83,6 +83,19 @@ while the heading stays. The frame's root fills its container as a flex column, 
 works directly in the page or in a tab. `PageHeader`, `Tabs` (WAI-ARIA tabs with arrow keys,
 Home, and End), and `SplitPage` are also exported for pages that compose their own frame.
 
+### Sidebar
+
+`Sidebar` shows the navigation as menu group → item. It takes the navigation as served, one
+`NavGroup` per boundary, and `groupOrder` (the catalog group ids in menu order); `menuGroups`
+merges every boundary's items into the catalog group each declares (`NavItem.group`, ordered by
+`NavItem.order`, served boundary order among equals), so a group appears once however many
+boundaries contribute to it. An item that names only its `section` joins the group another item
+declares for that label, else a group of that label; a boundary's unsectioned items form a group
+under the boundary's label. The declaring boundary's label shows as a badge (`MenuItem.badge`)
+only where two items of one group share a title. `activeMenuItem` marks the route's item on its
+boundary, else its first entry. The focus bar of a product can reuse `menuGroups` for the same
+grouping.
+
 The embedded presentation hint grammar (`embedded=1`, `mode`, `palette`, `lang`), the storage
 keys, and the token values are contracts shared with the lwy daemon and the Apple clients; a
 change here is a change for every client.

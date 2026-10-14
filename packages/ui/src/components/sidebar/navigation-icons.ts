@@ -9,20 +9,27 @@ export function boundaryIcon(group: Pick<NavGroup, 'boundary' | 'edition'>): Ico
   return Icons.Feature;
 }
 
-/** Section titles come from navigation metadata; labels may be translated for display. */
-export function sectionIcon(title: string): IconName {
-  switch (title) {
-    case 'Manage':
+/** A catalog group's icon by its id, which no translation changes. */
+export function groupIcon(id: string): IconName {
+  switch (id) {
+    case 'manage':
       return Icons.Settings;
-    case 'Learn':
+    case 'learn':
       return Icons.Entities;
-    case 'Work':
+    case 'work':
       return Icons.Reports;
-    case 'Runtime':
+    case 'runtime':
       return Icons.Events;
-    case 'Tools':
+    case 'tools':
       return Icons.Utilities;
+    case 'research':
+      return Icons.Search;
     default:
       return Icons.Feature;
   }
+}
+
+/** Section titles come from navigation metadata; labels may be translated for display. */
+export function sectionIcon(title: string): IconName {
+  return groupIcon(title.toLowerCase());
 }

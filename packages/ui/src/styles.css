@@ -229,16 +229,25 @@ body {
   padding: var(--space-1) var(--space-3) var(--space-5);
 }
 .lwy-nav-group + .lwy-nav-group {
-  margin-top: var(--space-5);
+  margin-top: var(--space-2);
 }
 .lwy-nav-group-label {
   margin: var(--space-3) var(--space-3) var(--space-2);
   font-size: 11px;
   color: var(--fg-muted);
 }
-.lwy-nav-boundary-items,
 .lwy-nav-section-items {
   padding-inline-start: 16px;
+}
+/* The declaring boundary, shown only where two items of one group share a title. */
+.lwy-nav-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--fg-muted);
 }
 .lwy-nav-row {
   display: flex;
