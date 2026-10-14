@@ -103,6 +103,93 @@ struct ClientSessionCredentialTests {
     }
 }
 
+@Suite("App session credential check")
+@MainActor
+struct ClientSessionVerificationTests {
+    /// A synthetic daemon: records each request and answers `/api/session` with `status`, or
+    /// fails the exchange when `status` is `nil`.
+    @MainActor
+    private final class Daemon {
+        var requests: [URLRequest] = []
+        var status: Int? = 200
+
+        func transport(_ request: URLRequest) async throws -> (Data, URLResponse) {
+            requests.append(request)
+            guard let status else { throw URLError(.cannotConnectToHost) }
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    private static let current = ClientConnection(baseURL: URL(string: "https://example.test")!, token: "current")
+
+    private func session(_ daemon: Daemon, store: InMemoryCredentialStore) -> ClientSession {
+        let session = ClientSession(credentials: store)
+        session.transport = { try await daemon.transport($0) }
+        return session
+    }
+
+    @Test("An accepted credential is installed and saved, trimmed, after one check")
+    func acceptedCredential() async throws {
+        let daemon = Daemon()
+        let store = InMemoryCredentialStore(Self.current)
+        let session = session(daemon, store: store)
+        let probe = session.attachment(ConnectionProbe.self)
+        try await session.verifyAndConnect(endpoint: " http://127.0.0.1:3456 \n", token: "  replacement\n")
+
+        let expected = ClientConnection(baseURL: URL(string: "http://127.0.0.1:3456")!, token: "replacement")
+        #expect(daemon.requests.count == 1)
+        #expect(daemon.requests.first?.url?.absoluteString == "http://127.0.0.1:3456/api/session")
+        #expect(daemon.requests.first?.value(forHTTPHeaderField: "Authorization") == "Bearer replacement")
+        #expect(session.endpoint == "http://127.0.0.1:3456")
+        #expect(store.load() == expected)
+        #expect(probe.seen.last == expected)
+    }
+
+    @Test("A refused or unverifiable credential changes nothing",
+          arguments: [(Int?.some(401), ClientSessionError.invalidToken), (404, .unreachable), (nil, .unreachable)])
+    func refusedCredential(_ status: Int?, _ expected: ClientSessionError) async {
+        let daemon = Daemon()
+        daemon.status = status
+        let store = InMemoryCredentialStore(Self.current)
+        let session = session(daemon, store: store)
+        let probe = session.attachment(ConnectionProbe.self)
+        let generation = session.generation
+        session.setUnsavedChanges(true, for: "editor")
+
+        await #expect(throws: expected) {
+            try await session.verifyAndConnect(endpoint: "http://127.0.0.1:3456", token: "stale")
+        }
+        #expect(daemon.requests.count == 1)
+        #expect(session.endpoint == "https://example.test")
+        #expect(session.generation == generation)
+        #expect(session.hasUnsavedChanges(for: "editor"))
+        #expect(store.load() == Self.current, "saved credentials are untouched")
+        #expect(probe.seen == [Self.current], "attachments see no change")
+    }
+
+    @Test("Inputs that fail local validation are never sent")
+    func invalidInputsSendNothing() async {
+        let daemon = Daemon()
+        let session = session(daemon, store: InMemoryCredentialStore())
+        await #expect(throws: ClientSessionError.missingToken) {
+            try await session.verifyAndConnect(endpoint: "http://127.0.0.1:3456", token: " \n")
+        }
+        await #expect(throws: ClientSessionError.invalidEndpoint) {
+            try await session.verifyAndConnect(endpoint: "http://example.test", token: "token")
+        }
+        #expect(daemon.requests.isEmpty)
+        #expect(!session.connected)
+    }
+
+    @Test("Each failure has its own message key")
+    func messageKeys() {
+        #expect(ClientConnectionView.messageKey(for: .missingToken) == "workspace.invalidToken")
+        #expect(ClientConnectionView.messageKey(for: .invalidEndpoint) == "workspace.invalidEndpoint")
+        #expect(ClientConnectionView.messageKey(for: .invalidToken) == "workspace.tokenRejected")
+        #expect(ClientConnectionView.messageKey(for: .unreachable) == "workspace.unreachable")
+    }
+}
+
 @MainActor private final class ConnectionProbe: ClientSessionAttachment {
     var seen: [ClientConnection?]
     init(connection: ClientConnection?) { seen = [connection] }

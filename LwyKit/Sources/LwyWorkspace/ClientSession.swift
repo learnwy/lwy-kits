@@ -4,6 +4,10 @@ import Observation
 public enum ClientSessionError: Error, Equatable {
     case invalidEndpoint
     case missingToken
+    /// The daemon answered the credential check with 401.
+    case invalidToken
+    /// The credential check got no answer, or an answer other than success or 401.
+    case unreachable
 }
 
 /// A validated connection configuration: the daemon origin and the credential for it.
@@ -31,6 +35,9 @@ public protocol ClientSessionAttachment: AnyObject {
 @MainActor
 @Observable
 public final class ClientSession {
+    /// One HTTP exchange; `URLSession` by default, injectable for tests.
+    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
     public private(set) var generation = UUID()
     public private(set) var endpoint: String?
     public var connected: Bool { endpoint != nil }
@@ -57,6 +64,8 @@ public final class ClientSession {
     }
 
     private let credentials: ClientCredentialStore
+    /// Carries the credential check of `verifyAndConnect`.
+    @ObservationIgnored public var transport: Transport = { try await URLSession.shared.data(for: $0) }
 
     public convenience init(credentials: ClientCredentialStore = NoCredentialStore()) {
         self.init(featureAliases: [:], credentials: credentials)
@@ -84,6 +93,20 @@ public final class ClientSession {
 
     /// Installs a validated connection configuration; a feature request establishes reachability.
     public func connect(endpoint: String, token: String) throws {
+        try install(Self.validated(endpoint: endpoint, token: token))
+    }
+
+    /// Cleans and validates the inputs as `connect` does, asks the daemon whether it accepts the
+    /// credential (`GET /api/session` through `transport`), and installs and saves the connection
+    /// only when it answers with success. On any error the current connection, its saved
+    /// credentials, and unsaved-change markers stay as they were.
+    public func verifyAndConnect(endpoint: String, token: String) async throws {
+        let candidate = try Self.validated(endpoint: endpoint, token: token)
+        try await Self.check(candidate, transport: transport)
+        install(candidate)
+    }
+
+    private static func validated(endpoint: String, token: String) throws -> ClientConnection {
         let cleaned = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parts = URLComponents(string: cleaned),
               let host = parts.host?.lowercased(), !host.isEmpty,
@@ -94,10 +117,32 @@ public final class ClientSession {
               let url = parts.url else { throw ClientSessionError.invalidEndpoint }
         let credential = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !credential.isEmpty, !credential.contains(where: \.isNewline) else { throw ClientSessionError.missingToken }
+        return ClientConnection(baseURL: url, token: credential)
+    }
+
+    private static func check(_ candidate: ClientConnection, transport: Transport) async throws {
+        guard let url = URL(string: "/api/session", relativeTo: candidate.baseURL)?.absoluteURL else {
+            throw ClientSessionError.invalidEndpoint
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        request.setValue("Bearer \(candidate.token)", forHTTPHeaderField: "Authorization")
+        let response: URLResponse
+        do {
+            (_, response) = try await transport(request)
+        } catch {
+            throw ClientSessionError.unreachable
+        }
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case .some(200 ..< 300): return
+        case .some(401): throw ClientSessionError.invalidToken
+        default: throw ClientSessionError.unreachable
+        }
+    }
+
+    private func install(_ replacement: ClientConnection) {
         dirtyFeatures.removeAll()
-        let replacement = ClientConnection(baseURL: url, token: credential)
         connection = replacement
-        self.endpoint = url.absoluteString
+        endpoint = replacement.baseURL.absoluteString
         generation = UUID()
         credentials.save(replacement)
         notifyAttachments(replacement)

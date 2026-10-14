@@ -9,6 +9,7 @@ struct ClientConnectionView: View {
     @State private var endpoint = ""
     @State private var token = ""
     @State private var error: ClientSessionError?
+    @State private var checking = false
     @State private var confirmChange = false
     @State private var pendingChange = ConnectionChange.configure
 
@@ -25,9 +26,14 @@ struct ClientConnectionView: View {
                         .autocorrectionDisabled()
                     Text(L.key("workspace.sessionHint"))
                         .font(.caption).foregroundStyle(.secondary)
-                    if let error { Text(L.key(error == .missingToken ? "workspace.invalidToken" : "workspace.invalidEndpoint")).foregroundStyle(.token(.crit)) }
-                    Button { request(.configure) } label: { Text(L.key("workspace.useConnection")) }
-                        .disabled(endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
+                    if let error { Text(L.key(String.LocalizationValue(Self.messageKey(for: error)))).foregroundStyle(.token(.crit)) }
+                    Button { request(.configure) } label: {
+                        HStack(spacing: 8) {
+                            Text(L.key("workspace.useConnection"))
+                            if checking { ProgressView().controlSize(.small) }
+                        }
+                    }
+                    .disabled(checking || endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
                 }
                 if let configured = session.endpoint {
                     Section {
@@ -72,15 +78,30 @@ struct ClientConnectionView: View {
         }
     }
 
+    /// Checks the credential with the daemon first; the connection changes only when it accepts.
     private func configure() {
-        do {
-            try session.connect(endpoint: endpoint, token: token)
-            token = ""
-            dismiss()
-        } catch ClientSessionError.missingToken {
-            error = .missingToken
-        } catch {
-            self.error = .invalidEndpoint
+        checking = true
+        error = nil
+        Task {
+            defer { checking = false }
+            do {
+                try await session.verifyAndConnect(endpoint: endpoint, token: token)
+                token = ""
+                dismiss()
+            } catch let failure as ClientSessionError {
+                error = failure
+            } catch {
+                self.error = .unreachable
+            }
+        }
+    }
+
+    static func messageKey(for error: ClientSessionError) -> String {
+        switch error {
+        case .invalidEndpoint: "workspace.invalidEndpoint"
+        case .missingToken: "workspace.invalidToken"
+        case .invalidToken: "workspace.tokenRejected"
+        case .unreachable: "workspace.unreachable"
         }
     }
 }

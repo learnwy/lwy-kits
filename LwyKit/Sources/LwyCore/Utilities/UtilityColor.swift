@@ -93,8 +93,8 @@ public struct UtilityColor: Equatable, Sendable {
         let raw = Self.hslValues(red: red, green: green, blue: blue)
         let formatted = "hsla(\(Self.number(raw.hue)), \(Self.number(raw.saturation))%, \(Self.number(raw.lightness))%, \(Self.number(alpha)))"
         if Self.parse(formatted)?.hex == hex { return raw }
-        /// Floating-point conversion can land on the other side of a half-byte boundary.
-        /// Bias only the HSL representation toward the original color's quantized bytes.
+        // Floating-point conversion can land on the other side of a half-byte boundary.
+        // Bias only the HSL representation toward the original color's quantized bytes.
         func inward(_ channel: Double) -> Double {
             let scaled = channel * 255
             let target = scaled.rounded()
