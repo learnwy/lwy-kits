@@ -10,3 +10,7 @@ export * from './form';
 export * from './boundary-picker';
 export * from './chart';
 export * from './sidebar';
+export * from './page-header';
+export * from './tabs';
+export * from './split-page';
+export * from './page-frame';

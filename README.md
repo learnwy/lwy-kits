@@ -13,7 +13,7 @@ It is consumed by path: the composition root mounts it at `libs/web`, next to th
 
 | Package | Contents | Consumers |
 | --- | --- | --- |
-| `@lwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `invalidateBoundaries` to reread), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, and `styles.css` (Tailwind v4 theme over the tokens) | The lwy console, boundary React services (canteen) |
+| `@lwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `invalidateBoundaries` to reread), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, the page frame (`PageFrame`, `PageHeader`, `Tabs`, `SplitPage`, `useLocationSearch`; see [Page frame](#page-frame)), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy console, boundary React services (canteen) |
 | `@lwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; `@lwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`, and `startStandaloneTheme` for a reader opened without a host hint: its own stored system/light/dark choice under a key the reader passes); `@lwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@lwy/presentation/tokens.css` (generated, standalone CSS) | `@lwy/ui`, the console (preferences panel, embedded iframes), the offline learning readers |
 | `@lwy/tooling` (`packages/tooling`) | `@lwy/tooling/vite-preset` (`embeddedAppConfig`: predictable `assets/` names for a Rust-embedded app), `@lwy/tooling/reader` (`bundleReader`: one offline HTML file from a shell, an entry, stylesheets, and data), `@lwy/tooling/ssr-loader` (`createSsrLoader`: load TS/TSX modules through Vite in Node tests) | The console and canteen (preset, loader), both readers (bundler) |
 
@@ -47,6 +47,41 @@ export default defineConfig(embeddedAppConfig({ base: '/', plugins: [react(), ta
 import { startReaderPresentation } from '@lwy/presentation/reader';
 const { locale } = startReaderPresentation(document.documentElement, location.search, navigator.language);
 ```
+
+### Page frame
+
+A page follows one pattern: menu item → page → tabs only when the page has two or more
+sub-features → content. `PageFrame` from `@lwy/ui` applies it in one place, so a page never
+decides on its own whether to show a tab bar:
+
+```tsx
+// One feature: content directly, never a tab bar.
+<PageFrame title={title} actions={<BoundaryPicker {...picker} />} status={error && <Empty />}>
+  <SplitPage aside={list}>{detail}</SplitPage>
+</PageFrame>
+
+// Sub-features: two or more sections show tabs; exactly one renders directly.
+const [params, setParams] = useSearchParams(); // React Router; omit `search` on a plain page
+<PageFrame
+  title={title}
+  search={{ params, set: setParams }}
+  sections={[
+    { id: 'summary', label: t('Summary'), render: () => <Summary /> },
+    { id: 'events', label: t('Events'), render: () => <EventLog /> },
+  ]}
+/>
+```
+
+The selected section lives in the URL as `?tab=<id>`; the first section is the default and
+leaves no parameter, a missing or unknown id selects the first section (an unknown one is
+removed from the URL), and selecting a tab replaces the history entry unless
+`tabHistory="push"`. Without `search` the frame reads and writes the document's own query
+through `useLocationSearch()`. Under the embedded presentation hint (`embedded=1`) the host
+already shows the title, so the frame drops its heading and description and keeps tabs and
+actions; `hostTitle` states it explicitly. `status` (a loading or error view) replaces the body
+while the heading stays. The frame's root fills its container as a flex column, so `SplitPage`
+works directly in the page or in a tab. `PageHeader`, `Tabs` (WAI-ARIA tabs with arrow keys,
+Home, and End), and `SplitPage` are also exported for pages that compose their own frame.
 
 The embedded presentation hint grammar (`embedded=1`, `mode`, `palette`, `lang`), the storage
 keys, and the token values are contracts shared with the lwy daemon and the Apple clients; a
