@@ -187,7 +187,8 @@ public struct WebExtensionView: View {
             return Source(origin: origin, page: page, fileRoot: nil)
         }
         guard let document = host.offlineDocument(for: feature) else { return nil }
-        return Source(origin: document, page: presentation.url(for: document),
+        return Source(origin: document,
+                      page: ExtensionCatalog.offlineURL(for: feature, document: document, presentation: presentation),
                       fileRoot: document.deletingLastPathComponent())
     }
 

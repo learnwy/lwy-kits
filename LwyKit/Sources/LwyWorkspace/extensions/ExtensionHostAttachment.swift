@@ -128,33 +128,43 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         features = hosted(available)
     }
 
-    /// Fetch each offline bundle the registry names and not yet cached.
+    /// Fetch each distinct offline bundle the registry names and not yet cached, through the
+    /// first feature that carries its hash, then prune the bundles the registry no longer names.
     private func syncOffline(_ entries: [ExtensionEntry], connection: ClientConnection) async {
-        for feature in entries.flatMap(\.features) where feature.offline && feature.snapshot != nil {
-            guard let hash = feature.snapshot, cache.cached(feature: feature.id, hash: hash) == nil else { continue }
-            do {
-                let (data, response) = try await transport(request(
-                    connection, path: "/api/extensions/\(encode(feature.id))/snapshot", token: connection.token
-                ))
-                guard status(response) == 200 else { continue }
-                let snapshot = try JSONDecoder().decode(ExtensionSnapshot.self, from: data)
-                guard snapshot.hash == hash else { continue }
-                try await cache.sync(feature: feature.id, snapshot: snapshot) { path in
-                    // Public bundle files carry no token; each path component is encoded so a
-                    // file name the URL grammar rejects fails the sync instead of caching the
-                    // daemon's root document under that name.
-                    let encodedPath = path.split(separator: "/").map { self.encode(String($0)) }.joined(separator: "/")
-                    let url = try self.url(connection, path: "/ext/\(self.encode(feature.id))/\(encodedPath)")
-                    let (bytes, response) = try await self.transport(URLRequest(url: url))
-                    guard self.status(response) == 200 else {
-                        throw ExtensionHostError.transport("bundle file \(path) answered \(self.status(response))")
-                    }
-                    return bytes
+        let features = entries.flatMap(\.features)
+        var seen = Set<String>()
+        for feature in features where feature.offline {
+            // Only the content-addressed copy counts: a legacy copy is pruned below.
+            guard let hash = feature.snapshot, seen.insert(hash).inserted, cache.cached(hash: hash) == nil else { continue }
+            await syncBundle(feature: feature, hash: hash, connection: connection)
+        }
+        // A newer registry may have started meanwhile; its own sync prunes for it.
+        guard self.connection == connection else { return }
+        cache.prune(keeping: Set(features.compactMap(\.snapshot)))
+    }
+
+    private func syncBundle(feature: ExtensionFeatureEntry, hash: String, connection: ClientConnection) async {
+        do {
+            let (data, response) = try await transport(request(
+                connection, path: "/api/extensions/\(encode(feature.id))/snapshot", token: connection.token
+            ))
+            guard status(response) == 200 else { return }
+            let snapshot = try JSONDecoder().decode(ExtensionSnapshot.self, from: data)
+            guard snapshot.hash == hash else { return }
+            try await cache.sync(snapshot: snapshot) { path in
+                // Public bundle files carry no token; each path component is encoded so a
+                // file name the URL grammar rejects fails the sync instead of caching the
+                // daemon's root document under that name.
+                let encodedPath = path.split(separator: "/").map { self.encode(String($0)) }.joined(separator: "/")
+                let url = try self.url(connection, path: "/ext/\(self.encode(feature.id))/\(encodedPath)")
+                let (bytes, response) = try await self.transport(URLRequest(url: url))
+                guard self.status(response) == 200 else {
+                    throw ExtensionHostError.transport("bundle file \(path) answered \(self.status(response))")
                 }
-            } catch {
-                // The feature still opens online; the next refresh retries the cache.
-                continue
+                return bytes
             }
+        } catch {
+            // The feature still opens online; the next refresh retries the cache.
         }
     }
 

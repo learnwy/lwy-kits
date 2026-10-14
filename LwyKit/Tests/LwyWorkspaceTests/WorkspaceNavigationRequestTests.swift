@@ -14,7 +14,7 @@ struct WorkspaceNavigationRequestTests {
         let (request, probe, window) = makeWindow(dirty: false, initialRequest: "settings")
         defer { window.close() }
 
-        try await Task.sleep(for: .milliseconds(100))
+        try await settle { probe.settingsAppearances > 0 }
 
         #expect(request.feature == nil)
         #expect(probe.settingsAppearances == 1)
@@ -26,7 +26,7 @@ struct WorkspaceNavigationRequestTests {
         defer { window.close() }
 
         request.feature = "settings"
-        try await Task.sleep(for: .milliseconds(100))
+        try await settle { probe.settingsAppearances > 0 }
 
         #expect(request.feature == nil)
         #expect(probe.settingsAppearances == 1)
@@ -38,7 +38,7 @@ struct WorkspaceNavigationRequestTests {
         defer { window.close() }
 
         request.feature = "settings"
-        try await Task.sleep(for: .milliseconds(100))
+        try await settle { request.feature == nil }
 
         #expect(request.feature == nil)
         #expect(probe.settingsAppearances == 0)
@@ -62,7 +62,7 @@ struct WorkspaceNavigationRequestTests {
         defer { window.close() }
 
         request.feature = "tools.json"
-        try await Task.sleep(for: .milliseconds(150))
+        try await settle { probe.toolAppearances > 0 }
 
         #expect(request.feature == nil)
         #expect(probe.toolAppearances == 1)
@@ -87,13 +87,22 @@ struct WorkspaceNavigationRequestTests {
         ]
         let window = host(features: features, request: request)
         defer { window.close() }
-        try await Task.sleep(for: .milliseconds(100))
+        try await settle { probe.session != nil }
 
         request.feature = "settings"
-        try await Task.sleep(for: .milliseconds(100))
+        try await settle { request.feature == nil }
 
         #expect(probe.settingsAppearances == 0)
         #expect(probe.session?.hasUnsavedChanges(for: "entities/skill") == true)
+    }
+
+    /// Lets SwiftUI apply a change: polls `condition` for up to two seconds instead of a fixed
+    /// delay, which a loaded machine overruns. The caller's expectations still decide the result.
+    private func settle(_ condition: () -> Bool) async throws {
+        for _ in 0 ..< 200 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     private func host(features: [ClientFeature], request: Request) -> NSWindow {

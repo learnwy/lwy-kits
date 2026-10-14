@@ -91,4 +91,16 @@ public enum ExtensionCatalog {
         parts.fragment = page.fragment
         return parts.url
     }
+
+    /// The page the shell loads for `feature` from its cached bundle `document` (offline): the
+    /// manifest path's own query and fragment, as online, so features sharing one bundle
+    /// (`utilities.html?tool=json`) still open different pages, then the presentation hint.
+    public static func offlineURL(for feature: ExtensionFeatureEntry, document: URL,
+                                  presentation: EmbeddedPresentation) -> URL {
+        guard var parts = URLComponents(url: document, resolvingAgainstBaseURL: false) else { return document }
+        let page = URLComponents(string: feature.path)
+        parts.queryItems = (page?.queryItems ?? []) + presentation.queryItems
+        parts.fragment = page?.fragment
+        return parts.url ?? document
+    }
 }

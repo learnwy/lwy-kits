@@ -2,6 +2,7 @@ import Foundation
 import LwyDesign
 import LwyI18n
 import LwyTestStrings
+import LwyUI
 @testable import LwyWorkspace
 import SwiftUI
 import Testing
@@ -149,6 +150,17 @@ struct ClientFeatureTests {
         #expect(L.string("workspace.runtime", locale: zh) == "运行状态")
         #expect(L.string("workspace.device", locale: en) == "Device")
         #expect(L.string("workspace.device", locale: zh) == "设备")
+    }
+
+    @Test("The shell's own registrations navigate in Device and Tools, never the legacy workspace group")
+    func shellFeatureGroups() throws {
+        let settings = ShellFeatures.settings { _ in AnyView(EmptyView()) }
+        let registry = try ClientFeatureRegistry(features: [settings] + ShellFeatures.tools(drafts: UtilitiesDrafts()),
+                                                 catalog: .empty)
+        #expect(settings.group == .device)
+        #expect(registry.features(in: .device).map(\.id) == [ShellFeatures.settingsID])
+        #expect(registry.features(in: .workspace).isEmpty)
+        #expect(!registry.groups.contains(.workspace))
     }
 
     @Test("Duplicate and blank registrations are rejected before views can share identity or dirty state")

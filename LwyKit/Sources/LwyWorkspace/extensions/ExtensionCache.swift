@@ -22,13 +22,21 @@ public struct ExtensionSnapshot: Decodable, Equatable, Sendable {
     }
 }
 
-/// Offline copies of static extension bundles (lwy arch/21, MVP 6), under
-/// `<root>/<feature>/<hash>/`, plus `registry.json`, the last registry the daemon served. A
-/// bundle is written to a staging directory and renamed, so a reader never sees a partial copy;
-/// other hashes of the same feature are pruned once the new one is in place. `lwy install app`
-/// seeds the same layout into the Mac app's container.
+/// Offline copies of static extension bundles (lwy arch/21, MVP 6), content-addressed under
+/// `<root>/bundles/<hash>/`, plus `registry.json`, the last registry the daemon served. Features
+/// that share one static bundle carry the same snapshot hash and so share one copy. A bundle is
+/// written to `bundles/.staging-<hash>/` and renamed, so a reader never sees a partial copy.
+/// `lwy install app` seeds the same layout into the Mac app's container.
+///
+/// The layout before content addressing, `<root>/<feature>/<hash>/`, is still read so an existing
+/// install keeps working offline; ``prune(keeping:)`` removes it after the next registry sync.
 @MainActor
 public final class ExtensionCache {
+    /// The directory under the root that holds every bundle by hash.
+    public static let bundlesDirectory = "bundles"
+    private static let registryFile = "registry.json"
+    private static let stagingPrefix = ".staging-"
+
     public let root: URL
 
     /// `root` defaults to `Application Support/lwy/extensions` in the app's container.
@@ -38,23 +46,36 @@ public final class ExtensionCache {
             ?? URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("lwy/extensions", isDirectory: true)
     }
 
-    /// Where `feature`'s bundle with `hash` lives, cached or not.
-    public func directory(feature: String, hash: String) -> URL {
-        root.appendingPathComponent(feature, isDirectory: true).appendingPathComponent(hash, isDirectory: true)
+    private var bundles: URL { root.appendingPathComponent(Self.bundlesDirectory, isDirectory: true) }
+
+    /// Where the bundle with `hash` lives, cached or not.
+    public func directory(hash: String) -> URL {
+        bundles.appendingPathComponent(hash, isDirectory: true)
     }
 
-    /// The cached bundle directory for `feature` at `hash`, when complete.
+    /// The content-addressed bundle directory with `hash`, when complete.
+    public func cached(hash: String) -> URL? {
+        Self.isSafe(hash) ? existingDirectory(directory(hash: hash)) : nil
+    }
+
+    /// The bundle directory `feature` opens at `hash`: the content-addressed copy, else the
+    /// legacy per-feature copy an older install left.
     public func cached(feature: String, hash: String) -> URL? {
+        if let shared = cached(hash: hash) { return shared }
         guard Self.isSafe(feature), Self.isSafe(hash) else { return nil }
-        let directory = directory(feature: feature, hash: hash)
+        return existingDirectory(root.appendingPathComponent(feature, isDirectory: true)
+            .appendingPathComponent(hash, isDirectory: true))
+    }
+
+    private func existingDirectory(_ url: URL) -> URL? {
         var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory) && isDirectory.boolValue
-            ? directory : nil
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+            ? url : nil
     }
 
     /// The registry the daemon last served, when one was saved.
     public func loadRegistry() -> [ExtensionEntry]? {
-        guard let data = try? Data(contentsOf: root.appendingPathComponent("registry.json")) else { return nil }
+        guard let data = try? Data(contentsOf: root.appendingPathComponent(Self.registryFile)) else { return nil }
         return try? ExtensionCatalog.decode(data)
     }
 
@@ -63,21 +84,18 @@ public final class ExtensionCache {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let staging = root.appendingPathComponent(".registry.json.tmp")
         try data.write(to: staging, options: .atomic)
-        _ = try FileManager.default.replaceItemAt(root.appendingPathComponent("registry.json"), withItemAt: staging)
+        _ = try FileManager.default.replaceItemAt(root.appendingPathComponent(Self.registryFile), withItemAt: staging)
     }
 
-    /// Fetch every file of `snapshot` for `feature` through `fetch` (a path relative to the
-    /// bundle, e.g. `assets/app.js`) and publish the bundle under its hash. Already cached is a
-    /// no-op; a path escaping the bundle fails the whole sync.
-    public func sync(feature: String, snapshot: ExtensionSnapshot,
-                     fetch: (String) async throws -> Data) async throws {
-        guard Self.isSafe(feature), Self.isSafe(snapshot.hash) else {
-            throw ExtensionHostError.refused("invalid cache identity")
-        }
-        if cached(feature: feature, hash: snapshot.hash) != nil { return }
+    /// Fetch every file of `snapshot` through `fetch` (a path relative to the bundle, e.g.
+    /// `assets/app.js`) and publish the bundle under its hash. A hash already in `bundles` is a
+    /// no-op, whichever feature brought it; a path escaping the bundle fails the whole sync.
+    public func sync(snapshot: ExtensionSnapshot, fetch: (String) async throws -> Data) async throws {
+        guard Self.isSafe(snapshot.hash) else { throw ExtensionHostError.refused("invalid cache identity") }
+        if cached(hash: snapshot.hash) != nil { return }
+        let target = directory(hash: snapshot.hash)
         let fm = FileManager.default
-        let featureDir = root.appendingPathComponent(feature, isDirectory: true)
-        let staging = featureDir.appendingPathComponent(".staging-\(snapshot.hash)", isDirectory: true)
+        let staging = bundles.appendingPathComponent(Self.stagingPrefix + snapshot.hash, isDirectory: true)
         try? fm.removeItem(at: staging)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         for file in snapshot.files {
@@ -89,11 +107,28 @@ public final class ExtensionCache {
             try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try await fetch(file.path).write(to: destination, options: .atomic)
         }
-        let target = directory(feature: feature, hash: snapshot.hash)
-        try fm.moveItem(at: staging, to: target)
-        for sibling in (try? fm.contentsOfDirectory(at: featureDir, includingPropertiesForKeys: nil)) ?? []
-            where sibling.lastPathComponent != snapshot.hash {
-            try? fm.removeItem(at: sibling)
+        do {
+            try fm.moveItem(at: staging, to: target)
+        } catch {
+            // Another sync published the same content first; its copy is as good as ours.
+            try? fm.removeItem(at: staging)
+            if existingDirectory(target) == nil { throw error }
+        }
+    }
+
+    /// Remove what the current registry no longer needs: every entry of `bundles` whose hash is
+    /// not in `hashes` (with its staging directory), and every legacy per-feature directory.
+    /// `registry.json` and `bundles` themselves stay.
+    public func prune(keeping hashes: Set<String>) {
+        let fm = FileManager.default
+        for entry in (try? fm.contentsOfDirectory(at: bundles, includingPropertiesForKeys: nil)) ?? [] {
+            let name = entry.lastPathComponent
+            let hash = name.hasPrefix(Self.stagingPrefix) ? String(name.dropFirst(Self.stagingPrefix.count)) : name
+            if !hashes.contains(hash) { try? fm.removeItem(at: entry) }
+        }
+        for entry in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+            where entry.lastPathComponent != Self.bundlesDirectory && existingDirectory(entry) != nil {
+            try? fm.removeItem(at: entry)
         }
     }
 

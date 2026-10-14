@@ -62,4 +62,26 @@ struct ExtensionCatalogTests {
         let relative = ExtensionFeatureEntry(id: "x", menu: "x", path: "canteen", group: "work")
         #expect(ExtensionCatalog.url(for: relative, baseURL: base, presentation: hint) == nil)
     }
+
+    @Test("Offline, the cached document keeps the feature path's query and fragment ahead of the hint")
+    func offlineURL() throws {
+        let hint = EmbeddedPresentation(theme: .light, palette: .cobalt, language: .simplifiedChinese)
+        let document = URL(fileURLWithPath: "/tmp/extensions/bundles/abc/utilities.html")
+        func page(_ path: String) throws -> URLComponents {
+            let feature = ExtensionFeatureEntry(id: "tool", menu: "Tool", path: path, group: "tools")
+            let url = ExtensionCatalog.offlineURL(for: feature, document: document, presentation: hint)
+            #expect(url.isFileURL && url.path == document.path)
+            return try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        }
+        let json = try page("/ext/tool-json/utilities.html?tool=json#tree")
+        #expect(json.queryItems?.map(\.name) == ["tool", "embedded", "mode", "palette", "lang"])
+        #expect(json.queryItems?.map(\.value) == ["json", "1", "light", "cobalt", "zh-CN"])
+        #expect(json.fragment == "tree")
+        // Two features sharing the bundle open different pages.
+        #expect(try page("/ext/tool-diff/utilities.html?tool=diff").queryItems?.first?.value == "diff")
+        // Without a query the hint is the whole query, as before.
+        let bare = try page("/ext/lab/algorithm-lab.html")
+        #expect(bare.queryItems?.map(\.name) == ["embedded", "mode", "palette", "lang"])
+        #expect(bare.fragment == nil)
+    }
 }

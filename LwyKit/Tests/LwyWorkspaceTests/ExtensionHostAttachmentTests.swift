@@ -108,6 +108,59 @@ struct ExtensionHostAttachmentTests {
         try? FileManager.default.removeItem(at: cache.root)
     }
 
+    @Test("Features sharing one bundle hash fetch it once, store it once, and prune what the registry dropped")
+    func sharedBundle() async throws {
+        let hash = String(repeating: "cd", count: 32)
+        let cache = ExtensionCache(root: cacheRoot("shared"))
+        let legacy = cache.root.appendingPathComponent("lab/\(Daemon.labHash)", isDirectory: true)
+        try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
+        let orphan = cache.directory(hash: String(repeating: "ee", count: 32))
+        try FileManager.default.createDirectory(at: orphan, withIntermediateDirectories: true)
+        let requests = RequestLog()
+        let host = ExtensionHostAttachment(
+            connection: ClientConnection(baseURL: Self.base, token: Self.primary), cache: cache,
+            transport: { request in
+                let path = await requests.record(request)
+                let body = switch path {
+                case "/api/extensions":
+                    """
+                    [{"id":"utilities","boundary":"base","edition":"oss","features":[
+                      {"id":"tool-json","menu":"JSON","path":"/ext/tool-json/utilities.html?tool=json","group":"tools",
+                       "order":1,"needs":"offline","ui":"static","offline":true,"snapshot":"\(hash)"},
+                      {"id":"tool-diff","menu":"Diff","path":"/ext/tool-diff/utilities.html?tool=diff","group":"tools",
+                       "order":2,"needs":"offline","ui":"static","offline":true,"snapshot":"\(hash)"}]}]
+                    """
+                case "/api/extensions/tool-json/snapshot":
+                    "{\"hash\":\"\(hash)\",\"files\":[{\"path\":\"utilities.html\",\"size\":2}]}"
+                default: "ok"
+                }
+                return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
+                                                         headerFields: nil)!)
+            }, now: Date.init
+        )
+        await host.refresh()
+        #expect(await requests.paths == ["/api/extensions", "/api/extensions/tool-json/snapshot",
+                                         "/ext/tool-json/utilities.html"])
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: cache.root.path))?.sorted()
+        #expect(names == ["bundles", "registry.json"], "legacy per-feature directories are pruned")
+        let bundles = try FileManager.default.contentsOfDirectory(atPath: cache.root.appendingPathComponent("bundles").path)
+        #expect(bundles == [hash], "one copy; the unreferenced hash is pruned")
+        let offline = ExtensionHostAttachment(connection: nil, cache: cache, transport: { _ in throw URLError(.notConnectedToInternet) },
+                                              now: Date.init)
+        #expect(offline.features.map(\.id) == ["tool-json", "tool-diff"])
+        try? FileManager.default.removeItem(at: cache.root)
+    }
+
+    /// Records request paths across the transport's concurrency boundary.
+    private actor RequestLog {
+        private(set) var paths: [String] = []
+        func record(_ request: URLRequest) -> String {
+            let path = request.url?.path ?? ""
+            paths.append(path)
+            return path
+        }
+    }
+
     @Test("Refresh registers one web feature per hosted entry and skips unknown UI kinds")
     func refresh() async {
         let daemon = Daemon()
