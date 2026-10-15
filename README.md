@@ -13,7 +13,7 @@ beside `libs/`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit` |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
@@ -128,6 +128,39 @@ folder is migrated, the plugins move up beside `no-ts-import-extension.grit`. Th
 }
 ```
 
+**UI-kit controls.** App code builds its controls and dialogs from the lwy UI kit (`@lwy/ui`
+in lwy-web), so styling, accessible names, label/hint/error wiring, focus handling, and catalog
+wording have one owner. `no-raw-controls.grit` rejects, in the folders that adopt it:
+
+| Raw form | Kit replacement |
+| --- | --- |
+| `<button>` | `Button` (variant, size, icon, loading) |
+| `<input>` (text-like) | `TextInput` or `NumberInput`, inside a `Field` |
+| `<textarea>` | `TextArea`, inside a `Field` |
+| `<select>` | `Select`, inside a `Field` |
+| `<table>` | `Table` |
+| `window.confirm` / `window.prompt` (also `globalThis.`) | `useConfirm()` |
+| `window.alert` (also `globalThis.`) | `useToast().show(...)` or `Notice` |
+
+Only lowercase JSX names are DOM elements, so `<Button>` and `<form.input>` pass; an `<input>`
+whose `type` is `checkbox`, `radio`, `file`, `hidden`, `range`, or `color` passes, because the
+kit does not wrap those; a local function named `confirm` is not the global. The kit itself is
+never an adopter. Adopt it folder by folder as each folder moves to the kit, through
+`overrides` in the root `biome.jsonc`, and widen the list as folders follow; a deliberate
+exception carries `// biome-ignore lint/plugin: <reason>`:
+
+```jsonc
+{
+  "overrides": [
+    {
+      // Migrated to the UI kit primitives; widen as folders follow.
+      "includes": ["packages/console/src/features/feature-registry/**"],
+      "plugins": ["../../libs/standards/biome/no-raw-controls.grit"]
+    }
+  ]
+}
+```
+
 Add `"lint": "biome lint --error-on-warnings ."` and `"format:check": "biome format ."` to
 `package.json` and run both from `make check`. Exclude generated files and test-fixture bytes.
 Record existing violations as `overrides` entries that turn one rule off for exactly the files
@@ -216,7 +249,8 @@ It runs rustfmt and Clippy on `fixtures/rust` (and checks the fixture carries th
 verbatim), Biome and `tsc` on `fixtures/biome` (Biome again through `fixtures/biome-adopter`,
 configured the way an adopter lists the plugins), and SwiftFormat and SwiftLint on
 `fixtures/swift` (SwiftLint again through `fixtures/swift-i18n-adopter`, which opts in to the i18n
-rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/` and
+rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/`, the
+raw-control fixtures under `fixtures/rejected/biome-controls/` (one per raw form), and
 `fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh` and
 `lockfile/test.sh` against throwaway fixtures, then both checks on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under

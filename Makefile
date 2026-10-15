@@ -83,6 +83,16 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/inline-dictionary.ts,biome no-handwritten-i18n plugin (dictionary))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/literal-locale.ts,biome no-handwritten-i18n plugin (literal locale))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/locale-branch.ts,biome no-handwritten-i18n plugin (locale branch))
+	@# The raw-control fixtures are clean without the plugin, so each rejection below is the plugin's.
+	$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome-controls
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/raw-button.tsx,biome no-raw-controls plugin (button))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/raw-input.tsx,biome no-raw-controls plugin (input))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/raw-textarea.tsx,biome no-raw-controls plugin (textarea))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/raw-select.tsx,biome no-raw-controls plugin (select))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/raw-table.tsx,biome no-raw-controls plugin (table))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/window-confirm.ts,biome no-raw-controls plugin (window.confirm))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/window-prompt.ts,biome no-raw-controls plugin (window.prompt))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/global-alert.ts,biome no-raw-controls plugin (globalThis.alert))
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig

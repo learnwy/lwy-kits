@@ -1,0 +1,5 @@
+// Rejected fixture: the global alert dialog through `globalThis` (the no-raw-controls plugin);
+// report through `useToast` or a `Notice`.
+export function reportSaved(): void {
+  globalThis.alert('Saved');
+}
