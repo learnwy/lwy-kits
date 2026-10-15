@@ -1,4 +1,5 @@
 import Foundation
+import LwyDaemon
 import Observation
 
 public enum ClientSessionError: Error, Equatable {
@@ -35,8 +36,9 @@ public protocol ClientSessionAttachment: AnyObject {
 @MainActor
 @Observable
 public final class ClientSession {
-    /// One HTTP exchange; `URLSession` by default, injectable for tests.
-    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+    /// One HTTP exchange of the session's `DaemonClient`; the redirect-guarded URLSession by
+    /// default, injectable for tests.
+    public typealias Transport = DaemonClient.Transport
 
     public private(set) var generation = UUID()
     public private(set) var endpoint: String?
@@ -77,7 +79,7 @@ public final class ClientSession {
 
     private let credentials: ClientCredentialStore
     /// Carries the credential check of `verifyAndConnect`.
-    @ObservationIgnored public var transport: Transport = { try await URLSession.shared.data(for: $0) }
+    @ObservationIgnored public var transport: Transport = DaemonTransport.standard()
 
     public convenience init(credentials: ClientCredentialStore = NoCredentialStore()) {
         self.init(featureAliases: [:], credentials: credentials)
@@ -132,22 +134,15 @@ public final class ClientSession {
         return ClientConnection(baseURL: url, token: credential)
     }
 
-    private static func check(_ candidate: ClientConnection, transport: Transport) async throws {
-        guard let url = URL(string: "/api/session", relativeTo: candidate.baseURL)?.absoluteURL else {
-            throw ClientSessionError.invalidEndpoint
-        }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-        request.setValue("Bearer \(candidate.token)", forHTTPHeaderField: "Authorization")
-        let response: URLResponse
+    private static func check(_ candidate: ClientConnection, transport: @escaping Transport) async throws {
+        let client = DaemonClient(baseURL: candidate.baseURL, timeout: 10, transport: transport)
         do {
-            (_, response) = try await transport(request)
+            _ = try await client.data("GET", "/api/session", auth: .bearer(candidate.token))
+        } catch DaemonClientError.unauthorized {
+            throw ClientSessionError.invalidToken
         } catch {
+            // The client logged the cause as a code; every other outcome leaves the token unproven.
             throw ClientSessionError.unreachable
-        }
-        switch (response as? HTTPURLResponse)?.statusCode {
-        case .some(200 ..< 300): return
-        case .some(401): throw ClientSessionError.invalidToken
-        default: throw ClientSessionError.unreachable
         }
     }
 

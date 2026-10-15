@@ -13,6 +13,8 @@
 //                 from lwy-design), and `EmbeddedPresentation`.
 //   LwyUI         Shared views: presentation settings, the developer tools, status views, and the
 //                 bundled reader.
+//   LwyDaemon     The one daemon HTTP client: path and boundary grammar, bearer, timeouts, typed
+//                 errors, JSON decoding, the same-origin redirect guard, and the optional TLS pin.
 //   LwyWorkspace  The shell: feature registration, the registry over an injected catalog,
 //                 navigation, the session, the workspace view, and `ShellFeatures` (settings, tools).
 //
@@ -34,6 +36,7 @@ let package = Package(
         .library(name: "LwyI18n", targets: ["LwyI18n"]),
         .library(name: "LwyDesign", targets: ["LwyDesign"]),
         .library(name: "LwyUI", targets: ["LwyUI"]),
+        .library(name: "LwyDaemon", targets: ["LwyDaemon"]),
         .library(name: "LwyWorkspace", targets: ["LwyWorkspace"]),
     ],
     targets: [
@@ -41,13 +44,15 @@ let package = Package(
         .target(name: "LwyI18n"),
         .target(name: "LwyDesign", dependencies: ["LwyI18n"]),
         .target(name: "LwyUI", dependencies: ["LwyCore", "LwyI18n", "LwyDesign"]),
-        .target(name: "LwyWorkspace", dependencies: ["LwyCore", "LwyI18n", "LwyDesign", "LwyUI"]),
+        .target(name: "LwyDaemon", dependencies: ["LwyCore"]),
+        .target(name: "LwyWorkspace", dependencies: ["LwyCore", "LwyI18n", "LwyDesign", "LwyUI", "LwyDaemon"]),
         // A small synthetic string catalog for the kit's own tests; not a product.
         .target(name: "LwyTestStrings", dependencies: ["LwyI18n"], resources: [.process("Resources")]),
         .testTarget(name: "LwyCoreTests", dependencies: ["LwyCore"]),
         .testTarget(name: "LwyI18nTests", dependencies: ["LwyI18n", "LwyTestStrings"]),
         .testTarget(name: "LwyDesignTests", dependencies: ["LwyDesign", "LwyTestStrings"]),
         .testTarget(name: "LwyUITests", dependencies: ["LwyUI", "LwyDesign"]),
-        .testTarget(name: "LwyWorkspaceTests", dependencies: ["LwyWorkspace", "LwyUI", "LwyTestStrings"]),
+        .testTarget(name: "LwyDaemonTests", dependencies: ["LwyDaemon"]),
+        .testTarget(name: "LwyWorkspaceTests", dependencies: ["LwyWorkspace", "LwyUI", "LwyDaemon", "LwyTestStrings"]),
     ]
 )

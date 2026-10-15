@@ -1,4 +1,7 @@
 import Foundation
+import LwyCore
+
+private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-cache")
 
 /// One file of a bundle snapshot, as the daemon lists it.
 public struct ExtensionSnapshotFile: Decodable, Equatable, Sendable {
@@ -75,8 +78,15 @@ public final class ExtensionCache {
 
     /// The registry the daemon last served, when one was saved.
     public func loadRegistry() -> [ExtensionEntry]? {
-        guard let data = try? Data(contentsOf: root.appendingPathComponent(Self.registryFile)) else { return nil }
-        return try? ExtensionCatalog.decode(data)
+        let file = root.appendingPathComponent(Self.registryFile)
+        // Never saved is the ordinary first-launch state, not a failure.
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        do {
+            return try ExtensionCatalog.decode(Data(contentsOf: file))
+        } catch {
+            log.error("saved registry unreadable: \(LwyLog.code(of: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// Keep the daemon's registry body for the next offline start.
@@ -121,15 +131,22 @@ public final class ExtensionCache {
     /// `registry.json` and `bundles` themselves stay.
     public func prune(keeping hashes: Set<String>) {
         let fm = FileManager.default
+        var stale: [URL] = []
+        // A missing directory has nothing to prune.
         for entry in (try? fm.contentsOfDirectory(at: bundles, includingPropertiesForKeys: nil)) ?? [] {
             let name = entry.lastPathComponent
             let hash = name.hasPrefix(Self.stagingPrefix) ? String(name.dropFirst(Self.stagingPrefix.count)) : name
-            if !hashes.contains(hash) { try? fm.removeItem(at: entry) }
+            if !hashes.contains(hash) { stale.append(entry) }
         }
         for entry in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
             where entry.lastPathComponent != Self.bundlesDirectory && existingDirectory(entry) != nil {
-            try? fm.removeItem(at: entry)
+            stale.append(entry)
         }
+        var failed = 0
+        for entry in stale {
+            do { try fm.removeItem(at: entry) } catch { failed += 1 }
+        }
+        if failed > 0 { log.error("cache prune left \(failed, privacy: .public) entries") }
     }
 
     static func isSafe(_ component: String) -> Bool {

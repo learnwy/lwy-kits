@@ -11,9 +11,11 @@ storage keys (`lwy.appLanguage`, theme, palette, layout), the embedded presentat
 the rendered token values, the registry's group and order rules, alias resolution, and the
 unsaved-draft guard. A breaking change lands in two steps (add, migrate every product, remove).
 
-The kit never compiles a product's catalog, strings, or transport in: the product injects its
-catalog (`ClientFeatureCatalog`), registers its string bundle (`L.register(bundle:)`), and keeps
-its session state in `ClientSessionAttachment`s. `LwyTestStrings` is a synthetic catalog for the
+The kit never compiles a product's catalog, strings, or session state in: the product injects
+its catalog (`ClientFeatureCatalog`), registers its string bundle (`L.register(bundle:)`), and
+keeps its session state in `ClientSessionAttachment`s. Daemon HTTP is a kit mechanism: every
+request, the kit's and a product's, goes through `LwyDaemon.DaemonClient`, and the
+`no_raw_url_session` SwiftLint rule rejects a hand-rolled `URLSession` call. `LwyTestStrings` is a synthetic catalog for the
 kit's own tests and is not a product. Tests use synthetic values and isolated `UserDefaults`
 suites; they never assemble a product scene or start capture services.
 

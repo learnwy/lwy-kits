@@ -25,7 +25,7 @@ check: editorconfig lint test docs ## .editorconfig parity, SwiftFormat lint, Sw
 # DocC archives of every library, built from symbol graphs with the toolchain's docc (no package
 # plugin) into a never-indexed directory that git ignores.
 DOCS := $(abspath $(CURDIR)/build-docc)
-MODULES := LwyCore LwyI18n LwyDesign LwyUI LwyWorkspace
+MODULES := LwyCore LwyI18n LwyDesign LwyUI LwyDaemon LwyWorkspace
 
 .PHONY: docs
 docs: ## Build the DocC archive of every LwyKit library into build-docc/ (warnings fail)

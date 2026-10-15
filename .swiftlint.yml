@@ -17,6 +17,19 @@ excluded:
   - LwyKit/Sources/LwyDesign/design-tokens/Tokens.swift
   - LwyKit/Sources/LwyDesign/design-icons/AppIcon.swift
 
+custom_rules:
+  # One daemon HTTP client (lwy arch/23): a hand-rolled URLSession call skips the same-origin
+  # redirect guard, the TLS pin, the timeout, and the typed errors that `DaemonClient` owns.
+  no_raw_url_session:
+    name: "No raw URLSession"
+    regex: '\bURLSession\s*(\.shared\b|\()'
+    excluded: '/LwyDaemon(Tests)?/'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "Send HTTP through LwyDaemon's DaemonClient (DaemonTransport for a custom transport)."
+    severity: error
+
 type_name:
   # `L` is the localization entry point used at every call site (`L.key`).
   excluded:

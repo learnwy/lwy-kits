@@ -1,18 +1,24 @@
 import Foundation
+import LwyCore
+import LwyDaemon
 import LwyDesign
 import LwyI18n
 import LwyUI
 import Observation
 
+private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-host")
+
 /// The session's extension host (lwy arch/21): fetches the daemon's extension registry when a
 /// connection is installed, turns each hosted feature into a `ClientFeature`, and makes every
 /// daemon call a page asks for with a token scoped to that page's extension. The primary token
-/// stays in this object; a page never receives it.
+/// stays in this object; a page never receives it. Every exchange goes through one
+/// `DaemonClient` (`LwyDaemon`), so no request follows a redirect to another origin.
 @MainActor
 @Observable
 public final class ExtensionHostAttachment: ClientSessionAttachment {
-    /// One HTTP exchange; `URLSession` by default, injectable for tests.
-    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+    /// One HTTP exchange of the host's `DaemonClient`; the redirect-guarded URLSession by
+    /// default, injectable for tests.
+    public typealias Transport = DaemonClient.Transport
 
     public private(set) var entries: [ExtensionEntry] = []
     public private(set) var features: [ClientFeature] = []
@@ -24,7 +30,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     /// Notices pages asked the host to show, newest last; the hosting view presents them.
     public var notices: [ExtensionNotice] = []
 
-    @ObservationIgnored public var transport: Transport = { try await URLSession.shared.data(for: $0) }
+    @ObservationIgnored public var transport: Transport = DaemonTransport.standard()
     /// The app's current presentation, read at call time so a page sees the latest setting.
     @ObservationIgnored public var presentation: @MainActor () -> EmbeddedPresentation = {
         let defaults = UserDefaults.standard
@@ -42,7 +48,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
 
     public required convenience init(connection: ClientConnection?) {
         self.init(connection: connection, cache: ExtensionCache(),
-                  transport: { try await URLSession.shared.data(for: $0) }, now: Date.init)
+                  transport: DaemonTransport.standard(), now: Date.init)
     }
 
     /// Injectable cache, transport, and clock.
@@ -74,10 +80,9 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
             return
         }
         do {
-            let data: Data
-            let response: URLResponse
+            let response: DaemonResponse
             do {
-                (data, response) = try await transport(request(connection, path: "/api/extensions", token: connection.token))
+                response = try await client(connection).send("GET", "/api/extensions")
             } catch {
                 // No answer says nothing about the token.
                 if self.connection == connection { credentialRefused = false }
@@ -86,19 +91,30 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
             // The session replaced or dropped the connection while the registry was in flight:
             // that daemon's answer belongs to a session that no longer exists.
             guard self.connection == connection else { return }
-            credentialRefused = status(response) == 401
-            guard status(response) == 200 else {
-                throw ExtensionHostError.transport("extension registry answered \(status(response))")
+            credentialRefused = response.status == 401
+            guard response.status == 200 else {
+                throw ExtensionHostError.transport("extension registry answered \(response.status)")
             }
-            let decoded = try ExtensionCatalog.decode(data)
+            let decoded = try ExtensionCatalog.decode(response.body)
             entries = decoded
             features = hosted(decoded)
             failure = nil
-            try? cache.saveRegistry(data)
+            do {
+                try cache.saveRegistry(response.body)
+            } catch {
+                // The online registry stands; only the next offline launch lacks it.
+                log.error("registry cache write failed: \(LwyLog.code(of: error), privacy: .public)")
+            }
             await syncOffline(decoded, connection: connection)
         } catch {
+            log.error("extension registry refresh failed: \(LwyLog.code(of: error), privacy: .public)")
             failure = error.localizedDescription
         }
+    }
+
+    /// The daemon client of `connection`: its primary token is the session credential.
+    private func client(_ connection: ClientConnection) -> DaemonClient {
+        DaemonClient(baseURL: connection.baseURL, credential: DaemonCredential(connection.token), transport: transport)
     }
 
     /// The cached bundle document for an offline feature, when its snapshot is cached.
@@ -144,27 +160,24 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     }
 
     private func syncBundle(feature: ExtensionFeatureEntry, hash: String, connection: ClientConnection) async {
+        let client = client(connection)
         do {
-            let (data, response) = try await transport(request(
-                connection, path: "/api/extensions/\(encode(feature.id))/snapshot", token: connection.token
-            ))
-            guard status(response) == 200 else { return }
+            let data = try await client.data("GET", "/api/extensions/\(encode(feature.id))/snapshot")
             let snapshot = try JSONDecoder().decode(ExtensionSnapshot.self, from: data)
-            guard snapshot.hash == hash else { return }
+            guard snapshot.hash == hash else {
+                log.notice("offline bundle skipped: snapshot hash changed")
+                return
+            }
             try await cache.sync(snapshot: snapshot) { path in
                 // Public bundle files carry no token; each path component is encoded so a
-                // file name the URL grammar rejects fails the sync instead of caching the
-                // daemon's root document under that name.
+                // file name the URL grammar rejects (or a dot segment) fails the sync instead
+                // of caching another document under that name.
                 let encodedPath = path.split(separator: "/").map { self.encode(String($0)) }.joined(separator: "/")
-                let url = try self.url(connection, path: "/ext/\(self.encode(feature.id))/\(encodedPath)")
-                let (bytes, response) = try await self.transport(URLRequest(url: url))
-                guard self.status(response) == 200 else {
-                    throw ExtensionHostError.transport("bundle file \(path) answered \(self.status(response))")
-                }
-                return bytes
+                return try await client.data("GET", "/ext/\(self.encode(feature.id))/\(encodedPath)", auth: .none)
             }
         } catch {
             // The feature still opens online; the next refresh retries the cache.
+            log.error("offline bundle sync failed: \(LwyLog.code(of: error), privacy: .public)")
         }
     }
 
@@ -182,15 +195,16 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
 
     private func mintScopedToken(for extensionID: String) async throws -> String {
         guard let connection else { throw ExtensionHostError.refused("not connected") }
-        let (data, response) = try await transport(request(
-            connection, path: "/api/ext/\(encode(extensionID))/token", token: connection.token, method: "POST"
-        ))
-        guard status(response) == 200,
-              let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let token = object["token"] as? String,
-              let expiresIn = object["expires_in"] as? Double else {
+        let minted: ScopedToken
+        do {
+            let data = try await client(connection).data("POST", "/api/ext/\(encode(extensionID))/token")
+            minted = try JSONDecoder().decode(ScopedToken.self, from: data)
+        } catch {
+            log.error("scoped token mint failed: \(LwyLog.code(of: error), privacy: .public)")
             throw ExtensionHostError.transport("cannot mint a token for \(extensionID)")
         }
+        let token = minted.token
+        let expiresIn = minted.expiresIn
         // A token minted by a daemon the session has since left must not serve the next one.
         guard self.connection == connection else { throw ExtensionHostError.refused("not connected") }
         tokens[extensionID] = (token, now().addingTimeInterval(expiresIn))
@@ -207,29 +221,45 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         // Scoped tokens live in the daemon's memory, so a restart invalidates every cached one
         // (lwy arch/21) long before it expires here: mint once more and retry a reused token.
         guard result.status == 401, reusedToken else { return result }
+        log.notice("scoped token refused; minting once more")
         tokens[extensionID] = nil
         return try await send(connection, path: path, token: mintScopedToken(for: extensionID), init: callInit)
     }
 
     private func send(_ connection: ClientConnection, path: String, token: String,
                       init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
-        var request = try request(connection, path: path, token: token, method: callInit.method)
-        // The resolved path must stay under `/api/`: dot segments in the page's path are not a
-        // way onto another route with this token.
+        let client = client(connection)
+        // The client refuses dot segments; the resolved path must also stay under `/api/`, so the
+        // page's path is no way onto another route with this token. The client drops any
+        // `Authorization` header the page set.
+        let request: URLRequest
+        do {
+            request = try client.request(callInit.method, path, auth: .bearer(token), headers: callInit.headers,
+                                         body: callInit.body?.data(using: .utf8))
+        } catch {
+            throw ExtensionHostError.refused("only /api/ paths may be called")
+        }
         guard request.url?.path.hasPrefix("/api/") == true else {
             throw ExtensionHostError.refused("only /api/ paths may be called")
         }
-        for (name, value) in callInit.headers where name.lowercased() != "authorization" {
-            request.setValue(value, forHTTPHeaderField: name)
+        let response: DaemonResponse
+        do {
+            response = try await client.send(request)
+        } catch let error as DaemonClientError {
+            throw ExtensionHostError.transport(Self.describe(error))
         }
-        request.httpBody = callInit.body?.data(using: .utf8)
-        let (data, response) = try await transport(request)
-        var headers: [String: String] = [:]
-        for (name, value) in (response as? HTTPURLResponse)?.allHeaderFields ?? [:] {
-            if let name = name as? String, let value = value as? String { headers[name.lowercased()] = value }
+        return ExtensionHostCallResult(status: response.status, headers: response.headers,
+                                       body: String(bytes: response.body, encoding: .utf8) ?? "")
+    }
+
+    /// The reason a page's call failed, as its reply states it: a fixed phrase, no URL or detail.
+    private static func describe(_ error: DaemonClientError) -> String {
+        switch error {
+        case .redirectRefused: "the daemon redirected the call"
+        case .fingerprintMismatch, .untrustedCertificate: "the daemon certificate is not trusted"
+        case .invalidRequest: "invalid path"
+        case .offline, .unauthorized, .http, .invalidResponse: "the daemon did not answer"
         }
-        return ExtensionHostCallResult(status: status(response), headers: headers,
-                                       body: String(bytes: data, encoding: .utf8) ?? "")
     }
 
     /// The host services one page of `extension` talks to.
@@ -237,27 +267,19 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         AttachmentHostServices(extensionID: extensionID, host: self)
     }
 
-    private func request(_ connection: ClientConnection, path: String, token: String,
-                         method: String = "GET") throws -> URLRequest {
-        var request = try URLRequest(url: url(connection, path: path))
-        request.httpMethod = method
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        return request
-    }
-
-    /// `path` on the daemon origin; a path the URL grammar rejects is refused rather than sent
-    /// to the origin's root.
-    private func url(_ connection: ClientConnection, path: String) throws -> URL {
-        guard let url = URL(string: path, relativeTo: connection.baseURL)?.absoluteURL else {
-            throw ExtensionHostError.refused("invalid path")
-        }
-        return url
-    }
-
-    private func status(_ response: URLResponse) -> Int { (response as? HTTPURLResponse)?.statusCode ?? 0 }
-
     private func encode(_ component: String) -> String {
         component.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? component
+    }
+}
+
+/// The daemon's answer to a scoped-token mint (`POST /api/ext/<id>/token`).
+private struct ScopedToken: Decodable {
+    let token: String
+    let expiresIn: Double
+
+    private enum CodingKeys: String, CodingKey {
+        case token
+        case expiresIn = "expires_in"
     }
 }
 

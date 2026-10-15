@@ -1,4 +1,5 @@
 import Foundation
+import LwyDaemon
 import LwyDesign
 @testable import LwyWorkspace
 import Testing
@@ -15,6 +16,8 @@ struct ExtensionHostAttachmentTests {
         var requests: [URLRequest] = []
         var minted = 0
         var registryStatus = 200
+        /// Scoped tokens the daemon no longer knows (as after a restart), answered with 401.
+        var forgotten: Set<String> = []
         /// Whether the registry also lists an offline static bundle (`lab`).
         var offlineBundle = false
         static let labHash = String(repeating: "ab", count: 32)
@@ -57,7 +60,7 @@ struct ExtensionHostAttachmentTests {
                 return response(200, "{\"token\":\"scoped-\(minted)\",\"expires_in\":3600}")
             default:
                 if let body = Self.labFiles[path] { return response(200, body) }
-                guard auth.hasPrefix("Bearer scoped-") else { return response(401, "") }
+                guard auth.hasPrefix("Bearer scoped-"), !forgotten.contains(auth) else { return response(401, "") }
                 if path.hasSuffix("/store/missing") { return response(404, "no such key") }
                 return response(200, "{\"menu\":[]}")
             }
@@ -219,6 +222,87 @@ struct ExtensionHostAttachmentTests {
         #expect(data.last?.httpBody == Data("{}".utf8))
         await #expect(throws: ExtensionHostError.refused("only /api/ paths may be called")) {
             try await host.call(extension: "canteen", path: "/ext/other/", init: ExtensionHostCallInit())
+        }
+    }
+}
+
+/// Scoped tokens, page calls, and the services: the same suite, its fake daemon, and helpers.
+extension ExtensionHostAttachmentTests {
+    @Test("A cached token the daemon refuses is re-minted once and the call retried once")
+    func remintOn401() async throws {
+        let daemon = Daemon()
+        let host = attachment(daemon)
+        let path = "/api/canteen/menu"
+        _ = try await host.call(extension: "canteen", path: path, init: ExtensionHostCallInit())
+        // The daemon restarted: the cached token is unknown, the fresh one works.
+        daemon.forgotten = ["Bearer scoped-1"]
+        let retried = try await host.call(extension: "canteen", path: path, init: ExtensionHostCallInit())
+        #expect(retried.status == 200)
+        #expect(daemon.minted == 2)
+        // A refusal of the fresh token too is the page's answer: one re-mint, no loop.
+        daemon.forgotten = ["Bearer scoped-2", "Bearer scoped-3"]
+        let refused = try await host.call(extension: "canteen", path: path, init: ExtensionHostCallInit())
+        #expect(refused.status == 401)
+        #expect(daemon.minted == 3)
+        let data = daemon.requests.filter { $0.url?.path == path }
+        #expect(data.count == 5)
+    }
+
+    @Test("A freshly minted token refused with 401 is not minted again")
+    func noRemintForFreshToken() async throws {
+        let daemon = Daemon()
+        daemon.forgotten = ["Bearer scoped-1"]
+        let host = attachment(daemon)
+        let result = try await host.call(extension: "canteen", path: "/api/canteen/menu", init: ExtensionHostCallInit())
+        #expect(result.status == 401)
+        #expect(daemon.minted == 1)
+    }
+
+    @Test("Page paths with dot segments are refused before any request")
+    func dotSegmentsRefused() async {
+        let daemon = Daemon()
+        let host = attachment(daemon)
+        for path in ["/api/../ext/lab/x", "/api/%2e%2e/ext/lab/x"] {
+            await #expect(throws: ExtensionHostError.refused("only /api/ paths may be called")) {
+                try await host.call(extension: "canteen", path: path, init: ExtensionHostCallInit())
+            }
+        }
+        #expect(daemon.requests.allSatisfy { $0.url?.path == "/api/ext/canteen/token" })
+    }
+
+    @Test("A refused redirect fails the registry and a page call without forwarding the token")
+    func redirectRefused() async throws {
+        let host = ExtensionHostAttachment(
+            connection: ClientConnection(baseURL: Self.base, token: Self.primary),
+            cache: ExtensionCache(root: cacheRoot("redirect")),
+            transport: { request in
+                if request.url?.path == "/api/ext/canteen/token" {
+                    let body = Data(#"{"token":"scoped-1","expires_in":3600}"#.utf8)
+                    return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+                }
+                // What the guarded URLSession transport leaves after declining a redirect.
+                return (Data(), HTTPURLResponse(url: request.url!, statusCode: 302, httpVersion: nil,
+                                                headerFields: ["Location": "https://elsewhere.test/"])!)
+            }, now: Date.init
+        )
+        await host.refresh()
+        #expect(host.failure != nil)
+        #expect(!host.credentialRefused)
+        let call = try await host.call(extension: "canteen", path: "/api/canteen/menu", init: ExtensionHostCallInit())
+        #expect(call.status == 302, "the page sees the unfollowed redirect, never the other origin's answer")
+        let throwing = ExtensionHostAttachment(
+            connection: ClientConnection(baseURL: Self.base, token: Self.primary),
+            cache: ExtensionCache(root: cacheRoot("redirect-throw")),
+            transport: { request in
+                if request.url?.path == "/api/ext/canteen/token" {
+                    let body = Data(#"{"token":"scoped-1","expires_in":3600}"#.utf8)
+                    return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+                }
+                throw DaemonClientError.redirectRefused
+            }, now: Date.init
+        )
+        await #expect(throws: ExtensionHostError.transport("the daemon redirected the call")) {
+            try await throwing.call(extension: "canteen", path: "/api/canteen/menu", init: ExtensionHostCallInit())
         }
     }
 

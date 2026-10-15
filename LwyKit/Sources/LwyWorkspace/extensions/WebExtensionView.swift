@@ -1,14 +1,19 @@
+import LwyCore
 import LwyDesign
 import LwyI18n
 import LwyUI
 import SwiftUI
 import WebKit
 
+private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-web-view")
+
 /// Owns one web view that shows a hosted extension page from the daemon origin and serves it the
 /// host API over the `lwyHost` WebKit message handler. Navigation stays on the daemon origin;
-/// an activated public `https` link opens outside; anything else is blocked.
+/// an activated public `https` link opens outside; anything else is blocked. The page's
+/// `alert`, `confirm`, and `prompt` open a native dialog, one at a time, for the page's own
+/// frames only.
 @MainActor
-public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScriptMessageHandler, WKUIDelegate {
     /// The name the page's `@lwy/host` looks for under `window.webkit.messageHandlers`.
     public static let handlerName = "lwyHost"
     /// The DOM event the host dispatches to deliver replies and events to the page.
@@ -21,6 +26,9 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     private let services: ExtensionHostServices
     private let onFailure: @MainActor () -> Void
     private let openExternal: @MainActor (URL) -> Void
+    private let presentDialog: WebDialogPresenter
+    /// A dialog is on screen; another one the page opens meanwhile is declined.
+    private var dialogShown = false
 
     /// - Parameters:
     ///   - origin: The daemon base URL; only its scheme, host, and port may be navigated.
@@ -29,15 +37,18 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     ///   - fileRoot: A cached bundle directory; file URLs inside it are navigable (offline).
     ///   - onFailure: Called when a load fails (a load cancelled by a newer one is not a failure).
     ///   - openExternal: Opens an admitted external link; the system browser by default.
+    ///   - presentDialog: Shows a page's dialog; the native alert by default.
     public init(origin: URL, page: URL, services: ExtensionHostServices, fileRoot: URL? = nil,
                 onFailure: @escaping @MainActor () -> Void = {},
-                openExternal: @escaping @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser) {
+                openExternal: @escaping @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser,
+                presentDialog: @escaping WebDialogPresenter = WebDialog.presentNative) {
         self.origin = origin
         self.page = page
         self.fileRoot = fileRoot
         self.services = services
         self.onFailure = onFailure
         self.openExternal = openExternal
+        self.presentDialog = presentDialog
     }
 
     /// Classifies a requested navigation.
@@ -55,6 +66,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         configuration.userContentController.add(self, name: Self.handlerName)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
+        view.uiDelegate = self
         load(page, in: view)
         return view
     }
@@ -84,6 +96,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     public func detach(_ view: WKWebView) {
         view.stopLoading()
         view.navigationDelegate = nil
+        view.uiDelegate = nil
         view.configuration.userContentController.removeScriptMessageHandler(forName: Self.handlerName)
     }
 
@@ -98,10 +111,60 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         let body = message.body
         let view = message.webView
         Task { @MainActor [services] in
-            guard let reply = await ExtensionHostProtocol.dispatch(body, services: services),
-                  let script = Self.deliveryScript(for: reply), let view else { return }
-            _ = try? await view.evaluateJavaScript(script)
+            guard let reply = await ExtensionHostProtocol.dispatch(body, services: services) else { return }
+            guard let script = Self.deliveryScript(for: reply) else {
+                log.error("host reply not serializable")
+                return
+            }
+            // The page closed meanwhile: nobody waits for the reply.
+            guard let view else { return }
+            do {
+                _ = try await view.evaluateJavaScript(script)
+            } catch {
+                log.error("host reply delivery failed: \(LwyLog.code(of: error), privacy: .public)")
+            }
         }
+    }
+
+    /// Whether a dialog from a frame at `url` may be shown: the page's own origin or cached
+    /// bundle only, so an embedded foreign frame cannot raise the app's alerts.
+    public func admitsDialog(from url: URL?) -> Bool {
+        guard let url else { return false }
+        return sameOrigin(url) || insideFileRoot(url)
+    }
+
+    /// Shows `dialog` from a frame at `frameURL` and returns the answer; a foreign frame, or a
+    /// second dialog while one is shown, is answered `cancelled` without showing anything.
+    public func answer(_ dialog: WebDialog, from frameURL: URL?, over view: WKWebView?) async -> WebDialogAnswer {
+        guard admitsDialog(from: frameURL) else {
+            log.notice("dialog from a foreign frame declined")
+            return .cancelled
+        }
+        guard !dialogShown else {
+            log.notice("dialog declined while another is shown")
+            return .cancelled
+        }
+        dialogShown = true
+        defer { dialogShown = false }
+        return await presentDialog(dialog, view)
+    }
+
+    public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                        initiatedByFrame frame: WKFrameInfo) async {
+        _ = await answer(.alert(message: message), from: frame.request.url, over: webView)
+    }
+
+    public func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                        initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        await answer(.confirm(message: message), from: frame.request.url, over: webView) != .cancelled
+    }
+
+    public func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+                        defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
+        let answer = await answer(.prompt(message: prompt, defaultText: defaultText), from: frame.request.url,
+                                  over: webView)
+        guard case let .accepted(text) = answer else { return nil }
+        return text ?? ""
     }
 
     public func webView(_: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,

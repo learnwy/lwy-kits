@@ -93,5 +93,90 @@ struct WebExtensionControllerTests {
         defer { web.detach(view) }
         #expect(!view.configuration.websiteDataStore.isPersistent)
         #expect(view.navigationDelegate === web)
+        #expect(view.uiDelegate === web, "page dialogs reach the controller")
+        web.detach(view)
+        #expect(view.uiDelegate == nil)
+    }
+}
+
+@Suite("Hosted extension web view: page dialogs")
+@MainActor
+struct WebExtensionDialogTests {
+    /// Records each dialog it is asked to show and answers with `reply`.
+    @MainActor
+    private final class Presenter {
+        var shown: [WebDialog] = []
+        var reply: WebDialogAnswer = .accepted(text: nil)
+        /// Holds the presenter open until `release` is called, to overlap a second dialog.
+        var gate: CheckedContinuation<Void, Never>?
+        var holds = false
+
+        func present(_ dialog: WebDialog) async -> WebDialogAnswer {
+            shown.append(dialog)
+            if holds { await withCheckedContinuation { gate = $0 } }
+            return reply
+        }
+    }
+
+    private let origin = URL(string: "http://127.0.0.1:3456")!
+
+    private func controller(_ presenter: Presenter, fileRoot: URL? = nil) -> WebExtensionController {
+        WebExtensionController(origin: fileRoot ?? origin, page: (fileRoot ?? origin).appendingPathComponent("page"),
+                               services: NoServices(), fileRoot: fileRoot, openExternal: { _ in },
+                               presentDialog: { dialog, _ in await presenter.present(dialog) })
+    }
+
+    @Test("Dialogs from the page's origin or cached bundle are admitted; other frames are not")
+    func admission() {
+        let web = controller(Presenter())
+        #expect(web.admitsDialog(from: URL(string: "http://127.0.0.1:3456/canteen-app")))
+        #expect(!web.admitsDialog(from: URL(string: "https://ads.example/frame")))
+        #expect(!web.admitsDialog(from: URL(string: "http://127.0.0.1:7801/")))
+        #expect(!web.admitsDialog(from: nil))
+        let root = URL(fileURLWithPath: "/Cache/bundles/abc", isDirectory: true)
+        let offline = controller(Presenter(), fileRoot: root)
+        #expect(offline.admitsDialog(from: root.appendingPathComponent("index.html")))
+        #expect(!offline.admitsDialog(from: URL(fileURLWithPath: "/etc/hosts")))
+    }
+
+    @Test("A confirm shows OK and Cancel and returns the answer; an alert only acknowledges")
+    func confirmAndAlert() async {
+        let presenter = Presenter()
+        let web = controller(presenter)
+        let page = URL(string: "http://127.0.0.1:3456/agents")
+        #expect(await web.answer(.confirm(message: "Delete?"), from: page, over: nil) == .accepted(text: nil))
+        presenter.reply = .cancelled
+        #expect(await web.answer(.confirm(message: "Delete?"), from: page, over: nil) == .cancelled)
+        _ = await web.answer(.alert(message: "Saved"), from: page, over: nil)
+        #expect(presenter.shown == [.confirm(message: "Delete?"), .confirm(message: "Delete?"), .alert(message: "Saved")])
+        #expect(WebDialog.confirm(message: "x").buttonKeys == ["workspace.dialogOK", "workspace.dialogCancel"])
+        #expect(WebDialog.alert(message: "x").buttonKeys == ["workspace.dialogOK"])
+        #expect(WebDialog.prompt(message: "x", defaultText: nil).buttonKeys.count == 2)
+    }
+
+    @Test("A foreign frame's dialog is declined without showing anything")
+    func foreignFrame() async {
+        let presenter = Presenter()
+        let web = controller(presenter)
+        #expect(await web.answer(.confirm(message: "Pay?"), from: URL(string: "https://ads.example/"), over: nil) == .cancelled)
+        #expect(presenter.shown.isEmpty)
+    }
+
+    @Test("A second dialog while one is shown is declined; the next one after it shows")
+    func oneAtATime() async {
+        let presenter = Presenter()
+        presenter.holds = true
+        let web = controller(presenter)
+        let page = URL(string: "http://127.0.0.1:3456/agents")
+        let first = Task { await web.answer(.confirm(message: "one"), from: page, over: nil) }
+        while presenter.gate == nil {
+            await Task.yield()
+        }
+        #expect(await web.answer(.confirm(message: "two"), from: page, over: nil) == .cancelled)
+        presenter.holds = false
+        presenter.gate?.resume()
+        #expect(await first.value == .accepted(text: nil))
+        #expect(await web.answer(.alert(message: "three"), from: page, over: nil) == .accepted(text: nil))
+        #expect(presenter.shown.map(\.message) == ["one", "three"])
     }
 }
