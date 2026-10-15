@@ -3,11 +3,13 @@
   "private": true,
   "version": "0.5.0",
   "type": "module",
-  "description": "lwy web build and test helpers: the embedded-app Vite preset, the offline reader bundler, and the Vite SSR loader for Node tests. Dependency-free: callers pass their own Vite plugins, esbuild, and createServer.",
+  "description": "lwy web build and test helpers: the embedded-app Vite preset, the offline reader bundler, the Vite SSR loader for Node tests, and the extensionless TypeScript resolve hook for `node --test`. Dependency-free: callers pass their own Vite plugins, esbuild, and createServer.",
   "exports": {
     "./vite-preset": "./src/vite-preset.mjs",
     "./reader": "./src/reader.mjs",
-    "./ssr-loader": "./src/ssr-loader.mjs"
+    "./ssr-loader": "./src/ssr-loader.mjs",
+    "./ts-resolve": "./src/ts-resolve-register.mjs",
+    "./ts-resolve/hooks": "./src/ts-resolve.mjs"
   },
   "scripts": {
     "build": "tsc --noEmit"

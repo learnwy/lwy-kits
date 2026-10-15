@@ -10,7 +10,8 @@
     "packages/host/src/index.ts",
     "packages/tooling/src/ssr-loader.mjs",
     "packages/tooling/src/vite-preset.mjs",
-    "packages/tooling/src/reader.mjs"
+    "packages/tooling/src/reader.mjs",
+    "packages/tooling/src/ts-resolve.mjs"
   ],
   "out": "docs/api",
   "readme": "none",

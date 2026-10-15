@@ -15,7 +15,9 @@ breaking change lands in two steps (add, migrate every consumer, remove).
 Keep `@lwy/presentation` free of frameworks and dependencies, and `@lwy/tooling` free of
 runtime dependencies: callers pass their own Vite plugins, esbuild, and `createServer`. New
 components and hooks follow the kebab-case folder convention (`{name}/index.ts` re-exports,
-`{name}/{name}.tsx` implements), with focused tests under the package's `tests/`.
+`{name}/{name}.tsx` implements), with focused tests under the package's `tests/`. Relative
+imports never name `.ts`/`.tsx` (the standards Biome plugin and `tsc` reject it); Node tests run
+under `node --import @lwy/tooling/ts-resolve`, which resolves the extensionless specifiers.
 
 ## Formatting, linting, and gates (from lwy-standards)
 

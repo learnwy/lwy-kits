@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiSession } from '../src/hooks/use-api/session.ts';
+import { ApiSession } from '../src/hooks/use-api/session';
 
 // Moved from lwy's web/tests/client-behavior.test.mjs with the session adapter; the console keeps
 // the entity-editor cases that combine both.

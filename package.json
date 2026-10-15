@@ -6,7 +6,7 @@
   "packageManager": "pnpm@12.11.2",
   "scripts": {
     "build": "pnpm -r run build",
-    "test": "node --test packages/*/tests/*.test.mjs tests/*.test.mjs",
+    "test": "node --import @lwy/tooling/ts-resolve --test packages/*/tests/*.test.mjs tests/*.test.mjs",
     "generate": "node scripts/generate-design.mjs",
     "docs": "typedoc",
     "lint": "biome lint --error-on-warnings .",

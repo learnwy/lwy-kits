@@ -3,6 +3,8 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["../standards/biome/biome.json"],
+  // Biome resolves plugin paths against this root file, so the shared plugin is listed here.
+  "plugins": ["../standards/biome/no-ts-import-extension.grit"],
   "files": {
     "includes": [
       "packages/**",

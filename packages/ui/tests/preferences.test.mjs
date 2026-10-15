@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePresentationHint, preferenceDefaults, resolveLocale } from '@lwy/presentation';
-import { createPreferenceStore } from '../src/hooks/use-preferences/preferences.ts';
-import { translate } from '../src/hooks/use-i18n/translate.ts';
-import { readStorageValue, stringList } from '../src/hooks/use-local-storage/storage-value.ts';
+import { createPreferenceStore } from '../src/hooks/use-preferences/preferences';
+import { translate } from '../src/hooks/use-i18n/translate';
+import { readStorageValue, stringList } from '../src/hooks/use-local-storage/storage-value';
 
 function storage(initial = {}) {
   const values = new Map(Object.entries(initial));
