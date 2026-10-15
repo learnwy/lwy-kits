@@ -30,9 +30,29 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "recommended": true,
+      "suspicious": {
+        "noConsole": "error"
+      }
     }
   },
+  "overrides": [
+    {
+      "includes": [
+        "**/scripts/**",
+        "**/tests/**",
+        "**/*.test.*",
+        "**/*.browser.mjs"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "enabled": false
   }

@@ -18,6 +18,19 @@ disabled_rules:
   - opening_brace
   - vertical_whitespace
 
+custom_rules:
+  # App and library code logs through the kit's `LwyLog` (os.Logger with its privacy rule) and
+  # shows state in its UI; `print`, `debugPrint`, and `NSLog` bypass both. Scripts and tests are
+  # their own process and may print.
+  no_print_or_nslog:
+    name: "No print or NSLog"
+    regex: '(?<![\w.])(print|debugPrint|NSLog)\('
+    match_kinds:
+      - identifier
+    excluded: '(/Scripts/|/Tests/|Tests\.swift$)'
+    message: "Log through LwyLog (os.Logger) and show state in the UI; print, debugPrint, and NSLog are not used outside scripts and tests."
+    severity: error
+
 identifier_name:
   # Coordinates, color channels, and POSIX descriptors (`x`, `r`, `fd`) are idiomatic short names.
   min_length: 1

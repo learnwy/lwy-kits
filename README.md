@@ -33,6 +33,14 @@ equal with a substring test. The gate is
 `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check`.
 (`lwy/source/cli/tests/standards-parity.rs` is the reference implementation of both tests.)
 
+**One output writer per language.** Programs never write to the terminal with the raw calls:
+the preset denies Clippy's `print_stdout`, `print_stderr`, and `dbg_macro` (Rust code uses
+`lwy-output` from the Rust kit; a build script's `cargo:` directives are allowed by a named
+`#[allow(..., reason = ...)]`), the Biome configuration makes `suspicious/noConsole` an error
+outside `scripts/` and tests, and the SwiftLint configuration's `no_print_or_nslog` rule rejects
+`print`, `debugPrint`, and `NSLog` outside `Scripts/` and tests (Swift logs through `LwyLog`).
+`make check` proves each with a rejected fixture.
+
 **TypeScript and JavaScript.** Pin `@biomejs/biome` (2.5.14) as an exact devDependency and add a
 `biome.jsonc` that only scopes inputs:
 

@@ -1,4 +1,6 @@
 node_modules/
 fixtures/rust/target/
 fixtures/rust/Cargo.lock
+fixtures/rejected/rust-print/target/
+fixtures/rejected/rust-print/Cargo.lock
 .DS_Store

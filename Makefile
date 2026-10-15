@@ -48,6 +48,9 @@ rust-check: ## rustfmt and the Clippy preset on fixtures/rust
 		<(sed -n '/^\[workspace\.lints/,$$p' fixtures/rust/Cargo.toml)
 	cd fixtures/rust && cargo clippy --quiet --all-targets -- -D warnings
 	cd fixtures/rust && cargo test --quiet
+	diff <(sed -n '/^\[workspace\.lints/,$$p' rust/workspace-lints.toml) \
+		<(sed -n '/^\[workspace\.lints/,$$p' fixtures/rejected/rust-print/Cargo.toml)
+	$(call reject,cd fixtures/rejected/rust-print && cargo clippy --quiet -- -D warnings,clippy print_stdout)
 
 node_modules: package.json pnpm-lock.yaml
 	$(PNPM) install --frozen-lockfile
@@ -59,6 +62,7 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(BIOME) lint --error-on-warnings --config-path biome fixtures/biome
 	$(call reject,$(BIOME) format --config-path biome fixtures/rejected/biome/format.ts,biome format)
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/lint.ts,biome lint)
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/console.ts,biome noConsole)
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig
@@ -70,6 +74,7 @@ swift-check: ## SwiftFormat and SwiftLint on fixtures/swift
 	$(SWIFTLINT) fixtures/swift
 	$(call reject,$(SWIFTFORMAT) --lint fixtures/rejected/swift,swiftformat)
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-lint,swiftlint)
+	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-print,swiftlint no_print_or_nslog)
 
 .PHONY: help
 help: ## List targets
