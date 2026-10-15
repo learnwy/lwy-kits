@@ -2,7 +2,8 @@
 //! (`<name>.strings.json` beside the module they serve, or a repository catalog such as lwy's
 //! `design/strings.json`) and an `i18n.toml` manifest; this crate validates them and renders every
 //! file the clients compile: TypeScript dictionaries and keyed modules for the browser,
-//! `Localizable.xcstrings`, `InfoPlist.xcstrings`, and Swift accessors for the Apple apps. It
+//! `Localizable.xcstrings`, `InfoPlist.xcstrings`, and Swift accessors for the Apple apps, and
+//! the Swift key enum of a kit's key contract. It
 //! owns the mechanism only, never a product's wording. `lwy-i18n generate|check` runs it.
 //!
 //! lib.rs is a facade; logic lives in modules:

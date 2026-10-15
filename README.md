@@ -101,9 +101,12 @@ optional fields.
 includes. `[[web.single]]` renders one catalog as a keyed module (lwy's `shell-strings.ts`).
 `[[apple]]` renders a whole `Localizable.xcstrings` (Xcode's formatting, `extractionState`
 `manual`; set `SWIFT_EMIT_LOC_STRINGS: NO`), optional Swift accessors (`<Type>Key` enum and
-`<Type>.<key>` accessors in a file named `*StringKeys.swift`), and an optional
-`InfoPlist.xcstrings`; `[[titles]]` adds titles owned by keyed TOML files (`[[features]].title`
-in `package.toml`) as `feature.<id>`. Every generated file says "Generated" and "Do not edit"
+`<Type>.<key>` accessors in a file named `*StringKeys.swift`), and one `InfoPlist.xcstrings` per
+`[[apple.infoplist]]`; its `shared` catalogs (a web shell catalog) join only as `aliases`
+targets, so a key no Apple source shows is not published, and keys its `contracts` list count
+as used. `[[titles]]` adds titles owned by keyed TOML files (`[[features]].title` in
+`package.toml`) as `feature.<id>`. `[[kit]]` renders a kit's key contract (`{"keys": [...]}`)
+as a Swift enum in a file named `*StringKey.swift` and fails on a key no kit source names. Every generated file says "Generated" and "Do not edit"
 in its first lines; exclude it from formatters and linters (`!**/*.strings.ts` in Biome).
 
 **Manifest.** `i18n.toml` at the repository root; every path is relative to it. The field

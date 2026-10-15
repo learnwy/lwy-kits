@@ -20,16 +20,26 @@
 //! order = ["group"]
 //!
 //! [[apple]]
-//! catalogs = ["design/strings.json"]
+//! catalogs = ["clients/apple/i18n/*.strings.json"]
+//! shared = ["design/strings.json"] # keys reach this catalog only through `aliases`
 //! xcstrings = "clients/apple/Sources/LwyStrings/Resources/Localizable.xcstrings"
 //! swift = "clients/apple/Sources/LwyStrings/LwyStringKeys.swift"
 //! titles = true
 //! contracts = ["../../libs/apple/LwyKit/i18n/keys.json"]
 //! aliases = { "menuBarManager.title" = "feature.menu-bar-manager" }
-//! infoplist = { catalogs = ["clients/apple/info-plist.strings.json"], output = "clients/apple/InfoPlist.xcstrings" }
+//!
+//! [[apple.infoplist]]            # one per app target
+//! catalogs = ["clients/apple/i18n/info-plist-mac.strings.json"]
+//! output = "clients/apple/Apps/LwyMac/InfoPlist.xcstrings"
 //!
 //! [[titles]]                     # titles owned by keyed TOML files
 //! sources = ["packages/*/package.toml"]
+//!
+//! [[kit]]                        # a kit's key contract → its Swift key enum
+//! contract = "LwyKit/i18n/keys.json"
+//! swift = "LwyKit/Sources/LwyI18n/LwyKitStringKey.swift"
+//! swift_type = "LwyKitStringKey"
+//! sources = ["LwyKit/Sources/**/*.swift"]
 //!
 //! [[allow]]
 //! paths = ["docs/learn/**"]
@@ -56,6 +66,9 @@ pub struct Manifest {
     /// Title sources.
     #[serde(default)]
     pub titles: Vec<Titles>,
+    /// Kit key contracts rendered as Swift key enums.
+    #[serde(default)]
+    pub kit: Vec<Kit>,
     /// Audit exceptions.
     #[serde(default)]
     pub allow: Vec<Allow>,
@@ -141,6 +154,10 @@ pub struct Apple {
     /// Globs of the catalogs it carries.
     #[serde(default)]
     pub catalogs: Vec<String>,
+    /// Globs of catalogs shared with other outputs (a web shell module): their keys join this
+    /// catalog only as the targets of `aliases`, so a key no Apple source shows is not published.
+    #[serde(default)]
+    pub shared: Vec<String>,
     /// The generated `Localizable.xcstrings`.
     pub xcstrings: String,
     /// The generated Swift accessors; the file name ends in `StringKeys.swift`.
@@ -164,9 +181,25 @@ pub struct Apple {
     /// Globs of the Swift sources the unused-key check reads; no check when empty.
     #[serde(default)]
     pub sources: Vec<String>,
-    /// The generated `InfoPlist.xcstrings` and its catalogs.
+    /// The generated `InfoPlist.xcstrings` files (one per app target) and their catalogs.
     #[serde(default)]
-    pub infoplist: Option<InfoPlist>,
+    pub infoplist: Vec<InfoPlist>,
+}
+
+/// A kit's key contract (`{"keys": [...]}`: the keys the kit looks up, which each product's
+/// catalog defines) and the Swift key enum generated from it.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Kit {
+    /// The contract file.
+    pub contract: String,
+    /// The generated Swift enum; the file name ends in `StringKey.swift`.
+    pub swift: String,
+    /// The enum's name.
+    pub swift_type: String,
+    /// Globs of the kit's Swift sources; every contract key must be named by one (`.<member>`).
+    #[serde(default)]
+    pub sources: Vec<String>,
 }
 
 fn default_swift_type() -> String {
@@ -291,10 +324,9 @@ mod tests {
             m.apple[0].aliases["menuBarManager.title"],
             "feature.menu-bar-manager"
         );
-        assert_eq!(
-            m.apple[0].infoplist.as_ref().map(|i| i.catalogs.len()),
-            Some(1)
-        );
+        assert_eq!(m.apple[0].shared, ["design/strings.json"]);
+        assert_eq!(m.apple[0].infoplist.len(), 1);
+        assert_eq!(m.kit[0].swift_type, "LwyKitStringKey");
         assert_eq!(m.titles[0].key, "feature.{id}");
         assert_eq!(m.allow[0].class, AllowClass::Content);
         assert_eq!(m.audit.include.len(), 1);

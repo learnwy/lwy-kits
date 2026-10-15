@@ -5,12 +5,12 @@ use crate::files::{Written, write_output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A throwaway repository: files written under a fresh temporary directory.
-struct Sandbox {
+pub(super) struct Sandbox {
     root: PathBuf,
 }
 
 impl Sandbox {
-    fn new(files: &[(&str, &str)]) -> Sandbox {
+    pub(super) fn new(files: &[(&str, &str)]) -> Sandbox {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!(
             "lwy-i18n-test-{}-{}",
@@ -26,7 +26,7 @@ impl Sandbox {
         Sandbox { root }
     }
 
-    fn project(&self, manifest: &str) -> Project {
+    pub(super) fn project(&self, manifest: &str) -> Project {
         std::fs::write(self.root.join(MANIFEST), manifest).unwrap();
         let mut files = Vec::new();
         collect(&self.root, "", &mut files);
@@ -178,7 +178,10 @@ titles = true
 aliases = { "menuBarManager.title" = "feature.menu-bar-manager" }
 contracts = ["kit/keys.json"]
 sources = ["app/**/*.swift"]
-infoplist = { catalogs = ["app/info.strings.json"], output = "app/InfoPlist.xcstrings" }
+
+[[apple.infoplist]]
+catalogs = ["app/info.strings.json"]
+output = "app/InfoPlist.xcstrings"
 
 [[titles]]
 sources = ["packages/*/package.toml"]
@@ -234,6 +237,50 @@ fn apple_outputs_carry_catalogs_titles_and_aliases_and_satisfy_contracts() {
     );
     // The alias repeats a title (keep: true), so only catalog keys can be unused.
     assert!(unused(&project, &plan).is_empty());
+}
+
+#[test]
+fn shared_catalog_keys_join_only_as_alias_targets_and_contract_keys_are_used() {
+    let sandbox = Sandbox::new(&[
+        ("design/strings.json", APPLE_CATALOG),
+        (
+            "app/own.strings.json",
+            INFO.replace(",\"apple\":\"CFBundleDisplayName\"", "")
+                .as_str(),
+        ),
+        ("kit/keys.json", r#"{"keys":["bundle.name"]}"#),
+        ("app/Menu.swift", "Text(AppStrings.quit)\n"),
+    ]);
+    let manifest = r#"
+[[apple]]
+catalogs = ["app/*.strings.json"]
+shared = ["design/strings.json"]
+xcstrings = "app/Localizable.xcstrings"
+aliases = { "quit" = "menu.quit" }
+contracts = ["kit/keys.json"]
+sources = ["app/**/*.swift"]
+"#;
+    let project = sandbox.project(manifest);
+    let plan = project.plan().unwrap();
+    let keys: Vec<&str> = plan.apple[0]
+        .table
+        .rows
+        .iter()
+        .map(|r| r.key.as_str())
+        .collect();
+    assert_eq!(
+        keys,
+        ["bundle.name", "quit"],
+        "shared keys are not published themselves"
+    );
+    assert!(plan.inputs.contains(&"design/strings.json".to_owned()));
+    assert!(plan.inputs.contains(&"kit/keys.json".to_owned()));
+    // `bundle.name` is named by no app source, but the kit contract uses it.
+    assert!(
+        unused(&project, &plan).is_empty(),
+        "{:#?}",
+        unused(&project, &plan)
+    );
 }
 
 #[test]

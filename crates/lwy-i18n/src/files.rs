@@ -5,7 +5,8 @@ use std::path::Path;
 use std::process::Command;
 
 /// The files under `root` as Git sees them: tracked plus untracked, minus ignored, relative to
-/// `root`, `/`-separated.
+/// `root`, `/`-separated. A tracked path deleted in the working tree is left out: the index still
+/// lists it until the deletion is committed, and a file that no longer exists has nothing to audit.
 pub fn git_files(root: &Path) -> Result<Vec<String>, String> {
     let mut git = Command::new("git");
     git.arg("-C").arg(root).args([
@@ -32,6 +33,7 @@ pub fn git_files(root: &Path) -> Result<Vec<String>, String> {
     let mut files: Vec<String> = String::from_utf8_lossy(&out.stdout)
         .split('\0')
         .filter(|p| !p.is_empty())
+        .filter(|p| root.join(p).symlink_metadata().is_ok())
         .map(str::to_owned)
         .collect();
     files.sort();

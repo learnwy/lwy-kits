@@ -1,7 +1,8 @@
 //! `lwy-i18n check`: every generated file equals a fresh render, the audit passes, and no key is
 //! unused. A web key is used when a source names its English text as a string literal; an Apple
-//! key when a source names its accessor (`.<memberName>`) or the key itself. `keep: true` exempts
-//! a key built at run time.
+//! key when a source names its accessor (`.<memberName>`) or the key itself, or a kit contract of
+//! its catalog lists it; a kit contract key when a kit source names its case (`.<memberName>`).
+//! `keep: true` exempts a key built at run time.
 
 use crate::audit::{Finding, audit};
 use crate::project::{Plan, Project};
@@ -96,7 +97,13 @@ pub fn unused(project: &Project, plan: &Plan) -> Vec<Finding> {
             .into_iter()
             .map(str::to_owned)
             .collect();
-        for row in apple.table.rows.iter().filter(|r| !r.keep) {
+        let used_by_kit = |key: &str| apple.contract_keys.iter().any(|k| k == key);
+        for row in apple
+            .table
+            .rows
+            .iter()
+            .filter(|r| !r.keep && !used_by_kit(&r.key))
+        {
             let member = member_name(&row.key);
             let quoted = format!("\"{}\"", row.key);
             if !texts
@@ -106,6 +113,21 @@ pub fn unused(project: &Project, plan: &Plan) -> Vec<Finding> {
                 findings.push(Finding::file(
                     &apple.path,
                     format!("key `{}` is used by no source ({})", row.key, row.origin),
+                ));
+            }
+        }
+    }
+    for kit in plan.kits.iter().filter(|k| !k.sources.is_empty()) {
+        let texts: Vec<String> = sources(project, plan, &kit.sources, &mut cache)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        for key in &kit.keys {
+            let member = member_name(key);
+            if !texts.iter().any(|t| names_member(t, &member)) {
+                findings.push(Finding::file(
+                    &kit.path,
+                    format!("key `{key}` is named by no kit source (`.{member}`); remove it"),
                 ));
             }
         }

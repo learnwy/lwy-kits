@@ -3,6 +3,7 @@
 //! `generate` writes the plan and `check` compares it with the committed files.
 
 mod apple;
+mod kit;
 mod web;
 #[cfg(test)]
 mod tests;
@@ -48,6 +49,19 @@ pub struct AppleTable {
     pub table: Table,
     /// Swift source globs; empty means no unused-key check.
     pub sources: Vec<String>,
+    /// Keys its kit contracts name: a kit uses them, so they are never unused.
+    pub contract_keys: Vec<String>,
+}
+
+/// A kit's key contract and the sources its unused-key check reads.
+#[derive(Clone, Debug)]
+pub struct KitContract {
+    /// The contract path.
+    pub path: String,
+    /// Its keys.
+    pub keys: Vec<String>,
+    /// Swift source globs; empty means no unused-key check.
+    pub sources: Vec<String>,
 }
 
 /// Everything a project generates and what it read to do so.
@@ -61,6 +75,8 @@ pub struct Plan {
     pub web: Vec<WebCatalog>,
     /// Apple tables, for the unused-key check.
     pub apple: Vec<AppleTable>,
+    /// Kit contracts, for the unused-key check.
+    pub kits: Vec<KitContract>,
 }
 
 /// A manifest with the repository it belongs to.
@@ -119,6 +135,7 @@ impl Project {
         let titles = self.titles(&mut plan, &mut errors);
         web::plan(self, &titles, &mut plan, &mut errors);
         apple::plan(self, &titles, &mut plan, &mut errors);
+        kit::plan(self, &mut plan, &mut errors);
         plan.inputs.sort();
         plan.inputs.dedup();
         let mut paths: Vec<&str> = plan.outputs.iter().map(|o| o.path.as_str()).collect();
