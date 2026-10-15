@@ -12,13 +12,14 @@
 //! Without a decision (a classified route served without the gate) it fails closed with `500`.
 
 use crate::auth::{Auth, Credential};
+use crate::error::{ApiError, uncacheable};
 use crate::routes::{Admission, Lookup, RouteClass, RouteTable};
 use axum::{
     extract::{MatchedPath, Request, State},
-    http::{StatusCode, header},
     middleware::Next,
-    response::{IntoResponse, Response},
+    response::Response,
 };
+use lwy_wire::ErrorCode;
 use std::sync::Arc;
 
 /// The gate's shared state: the host's route table and its bearer verifiers.
@@ -33,8 +34,8 @@ pub(crate) struct Gate {
 enum Decision {
     /// Proceed; `None` on a public route, where no credential is read.
     Admit(Option<Credential>),
-    /// Refuse with this status and static reason.
-    Refuse(StatusCode, &'static str),
+    /// Refuse with this code (and its status) and static reason.
+    Refuse(ErrorCode, &'static str),
 }
 
 /// The gate middleware (see the module documentation).
@@ -48,9 +49,9 @@ pub(crate) async fn gate(State(gate): State<Gate>, mut request: Request, next: N
         .lookup(matched.as_deref(), request.uri().path(), request.method());
     let decision = match lookup {
         Lookup::Unclassified => {
-            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "route has no auth class");
+            return refuse(ErrorCode::Internal, "route has no auth class");
         }
-        Lookup::Unrouted => return refuse(StatusCode::NOT_FOUND, "not found"),
+        Lookup::Unrouted => return refuse(ErrorCode::NotFound, "not found"),
         Lookup::Class(RouteClass::Public) => Decision::Admit(None),
         Lookup::Class(class) => decide(&gate.auth, class, &request),
     };
@@ -84,11 +85,11 @@ fn decide(auth: &Auth, class: RouteClass, request: &Request) -> Decision {
         .any(|c| class.admits(*c) == Admission::Forbidden)
     {
         Decision::Refuse(
-            StatusCode::FORBIDDEN,
+            ErrorCode::Forbidden,
             "this credential may not reach this route",
         )
     } else {
-        Decision::Refuse(StatusCode::UNAUTHORIZED, "missing or invalid bearer token")
+        Decision::Refuse(ErrorCode::Unauthorized, "missing or invalid bearer token")
     }
 }
 
@@ -101,17 +102,14 @@ pub(crate) async fn enforce(mut request: Request, next: Next) -> Response {
             }
             next.run(request).await
         }
-        Some(Decision::Refuse(status, reason)) => refuse(status, reason),
-        None => refuse(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "route served without the auth layer",
-        ),
+        Some(Decision::Refuse(code, reason)) => refuse(code, reason),
+        None => refuse(ErrorCode::Internal, "route served without the auth layer"),
     }
 }
 
-/// A refusal with static text that no cache keeps.
-fn refuse(status: StatusCode, reason: &'static str) -> Response {
-    (status, [(header::CACHE_CONTROL, "no-store")], reason).into_response()
+/// A refusal (the shared error body) that no cache keeps.
+fn refuse(code: ErrorCode, reason: &'static str) -> Response {
+    uncacheable(ApiError::new(code, reason))
 }
 
 /// The raw value of the `token` query parameter. Tokens are hex, so no percent-decoding is

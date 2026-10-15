@@ -12,6 +12,8 @@ workspace = true
 [dependencies]
 axum = { workspace = true }
 lwy-diag = { path = "../lwy-diag" }
+# The shared error body (kits depend on lwy-design, mounted next to this repository).
+lwy-wire = { path = "../../../design/crates/lwy-wire" }
 reqwest = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

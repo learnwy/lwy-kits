@@ -1,5 +1,5 @@
 # lwy-rust gates. Formatting and lint settings come from lwy-standards, mounted next to this
-# repository at ../standards.
+# repository at ../standards; lwy-server's wire error body comes from lwy-design at ../design.
 
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -7,11 +7,15 @@ SHELL := /bin/bash
 
 CARGO := cargo
 STANDARDS := $(abspath $(CURDIR)/../standards)
+DESIGN := $(abspath $(CURDIR)/../design)
 
 .PHONY: standards
 standards:
 	@test -f "$(STANDARDS)/rust/rustfmt.toml" || { \
 		echo "lwy-standards not found at $(STANDARDS): check out libs/standards next to libs/rust" >&2; \
+		exit 1; }
+	@test -f "$(DESIGN)/Cargo.toml" || { \
+		echo "lwy-design not found at $(DESIGN): check out libs/design next to libs/rust" >&2; \
 		exit 1; }
 
 .PHONY: check

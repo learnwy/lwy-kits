@@ -7,17 +7,18 @@
 //! path (so a public route cannot be turned into a protected one), and upstream redirects are
 //! returned to the client, never followed.
 
+use crate::error::ApiError;
 use crate::routes::{RouteClass, Routes};
 use axum::{
     body::Body,
     extract::{Request, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
     routing::any,
 };
+use lwy_wire::ErrorCode;
 use std::sync::Arc;
 
-/// Request bodies larger than this are refused with `400 body too large`.
+/// Request bodies larger than this are refused with `413` (`payload_too_large`).
 const MAX_BODY_BYTES: usize = 1 << 20;
 
 /// One proxy target: path prefix -> backend base URL.
@@ -87,7 +88,7 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
         })
         .max_by_key(|u| u.path.len())
     else {
-        return (StatusCode::NOT_FOUND, "no upstream").into_response();
+        return ApiError::new(ErrorCode::NotFound, "no upstream").into_response();
     };
     let query = req
         .uri()
@@ -98,14 +99,16 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
     let target = match reqwest::Url::parse(&target) {
         // URL normalization must not turn an unauthenticated static route into an API route.
         Ok(target) if target.path() == path => target,
-        _ => return (StatusCode::BAD_REQUEST, "invalid upstream path").into_response(),
+        _ => return ApiError::new(ErrorCode::BadRequest, "invalid upstream path").into_response(),
     };
 
     let method = req.method().clone();
     let headers = req.headers().clone();
     let body_bytes = match axum::body::to_bytes(req.into_body(), MAX_BODY_BYTES).await {
         Ok(b) => b,
-        Err(_) => return (StatusCode::BAD_REQUEST, "body too large").into_response(),
+        Err(_) => {
+            return ApiError::new(ErrorCode::PayloadTooLarge, "body too large").into_response();
+        }
     };
 
     let mut rb = st.client.request(method, target).body(body_bytes.to_vec());
@@ -130,13 +133,14 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
                 .status(status)
                 .header(axum::http::header::CONTENT_TYPE, ct)
                 .body(Body::from(bytes))
-                .unwrap_or_else(|_| StatusCode::BAD_GATEWAY.into_response())
+                .unwrap_or_else(|_| {
+                    ApiError::new(ErrorCode::Upstream, "upstream response not relayable")
+                        .into_response()
+                })
         }
         // Backend not started -> 502, so the shell can show "offline".
-        Err(_) => (
-            StatusCode::BAD_GATEWAY,
-            format!("upstream offline: {}", up.base),
-        )
+        Err(_) => ApiError::new(ErrorCode::Upstream, "upstream offline")
+            .with_detail(up.base.clone())
             .into_response(),
     }
 }
@@ -148,6 +152,7 @@ mod tests {
     use axum::Router;
     use axum::body::to_bytes;
     use axum::http::Request as HttpRequest;
+    use axum::http::StatusCode;
     use tower::ServiceExt;
 
     async fn spawn_upstream(label: &'static str) -> String {

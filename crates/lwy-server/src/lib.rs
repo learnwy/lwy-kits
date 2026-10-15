@@ -9,12 +9,15 @@
 //! - `proxy`  -- a reverse proxy that picks the longest matching path prefix, never follows
 //!   upstream redirects, and refuses paths that URL normalization would change
 //! - `diagnostics` -- failed responses as coalesced `lwy-diag` events with no request content
+//! - `error`  -- `ApiError`: every refusal as the shared wire body (`lwy_wire::ErrorBody`, JSON,
+//!   the status its code owns); this crate's own refusals (auth, proxy, SPA, assets) use it
 
 #![deny(missing_docs)]
 
 mod assets;
 mod auth;
 mod diagnostics;
+mod error;
 mod gate;
 mod proxy;
 mod routes;
@@ -25,6 +28,8 @@ pub use assets::{
 };
 pub use auth::{Auth, Credential, DeviceCheck, ScopeCheck, ScopeVerdict};
 pub use diagnostics::{Clock, REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
+pub use error::ApiError;
+pub use lwy_wire::{ErrorBody, ErrorCode};
 pub use proxy::{Upstream, proxy_router};
 pub use routes::{Access, Admission, RouteClass, RouteTable, Routes};
 pub use spa::spa_fallback_response;

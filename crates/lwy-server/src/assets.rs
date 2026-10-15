@@ -4,10 +4,12 @@
 //! `path`, **never touching the filesystem**, so a request path cannot escape the asset
 //! directory (`../` and the like simply fail to match → 404).
 
+use crate::error::ApiError;
 use axum::{
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
+use lwy_wire::ErrorCode;
 
 /// A static asset (embedded at compile time).
 #[derive(Debug, Clone)]
@@ -63,7 +65,7 @@ fn found_or_404(found: Option<(&'static str, &'static [u8])>) -> Response {
         Some((content_type, body)) => {
             (StatusCode::OK, [(header::CONTENT_TYPE, content_type)], body).into_response()
         }
-        None => (StatusCode::NOT_FOUND, "asset not found").into_response(),
+        None => ApiError::new(ErrorCode::NotFound, "asset not found").into_response(),
     }
 }
 
