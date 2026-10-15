@@ -31,6 +31,10 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     public var notices: [ExtensionNotice] = []
 
     @ObservationIgnored public var transport: Transport = DaemonTransport.standard()
+    /// The event streams' exchange; the redirect-guarded streaming URLSession by default.
+    @ObservationIgnored public var streamTransport: DaemonClient.StreamTransport = DaemonTransport.standardStream()
+    /// Waits between event-stream reconnects; injectable so tests do not sleep.
+    @ObservationIgnored public var pause: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     /// The app's current presentation, read at call time so a page sees the latest setting.
     @ObservationIgnored public var presentation: @MainActor () -> EmbeddedPresentation = {
         let defaults = UserDefaults.standard
@@ -42,27 +46,36 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     /// Offline copies of static bundles, kept across connections.
     public let cache: ExtensionCache
 
-    @ObservationIgnored private var connection: ClientConnection?
-    @ObservationIgnored private var tokens: [String: (token: String, expires: Date)] = [:]
-    @ObservationIgnored private var now: () -> Date = Date.init
+    @ObservationIgnored private(set) var connection: ClientConnection?
+    /// Scoped tokens by extension; read and dropped by the event pump (`ExtensionEventPump.swift`).
+    @ObservationIgnored var tokens: [String: (token: String, expires: Date)] = [:]
+    @ObservationIgnored private(set) var now: () -> Date = Date.init
+    /// The running event pumps by stream; each ends with its consumer or the connection.
+    @ObservationIgnored var eventPumps: [UUID: Task<Void, Never>] = [:]
 
     public required convenience init(connection: ClientConnection?) {
         self.init(connection: connection, cache: ExtensionCache(),
                   transport: DaemonTransport.standard(), now: Date.init)
     }
 
-    /// Injectable cache, transport, and clock.
+    /// Injectable cache, transports, and clock.
     public init(connection: ClientConnection?, cache: ExtensionCache, transport: @escaping Transport,
-                now: @escaping () -> Date) {
+                streamTransport: DaemonClient.StreamTransport? = nil, now: @escaping () -> Date) {
         self.connection = connection
         self.cache = cache
         self.transport = transport
+        if let streamTransport { self.streamTransport = streamTransport }
         self.now = now
         if connection == nil { loadOffline() }
     }
 
     public func connectionDidChange(to connection: ClientConnection?) {
         self.connection = connection
+        // Every event stream belongs to the connection that opened it.
+        for pump in eventPumps.values {
+            pump.cancel()
+        }
+        eventPumps = [:]
         tokens = [:]
         entries = []
         features = []
@@ -113,8 +126,9 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     }
 
     /// The daemon client of `connection`: its primary token is the session credential.
-    private func client(_ connection: ClientConnection) -> DaemonClient {
-        DaemonClient(baseURL: connection.baseURL, credential: DaemonCredential(connection.token), transport: transport)
+    func client(_ connection: ClientConnection) -> DaemonClient {
+        DaemonClient(baseURL: connection.baseURL, credential: DaemonCredential(connection.token), transport: transport,
+                     streamTransport: streamTransport)
     }
 
     /// The cached bundle document for an offline feature, when its snapshot is cached.
@@ -125,11 +139,11 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         return FileManager.default.fileExists(atPath: document.path) ? document : nil
     }
 
+    /// Every decoded feature is hosted: each `FeatureUi` is a page the web view opens, and the
+    /// catalog already left out a feature this client cannot read.
     private func hosted(_ entries: [ExtensionEntry]) -> [ClientFeature] {
         entries.flatMap { entry in
-            entry.features
-                .filter { ["service", "static", "route"].contains($0.ui) }
-                .map { WebClientFeature.make(extension: entry.id, feature: $0, host: self) }
+            entry.features.map { WebClientFeature.make(extension: entry.id, feature: $0, host: self) }
         }
     }
 
@@ -138,7 +152,8 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         guard let saved = cache.loadRegistry() else { return }
         let available = saved.map { entry in
             ExtensionEntry(id: entry.id, boundary: entry.boundary, edition: entry.edition,
-                           features: entry.features.filter { offlineDocument(for: $0) != nil })
+                           features: entry.features.filter { offlineDocument(for: $0) != nil },
+                           service: entry.service)
         }.filter { !$0.features.isEmpty }
         entries = available
         features = hosted(available)
@@ -203,17 +218,15 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
             log.error("scoped token mint failed: \(LwyLog.code(of: error), privacy: .public)")
             throw ExtensionHostError.transport("cannot mint a token for \(extensionID)")
         }
-        let token = minted.token
-        let expiresIn = minted.expiresIn
         // A token minted by a daemon the session has since left must not serve the next one.
         guard self.connection == connection else { throw ExtensionHostError.refused("not connected") }
-        tokens[extensionID] = (token, now().addingTimeInterval(expiresIn))
-        return token
+        tokens[extensionID] = (minted.token, now().addingTimeInterval(TimeInterval(minted.expiresIn)))
+        return minted.token
     }
 
     /// A daemon call on behalf of `extension`'s page: `/api/` paths only, scoped token attached.
     public func call(extension extensionID: String, path: String,
-                     init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
+                     init callInit: HostCallInit) async throws -> HostCallResult {
         guard path.hasPrefix("/api/") else { throw ExtensionHostError.refused("only /api/ paths may be called") }
         guard let connection else { throw ExtensionHostError.refused("not connected") }
         let reusedToken = liveToken(for: extensionID) != nil
@@ -227,15 +240,15 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     }
 
     private func send(_ connection: ClientConnection, path: String, token: String,
-                      init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
+                      init callInit: HostCallInit) async throws -> HostCallResult {
         let client = client(connection)
         // The client refuses dot segments; the resolved path must also stay under `/api/`, so the
         // page's path is no way onto another route with this token. The client drops any
         // `Authorization` header the page set.
         let request: URLRequest
         do {
-            request = try client.request(callInit.method, path, auth: .bearer(token), headers: callInit.headers,
-                                         body: callInit.body?.data(using: .utf8))
+            request = try client.request(callInit.effectiveMethod, path, auth: .bearer(token),
+                                         headers: callInit.headers ?? [:], body: callInit.body?.data(using: .utf8))
         } catch {
             throw ExtensionHostError.refused("only /api/ paths may be called")
         }
@@ -248,8 +261,8 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         } catch let error as DaemonClientError {
             throw ExtensionHostError.transport(Self.describe(error))
         }
-        return ExtensionHostCallResult(status: response.status, headers: response.headers,
-                                       body: String(bytes: response.body, encoding: .utf8) ?? "")
+        return HostCallResult(status: response.status, headers: response.headers,
+                              body: String(bytes: response.body, encoding: .utf8) ?? "")
     }
 
     /// The reason a page's call failed, as its reply states it: a fixed phrase, no URL or detail.
@@ -258,7 +271,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         case .redirectRefused: "the daemon redirected the call"
         case .fingerprintMismatch, .untrustedCertificate: "the daemon certificate is not trusted"
         case .invalidRequest: "invalid path"
-        case .offline, .unauthorized, .http, .invalidResponse: "the daemon did not answer"
+        case .offline, .unauthorized, .daemon, .http, .invalidResponse: "the daemon did not answer"
         }
     }
 
@@ -267,19 +280,8 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         AttachmentHostServices(extensionID: extensionID, host: self)
     }
 
-    private func encode(_ component: String) -> String {
+    func encode(_ component: String) -> String {
         component.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? component
-    }
-}
-
-/// The daemon's answer to a scoped-token mint (`POST /api/ext/<id>/token`).
-private struct ScopedToken: Decodable {
-    let token: String
-    let expiresIn: Double
-
-    private enum CodingKeys: String, CodingKey {
-        case token
-        case expiresIn = "expires_in"
     }
 }
 
@@ -309,13 +311,18 @@ final class AttachmentHostServices: ExtensionHostServices {
         self.host = host
     }
 
-    func presentation() -> [String: String] {
+    func presentation() -> HostPresentation {
         let hint = host.presentation()
-        return ["mode": hint.theme.rawValue, "palette": hint.palette.rawValue, "language": hint.webLanguage]
+        return HostPresentation(language: hint.webLanguage, mode: HostMode(rawValue: hint.theme.rawValue),
+                                palette: hint.palette.rawValue)
     }
 
-    func call(path: String, init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
+    func call(path: String, init callInit: HostCallInit) async throws -> HostCallResult {
         try await host.call(extension: extensionID, path: path, init: callInit)
+    }
+
+    func events() -> AsyncStream<ExtensionEvent> {
+        host.events(for: extensionID)
     }
 
     private func storePath(_ key: String) -> String {
@@ -324,26 +331,28 @@ final class AttachmentHostServices: ExtensionHostServices {
         return "/api/ext/\(ext)/store/\(safe)"
     }
 
-    func storeGet(key: String) async throws -> Any? {
-        let result = try await call(path: storePath(key), init: ExtensionHostCallInit())
+    func storeGet(key: String) async throws -> JSONValue? {
+        let result = try await call(path: storePath(key), init: HostCallInit())
         if result.status == 404 { return nil }
-        guard result.status == 200, let data = result.body.data(using: .utf8) else {
-            throw ExtensionHostError.transport("store read failed (\(result.status))")
+        guard result.status == 200 else { throw ExtensionHostError.transport("store read failed (\(result.status))") }
+        do {
+            return try JSONDecoder().decode(JSONValue.self, from: Data(result.body.utf8))
+        } catch {
+            throw ExtensionHostError.transport("store read failed (not JSON)")
         }
-        return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
     }
 
-    func storeSet(key: String, value: Any?) async throws {
-        let data = try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: [.fragmentsAllowed])
-        let result = try await call(path: storePath(key), init: ExtensionHostCallInit(
-            method: "PUT", headers: ["content-type": "application/json"],
-            body: String(bytes: data, encoding: .utf8) ?? "null"
+    func storeSet(key: String, value: JSONValue) async throws {
+        let data = try JSONEncoder().encode(value)
+        let result = try await call(path: storePath(key), init: HostCallInit(
+            body: String(bytes: data, encoding: .utf8) ?? "null", headers: ["content-type": "application/json"],
+            method: "PUT"
         ))
         guard result.status == 204 else { throw ExtensionHostError.transport("store write failed (\(result.status))") }
     }
 
     func storeDelete(key: String) async throws {
-        let result = try await call(path: storePath(key), init: ExtensionHostCallInit(method: "DELETE"))
+        let result = try await call(path: storePath(key), init: HostCallInit(method: "DELETE"))
         guard result.status == 204 else { throw ExtensionHostError.transport("store delete failed (\(result.status))") }
     }
 

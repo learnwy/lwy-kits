@@ -106,7 +106,7 @@ struct ExtensionHostAttachmentTests {
         #expect(offline.features.map(\.id) == ["lab"])
         let lab = try #require(offline.entries.first?.features.first)
         #expect(offline.offlineDocument(for: lab)?.lastPathComponent == "algorithm-lab.html")
-        let canteen = ExtensionFeatureEntry(id: "canteen", menu: "Canteen", path: "/canteen-app", group: "work")
+        let canteen = ExtensionFeatureEntry.fixture(id: "canteen", menu: "Canteen", path: "/canteen-app", group: "work")
         #expect(offline.offlineDocument(for: canteen) == nil)
         try? FileManager.default.removeItem(at: cache.root)
     }
@@ -210,8 +210,8 @@ struct ExtensionHostAttachmentTests {
         #expect(first.status == 200 && first.body == "{\"menu\":[]}")
         #expect(first.headers["content-type"] == "application/json")
         _ = try await host.call(extension: "canteen", path: "/api/canteen/menu",
-                                init: ExtensionHostCallInit(method: "POST", headers: ["Authorization": "Bearer forged"],
-                                                            body: "{}"))
+                                init: HostCallInit(body: "{}", headers: ["Authorization": "Bearer forged"],
+                                                   method: "POST"))
         #expect(daemon.minted == 1)
         let data = daemon.requests.filter { $0.url?.path != "/api/ext/canteen/token" }
         #expect(data.count == 2)
@@ -325,9 +325,9 @@ extension ExtensionHostAttachmentTests {
         let host = attachment(daemon)
         host.presentation = { EmbeddedPresentation(theme: .dark, palette: .tide, language: .simplifiedChinese) }
         let services = host.services(for: "canteen")
-        #expect(services.presentation() == ["mode": "dark", "palette": "tide", "language": "zh-CN"])
+        #expect(services.presentation() == HostPresentation(language: "zh-CN", mode: .dark, palette: "tide"))
         let stored = try await services.storeGet(key: "prefs")
-        #expect(stored is [String: Any])
+        #expect(stored == .object(["menu": .array([])]))
         #expect(try await services.storeGet(key: "missing") == nil)
         try await services.notify(title: "Hello", body: "world")
         #expect(host.notices.map(\.title) == ["Hello"])

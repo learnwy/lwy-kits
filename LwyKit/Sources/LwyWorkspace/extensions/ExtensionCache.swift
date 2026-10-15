@@ -1,29 +1,8 @@
 import Foundation
 import LwyCore
+import LwyDaemon
 
 private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-cache")
-
-/// One file of a bundle snapshot, as the daemon lists it.
-public struct ExtensionSnapshotFile: Decodable, Equatable, Sendable {
-    public let path: String
-    public let size: Int64
-
-    public init(path: String, size: Int64) {
-        self.path = path
-        self.size = size
-    }
-}
-
-/// A bundle's identity and file list (`GET /api/extensions/<feature>/snapshot`).
-public struct ExtensionSnapshot: Decodable, Equatable, Sendable {
-    public let hash: String
-    public let files: [ExtensionSnapshotFile]
-
-    public init(hash: String, files: [ExtensionSnapshotFile]) {
-        self.hash = hash
-        self.files = files
-    }
-}
 
 /// Offline copies of static extension bundles (lwy arch/21, MVP 6), content-addressed under
 /// `<root>/bundles/<hash>/`, plus `registry.json`, the last registry the daemon served. Features

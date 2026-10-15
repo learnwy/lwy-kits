@@ -1,11 +1,29 @@
+import LwyDaemon
 import LwyDesign
 import SwiftUI
 
 /// Navigation groups are structural; each tool remains an independently addressable feature.
-/// The catalog groups come first, in catalog order, which is also navigation order; `workspace`
-/// is last, the compatibility group for legacy string registrations.
+/// The catalog groups come first, exactly the generated `NavGroup` (LwyDaemon, from the Rust
+/// contract) in its order, which is navigation order; `workspace` is last, the compatibility
+/// group for legacy string registrations and for a manifest group this client does not know.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
     case manage, learn, work, runtime, tools, device, research, workspace
+
+    /// The shell group of a contract group.
+    public init(_ group: NavGroup) {
+        self = switch group {
+        case .manage: .manage
+        case .learn: .learn
+        case .work: .work
+        case .runtime: .runtime
+        case .tools: .tools
+        case .device: .device
+        case .research: .research
+        }
+    }
+
+    /// The contract group, or `nil` for the compatibility group `workspace`.
+    public var navGroup: NavGroup? { NavGroup(rawValue: rawValue) }
 }
 
 /// A product's feature catalog as the shell uses it: each catalog id with its navigation group,

@@ -30,15 +30,40 @@ public struct TLSPin: Equatable, Sendable {
 
 /// One ephemeral HTTPS exchange with the certificate pin enforced during TLS negotiation.
 enum PinnedTransport {
-    static func send(_ request: URLRequest, pin: TLSPin,
-                     redirects: RedirectPolicy) async throws -> (Data, URLResponse) {
+    /// The delegate that enforces `pin` for `request`'s host and port; a request that is not
+    /// plain HTTPS to a valid port is refused before any connection.
+    private static func delegate(for request: URLRequest, pin: TLSPin,
+                                 redirects: RedirectPolicy) throws -> PinnedServerTrustDelegate {
         guard let url = request.url, url.scheme == "https",
               url.user == nil, url.password == nil,
               let host = url.host, !host.isEmpty,
               (1 ... 65535).contains(url.port ?? 443) else { throw DaemonClientError.invalidRequest }
+        return PinnedServerTrustDelegate(expected: TLSPeer(host: host, port: url.port ?? 443), pin: pin,
+                                         redirects: redirects)
+    }
 
-        let delegate = PinnedServerTrustDelegate(expected: TLSPeer(host: host, port: url.port ?? 443), pin: pin,
-                                                 redirects: redirects)
+    /// One pinned streaming exchange: the session lives until the body stream ends.
+    static func stream(_ request: URLRequest, pin: TLSPin,
+                       redirects: RedirectPolicy) async throws -> (URLResponse, AsyncThrowingStream<Data, any Error>) {
+        let delegate = try delegate(for: request, pin: pin, redirects: redirects)
+        let session = URLSession(configuration: DaemonTransport.streamConfiguration(),
+                                 delegate: delegate, delegateQueue: nil)
+        do {
+            let (bytes, response) = try await session.bytes(for: request)
+            guard delegate.didVerifyCertificate else {
+                throw delegate.failure ?? DaemonClientError.untrustedCertificate
+            }
+            return (response, DaemonTransport.chunks(of: bytes, onEnd: { session.invalidateAndCancel() }))
+        } catch {
+            session.invalidateAndCancel()
+            if let failure = delegate.failure { throw failure }
+            throw error
+        }
+    }
+
+    static func send(_ request: URLRequest, pin: TLSPin,
+                     redirects: RedirectPolicy) async throws -> (Data, URLResponse) {
+        let delegate = try delegate(for: request, pin: pin, redirects: redirects)
         let session = URLSession(configuration: DaemonTransport.ephemeralConfiguration(),
                                  delegate: delegate, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }

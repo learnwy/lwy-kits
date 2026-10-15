@@ -1,4 +1,5 @@
 import LwyCore
+import LwyDaemon
 import LwyDesign
 import LwyI18n
 import LwyUI
@@ -29,6 +30,8 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     private let presentDialog: WebDialogPresenter
     /// A dialog is on screen; another one the page opens meanwhile is declined.
     private var dialogShown = false
+    /// Forwards the daemon's events to the page while its web view is attached.
+    private var eventForwarding: Task<Void, Never>?
 
     /// - Parameters:
     ///   - origin: The daemon base URL; only its scheme, host, and port may be navigated.
@@ -68,6 +71,12 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         view.navigationDelegate = self
         view.uiDelegate = self
         load(page, in: view)
+        eventForwarding?.cancel()
+        eventForwarding = Self.forwardEvents(from: services) { [weak view] script in
+            // The page closed meanwhile: the forwarding is being cancelled too.
+            guard let view else { return }
+            await Self.deliver(script, to: view, what: "event")
+        }
         return view
     }
 
@@ -92,18 +101,22 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         return url.standardizedFileURL.path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
     }
 
-    /// Releases the handler the web view retains.
+    /// Releases the handler the web view retains and stops forwarding events.
     public func detach(_ view: WKWebView) {
+        eventForwarding?.cancel()
+        eventForwarding = nil
         view.stopLoading()
         view.navigationDelegate = nil
         view.uiDelegate = nil
         view.configuration.userContentController.removeScriptMessageHandler(forName: Self.handlerName)
     }
 
-    /// The script that delivers one host message to the page.
-    public static func deliveryScript(for message: [String: Any]) -> String? {
-        guard let data = try? JSONSerialization.data(withJSONObject: message),
-              let json = String(data: data, encoding: .utf8) else { return nil }
+    /// The script that delivers one host message (a ``HostReply`` or ``HostEventMessage``) to
+    /// the page.
+    public static func deliveryScript(for message: some Encodable) -> String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        guard let data = try? encoder.encode(message), let json = String(data: data, encoding: .utf8) else { return nil }
         return "window.dispatchEvent(new CustomEvent('\(eventName)', { detail: \(json) }));"
     }
 
@@ -118,10 +131,32 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
             }
             // The page closed meanwhile: nobody waits for the reply.
             guard let view else { return }
-            do {
-                _ = try await view.evaluateJavaScript(script)
-            } catch {
-                log.error("host reply delivery failed: \(LwyLog.code(of: error), privacy: .public)")
+            await Self.deliver(script, to: view, what: "reply")
+        }
+    }
+
+    private static func deliver(_ script: String, to view: WKWebView, what: String) async {
+        do {
+            _ = try await view.evaluateJavaScript(script)
+        } catch {
+            log.error("host \(what, privacy: .public) delivery failed: \(LwyLog.code(of: error), privacy: .public)")
+        }
+    }
+
+    /// Forwards every daemon event of `services` to the page as a host event, through
+    /// `deliver` (which runs the delivery script). The returned task ends with the event stream
+    /// and is cancelled by ``detach(_:)``; cancelling it ends the stream's daemon connection.
+    public static func forwardEvents(from services: ExtensionHostServices,
+                                     deliver: @escaping @MainActor (String) async -> Void) -> Task<Void, Never> {
+        let events = services.events()
+        return Task { @MainActor in
+            for await event in events {
+                guard let message = try? ExtensionHostProtocol.event(event),
+                      let script = deliveryScript(for: message) else {
+                    log.error("host event not serializable")
+                    continue
+                }
+                await deliver(script)
             }
         }
     }

@@ -9,6 +9,7 @@ KIT := LwyKit
 STANDARDS := $(abspath $(CURDIR)/../standards)
 DESIGN := $(abspath $(CURDIR)/../design)
 DESIGN_GEN := cargo run --quiet --manifest-path "$(DESIGN)/Cargo.toml" --bin lwy-design-gen --
+WIRE_GEN := cargo run --quiet --manifest-path "$(DESIGN)/Cargo.toml" --bin lwy-wire-gen --
 
 .PHONY: siblings
 siblings:
@@ -66,9 +67,13 @@ test: siblings ## Swift package tests, incl. generated-file freshness (needs car
 	cd $(KIT) && swift test
 
 .PHONY: generate
-generate: siblings ## Regenerate Tokens.swift and AppIcon.swift from lwy-design
+generate: siblings ## Regenerate Tokens.swift, AppIcon.swift, and the wire contracts from lwy-design
 	$(DESIGN_GEN) swift $(KIT)/Sources/LwyDesign/design-tokens/Tokens.swift
 	$(DESIGN_GEN) icons-swift $(KIT)/Sources/LwyDesign/design-icons/AppIcon.swift
+	$(WIRE_GEN) daemon-swift $(KIT)/Sources/LwyDaemon/DaemonWire.generated.swift
+	$(WIRE_GEN) host-swift $(KIT)/Sources/LwyWorkspace/extensions/HostWire.generated.swift
+	$(WIRE_GEN) daemon-fixtures $(KIT)/Fixtures/daemon-wire.json
+	$(WIRE_GEN) host-fixtures $(KIT)/Fixtures/host-wire.json
 
 .PHONY: fmt
 fmt: siblings ## Format the sources with SwiftFormat

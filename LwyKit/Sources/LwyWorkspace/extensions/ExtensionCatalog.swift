@@ -1,67 +1,27 @@
 import Foundation
+import LwyCore
+import LwyDaemon
 import LwyDesign
 
-/// One extension the daemon lists at `GET /api/extensions` (lwy arch/21): the package that
-/// declared it, its boundary, and the navigation features it contributes.
-public struct ExtensionEntry: Decodable, Equatable, Sendable {
-    public let id: String
-    public let boundary: String
-    public let edition: String
-    public let features: [ExtensionFeatureEntry]
+private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-catalog")
 
-    public init(id: String, boundary: String, edition: String, features: [ExtensionFeatureEntry]) {
-        self.id = id
-        self.boundary = boundary
-        self.edition = edition
-        self.features = features
-    }
-}
+// `ExtensionEntry` and `ExtensionFeatureEntry` are the daemon's wire types, generated from the
+// Rust contract (`DaemonWire.generated.swift` in LwyDaemon); this file adds the shell's reading
+// of them.
 
-/// One hosted feature: the shell opens `path` on the daemon in a web view and places the entry
-/// in `group`. Wording comes from `titles` in the client's locale, else `menu`.
-public struct ExtensionFeatureEntry: Decodable, Equatable, Sendable {
-    public let id: String
-    public let menu: String
-    public let path: String
-    public let group: String
-    public let order: Int
-    public let icon: String?
-    public let titles: [String: String]?
-    public let needs: String
-    /// `service` (proxied through the daemon) or `static` (served from `/ext/<id>/`).
-    public let ui: String
-    public let offline: Bool
-    /// Content hash of an offline bundle; the cache keeps that bundle under this identity.
-    public let snapshot: String?
-
-    public init(id: String, menu: String, path: String, group: String, order: Int = 0, icon: String? = nil,
-                titles: [String: String]? = nil, needs: String = "daemon", ui: String = "service",
-                offline: Bool = false, snapshot: String? = nil) {
-        self.id = id
-        self.menu = menu
-        self.path = path
-        self.group = group
-        self.order = order
-        self.icon = icon
-        self.titles = titles
-        self.needs = needs
-        self.ui = ui
-        self.offline = offline
-        self.snapshot = snapshot
-    }
-
+public extension ExtensionFeatureEntry {
     /// The bundle file the feature's path names (`algorithm-lab.html`), else `index.html`.
-    public var bundleDocument: String {
+    var bundleDocument: String {
         let last = URLComponents(string: path)?.path.split(separator: "/").last.map(String.init) ?? ""
         return last.contains(".") ? last : "index.html"
     }
 
     /// The catalog group the manifest declared; an unknown one lands in the compatibility group.
-    public var navigationGroup: ClientFeatureGroup { ClientFeatureGroup(rawValue: group) ?? .workspace }
+    var navigationGroup: ClientFeatureGroup { NavGroup(rawValue: group).map(ClientFeatureGroup.init) ?? .workspace }
 
     /// The title in `locale`: the manifest's map by language tag (Apple's `zh-Hans` and the
     /// web's `zh-CN` both resolve Simplified Chinese), else the wire-language `menu`.
-    public func title(for locale: Locale) -> String {
+    func title(for locale: Locale) -> String {
         let tags: [String] = switch locale.language.languageCode?.identifier {
         case "zh": ["zh-Hans", "zh-CN", "zh"]
         case let code?: [code]
@@ -71,11 +31,42 @@ public struct ExtensionFeatureEntry: Decodable, Equatable, Sendable {
     }
 }
 
+/// A registry entry whose features decode one by one (``ExtensionCatalog/decode(_:)``).
+private struct TolerantEntry: Decodable {
+    let entry: ExtensionEntry
+
+    private enum CodingKeys: String, CodingKey {
+        case id, boundary, edition, features, service
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let features = try container.decode([TolerantFeature].self, forKey: .features)
+        let skipped = features.filter { $0.feature == nil }.count
+        if skipped > 0 { log.notice("registry features skipped: \(skipped, privacy: .public)") }
+        entry = try ExtensionEntry(id: container.decode(String.self, forKey: .id),
+                                   boundary: container.decode(String.self, forKey: .boundary),
+                                   edition: container.decode(String.self, forKey: .edition),
+                                   features: features.compactMap(\.feature),
+                                   service: container.decodeIfPresent(ExtensionService.self, forKey: .service))
+    }
+}
+
+/// One feature, or `nil` when this client cannot read it.
+private struct TolerantFeature: Decodable {
+    let feature: ExtensionFeatureEntry?
+
+    init(from decoder: any Decoder) throws {
+        feature = try? ExtensionFeatureEntry(from: decoder)
+    }
+}
+
 /// Decoding and URL building for the extension registry.
 public enum ExtensionCatalog {
-    /// Decode the `/api/extensions` body.
+    /// Decode the `/api/extensions` body. A feature this client cannot read (a `ui` value newer
+    /// than its contract) is left out rather than failing the whole registry.
     public static func decode(_ data: Data) throws -> [ExtensionEntry] {
-        try JSONDecoder().decode([ExtensionEntry].self, from: data)
+        try JSONDecoder().decode([TolerantEntry].self, from: data).map(\.entry)
     }
 
     /// The page the shell loads for `feature`: its path on the daemon origin, keeping the

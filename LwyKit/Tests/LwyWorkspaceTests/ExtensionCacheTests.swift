@@ -1,4 +1,5 @@
 import Foundation
+import LwyDaemon
 @testable import LwyWorkspace
 import Testing
 

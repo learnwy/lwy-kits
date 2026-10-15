@@ -1,31 +1,61 @@
 import Foundation
+import LwyDaemon
 @testable import LwyWorkspace
 import Testing
 
-/// Records what a page asked for; answers with fixtures.
+/// Records what a page asked for; answers with fixed values.
 @MainActor
 private final class RecordingServices: ExtensionHostServices {
     var log: [String] = []
+    var stored: [String: JSONValue] = [:]
 
-    func presentation() -> [String: String] { ["mode": "dark", "palette": "tide", "language": "en"] }
+    func presentation() -> HostPresentation { HostPresentation(language: "zh-CN", mode: .dark, palette: "tide") }
 
-    func call(path: String, init callInit: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
-        log.append("call \(callInit.method) \(path)")
-        return ExtensionHostCallResult(status: 200, headers: ["content-type": "text/plain"], body: "ok \(path)")
+    func call(path: String, init callInit: HostCallInit) async throws -> HostCallResult {
+        let headers = (callInit.headers ?? [:]).map { "\($0.key)=\($0.value)" }.sorted().joined(separator: ",")
+        log.append("call \(callInit.effectiveMethod) \(path) [\(headers)] \(callInit.body ?? "-")")
+        return HostCallResult(status: 204, headers: [:], body: "")
     }
 
-    func storeGet(key: String) async throws -> Any? {
+    func storeGet(key: String) async throws -> JSONValue? {
         log.append("get \(key)")
-        return key == "missing" ? nil : ["key": key]
+        return key == "missing" ? nil : .object(["key": .string(key)])
     }
 
-    func storeSet(key: String, value: Any?) async throws { log.append("set \(key) \(String(describing: value))") }
+    func storeSet(key: String, value: JSONValue) async throws {
+        log.append("set \(key)")
+        stored[key] = value
+    }
+
     func storeDelete(key: String) async throws { log.append("delete \(key)") }
     func notify(title: String, body: String?) async throws { log.append("notify \(title) \(body ?? "-")") }
 
     func open(url: String) async throws {
         guard url.hasPrefix("https://") else { throw ExtensionHostError.refused("only public https URLs may be opened") }
         log.append("open \(url)")
+    }
+}
+
+/// `Fixtures/host-wire.json`: the wire values exactly as the Rust contract serializes them.
+enum HostWireFixtures {
+    static let url = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent() // LwyWorkspaceTests
+        .deletingLastPathComponent() // Tests
+        .deletingLastPathComponent() // LwyKit
+        .appendingPathComponent("Fixtures/host-wire.json")
+
+    static func load() throws -> [String: JSONValue] {
+        try JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: url))
+    }
+
+    /// One fixture's JSON bytes.
+    static func data(_ name: String) throws -> Data {
+        try JSONEncoder().encode(#require(load()[name]))
+    }
+
+    /// One fixture as a WebKit message body would arrive (Foundation objects).
+    static func message(_ name: String) throws -> Any {
+        try JSONSerialization.jsonObject(with: data(name))
     }
 }
 
@@ -37,44 +67,49 @@ struct ExtensionHostProtocolTests {
     }
 
     @Test("Every method dispatches to its service and replies with its result")
-    func roundTrip() async throws {
+    func roundTrip() async {
         let services = RecordingServices()
         let presentation = await ExtensionHostProtocol.dispatch(request(1, "presentation", []), services: services)
-        #expect(presentation?["ok"] as? Bool == true)
-        #expect((presentation?["result"] as? [String: String])?["palette"] == "tide")
+        #expect(presentation?.ok == true)
+        #expect(presentation?.result == .object(["language": .string("zh-CN"), "mode": .string("dark"),
+                                                 "palette": .string("tide")]))
 
         let call = await ExtensionHostProtocol.dispatch(
             request(2, "call", ["/api/canteen/menu", ["method": "POST", "body": "{}"]]), services: services
         )
-        let result = try #require(call?["result"] as? [String: Any])
-        #expect(result["status"] as? Int == 200)
-        #expect(result["body"] as? String == "ok /api/canteen/menu")
+        #expect(call?.result == .object(["status": .number(204), "headers": .object([:]), "body": .string("")]))
 
         let got = await ExtensionHostProtocol.dispatch(request(3, "store.get", ["prefs"]), services: services)
-        #expect((got?["result"] as? [String: String]) == ["key": "prefs"])
+        #expect(got?.result == .object(["key": .string("prefs")]))
         let missing = await ExtensionHostProtocol.dispatch(request(4, "store.get", ["missing"]), services: services)
-        #expect(missing?["ok"] as? Bool == true && missing?["result"] == nil)
+        #expect(missing?.ok == true && missing?.result == nil)
         _ = await ExtensionHostProtocol.dispatch(request(5, "store.set", ["prefs", ["a": 1]]), services: services)
         _ = await ExtensionHostProtocol.dispatch(request(6, "store.delete", ["prefs"]), services: services)
         _ = await ExtensionHostProtocol.dispatch(request(7, "notify", ["Hello", "world"]), services: services)
         _ = await ExtensionHostProtocol.dispatch(request(8, "notify", ["Only title", NSNull()]), services: services)
         _ = await ExtensionHostProtocol.dispatch(request(9, "open", ["https://example.com/"]), services: services)
+        let bare = await ExtensionHostProtocol.dispatch(request(10, "call", ["/api/x"]), services: services)
+        #expect(bare?.id == 10)
         #expect(services.log == [
-            "call POST /api/canteen/menu", "get prefs", "get missing", "set prefs Optional([\"a\": 1])",
+            "call POST /api/canteen/menu [] {}", "get prefs", "get missing", "set prefs",
             "delete prefs", "notify Hello world", "notify Only title -", "open https://example.com/",
+            "call GET /api/x [] -",
         ])
+        #expect(services.stored["prefs"] == .object(["a": .number(1)]))
     }
 
     @Test("Unknown methods, bad arguments, and refused opens answer with an error; non-requests are ignored")
     func refusals() async {
         let services = RecordingServices()
         let unknown = await ExtensionHostProtocol.dispatch(request(1, "eval", ["x"]), services: services)
-        #expect(unknown?["ok"] as? Bool == false)
-        #expect(unknown?["error"] as? String == "unknown host method")
+        #expect(unknown?.ok == false)
+        #expect(unknown?.error == "unknown host method")
         let badPath = await ExtensionHostProtocol.dispatch(request(2, "call", [42]), services: services)
-        #expect(badPath?["error"] as? String == "path must be a string")
-        let scripted = await ExtensionHostProtocol.dispatch(request(3, "open", ["javascript:alert(1)"]), services: services)
-        #expect(scripted?["error"] as? String == "only public https URLs may be opened")
+        #expect(badPath?.error == "path must be a string")
+        let badInit = await ExtensionHostProtocol.dispatch(request(3, "call", ["/api/x", ["method": 1]]), services: services)
+        #expect(badInit?.ok == false)
+        let scripted = await ExtensionHostProtocol.dispatch(request(4, "open", ["javascript:alert(1)"]), services: services)
+        #expect(scripted?.error == "only public https URLs may be opened")
         #expect(services.log.isEmpty)
         let foreign = await ExtensionHostProtocol.dispatch(["kind": "request", "id": 4, "method": "call"], services: services)
         #expect(foreign == nil)
@@ -82,13 +117,92 @@ struct ExtensionHostProtocolTests {
             ["lwyHost": ExtensionHostProtocol.version, "kind": "reply", "id": 5, "ok": true], services: services
         )
         #expect(reply == nil)
-        #expect(ExtensionHostProtocol.event(type: "store.changed", data: ["key": "prefs"])["kind"] as? String == "event")
+        #expect(await ExtensionHostProtocol.dispatch(Date(), services: services) == nil)
     }
 
     @Test("The delivery script carries one JSON message as the custom event's detail")
     func deliveryScript() throws {
-        let script = try #require(WebExtensionController.deliveryScript(for: ExtensionHostProtocol.reply(id: 1, result: "x")))
+        let script = try #require(WebExtensionController.deliveryScript(
+            for: ExtensionHostProtocol.reply(id: 1, result: .string("x"))
+        ))
         #expect(script.hasPrefix("window.dispatchEvent(new CustomEvent('lwy-host-message', { detail: {"))
         #expect(script.contains("\"lwyHost\":\"lwy.host.v1\""))
+    }
+}
+
+/// The Swift host against the Rust contract's own serialization (`Fixtures/host-wire.json`).
+@Suite("Host protocol parity with the Rust fixtures")
+@MainActor
+struct HostWireParityTests {
+    @Test("Every fixture decodes with the generated types")
+    func decodes() throws {
+        let fixtures = try HostWireFixtures.load()
+        #expect(fixtures["methods"] == .array(HostMethod.allCases.map { .string($0.rawValue) }))
+        let presentation = try JSONDecoder().decode(HostPresentation.self, from: HostWireFixtures.data("presentation"))
+        #expect(presentation == HostPresentation(language: "zh-CN", mode: .dark, palette: "tide"))
+        let call = try JSONDecoder().decode(HostRequest.self, from: HostWireFixtures.data("callRequest"))
+        #expect(call.lwyHost == HostWire.hostProtocol && call.kind == .request && call.method == .call && call.id == 7)
+        let callInit: HostCallInit = try #require(call.args.last).decode()
+        #expect(callInit == HostCallInit(body: #"{"n":1}"#, headers: ["content-type": "application/json"], method: "PUT"))
+        let set = try JSONDecoder().decode(HostRequest.self, from: HostWireFixtures.data("storeSetRequest"))
+        #expect(set.method == .storeSet && set.args == [.string("draft"), .object(["n": .number(1)])])
+        let reply = try JSONDecoder().decode(HostReply.self, from: HostWireFixtures.data("reply"))
+        let result: HostCallResult = try #require(reply.result).decode()
+        #expect(reply.ok && result == HostCallResult(status: 204, headers: [:], body: ""))
+        let failure = try JSONDecoder().decode(HostReply.self, from: HostWireFixtures.data("failure"))
+        #expect(!failure.ok && failure.error == "unknown host method" && failure.result == nil)
+        let event = try JSONDecoder().decode(HostEventMessage.self, from: HostWireFixtures.data("event"))
+        #expect(event.kind == .event)
+        let daemonEvent: ExtensionEvent = try #require(event.event.data).decode()
+        #expect(daemonEvent == ExtensionEvent(extension: "lab", type: .storeChanged, key: "draft"))
+        #expect(event.event.type == daemonEvent.type.rawValue)
+    }
+
+    @Test("Rust's requests dispatch to the right service, and Swift's replies equal Rust's as JSON")
+    func dispatchParity() async throws {
+        let fixtures = try HostWireFixtures.load()
+        let services = RecordingServices()
+
+        let callReply = try #require(await ExtensionHostProtocol.dispatch(HostWireFixtures.message("callRequest"),
+                                                                          services: services))
+        #expect(services.log == [#"call PUT /api/ext/lab/store/draft [content-type=application/json] {"n":1}"#])
+        #expect(try JSONValue(encoding: callReply) == fixtures["reply"])
+
+        let setReply = try #require(await ExtensionHostProtocol.dispatch(HostWireFixtures.message("storeSetRequest"),
+                                                                         services: services))
+        #expect(services.stored["draft"] == .object(["n": .number(1)]))
+        #expect(try JSONValue(encoding: setReply) == JSONValue(encoding: ExtensionHostProtocol.reply(id: 8, result: nil)))
+
+        let unknown: [String: Any] = ["lwyHost": HostWire.hostProtocol, "kind": "request", "id": 9, "method": "eval",
+                                      "args": []]
+        let failure = try #require(await ExtensionHostProtocol.dispatch(unknown, services: services))
+        #expect(try JSONValue(encoding: failure) == fixtures["failure"])
+
+        let presentation = try #require(await ExtensionHostProtocol.dispatch(
+            ["lwyHost": HostWire.hostProtocol, "kind": "request", "id": 1, "method": "presentation", "args": []],
+            services: services
+        ))
+        #expect(presentation.result == fixtures["presentation"])
+
+        let event = try ExtensionHostProtocol.event(ExtensionEvent(extension: "lab", type: .storeChanged, key: "draft"))
+        #expect(try JSONValue(encoding: event) == fixtures["event"])
+    }
+
+    @Test("Dispatch handles exactly the generated method set")
+    func methodSet() async throws {
+        let arguments: [HostMethod: [Any]] = [
+            .presentation: [], .call: ["/api/x"], .storeGet: ["k"], .storeSet: ["k", 1], .storeDelete: ["k"],
+            .notify: ["t"], .open: ["https://example.com/"],
+        ]
+        #expect(Set(arguments.keys) == Set(HostMethod.allCases))
+        for (index, method) in HostMethod.allCases.enumerated() {
+            let services = RecordingServices()
+            let message: [String: Any] = ["lwyHost": HostWire.hostProtocol, "kind": "request", "id": index,
+                                          "method": method.rawValue, "args": arguments[method] ?? []]
+            let reply = try #require(await ExtensionHostProtocol.dispatch(message, services: services))
+            #expect(reply.ok, "\(method.rawValue) did not dispatch")
+            #expect(reply.id == UInt64(index))
+            #expect(services.log.count == (method == .presentation ? 0 : 1), "\(method.rawValue) reached no service")
+        }
     }
 }

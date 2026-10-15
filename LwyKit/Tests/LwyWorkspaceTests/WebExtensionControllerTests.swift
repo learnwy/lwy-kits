@@ -6,13 +6,13 @@ import WebKit
 
 @MainActor
 private final class NoServices: ExtensionHostServices {
-    func presentation() -> [String: String] { [:] }
-    func call(path _: String, init _: ExtensionHostCallInit) async throws -> ExtensionHostCallResult {
-        ExtensionHostCallResult(status: 204, headers: [:], body: "")
+    func presentation() -> HostPresentation { HostPresentation() }
+    func call(path _: String, init _: HostCallInit) async throws -> HostCallResult {
+        HostCallResult(status: 204, headers: [:], body: "")
     }
 
-    func storeGet(key _: String) async throws -> Any? { nil }
-    func storeSet(key _: String, value _: Any?) async throws {}
+    func storeGet(key _: String) async throws -> JSONValue? { nil }
+    func storeSet(key _: String, value _: JSONValue) async throws {}
     func storeDelete(key _: String) async throws {}
     func notify(title _: String, body _: String?) async throws {}
     func open(url _: String) async throws {}

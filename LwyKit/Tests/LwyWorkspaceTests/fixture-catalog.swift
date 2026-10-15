@@ -1,5 +1,15 @@
+import LwyDaemon
 import LwyWorkspace
 import SwiftUI
+
+extension ExtensionFeatureEntry {
+    /// A service-backed online feature with the fields a test does not look at defaulted.
+    static func fixture(id: String, menu: String, path: String, group: String,
+                        titles: [String: String]? = nil) -> ExtensionFeatureEntry {
+        ExtensionFeatureEntry(id: id, menu: menu, path: path, group: group, order: 0, needs: "daemon", ui: .service,
+                              offline: false, titles: titles)
+    }
+}
 
 /// A synthetic product catalog for the shell's tests: ids and groups in the order a product
 /// catalog would list them (it mirrors the shape of lwy's, which lwy's own tests cover).

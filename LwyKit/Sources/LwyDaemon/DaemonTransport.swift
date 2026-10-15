@@ -36,11 +36,65 @@ public enum DaemonTransport {
         { request in try await PinnedTransport.send(request, pin: pin, redirects: redirects) }
     }
 
+    /// Streaming exchanges (server-sent events) under `redirects`, on sessions whose timeouts
+    /// suit a long-lived answer: silence longer than ``DaemonClient/streamIdleTimeout`` drops it.
+    public static func standardStream(redirects: RedirectPolicy = .sameOrigin) -> DaemonClient.StreamTransport {
+        let session = redirects == .sameOrigin ? sameOriginStreamSession : refuseAllStreamSession
+        return { request in
+            let (bytes, response) = try await session.bytes(for: request)
+            return (response, chunks(of: bytes, onEnd: {}))
+        }
+    }
+
+    /// One pinned streaming exchange per request; its session ends with the stream.
+    public static func pinnedStream(_ pin: TLSPin, redirects: RedirectPolicy = .sameOrigin) -> DaemonClient.StreamTransport {
+        { request in try await PinnedTransport.stream(request, pin: pin, redirects: redirects) }
+    }
+
+    /// `bytes` as line-sized chunks. The reading task belongs to the stream: it is cancelled
+    /// (and with it the URLSession task) when the consumer stops, and `onEnd` runs either way.
+    static func chunks(of bytes: URLSession.AsyncBytes,
+                       onEnd: @escaping @Sendable () -> Void) -> AsyncThrowingStream<Data, any Error> {
+        let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
+        let task = Task {
+            var chunk = Data()
+            do {
+                for try await byte in bytes {
+                    chunk.append(byte)
+                    // A line is the unit an event stream completes on; flush at each one.
+                    if byte == 0x0A {
+                        continuation.yield(chunk)
+                        chunk.removeAll(keepingCapacity: true)
+                    }
+                }
+                if !chunk.isEmpty { continuation.yield(chunk) }
+                continuation.finish()
+            } catch {
+                continuation.finish(throwing: error)
+            }
+            onEnd()
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return stream
+    }
+
     private static let sameOriginSession = makeSession(.sameOrigin)
     private static let refuseAllSession = makeSession(.refuseAll)
+    private static let sameOriginStreamSession = makeSession(.sameOrigin, configuration: streamConfiguration())
+    private static let refuseAllStreamSession = makeSession(.refuseAll, configuration: streamConfiguration())
 
-    private static func makeSession(_ policy: RedirectPolicy) -> URLSession {
-        URLSession(configuration: ephemeralConfiguration(), delegate: RedirectGuard(policy: policy), delegateQueue: nil)
+    private static func makeSession(_ policy: RedirectPolicy,
+                                    configuration: URLSessionConfiguration = ephemeralConfiguration()) -> URLSession {
+        URLSession(configuration: configuration, delegate: RedirectGuard(policy: policy), delegateQueue: nil)
+    }
+
+    /// ``ephemeralConfiguration()`` for a long-lived answer: the idle limit is the stream's, and
+    /// the whole answer may last a day before the session ends it (the caller reconnects).
+    static func streamConfiguration() -> URLSessionConfiguration {
+        let configuration = ephemeralConfiguration()
+        configuration.timeoutIntervalForRequest = DaemonClient.streamIdleTimeout
+        configuration.timeoutIntervalForResource = 24 * 60 * 60
+        return configuration
     }
 
     static func ephemeralConfiguration() -> URLSessionConfiguration {

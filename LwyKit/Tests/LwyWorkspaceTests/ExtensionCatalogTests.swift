@@ -1,4 +1,5 @@
 import Foundation
+import LwyDaemon
 import LwyDesign
 @testable import LwyWorkspace
 import Testing
@@ -25,19 +26,19 @@ struct ExtensionCatalogTests {
         #expect(canteen.titles?["zh-Hans"] == "食堂")
         let course = try #require(entries.last?.features.first)
         #expect(course.titles == nil)
-        #expect(course.ui == "static" && course.offline)
+        #expect(course.ui == .static && course.offline)
         #expect(course.navigationGroup == .learn)
     }
 
     @Test("Titles follow the client's locale and fall back to the wire-language menu")
     func titles() {
-        let feature = ExtensionFeatureEntry(id: "canteen", menu: "Canteen", path: "/canteen-app", group: "work",
-                                            titles: ["en": "Canteen", "zh-Hans": "食堂"])
+        let feature = ExtensionFeatureEntry.fixture(id: "canteen", menu: "Canteen", path: "/canteen-app", group: "work",
+                                                    titles: ["en": "Canteen", "zh-Hans": "食堂"])
         #expect(feature.title(for: Locale(identifier: "zh-Hans")) == "食堂")
         #expect(feature.title(for: Locale(identifier: "zh-CN")) == "食堂")
         #expect(feature.title(for: Locale(identifier: "en-US")) == "Canteen")
         #expect(feature.title(for: Locale(identifier: "fr")) == "Canteen")
-        let bare = ExtensionFeatureEntry(id: "x", menu: "Wire", path: "/ext/x", group: "cafeteria")
+        let bare = ExtensionFeatureEntry.fixture(id: "x", menu: "Wire", path: "/ext/x", group: "cafeteria")
         #expect(bare.title(for: Locale(identifier: "zh-Hans")) == "Wire")
         #expect(bare.navigationGroup == .workspace)
     }
@@ -46,8 +47,8 @@ struct ExtensionCatalogTests {
     func pageURL() throws {
         let base = try #require(URL(string: "http://127.0.0.1:3456"))
         let hint = EmbeddedPresentation(theme: .dark, palette: .tide, language: .english)
-        let feature = ExtensionFeatureEntry(id: "canteen", menu: "Canteen", path: "/canteen-app/?view=week#today",
-                                            group: "work")
+        let feature = ExtensionFeatureEntry.fixture(id: "canteen", menu: "Canteen", path: "/canteen-app/?view=week#today",
+                                                    group: "work")
         let url = try #require(ExtensionCatalog.url(for: feature, baseURL: base, presentation: hint))
         #expect(url.scheme == "http" && url.host == "127.0.0.1" && url.port == 3456)
         let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
@@ -57,9 +58,9 @@ struct ExtensionCatalogTests {
         #expect(items.map(\.name) == ["view", "embedded", "mode", "palette", "lang"])
         #expect(items.map(\.value) == ["week", "1", "dark", "tide", "en"])
         // Only absolute paths on the origin: a scheme-relative or foreign location is refused.
-        let foreign = ExtensionFeatureEntry(id: "x", menu: "x", path: "//evil.example/", group: "work")
+        let foreign = ExtensionFeatureEntry.fixture(id: "x", menu: "x", path: "//evil.example/", group: "work")
         #expect(ExtensionCatalog.url(for: foreign, baseURL: base, presentation: hint) == nil)
-        let relative = ExtensionFeatureEntry(id: "x", menu: "x", path: "canteen", group: "work")
+        let relative = ExtensionFeatureEntry.fixture(id: "x", menu: "x", path: "canteen", group: "work")
         #expect(ExtensionCatalog.url(for: relative, baseURL: base, presentation: hint) == nil)
     }
 
@@ -68,7 +69,7 @@ struct ExtensionCatalogTests {
         let hint = EmbeddedPresentation(theme: .light, palette: .cobalt, language: .simplifiedChinese)
         let document = URL(fileURLWithPath: "/tmp/extensions/bundles/abc/utilities.html")
         func page(_ path: String) throws -> URLComponents {
-            let feature = ExtensionFeatureEntry(id: "tool", menu: "Tool", path: path, group: "tools")
+            let feature = ExtensionFeatureEntry.fixture(id: "tool", menu: "Tool", path: path, group: "tools")
             let url = ExtensionCatalog.offlineURL(for: feature, document: document, presentation: hint)
             #expect(url.isFileURL && url.path == document.path)
             return try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
@@ -84,4 +85,45 @@ struct ExtensionCatalogTests {
         #expect(bare.queryItems?.map(\.name) == ["embedded", "mode", "palette", "lang"])
         #expect(bare.fragment == nil)
     }
+
+    @Test("A feature with a ui value newer than the contract is left out; its entry and siblings stay")
+    func unknownUi() throws {
+        let body = """
+        [{"id":"lab","boundary":"lab","edition":"personal","features":[
+          {"id":"a","menu":"A","path":"/ext/a/","group":"learn","order":1,"needs":"daemon","ui":"native","offline":false},
+          {"id":"b","menu":"B","path":"/ext/b/","group":"learn","order":2,"needs":"daemon","ui":"route","offline":false}]}]
+        """
+        let entries = try ExtensionCatalog.decode(Data(body.utf8))
+        #expect(entries.map(\.id) == ["lab"])
+        #expect(entries.first?.features.map(\.id) == ["b"])
+    }
+
+    @Test("The Rust registry fixture reads through the catalog, keeping each feature's placement")
+    func rustRegistry() throws {
+        let fixture = try JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: Self.daemonFixtures))
+        let entries = try ExtensionCatalog.decode(JSONEncoder().encode(#require(fixture["registry"])))
+        #expect(entries.map(\.id) == ["lab", "empty"])
+        let lab = try #require(entries.first)
+        #expect(lab.features.map(\.ui) == [.static, .service, .route])
+        #expect(lab.features.allSatisfy { $0.navigationGroup == .learn })
+        #expect(lab.features.first?.bundleDocument == "algorithm-lab.html")
+        #expect(lab.features.first?.title(for: Locale(identifier: "zh-Hans")) == "Lab")
+        #expect(lab.service?.port == 4610)
+    }
+
+    @Test("The shell's catalog groups are exactly the generated NavGroup, in its order, then workspace")
+    func navGroupOrder() {
+        #expect(ClientFeatureGroup.allCases.dropLast().map(\.rawValue) == NavGroup.allCases.map(\.rawValue))
+        #expect(ClientFeatureGroup.allCases.last == .workspace)
+        #expect(ClientFeatureGroup.workspace.navGroup == nil)
+        for group in NavGroup.allCases {
+            #expect(ClientFeatureGroup(group).navGroup == group)
+        }
+    }
+
+    private static let daemonFixtures = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent() // LwyWorkspaceTests
+        .deletingLastPathComponent() // Tests
+        .deletingLastPathComponent() // LwyKit
+        .appendingPathComponent("Fixtures/daemon-wire.json")
 }

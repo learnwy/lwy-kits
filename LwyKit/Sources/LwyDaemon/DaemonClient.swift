@@ -27,10 +27,32 @@ public enum DaemonClientError: Error, Equatable, Sendable {
     case untrustedCertificate
     /// The daemon answered 401: the credential is missing, revoked, or expired.
     case unauthorized
-    /// The daemon answered another non-success status.
+    /// The daemon answered another non-success status with its JSON ``ErrorBody``; branch on
+    /// its ``ErrorBody/code``.
+    case daemon(status: Int, ErrorBody)
+    /// The daemon answered another non-success status whose body is not an ``ErrorBody``.
     case http(Int)
     /// The answer was not HTTP, or its body did not decode as the expected type.
     case invalidResponse
+
+    /// The daemon's stable refusal class, when the daemon refused: the decoded body's code, or
+    /// ``ErrorCode/unauthorized`` for a 401; `nil` for a failure the daemon did not classify.
+    public var code: ErrorCode? {
+        switch self {
+        case .unauthorized: .unauthorized
+        case let .daemon(_, body): body.code
+        default: nil
+        }
+    }
+
+    /// The HTTP status of a refusal, when the daemon answered one.
+    public var status: Int? {
+        switch self {
+        case .unauthorized: 401
+        case let .daemon(status, _), let .http(status): status
+        default: nil
+        }
+    }
 }
 
 /// One daemon answer, any status: the raw form a proxy (a hosted page's call) passes on.
@@ -74,6 +96,12 @@ public struct DaemonClient: Sendable {
     /// ``DaemonClientError`` passes through; any other error means ``DaemonClientError/offline``.
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
+    /// One streaming HTTP exchange: the answer's head, then its body as it arrives, in chunks
+    /// split anywhere. Ending the stream's iteration cancels the exchange. ``DaemonTransport``
+    /// makes the real ones; tests inject a fake. Errors pass as for ``Transport``.
+    public typealias StreamTransport = @Sendable (URLRequest) async throws
+        -> (URLResponse, AsyncThrowingStream<Data, any Error>)
+
     /// Seconds a request may wait for the daemon before it counts as offline.
     public static let defaultTimeout: TimeInterval = 15
 
@@ -84,6 +112,7 @@ public struct DaemonClient: Sendable {
     public let credential: DaemonCredential?
     public let timeout: TimeInterval
     private let transport: Transport
+    let streamTransport: StreamTransport
 
     /// - Parameters:
     ///   - baseURL: The daemon origin; request paths resolve under its path.
@@ -93,9 +122,11 @@ public struct DaemonClient: Sendable {
     ///   - pin: When set (and no transport is injected), only this certificate is trusted.
     ///   - redirects: Which redirects the transport may follow; never another origin.
     ///   - transport: Replaces the URLSession transport (tests).
+    ///   - streamTransport: Replaces the URLSession transport of ``events(_:auth:headers:)`` (tests).
     public init(baseURL: URL, boundary: String = "base", credential: DaemonCredential? = nil,
                 timeout: TimeInterval = defaultTimeout, pin: TLSPin? = nil,
-                redirects: RedirectPolicy = .sameOrigin, transport: Transport? = nil) {
+                redirects: RedirectPolicy = .sameOrigin, transport: Transport? = nil,
+                streamTransport: StreamTransport? = nil) {
         self.baseURL = baseURL
         self.boundary = boundary
         self.credential = credential
@@ -106,6 +137,13 @@ public struct DaemonClient: Sendable {
             self.transport = DaemonTransport.pinned(pin, redirects: redirects)
         } else {
             self.transport = DaemonTransport.standard(redirects: redirects)
+        }
+        if let streamTransport {
+            self.streamTransport = streamTransport
+        } else if let pin {
+            self.streamTransport = DaemonTransport.pinnedStream(pin, redirects: redirects)
+        } else {
+            self.streamTransport = DaemonTransport.standardStream(redirects: redirects)
         }
     }
 
@@ -191,7 +229,7 @@ public struct DaemonClient: Sendable {
     public func data(_ method: String = "GET", _ path: String, auth: DaemonAuth = .session,
                      headers: [String: String] = [:], body: Data? = nil) async throws -> Data {
         let response = try await send(method, path, auth: auth, headers: headers, body: body)
-        try Self.check(status: response.status)
+        try Self.check(response)
         return response.body
     }
 
@@ -207,7 +245,21 @@ public struct DaemonClient: Sendable {
         return try await decode(data("POST", path, auth: auth, headers: ["Content-Type": "application/json"], body: encoded))
     }
 
-    /// Maps a status that is not success to its error.
+    /// Maps an answer that is not success to its error: the status's, or
+    /// ``DaemonClientError/daemon(status:_:)`` when the body is the daemon's ``ErrorBody``.
+    public static func check(_ response: DaemonResponse) throws {
+        do {
+            try check(status: response.status)
+        } catch let DaemonClientError.http(status) {
+            guard let body = try? JSONDecoder().decode(ErrorBody.self, from: response.body) else {
+                throw DaemonClientError.http(status)
+            }
+            log.notice("daemon refused: \(body.code.rawValue, privacy: .public)")
+            throw DaemonClientError.daemon(status: status, body)
+        }
+    }
+
+    /// Maps a status that is not success to its error, without a body.
     public static func check(status: Int) throws {
         switch status {
         case 200 ..< 300: return
