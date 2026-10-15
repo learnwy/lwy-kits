@@ -1,12 +1,12 @@
 # AGENTS.md — lwy-web
 
-This repository owns the shared web packages `@lwy/ui`, `@lwy/presentation`, and `@lwy/tooling`
-(see `README.md`). It holds mechanisms and vocabularies only, never product pages, catalogs,
-wording, or personal or organizational content, and it depends on no product. A file that
+This repository owns the shared web packages `@lwy/ui`, `@lwy/presentation`, `@lwy/host`, and
+`@lwy/tooling` (see `README.md`). It holds mechanisms and vocabularies only, never product pages,
+navigation catalogs, product wording, or personal or organizational content, and it depends on no product. A file that
 originated in a personal or organizational repository never moves here; write the generic
 mechanism from public sources instead.
 
-Consumers outside this repository import these packages through `file:` links. Preserve each
+Consumers outside this repository import these packages through `link:` catalog entries. Preserve each
 package's public exports when moving implementation, and keep the observable contracts stable:
 the preference storage keys (`lwy-theme`, `lwy-palette`, `lwy-layout`, `lwy-language`), the
 embedded presentation hint grammar, the rendered token values, and component behavior. A
@@ -46,7 +46,7 @@ table by hand.
 
 Run `make check` after the last change. A completion claim names each gate and its real exit
 status; a piped command must not hide the status it reports. Agents run unit and package tests
-only, never UI launch tests.
+only, never launch the applications.
 
 Commits follow `../standards/git/commit-convention.md`, including the active agent's
 `Co-Authored-By: <agent> <model> <email>` trailer.

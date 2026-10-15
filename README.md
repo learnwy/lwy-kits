@@ -1,13 +1,14 @@
 # lwy-web
 
 The shared web kit for lwy clients: one React component library, one framework-free
-presentation vocabulary, and the build and test helpers the web consumers share. It holds
-mechanisms and vocabularies only, never product pages, navigation catalogs, wording, or personal
-or organizational content. It depends on `lwy-standards` (Biome, tsconfig) and `lwy-design`
+presentation vocabulary, the host API for extension pages with the generated daemon wire types,
+and the build and test helpers the web consumers share. It holds mechanisms and vocabularies
+only (its own chrome wording included), never product pages, navigation catalogs, product
+wording, or personal or organizational content. It depends on `lwy-standards` (Biome, tsconfig) and `lwy-design`
 (tokens and icons); it never depends on a product.
 
 It is consumed by path: the composition root mounts it at `libs/web`, next to the products
-(`lwy/`, `self/`, `work/...`), `libs/standards`, and `libs/design`.
+(`lwy/code`, `self/code`, `work/code`), `libs/standards`, and `libs/design`.
 
 ## Packages
 
@@ -24,11 +25,14 @@ so a consumer never resolves a second copy of a build tool from this repository.
 
 ## Consume a package
 
-Declare a `file:` dependency on the package directory and install:
+Declare a `link:` entry for the package directory once, in the consumer workspace's
+`pnpm-workspace.yaml` catalog (pnpm resolves it against that workspace root), name it with
+`catalog:` in each package, and install:
 
-```json
-"@lwy/ui": "link:../../libs/web/packages/ui",
-"@lwy/presentation": "link:../../libs/web/packages/presentation"
+```yaml
+catalog:
+  '@lwy/ui': link:../../../libs/web/packages/ui
+  '@lwy/presentation': link:../../../libs/web/packages/presentation
 ```
 
 pnpm links the directory. `@lwy/ui` resolves its own imports (React wrappers, Lucide, Marked,
@@ -178,13 +182,13 @@ run `pnpm run generate` (it runs `cargo run --manifest-path ../design/Cargo.toml
 lwy-design-gen`), and `tests/design-outputs.test.mjs` fails until each committed file equals a
 fresh render. Biome excludes them.
 
-Each `<name>.strings.ts` (today `packages/presentation/src/preference-labels.strings.ts`) is
-rendered by lwy-design's `lwy-i18n` from the sibling `<name>.strings.json` catalog, as
+Each `<name>.strings.ts` (the preference labels in `@lwy/presentation` and one catalog beside
+each `@lwy/ui` component or hook that shows wording) is rendered by lwy-design's `lwy-i18n` from the sibling `<name>.strings.json` catalog, as
 `i18n.toml` declares. Change the catalog, never the module: `make i18n` regenerates, and
 `make i18n-check` (part of `make check`) fails while a module is stale, a key is unused, or the
 audited files carry CJK text or a hand-written translation table. Biome excludes them.
 
-`docs/api/` is the API reference of the three packages, rendered by TypeDoc (a pinned dev
+`docs/api/` is the API reference of the four packages, rendered by TypeDoc (a pinned dev
 dependency; `typedoc.json` lists the entry points). Open `docs/api/index.html`. After changing
 a public declaration or its doc comment, run `make docs`; `make docs-check` (part of
 `make check`) fails until the committed reference equals a fresh render.
