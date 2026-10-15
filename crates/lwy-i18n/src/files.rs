@@ -7,18 +7,21 @@ use std::process::Command;
 /// The files under `root` as Git sees them: tracked plus untracked, minus ignored, relative to
 /// `root`, `/`-separated.
 pub fn git_files(root: &Path) -> Result<Vec<String>, String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args([
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-        ])
-        .output()
-        .map_err(|e| format!("git ls-files: {e}"))?;
+    let mut git = Command::new("git");
+    git.arg("-C").arg(root).args([
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ]);
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "lwy-design never imports a kit (arch/19), so lwy-proc is out of reach; this is \
+                  one local, read-only `git ls-files` in a developer-run generator"
+    )]
+    let listed = git.output();
+    let out = listed.map_err(|e| format!("git ls-files: {e}"))?;
     if !out.status.success() {
         return Err(format!(
             "git ls-files in {}: {}",
