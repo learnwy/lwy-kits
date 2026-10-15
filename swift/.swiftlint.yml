@@ -17,8 +17,46 @@ disabled_rules:
   - line_length
   - opening_brace
   - vertical_whitespace
+  # The i18n rules below are opt-in while each product moves its wording into catalogs: a
+  # repository or folder enables them with its own `.swiftlint.yml` (a nested one applies to its
+  # folder) listing `opt_in_rules: [no_cjk_literal, no_cjk_comment, no_raw_l10n_key]`.
+  - no_cjk_literal
+  - no_cjk_comment
+  - no_raw_l10n_key
 
 custom_rules:
+  # User-facing text lives in the i18n catalogs that `lwy-i18n` turns into `Localizable.xcstrings`
+  # and typed accessors. The ranges match the lwy-i18n audit and the Biome `no-cjk-literal` plugin
+  # (unified ideographs and extension A, compatibility ideographs, extensions B and later, CJK
+  # symbols and punctuation, fullwidth forms), never `\p{Han}`. Tests may assert localized output.
+  no_cjk_literal:
+    name: "No CJK string literal"
+    regex: '[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{20000}-\x{2FA1F}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]+'
+    match_kinds:
+      - string
+    excluded: '(/Tests/|Tests\.swift$)'
+    message: "Move this text into the i18n catalog and use its generated accessor (`make i18n`)."
+    severity: error
+  # Maintained source is written in English, comments included.
+  no_cjk_comment:
+    name: "No CJK comment"
+    regex: '[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{20000}-\x{2FA1F}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]+'
+    match_kinds:
+      - comment
+      - doccomment
+    message: "Write comments in English; user-facing text belongs in the i18n catalog."
+    severity: error
+  # A raw key compiles even when it is mistyped and then shows the key in the UI. The generated
+  # accessors (`*StringKeys.swift`) are the only place a key is spelled out.
+  no_raw_l10n_key:
+    name: "No raw localization key"
+    regex: '(?<![\w.])(?:L\s*\.\s*(?:key|string)\s*\(|String\s*\(\s*localized\s*:|NSLocalizedString\s*\(|LocalizedStringResource\s*\(|LocalizedStringKey\s*\()\s*"'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    excluded: '(/Tests/|Tests\.swift$|StringKeys\.swift$)'
+    message: "Use the generated accessor (`<Type>.<key>` from `*StringKeys.swift`) instead of a raw localization key."
+    severity: error
   # App and library code logs through the kit's `LwyLog` (os.Logger with its privacy rule) and
   # shows state in its UI; `print`, `debugPrint`, and `NSLog` bypass both. Scripts and tests are
   # their own process and may print.

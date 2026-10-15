@@ -1,0 +1,3 @@
+// Rejected fixture: Chinese text in a string literal (the no-cjk-literal plugin); the text
+// belongs in a `<name>.strings.json` catalog.
+export const title = '设置';

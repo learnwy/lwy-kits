@@ -13,6 +13,7 @@ TSC := node_modules/.bin/tsc
 RUSTFMT := rustfmt --edition 2024 --config-path rust/rustfmt.toml
 SWIFTFORMAT := swiftformat --cache ignore --config swift/.swiftformat
 SWIFTLINT := swiftlint lint --quiet --no-cache --strict --config swift/.swiftlint.yml
+SWIFTLINT_I18N := swiftlint lint --quiet --no-cache --strict --config fixtures/swift-i18n-adopter/.swiftlint.yml
 
 # $(call reject,<command>,<what>): the command must fail on a rejected fixture.
 define reject
@@ -73,6 +74,13 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/index-import.ts,biome noRestrictedImports index)
 	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome/ts-extension.ts,biome no-ts-import-extension plugin)
+	@# The i18n fixtures are clean without the plugins, so each rejection below is the plugin's.
+	$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome-i18n
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/cjk-literal.ts,biome no-cjk-literal plugin (string))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/cjk-jsx.tsx,biome no-cjk-literal plugin (JSX))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/inline-dictionary.ts,biome no-handwritten-i18n plugin (dictionary))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/literal-locale.ts,biome no-handwritten-i18n plugin (literal locale))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-i18n/locale-branch.ts,biome no-handwritten-i18n plugin (locale branch))
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig
@@ -87,6 +95,12 @@ swift-check: ## SwiftFormat and SwiftLint on fixtures/swift
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-lint,swiftlint)
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-print,swiftlint no_print_or_nslog)
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-env,swiftlint no_ambient_environment)
+	@# The i18n rules are opt-in: the base accepts their fixtures, an adopter rejects each one.
+	$(SWIFTLINT) fixtures/rejected/swift-cjk-literal fixtures/rejected/swift-cjk-comment fixtures/rejected/swift-l10n-key
+	$(SWIFTLINT_I18N) fixtures/swift
+	$(call reject,$(SWIFTLINT_I18N) fixtures/rejected/swift-cjk-literal,swiftlint no_cjk_literal)
+	$(call reject,$(SWIFTLINT_I18N) fixtures/rejected/swift-cjk-comment,swiftlint no_cjk_comment)
+	$(call reject,$(SWIFTLINT_I18N) fixtures/rejected/swift-l10n-key,swiftlint no_raw_l10n_key)
 
 .PHONY: help
 help: ## List targets

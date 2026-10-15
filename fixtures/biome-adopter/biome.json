@@ -1,4 +1,8 @@
 {
   "extends": ["../../biome/biome.json"],
-  "plugins": ["../../biome/no-ts-import-extension.grit"]
+  "plugins": [
+    "../../biome/no-ts-import-extension.grit",
+    "../../biome/no-cjk-literal.grit",
+    "../../biome/no-handwritten-i18n.grit"
+  ]
 }

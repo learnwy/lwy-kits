@@ -13,9 +13,9 @@ beside `libs/`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit` |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
-| `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express) |
+| `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
 | `agents/` | `AGENTS.fragment.md`: the gate, no-UI-test, and derived-data rules for an agent guide |
 | `ci/` | `gate.yml`: the GitHub Actions workflow that runs a repository's `make check` |
@@ -74,6 +74,42 @@ The plugin rejects a relative import or export specifier ending in `.ts`, `.tsx`
 the base cannot carry it: each root `biome.jsonc` lists it next to its `extends`. Node tests load
 extensionless TypeScript through the lwy-web hook: `node --import @lwy/tooling/ts-resolve --test`.
 
+**Generated i18n.** User-facing text lives in i18n catalogs (`<name>.strings.json` beside the
+module they serve) and `lwy-i18n` from lwy-design generates the modules that carry it
+(`<name>.strings.ts`, `Localizable.xcstrings`, Swift accessors); see lwy-design's README. Two
+Biome plugins keep wording out of hand-written code:
+
+- `no-cjk-literal.grit` rejects a string literal, template chunk, JSX text or attribute, or
+  literal property name with CJK text. The ranges are written out (U+3400–4DBF, U+4E00–9FFF,
+  U+F900–FAFF, U+20000–2FA1F, U+3000–303F, U+FF00–FFEF), never `\p{Han}`, and match the
+  SwiftLint rules and the `lwy-i18n` audit.
+- `no-handwritten-i18n.grit` rejects a hand-written dictionary (an object literal passed to
+  `useI18n`, or declared `satisfies TranslationDictionary` or `: TranslationDictionary`),
+  `translate('<locale>', ...)` with a literal locale, and branching on a Chinese locale
+  (`=== 'zh-CN'`, `.startsWith('zh')`, `case 'zh-Hans':`).
+
+A repository adopts them folder by folder as its wording moves into catalogs: list them through
+`overrides` in the root `biome.jsonc` (Biome resolves plugin paths against the root file), and
+exclude the generated modules from Biome, because `lwy-i18n check` owns their bytes. When every
+folder is migrated, the plugins move up beside `no-ts-import-extension.grit`. The i18n runtime
+(`@lwy/presentation`) is not an adopter.
+
+```jsonc
+{
+  "files": { "includes": ["packages/**", "!**/*.strings.ts"] },
+  "overrides": [
+    {
+      // Migrated to catalogs (i18n work package N); widen as folders follow.
+      "includes": ["packages/console/src/features/utilities/**"],
+      "plugins": [
+        "../../libs/standards/biome/no-cjk-literal.grit",
+        "../../libs/standards/biome/no-handwritten-i18n.grit"
+      ]
+    }
+  ]
+}
+```
+
 Add `"lint": "biome lint --error-on-warnings ."` and `"format:check": "biome format ."` to
 `package.json` and run both from `make check`. Exclude generated files and test-fixture bytes.
 Record existing violations as `overrides` entries that turn one rule off for exactly the files
@@ -89,6 +125,21 @@ a local `.swiftformat` may add `--exclude` lines. Add a local `.swiftlint.yml` t
 `swiftlint lint --strict`, and record existing violations either as exact names in the rule's
 `excluded` list or in a `swiftlint --write-baseline` file applied with `--baseline`, with a
 comment in the local config. Tool versions: SwiftFormat 0.63, SwiftLint 0.65.
+
+The base defines three i18n rules and disables them until a repository opts in:
+`no_cjk_literal` (a string literal with CJK text, outside tests), `no_cjk_comment` (a comment
+with CJK text), and `no_raw_l10n_key` (`L.key("…")`, `L.string("…")`, `String(localized: "…")`,
+`NSLocalizedString("…")`, `LocalizedStringResource("…")`, or `LocalizedStringKey("…")` outside
+the generated `*StringKeys.swift` accessors and tests). Opt in for the whole repository in its
+`.swiftlint.yml`, or for one folder with a nested `.swiftlint.yml` there, which SwiftLint merges
+for the files below it:
+
+```yaml
+opt_in_rules:
+  - no_cjk_literal
+  - no_cjk_comment
+  - no_raw_l10n_key
+```
 
 **Commits.** Follow `git/commit-convention.md`.
 
@@ -145,8 +196,10 @@ make check
 
 It runs rustfmt and Clippy on `fixtures/rust` (and checks the fixture carries the preset
 verbatim), Biome and `tsc` on `fixtures/biome` (Biome again through `fixtures/biome-adopter`,
-configured the way an adopter lists the plugin), and SwiftFormat and SwiftLint on
-`fixtures/swift`; each must pass unchanged. It runs `file-length/test.sh` and
+configured the way an adopter lists the plugins), and SwiftFormat and SwiftLint on
+`fixtures/swift` (SwiftLint again through `fixtures/swift-i18n-adopter`, which opts in to the i18n
+rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/` and
+`fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh` and
 `lockfile/test.sh` against throwaway fixtures, then both checks on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under
 `fixtures/rejected/`, which proves the configuration is actually applied. Requirements: a Rust
