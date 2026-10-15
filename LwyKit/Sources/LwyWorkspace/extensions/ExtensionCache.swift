@@ -2,7 +2,7 @@ import Foundation
 import LwyCore
 import LwyDaemon
 
-private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-cache")
+private let log = LwyLog.kit.logger("extension-cache")
 
 /// Offline copies of static extension bundles (lwy arch/21, MVP 6), content-addressed under
 /// `<root>/bundles/<hash>/`, plus `registry.json`, the last registry the daemon served. Features

@@ -6,7 +6,7 @@ import LwyI18n
 import LwyUI
 import Observation
 
-private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-host")
+private let log = LwyLog.kit.logger("extension-host")
 
 /// The session's extension host (lwy arch/21): fetches the daemon's extension registry when a
 /// connection is installed, turns each hosted feature into a `ClientFeature`, and makes every
@@ -22,8 +22,9 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
 
     public private(set) var entries: [ExtensionEntry] = []
     public private(set) var features: [ClientFeature] = []
-    /// Why the last refresh produced no registry, for the shell to show; `nil` when it succeeded.
-    public private(set) var failure: String?
+    /// Why the last refresh produced no registry, as the user may see it (catalog wording and a
+    /// diagnostic code, never the error's own text); `nil` when it succeeded.
+    public private(set) var failure: UserFacingError?
     /// The daemon refused the session's token (401) on the last registry refresh, so the shell
     /// can send the user to the connection settings; `false` for any other outcome.
     public private(set) var credentialRefused = false
@@ -121,7 +122,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
             await syncOffline(decoded, connection: connection)
         } catch {
             log.error("extension registry refresh failed: \(LwyLog.code(of: error), privacy: .public)")
-            failure = error.localizedDescription
+            failure = UserFacingError(error, fallback: L.key(.workspaceExtensionRegistryFailed))
         }
     }
 

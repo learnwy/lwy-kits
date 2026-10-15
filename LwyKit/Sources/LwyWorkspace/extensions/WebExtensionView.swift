@@ -6,7 +6,7 @@ import LwyUI
 import SwiftUI
 import WebKit
 
-private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-web-view")
+private let log = LwyLog.kit.logger("extension-web-view")
 
 /// Owns one web view that shows a hosted extension page from the daemon origin and serves it the
 /// host API over the `lwyHost` WebKit message handler. Navigation stays on the daemon origin;

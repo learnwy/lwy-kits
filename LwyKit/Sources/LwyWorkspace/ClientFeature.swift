@@ -119,16 +119,6 @@ public struct ClientFeature: Identifiable {
         self.content = content
     }
 
-    /// The runtime form above for a caller that still names the SF Symbol; it resolves to the
-    /// vocabulary's icon of that symbol, or the fallback glyph.
-    init(id: String, title: @escaping (Locale) -> String, systemImage: String,
-         group: ClientFeatureGroup, refreshesWithConnection: Bool,
-         content: @escaping @MainActor (ClientSession) -> AnyView) {
-        self.init(id: id, title: title,
-                  icon: AppIcon.allCases.first { $0.systemImage == systemImage } ?? .feature,
-                  group: group, refreshesWithConnection: refreshesWithConnection, content: content)
-    }
-
     public func title(locale: Locale) -> String {
         if let titleResolver { return titleResolver(locale) }
         guard var resource = localizedTitle else { return title }

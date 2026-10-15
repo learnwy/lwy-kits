@@ -1,5 +1,7 @@
 import Foundation
+import LwyCore
 import LwyDaemon
+import LwyUI
 
 // The wire values of `lwy.host.v1` (`HostMethod`, `HostCallInit`, `HostCallResult`,
 // `HostPresentation`, `HostReply`, `HostEventMessage`, `JSONValue`) are generated from the Rust
@@ -126,7 +128,10 @@ public enum ExtensionHostProtocol {
         } catch let error as ExtensionHostError {
             return failure(id: request.id, error: describe(error))
         } catch {
-            return failure(id: request.id, error: error.localizedDescription)
+            // Any other error's own text can carry paths, URLs, or server wording: the page gets
+            // a fixed phrase and the diagnostic code only.
+            let code = UserFacingError(error).code ?? LwyLog.code(of: error)
+            return failure(id: request.id, error: "the host could not complete the request (\(code))")
         }
     }
 

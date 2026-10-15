@@ -11,7 +11,7 @@ public enum WebClientFeature {
                             host: ExtensionHostAttachment) -> ClientFeature {
         ClientFeature(id: feature.id,
                       title: { feature.title(for: $0) },
-                      systemImage: AppIcon(wireName: feature.icon).systemImage,
+                      icon: AppIcon(wireName: feature.icon),
                       group: feature.navigationGroup,
                       refreshesWithConnection: true,
                       content: { _ in

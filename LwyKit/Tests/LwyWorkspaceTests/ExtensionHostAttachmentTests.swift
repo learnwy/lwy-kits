@@ -175,7 +175,7 @@ struct ExtensionHostAttachmentTests {
         #expect(host.features.first?.group == .work)
         daemon.registryStatus = 500
         await host.refresh()
-        #expect(host.failure?.isEmpty == false)
+        #expect(host.failure?.code?.isEmpty == false)
         host.connectionDidChange(to: nil)
         #expect(host.features.isEmpty && host.entries.isEmpty && host.failure == nil)
         await host.refresh()

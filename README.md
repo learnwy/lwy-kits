@@ -73,9 +73,6 @@ product) that rejects the raw form it replaces:
 | Tokens | `LwyTokens.Space`/`Radius`/`FontSize`, `.token(_:)`, `AppIcon` | `no_literal_font_size`, `no_literal_spacing` (`spacing: 0` allowed), `no_literal_corner_radius`, `no_raw_color` (named and literal colors; `.primary`/`.secondary` allowed); frame sizes are layout and not checked |
 | Logging | `LwyLog.kit` / `LwyLog.app`, `LwyLog.code(of:)` | `no_log_subsystem_literal`, `no_empty_catch` |
 
-The extension host (`LwyWorkspace/extensions/`) is exempt from the error and logging rules until
-its pending change moves its registry failure to `UserFacingError` and its loggers to `LwyLog.kit`.
-
 ## Generated files
 
 `LwyKit/Sources/LwyDesign/design-tokens/Tokens.swift` and

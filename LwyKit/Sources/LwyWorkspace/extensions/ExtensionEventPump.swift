@@ -2,7 +2,7 @@ import Foundation
 import LwyCore
 import LwyDaemon
 
-private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-events")
+private let log = LwyLog.kit.logger("extension-events")
 
 /// How an extension's event stream reconnects: capped exponential backoff, and a bounded run of
 /// consecutive failures after which the pump stops (the next page load or connection starts

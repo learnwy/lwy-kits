@@ -3,7 +3,7 @@ import LwyCore
 import LwyDaemon
 import LwyDesign
 
-private let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("extension-catalog")
+private let log = LwyLog.kit.logger("extension-catalog")
 
 // `ExtensionEntry` and `ExtensionFeatureEntry` are the daemon's wire types, generated from the
 // Rust contract (`DaemonWire.generated.swift` in LwyDaemon); this file adds the shell's reading

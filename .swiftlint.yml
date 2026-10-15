@@ -42,9 +42,6 @@ custom_rules:
     message: "Send HTTP through LwyDaemon's DaemonClient (DaemonTransport for a custom transport)."
     severity: error
   # Kit primitives (lwy arch/23, step 4). Each rule rejects the raw form its primitive replaces.
-  # Pending: `LwyWorkspace/extensions/` is exempt from the error and logging rules until the
-  # extension host's change in flight lands; it then moves to `UserFacingError` and `LwyLog.kit`
-  # and the exemption goes.
   #
   # Error presentation: a failure reaches the screen as `UserFacingError` (catalog title and
   # message, a diagnostic code). `localizedDescription` and `String(describing: error)` carry
@@ -52,7 +49,6 @@ custom_rules:
   no_localized_description:
     name: "No raw error text"
     regex: '\.localizedDescription\b|String\(\s*describing:\s*error\b'
-    excluded: '/LwyWorkspace/extensions/'
     excluded_match_kinds:
       - comment
       - doccomment
@@ -74,7 +70,7 @@ custom_rules:
   no_log_subsystem_literal:
     name: "No logging subsystem literal"
     regex: '(?<![\w.])(LwyLog|Logger)\s*\(\s*subsystem\s*:'
-    excluded: '(/LwyCore/Logging\.swift$|/LwyWorkspace/extensions/|/Tests/)'
+    excluded: '(/LwyCore/Logging\.swift$|/Tests/)'
     excluded_match_kinds:
       - comment
       - doccomment

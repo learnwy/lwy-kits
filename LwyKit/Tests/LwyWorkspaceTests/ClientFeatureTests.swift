@@ -50,15 +50,12 @@ struct ClientFeatureTests {
         #expect(L.string("workspace.learn", locale: Locale(identifier: "zh-Hans")) == "学习")
     }
 
-    @Test("A runtime feature naming an SF Symbol resolves to the vocabulary's icon, else the fallback")
-    func runtimeSymbol() {
-        let empty: @MainActor (ClientSession) -> AnyView = { _ in AnyView(EmptyView()) }
-        let known = ClientFeature(id: "a", title: { _ in "A" }, systemImage: AppIcon.learn.systemImage,
-                                  group: .learn, refreshesWithConnection: true, content: empty)
-        let unknown = ClientFeature(id: "b", title: { _ in "B" }, systemImage: "no.such.symbol",
-                                    group: .learn, refreshesWithConnection: true, content: empty)
-        #expect(known.icon == .learn)
-        #expect(unknown.icon == .feature)
+    @Test("A manifest's wire icon name resolves to the vocabulary's icon, else the fallback")
+    func runtimeIcon() {
+        #expect(AppIcon(wireName: "learn") == .learn)
+        #expect(AppIcon(wireName: "menu-bar") == .menuBar)
+        #expect(AppIcon(wireName: "no-such-icon") == .feature)
+        #expect(AppIcon(wireName: nil) == .feature)
     }
 
     @Test("A catalog id takes the catalog's group whatever it registers; other ids keep their own")
