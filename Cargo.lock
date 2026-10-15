@@ -467,6 +467,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lwy-output"
+version = "0.5.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lwy-proc"
 version = "0.5.0"
 dependencies = [

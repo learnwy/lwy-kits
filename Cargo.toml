@@ -2,6 +2,7 @@
 # - lwy-fs: atomic and private-mode writes, frontmatter splitting and Value-preserving edits
 # - lwy-proc: bounded subprocess execution and foreground process replacement
 # - lwy-diag: the event record, sink contract, bounded NDJSON stream, and locked snapshot reads
+# - lwy-output: the one terminal writer (human text or JSON, levelled messages, closed-pipe safe)
 # - lwy-server: Axum shell helpers (bearer checks, no-redirect proxy, SPA fallback, assets)
 [workspace]
 resolver = "2"
@@ -9,6 +10,7 @@ members = [
     "crates/lwy-fs",
     "crates/lwy-proc",
     "crates/lwy-diag",
+    "crates/lwy-output",
     "crates/lwy-server",
 ]
 
@@ -38,3 +40,6 @@ suspicious = { level = "warn", priority = -1 }
 style = { level = "warn", priority = -1 }
 complexity = { level = "warn", priority = -1 }
 perf = { level = "warn", priority = -1 }
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
