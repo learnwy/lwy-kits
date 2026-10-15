@@ -7,7 +7,7 @@ members = ["crates/lwy-design-tokens"]
 [workspace.package]
 version = "0.6.0"
 edition = "2024"
-license = "MIT"
+license = "GPL-3.0-only"
 authors = ["learnwy"]
 rust-version = "1.85"
 
