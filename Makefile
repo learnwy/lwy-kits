@@ -71,10 +71,13 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/lint.ts,biome lint)
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/console.ts,biome noConsole)
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/index-import.ts,biome noRestrictedImports index)
+	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/biome
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome/ts-extension.ts,biome no-ts-import-extension plugin)
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig
 	$(TSC) -p fixtures/tsconfig
+	$(call reject,$(TSC) -p fixtures/rejected/tsconfig,tsc TS5097 .ts import extension)
 
 .PHONY: swift-check
 swift-check: ## SwiftFormat and SwiftLint on fixtures/swift

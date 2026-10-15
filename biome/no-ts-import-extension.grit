@@ -1,0 +1,21 @@
+// A relative import or export names its module without the TypeScript extension. Bundlers and
+// `tsc` resolve extensionless specifiers; Node tests do too through `@lwy/tooling/ts-resolve`
+// (`node --import @lwy/tooling/ts-resolve --test ...`), so `.ts`/`.tsx`/`.mts`/`.cts` in a
+// specifier only couples the importer to a file's language. Package `exports` maps are not
+// specifiers and stay as they are.
+//
+// Biome resolves a plugin path against the root configuration, not the extended one, so each
+// adopting root `biome.jsonc` lists this file in its own `plugins` next to its `extends`.
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $source <: r"^['\"]\.{1,2}/.*\.[mc]?tsx?['\"]$",
+  register_diagnostic(
+    span=$source,
+    message="Drop the TypeScript extension from this relative specifier: tsc and bundlers resolve it, and Node tests resolve it through `node --import @lwy/tooling/ts-resolve`.",
+    severity="error"
+  )
+}

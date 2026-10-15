@@ -13,7 +13,7 @@ beside `libs/`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
@@ -64,9 +64,15 @@ outside `scripts/` and tests, and the SwiftLint configuration's `no_print_or_nsl
 ```jsonc
 {
   "extends": ["../../libs/standards/biome/biome.json"],
+  "plugins": ["../../libs/standards/biome/no-ts-import-extension.grit"],
   "files": { "includes": ["packages/**", "!**/dist", "!**/node_modules"] }
 }
 ```
+
+The plugin rejects a relative import or export specifier ending in `.ts`, `.tsx`, `.mts`, or
+`.cts`. Biome resolves plugin paths against the root configuration, never the extended one, so
+the base cannot carry it: each root `biome.jsonc` lists it next to its `extends`. Node tests load
+extensionless TypeScript through the lwy-web hook: `node --import @lwy/tooling/ts-resolve --test`.
 
 Add `"lint": "biome lint --error-on-warnings ."` and `"format:check": "biome format ."` to
 `package.json` and run both from `make check`. Exclude generated files and test-fixture bytes.
@@ -74,8 +80,8 @@ Record existing violations as `overrides` entries that turn one rule off for exa
 that violated it, each with a comment; never turn a rule off for the whole repository.
 
 **tsconfig.** In each package: `"extends": "<relative path>/libs/standards/tsconfig/tsconfig.json"`,
-then add only what the package needs (`include`, and options such as
-`allowImportingTsExtensions`).
+then add only what the package needs (`include`, `types`, `lib`). Never enable
+`allowImportingTsExtensions`: without it `tsc` rejects a `.ts` import specifier (TS5097).
 
 **Swift.** Run `swiftformat --lint --base-config <libs/standards>/swift/.swiftformat <paths>`;
 a local `.swiftformat` may add `--exclude` lines. Add a local `.swiftlint.yml` that starts with
@@ -138,7 +144,8 @@ make check
 ```
 
 It runs rustfmt and Clippy on `fixtures/rust` (and checks the fixture carries the preset
-verbatim), Biome and `tsc` on `fixtures/biome`, and SwiftFormat and SwiftLint on
+verbatim), Biome and `tsc` on `fixtures/biome` (Biome again through `fixtures/biome-adopter`,
+configured the way an adopter lists the plugin), and SwiftFormat and SwiftLint on
 `fixtures/swift`; each must pass unchanged. It runs `file-length/test.sh` and
 `lockfile/test.sh` against throwaway fixtures, then both checks on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under
