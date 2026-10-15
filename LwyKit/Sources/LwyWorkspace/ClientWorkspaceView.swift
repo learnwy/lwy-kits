@@ -2,8 +2,10 @@ import LwyDesign
 import LwyI18n
 import SwiftUI
 
-/// A stable content host with independently configurable sidebar and top navigation.
-/// Layout and locale changes never replace the selected feature's identity.
+/// The workspace as the system's three-column split view: menu groups | the group's features |
+/// the selected feature's page. Columns collapse on their own as the window narrows (and into a
+/// stack on iPhone); the focus layout starts with the page alone. Layout, column, and locale
+/// changes never replace the selected feature's identity.
 @MainActor
 public struct ClientWorkspaceView: View {
     private let baseFeatures: [ClientFeature]
@@ -15,6 +17,10 @@ public struct ClientWorkspaceView: View {
     @State private var navigation: ClientNavigation
     @State private var showConnection = false
     @State private var showAppearance = false
+    /// The group whose features the middle column lists; it follows the selected feature until
+    /// the user browses another group, and browsing alone never changes the page.
+    @State private var browsedGroup: ClientFeatureGroup?
+    @State private var columns: NavigationSplitViewVisibility
     @AppStorage(AppLayout.storageKey) private var layoutValue = AppLayout.workspace.rawValue
     @Environment(\.appPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
@@ -40,6 +46,12 @@ public struct ClientWorkspaceView: View {
         _requestedFeature = requestedFeature
         _session = State(initialValue: ClientSession(featureAliases: aliases, credentials: credentials))
         _navigation = State(initialValue: ClientNavigation(selection: registry?.initialSelection, aliases: aliases))
+        _columns = State(initialValue: .all)
+    }
+
+    /// The workspace layout lets the split view show what fits; focus starts on the page alone.
+    private static func columns(for layout: AppLayout) -> NavigationSplitViewVisibility {
+        layout == .focus ? .detailOnly : .all
     }
 
     /// The compiled features plus the hosted ones the daemon listed, validated together.
@@ -56,44 +68,23 @@ public struct ClientWorkspaceView: View {
     }
 
     public var body: some View {
-        GeometryReader { geometry in
-            let sidebar = (AppLayout(rawValue: layoutValue) ?? .workspace) == .workspace && geometry.size.width >= 700
-            VStack(spacing: 0) {
-                header
-                topNavigation
-                    .frame(height: sidebar ? 0 : nil)
-                    .clipped()
-                    .accessibilityHidden(sidebar)
-                HStack(spacing: 0) {
-                    sidebarNavigation
-                        .frame(width: sidebar ? 236 : 0)
-                        .clipped()
-                        .accessibilityHidden(!sidebar)
-                    VStack(alignment: .leading, spacing: 0) {
-                        featureHeading
-                        Divider()
-                        if let notice = currentConnectionNotice {
-                            WorkspaceConnectionNotice(notice: notice, placement: connectionPlacement,
-                                                      open: openConnectionSettings)
-                            Divider()
-                        }
-                        selectedFeature
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    .background(palette.surface(colorScheme: colorScheme))
-                    .clipShape(RoundedRectangle(cornerRadius: LwyTokens.Radius.lg))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: LwyTokens.Radius.lg)
-                            .strokeBorder(.primary.opacity(0.06))
-                    )
-                    .padding(sidebar ? [.trailing, .bottom] : [.horizontal, .bottom], LwyTokens.Space.step4)
-                }
-            }
-            .background(palette.canvas(colorScheme: colorScheme))
+        NavigationSplitView(columnVisibility: $columns) {
+            groupColumn
+                .navigationSplitViewColumnWidth(min: 150, ideal: 180, max: 240)
+        } content: {
+            featureColumn
+                .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 300)
+        } detail: {
+            pageColumn
         }
+        .tint(palette.accent(colorScheme: colorScheme))
         .sheet(isPresented: $showConnection) { ClientConnectionView(session: session) }
         .sheet(isPresented: $showAppearance) { WorkspaceAppearanceSheet() }
         .onAppear(perform: selectRequestedFeature)
+        .onChange(of: layoutValue) { _, value in
+            columns = Self.columns(for: AppLayout(rawValue: value) ?? .workspace)
+        }
+        .onChange(of: navigation.selection) { _, _ in browsedGroup = nil }
         .onChange(of: requestedFeature) { _, _ in selectRequestedFeature() }
         .task(id: session.generation) {
             if hostsExtensions, session.connected {
@@ -113,16 +104,72 @@ public struct ClientWorkspaceView: View {
         } message: { Text(L.key("workspace.discardHint")) }
     }
 
-    private var header: some View {
-        HStack(spacing: LwyTokens.Space.step3) {
-            AppIcon.menuBar.image.font(.title2).foregroundStyle(palette.accent(colorScheme: colorScheme))
-            Text(verbatim: "lwy").font(.system(.title2, design: .rounded, weight: .bold))
-            Text(L.key("workspace.tagline")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            Spacer(minLength: 8)
+    /// The group the middle column lists: the browsed one, else the selected feature's.
+    private var shownGroup: ClientFeatureGroup? {
+        browsedGroup ?? selected?.group
+    }
+
+    /// Column 1: the menu groups.
+    private var groupColumn: some View {
+        List(selection: Binding(get: { shownGroup }, set: { browsedGroup = $0 })) {
+            ForEach(registry?.groups ?? [], id: \.self) { group in
+                Label { Text(groupTitle(group)) } icon: { groupIcon(group).image }
+                    .tag(group)
+                    .accessibilityIdentifier("workspace.\(group.rawValue)")
+            }
+        }
+        .listStyle(.sidebar)
+        .navigationTitle(Text(verbatim: "lwy"))
+        .accessibilityIdentifier("workspace.navigation")
+    }
+
+    /// Column 2: the shown group's features. Choosing one goes through the navigation model,
+    /// so an editor with unsaved changes still asks before it is replaced.
+    private var featureColumn: some View {
+        List(selection: Binding(get: { navigation.selection },
+                                set: { navigation.select($0, session: session) })) {
+            ForEach(shownGroup.flatMap { registry?.features(in: $0) } ?? []) { feature in
+                Label(feature.title(locale: locale), systemImage: feature.systemImage)
+                    .tag(feature.id as String?)
+                    .accessibilityIdentifier("workspace.feature.\(feature.id)")
+            }
+            // A registry fetch that failed used to be silent: the hosted features just never
+            // appeared. Say so where they would have been listed.
+            if hostsExtensions, let failure = session.attachment(ExtensionHostAttachment.self).failure {
+                Label { Text(L.key("workspace.extensionRegistryFailed")) } icon: { AppIcon.warning.image }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(Text(verbatim: failure))
+                    .selectionDisabled()
+                    .accessibilityIdentifier("workspace.extensionRegistryFailed")
+            }
+        }
+        .navigationTitle(shownGroup.map { Text(groupTitle($0)) } ?? Text(verbatim: "lwy"))
+    }
+
+    /// Column 3: the selected feature's page, with the connection notice above it.
+    private var pageColumn: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            featureHeading
+            Divider()
+            if let notice = currentConnectionNotice {
+                WorkspaceConnectionNotice(notice: notice, placement: connectionPlacement,
+                                          open: openConnectionSettings)
+                Divider()
+            }
+            selectedFeature
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(palette.surface(colorScheme: colorScheme))
+        .toolbar { workspaceActions }
+    }
+
+    @ToolbarContentBuilder private var workspaceActions: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
             Button { showAppearance = true } label: { AppIcon.palette.image }
                 .accessibilityLabel(Text(L.key("settings.personalize")))
                 .help(Text(L.key("settings.personalize")))
-            // With the form in Settings the connection is configured once there; the header
+            // With the form in Settings the connection is configured once there; the toolbar
             // keeps no entry for it, and the notice below the heading leads there when needed.
             if connectionPlacement == .sheet {
                 Button { showConnection = true } label: {
@@ -132,76 +179,6 @@ public struct ClientWorkspaceView: View {
                 .help(Text(L.key("workspace.connection")))
             }
         }
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 22)
-        .padding(.vertical, 18)
-    }
-
-    private var sidebarNavigation: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: LwyTokens.Space.step6) {
-                ForEach(registry?.groups ?? [], id: \.self) { group in
-                    if let features = registry?.features(in: group) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Label { Text(groupTitle(group)) }
-                                icon: { groupIcon(group).image }
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, LwyTokens.Space.step3)
-                                .padding(.bottom, 6)
-                            ForEach(features) { feature in
-                                featureButton(feature)
-                            }
-                        }
-                    }
-                }
-                // A registry fetch that failed used to be silent: the hosted features just
-                // never appeared. Say so where they would have been listed.
-                if hostsExtensions, let failure = session.attachment(ExtensionHostAttachment.self).failure {
-                    Label { Text(L.key("workspace.extensionRegistryFailed")) } icon: { AppIcon.warning.image }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, LwyTokens.Space.step3)
-                        .help(Text(verbatim: failure))
-                        .accessibilityIdentifier("workspace.extensionRegistryFailed")
-                }
-            }
-            .padding(.horizontal, LwyTokens.Space.step3)
-            .padding(.bottom, LwyTokens.Space.step5)
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
-    }
-
-    private var topNavigation: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: LwyTokens.Space.step2) {
-                ForEach((registry?.groups ?? []).filter { $0 != .workspace }, id: \.self) { group in
-                    if let features = registry?.features(in: group) {
-                        Menu {
-                            ForEach(features) { feature in
-                                Button { navigation.select(feature.id, session: session) } label: {
-                                    Label(feature.title(locale: locale), systemImage: feature.systemImage)
-                                }
-                                .accessibilityIdentifier("workspace.feature.\(feature.id)")
-                            }
-                        } label: {
-                            Label { Text(groupTitle(group)) } icon: { groupIcon(group).image }
-                                .font(.callout.weight(.semibold)).padding(10)
-                        }
-                        .menuStyle(.borderlessButton)
-                        .fixedSize()
-                        .accessibilityIdentifier("workspace.\(group.rawValue)")
-                    }
-                }
-                // Legacy string registrations stay directly selectable, after the catalog groups.
-                ForEach(registry?.features(in: .workspace) ?? []) { feature in
-                    featureButton(feature)
-                }
-            }
-            .padding(.horizontal, LwyTokens.Space.step4)
-            .padding(.bottom, LwyTokens.Space.step3)
-        }
-        .accessibilityIdentifier("workspace.navigation")
     }
 
     private var featureHeading: some View {
@@ -225,8 +202,10 @@ public struct ClientWorkspaceView: View {
                 Label { Text(L.key("workspace.invalidRegistration")) } icon: { AppIcon.warning.image }
             } description: { Text(L.key("workspace.invalidRegistrationHint")) }
         } else if let feature = selected {
-            // Registered features retain the native navigation and toolbar host contract.
-            NavigationStack {
+            // The split view's detail column is the page's navigation host. A NavigationStack
+            // nested here built every page twice at launch, losing its first state; a page that
+            // needs push navigation brings its own stack.
+            Group {
                 feature.content(session)
             }
             .id(feature.refreshesWithConnection ? "\(feature.id)-\(session.generation)" : feature.id)
@@ -246,22 +225,6 @@ public struct ClientWorkspaceView: View {
               let id = registry?.canonicalID(for: requested) else { return }
         requestedFeature = nil
         navigation.select(id, session: session)
-    }
-
-    private func featureButton(_ feature: ClientFeature) -> some View {
-        Button { navigation.select(feature.id, session: session) } label: {
-            Label(feature.title(locale: locale), systemImage: feature.systemImage)
-                .font(.callout.weight(navigation.selection == feature.id ? .semibold : .regular))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, LwyTokens.Space.step3).padding(.vertical, 10)
-                .background(navigation.selection == feature.id ? palette.accent.opacity(0.13) : .clear,
-                            in: RoundedRectangle(cornerRadius: 9))
-                .foregroundStyle(navigation.selection == feature.id ? palette.accent(colorScheme: colorScheme) : .primary)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("workspace.feature.\(feature.id)")
-        .accessibilityAddTraits(navigation.selection == feature.id ? .isSelected : [])
     }
 }
 
