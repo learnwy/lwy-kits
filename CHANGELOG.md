@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- feat(rust): `clippy.toml` disallows building reqwest clients directly
+  (`reqwest::{Client, blocking::Client}::{new, builder}`, `ClientBuilder::new`,
+  `reqwest::{get, blocking::get}`, all `allow-invalid`); outbound clients come from lwy-http
+
 ## v0.3.2 — 2026-10-11
 
 lockfiles on the public registry, with a lockfile check
