@@ -1,7 +1,7 @@
 # lwy-rust
 
 Product-neutral Rust mechanics shared by the lwy products: file writes and frontmatter editing,
-bounded subprocess execution, local event streams, Axum shell helpers, the outbound HTTP client
+bounded subprocess execution, local event streams, the terminal writer, Axum shell helpers, the outbound HTTP client
 builder, and time values with the injected clock. The crates know no
 product: the host passes every path, token, prefix, vocabulary, and clock value in, and owns its
 event types, configuration, routes, and presentation. This repository depends on nothing but
@@ -9,7 +9,7 @@ event types, configuration, routes, and presentation. This repository depends on
 wire error body, `lwy-wire`).
 
 It is consumed by path: the composition root mounts it at `libs/rust`, next to the products
-(`lwy/`, `self/`, `work/...`), `libs/standards`, and `libs/design`.
+(`lwy/code`, `self/code`, `work/code`), `libs/standards`, and `libs/design`.
 
 | Crate | Owns |
 | --- | --- |
@@ -24,13 +24,15 @@ It is consumed by path: the composition root mounts it at `libs/rust`, next to t
 ## Use from a product
 
 ```toml
-# The product's [workspace.dependencies], with the path relative to its workspace root
-lwy-fs = { path = "../../libs/rust/crates/lwy-fs" }
-lwy-proc = { path = "../../libs/rust/crates/lwy-proc" }
-lwy-diag = { path = "../../libs/rust/crates/lwy-diag" }
-lwy-server = { path = "../../libs/rust/crates/lwy-server" }
-lwy-http = { path = "../../libs/rust/crates/lwy-http", features = ["blocking", "rustls"] }
-lwy-time = { path = "../../libs/rust/crates/lwy-time" }
+# The product's [workspace.dependencies]; the path is relative to its workspace root,
+# here <boundary>/code/source
+lwy-fs = { path = "../../../libs/rust/crates/lwy-fs" }
+lwy-proc = { path = "../../../libs/rust/crates/lwy-proc" }
+lwy-diag = { path = "../../../libs/rust/crates/lwy-diag" }
+lwy-output = { path = "../../../libs/rust/crates/lwy-output" }
+lwy-server = { path = "../../../libs/rust/crates/lwy-server" }
+lwy-http = { path = "../../../libs/rust/crates/lwy-http", features = ["blocking", "rustls"] }
+lwy-time = { path = "../../../libs/rust/crates/lwy-time" }
 ```
 
 A product layers its vocabulary on top: for example `type Event = lwy_diag::Event<MySource>`

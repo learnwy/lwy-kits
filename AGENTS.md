@@ -1,7 +1,7 @@
 # AGENTS.md — lwy-rust
 
 This repository owns the product-neutral Rust crates `lwy-fs`, `lwy-proc`, `lwy-diag`,
-`lwy-output`, `lwy-server`, and `lwy-http` (see `README.md`). It holds mechanisms only, never product event kinds, boundary or
+`lwy-output`, `lwy-server`, `lwy-http`, and `lwy-time` (see `README.md`). It holds mechanisms only, never product event kinds, boundary or
 edition names, configuration, routes, wording, or personal or organizational content, and it
 depends on no product. A file that originated in a personal or organizational repository never
 moves here; write the generic mechanism from public sources instead.
@@ -37,7 +37,7 @@ Run the repository's gates (`make check`, `make test`, and the platform targets 
 the last change. A completion claim names each gate and its real exit status; a piped command
 must not hide the status it reports.
 
-Agents run unit and package tests only, never UI launch tests. Every `xcodebuild` passes a
+Agents run unit and package tests only, never launch the applications. Every `xcodebuild` passes a
 never-indexed `-derivedDataPath` (a directory containing `.metadata_never_index`), never the
 default DerivedData, and build products are removed when the task ends.
 
