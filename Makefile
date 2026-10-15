@@ -21,7 +21,12 @@ define reject
 endef
 
 .PHONY: check
-check: lockfile-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+check: lockfile-check file-length-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+
+.PHONY: file-length-check
+file-length-check: ## The 400-line checker against fixture repositories, then on this repository
+	file-length/test.sh
+	file-length/check.sh
 
 .PHONY: lockfile-check
 lockfile-check: ## Every package in this repository's pnpm lockfile comes from registry.npmjs.org
@@ -51,6 +56,8 @@ rust-check: ## rustfmt and the Clippy preset on fixtures/rust
 	diff <(sed -n '/^\[workspace\.lints/,$$p' rust/workspace-lints.toml) \
 		<(sed -n '/^\[workspace\.lints/,$$p' fixtures/rejected/rust-print/Cargo.toml)
 	$(call reject,cd fixtures/rejected/rust-print && cargo clippy --quiet -- -D warnings,clippy print_stdout)
+	cd fixtures/rust && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet --all-targets -- -D warnings
+	$(call reject,cd fixtures/rejected/rust-ambient && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet -- -D warnings,clippy disallowed_methods)
 
 node_modules: package.json pnpm-lock.yaml
 	$(PNPM) install --frozen-lockfile
@@ -63,6 +70,7 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) format --config-path biome fixtures/rejected/biome/format.ts,biome format)
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/lint.ts,biome lint)
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/console.ts,biome noConsole)
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome/index-import.ts,biome noRestrictedImports index)
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig
@@ -75,6 +83,7 @@ swift-check: ## SwiftFormat and SwiftLint on fixtures/swift
 	$(call reject,$(SWIFTFORMAT) --lint fixtures/rejected/swift,swiftformat)
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-lint,swiftlint)
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-print,swiftlint no_print_or_nslog)
+	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-env,swiftlint no_ambient_environment)
 
 .PHONY: help
 help: ## List targets

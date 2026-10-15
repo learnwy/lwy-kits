@@ -33,6 +33,26 @@
       "recommended": true,
       "suspicious": {
         "noConsole": "error"
+      },
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": [
+                  "**/index",
+                  "**/index.js",
+                  "**/index.jsx",
+                  "**/index.mjs",
+                  "**/index.ts",
+                  "**/index.tsx"
+                ],
+                "message": "Import the folder, not its index file: an index is a facade, and naming it couples the importer to the file layout."
+              }
+            ]
+          }
+        }
       }
     }
   },

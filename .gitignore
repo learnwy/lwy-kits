@@ -3,4 +3,6 @@ fixtures/rust/target/
 fixtures/rust/Cargo.lock
 fixtures/rejected/rust-print/target/
 fixtures/rejected/rust-print/Cargo.lock
+fixtures/rejected/rust-ambient/target/
+fixtures/rejected/rust-ambient/Cargo.lock
 .DS_Store

@@ -19,6 +19,8 @@ beside `libs/`.
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
 | `agents/` | `AGENTS.fragment.md`: the gate, no-UI-test, and derived-data rules for an agent guide |
 | `ci/` | `gate.yml`: the GitHub Actions workflow that runs a repository's `make check` |
+| `lockfile/` | `check.sh`: every pnpm lockfile package comes from the public registry |
+| `file-length/` | `check.sh`: maintained source files have at most 400 lines |
 | `fixtures/` | Inputs for the self-check; `fixtures/rejected/` must fail |
 
 ## Adopt each tool
@@ -29,9 +31,24 @@ beside `libs/`.
 `Cargo.toml` and keep it equal with a test that compares the two files. Copy the tables of
 `rust/workspace-lints.toml`, from the first `[workspace.lints` line to the end, into the
 workspace root `Cargo.toml`; add `[lints]` / `workspace = true` to every member; keep the copy
-equal with a substring test. The gate is
+equal with a substring test. Copy `rust/clippy.toml` next to the workspace `Cargo.toml` too
+(Clippy reads the nearest one in the manifest directory or an ancestor) and keep it equal with a
+test that compares the two files. The gate is
 `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check`.
-(`lwy/source/cli/tests/standards-parity.rs` is the reference implementation of both tests.)
+(`lwy/source/cli/tests/standards-parity.rs` is the reference implementation of these tests.)
+
+**Host reads.** `rust/clippy.toml` disallows `std::env::{var, var_os, vars, vars_os,
+current_dir, home_dir}` and `std::time::SystemTime::now`: library code takes the environment,
+working directory, and time as parameters. A host (a binary's `main`, one explicit
+host-environment module, a build script) reads them behind the narrowest
+`#[expect(clippy::disallowed_methods, reason = "...")]`; a test that needs the real clock or
+environment does the same. The SwiftLint configuration's `no_ambient_environment` rule rejects
+`ProcessInfo.processInfo.environment`, `ProcessInfo().environment`, and `getenv(` outside the
+app entry (`*App.swift`, `main.swift`, the launch `*Delegate.swift`), scripts, and tests.
+Biome has no rule for one member of a global (`noRestrictedGlobals` bans every `Date` use,
+including `new Date(value)`), so a product scopes a GritQL plugin through `overrides`, as
+the lwy console does with `lwy/web/biome-plugins/host-clock.grit` for `Date.now()` and
+`new Date()`.
 
 **One output writer per language.** Programs never write to the terminal with the raw calls:
 the preset denies Clippy's `print_stdout`, `print_stderr`, and `dbg_macro` (Rust code uses
@@ -101,6 +118,19 @@ its integrity hash, so the pinned registry serves it; a `tarball:` URL elsewhere
 directory resolution, fails. Run it from the repository's `make check` (this repository and
 lwy-web do).
 
+## Keep source files within 400 lines
+
+`file-length/check.sh [path...]`, run from anywhere inside a repository, fails when a maintained
+source file (`.rs`, `.ts`, `.tsx`, `.mjs`, `.js`, `.css`, `.swift`) has more than 400 lines and
+names each offender with its count; split a longer file by responsibility. It reads
+`git ls-files` (tracked plus untracked, minus ignored), skips `node_modules`, `dist`, `target`,
+`build`, and `.build` path segments, and exempts generated files: those whose first five lines
+say both "generated" and "do not edit", or that `.gitattributes` marks `linguist-generated`
+(for output whose header the generator owns, such as a documentation tool's stylesheet). It
+needs only git and POSIX tools, no network. The rules match lwy's `lwy-codecheck` file-length
+test. Every lwy repository runs it from `make check`; Swift-only repositories may rely on
+SwiftLint's `file_length` (400 under `--strict`) instead. There is no baseline.
+
 ## Self-check
 
 ```sh
@@ -109,7 +139,8 @@ make check
 
 It runs rustfmt and Clippy on `fixtures/rust` (and checks the fixture carries the preset
 verbatim), Biome and `tsc` on `fixtures/biome`, and SwiftFormat and SwiftLint on
-`fixtures/swift`; each must pass unchanged. It also checks that this repository's own
+`fixtures/swift`; each must pass unchanged. It runs `file-length/test.sh` and
+`lockfile/test.sh` against throwaway fixtures, then both checks on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under
 `fixtures/rejected/`, which proves the configuration is actually applied. Requirements: a Rust
 toolchain, Node (Biome and TypeScript are pinned in `package.json`; `make` runs `corepack pnpm install --frozen-lockfile`), and

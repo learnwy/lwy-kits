@@ -30,6 +30,18 @@ custom_rules:
     excluded: '(/Scripts/|/Tests/|Tests\.swift$)'
     message: "Log through LwyLog (os.Logger) and show state in the UI; print, debugPrint, and NSLog are not used outside scripts and tests."
     severity: error
+  # Code rule 4: the process environment is read at the host and injected. The host is the app
+  # entry — the `@main` type's file (`*App.swift`), a `main.swift`, or the application delegate
+  # that owns launch (`*Delegate.swift`) — which passes the values to library code as parameters,
+  # so a test injects fake ones. Scripts and tests are their own process.
+  no_ambient_environment:
+    name: "No ambient environment read"
+    regex: '(?<![\w.])(ProcessInfo\s*\.\s*processInfo|ProcessInfo\s*\(\s*\))\s*\.\s*environment\b|(?<![\w.])getenv\('
+    match_kinds:
+      - identifier
+    excluded: '(/Scripts/|/Tests/|Tests\.swift$|/main\.swift$|App\.swift$|Delegate\.swift$)'
+    message: "Read the environment at the app entry and inject it; library code takes it as a parameter (code rule 4)."
+    severity: error
 
 identifier_name:
   # Coordinates, color channels, and POSIX descriptors (`x`, `r`, `fd`) are idiomatic short names.
