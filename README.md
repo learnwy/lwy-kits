@@ -40,7 +40,7 @@ consumer's formatters and linters; the test owns their bytes.
 ## Change a resource
 
 Edit the JSON, run `make check` here, then regenerate every consumer and run its tests. Today
-that is three steps after the consumers bump their `libs/design` pointer: `npm run generate` in
+that is three steps after the consumers bump their `libs/design` pointer: `pnpm run generate` in
 `libs/web` (`tokens.css`, the console icon tables), `make generate` in `libs/apple`
 (`Tokens.swift`, `AppIcon`), and `lwy handbook icons --apply` in lwy (the Rust `Icon` enum).
 Each consumer's committed-equals-fresh test fails until its step is done. Never
