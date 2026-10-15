@@ -59,6 +59,7 @@ rust-check: ## rustfmt and the Clippy preset on fixtures/rust
 	$(call reject,cd fixtures/rejected/rust-print && cargo clippy --quiet -- -D warnings,clippy print_stdout)
 	cd fixtures/rust && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet --all-targets -- -D warnings
 	$(call reject,cd fixtures/rejected/rust-ambient && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet -- -D warnings,clippy disallowed_methods)
+	$(call reject,cd fixtures/rejected/rust-spawn && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet -- -D warnings,clippy disallowed_methods (raw subprocess))
 
 node_modules: package.json pnpm-lock.yaml
 	$(PNPM) install --frozen-lockfile

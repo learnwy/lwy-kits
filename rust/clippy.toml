@@ -15,4 +15,16 @@ disallowed-methods = [
     { path = "std::env::current_dir", reason = "read the working directory at the host and inject it (code rule 4)" },
     { path = "std::env::home_dir", reason = "read the home directory at the host and inject it (code rule 4)" },
     { path = "std::time::SystemTime::now", reason = "read the clock at the host and inject `now` or a clock (code rule 4)" },
+    # Code rule 6: every subprocess has an owner and an end. Execution goes through `lwy-proc`
+    # (`run_bounded` / `run_limited`: timeout, process-group kill, per-stream output cap, or
+    # `replace_process`). Building a `Command` stays allowed; running it directly does not. An
+    # interactive host path (a foreground harness, a detached service the host then owns) carries
+    # the narrowest `#[expect(clippy::disallowed_methods, reason = "...")]`.
+    { path = "std::process::Command::output", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)" },
+    { path = "std::process::Command::status", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)" },
+    { path = "std::process::Command::spawn", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)" },
+    { path = "std::os::unix::process::CommandExt::exec", reason = "replace the process through lwy_proc::replace_process (code rule 6)" },
+    { path = "tokio::process::Command::output", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
+    { path = "tokio::process::Command::status", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
+    { path = "tokio::process::Command::spawn", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
 ]

@@ -50,6 +50,16 @@ including `new Date(value)`), so a product scopes a GritQL plugin through `overr
 the lwy console does with `lwy/web/biome-plugins/host-clock.grit` for `Date.now()` and
 `new Date()`.
 
+**Bounded subprocesses.** `rust/clippy.toml` also disallows running a subprocess directly:
+`std::process::Command::{output, status, spawn}`, `std::os::unix::process::CommandExt::exec`,
+and their `tokio::process::Command` forms. Building a `Command` stays allowed; running it goes
+through `lwy-proc` from the Rust kit (`run_bounded` / `run_limited`: a named timeout, the
+process group killed on expiry, a per-stream output cap whose truncation is reported, and
+`replace_process` for exec). An interactive host path (a foreground harness or build step the
+person watches, a detached service the host then owns) carries the narrowest
+`#[expect(clippy::disallowed_methods, reason = "...")]`. `make check` proves the rule with the
+`fixtures/rejected/rust-spawn` fixture.
+
 **One output writer per language.** Programs never write to the terminal with the raw calls:
 the preset denies Clippy's `print_stdout`, `print_stderr`, and `dbg_macro` (Rust code uses
 `lwy-output` from the Rust kit; a build script's `cargo:` directives are allowed by a named
