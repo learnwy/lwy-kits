@@ -60,6 +60,14 @@ person watches, a detached service the host then owns) carries the narrowest
 `#[expect(clippy::disallowed_methods, reason = "...")]`. `make check` proves the rule with the
 `fixtures/rejected/rust-spawn` fixture.
 
+**Exit status at the edge.** `rust/clippy.toml` disallows `std::process::exit`: a binary
+returns its status from `main` as an `ExitCode`, so destructors run and buffered output is
+flushed. A diverging startup refusal that runs before anything is owned carries the narrowest
+`#[expect(clippy::disallowed_methods, reason = "...")]`. Clippy cannot name the
+`ExitCode::from(u8)` trait call, so a repository that names its statuses (lwy's
+`lwy_base_api::Exit`) keeps numeric literals out with its own source check. `make check`
+proves the rule with the `fixtures/rejected/rust-exit` fixture.
+
 **One output writer per language.** Programs never write to the terminal with the raw calls:
 the preset denies Clippy's `print_stdout`, `print_stderr`, and `dbg_macro` (Rust code uses
 `lwy-output` from the Rust kit; a build script's `cargo:` directives are allowed by a named

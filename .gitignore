@@ -7,4 +7,6 @@ fixtures/rejected/rust-ambient/target/
 fixtures/rejected/rust-ambient/Cargo.lock
 fixtures/rejected/rust-spawn/target/
 fixtures/rejected/rust-spawn/Cargo.lock
+fixtures/rejected/rust-exit/target/
+fixtures/rejected/rust-exit/Cargo.lock
 .DS_Store

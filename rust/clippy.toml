@@ -27,4 +27,9 @@ disallowed-methods = [
     { path = "tokio::process::Command::output", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
     { path = "tokio::process::Command::status", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
     { path = "tokio::process::Command::spawn", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
+    # Code rule 8: the process edge owns the exit status and returns it from `main` as an
+    # `ExitCode`, so destructors run and buffered output is flushed. `exit` skips both. (The
+    # `ExitCode::from(u8)` trait call cannot be named here; a repository with an exit-status
+    # enum guards its numeric literals with its own check.)
+    { path = "std::process::exit", reason = "return the exit status from main as an ExitCode so cleanup runs (code rule 8)" },
 ]
