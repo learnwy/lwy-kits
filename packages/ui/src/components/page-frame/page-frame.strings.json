@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "tabs": {
+      "en": "Sections",
+      "zh-Hans": "分区",
+      "note": "Accessible name of a page's tab bar when the title is not plain text."
+    }
+  }
+}

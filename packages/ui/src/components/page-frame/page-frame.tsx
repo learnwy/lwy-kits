@@ -11,9 +11,8 @@ import {
   selectedSection,
   showsTabs,
 } from './page-frame.helpers';
+import { pageFrameMessages } from './page-frame.strings';
 import type { PageFrameProps } from './types';
-
-const dictionary = { Sections: '分区' };
 
 /**
  * The frame every page shares: menu item → page → tabs only when the page has two or more
@@ -29,7 +28,7 @@ export function PageFrame(props: PageFrameProps) {
   const { title, description, actions, status, tabHistory = 'replace', tabsLabel } = props;
   const documentSearch = useLocationSearch();
   const search = props.search ?? documentSearch;
-  const { t } = useI18n(dictionary);
+  const { t } = useI18n(pageFrameMessages);
   const hostTitle = props.hostTitle ?? isEmbeddedSearch(search.params);
   const sections = props.sections ?? [];
   const tabbed = props.sections !== undefined && showsTabs(sections);

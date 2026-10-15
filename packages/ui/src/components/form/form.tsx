@@ -4,10 +4,17 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { enUS, zhCN } from 'date-fns/locale';
-import { useI18n } from '../../hooks/use-i18n';
+import { type CatalogLanguage, catalogLanguage, useI18n } from '../../hooks/use-i18n';
 import { isDismissKey } from '../keyboard';
 import 'react-day-picker/style.css';
+import { formMessages } from './form.strings';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';
+
+/** The calendar's month and weekday names for each catalog language. */
+const calendarLocales: Readonly<Record<CatalogLanguage, typeof enUS>> = {
+  en: enUS,
+  'zh-Hans': zhCN,
+};
 
 const FIELD =
   'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-fs-4 text-fg';
@@ -56,7 +63,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
 }
 
 export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: DatePickerProps) {
-  const { locale, t } = useI18n({ 'Choose a date': '选择日期', 'Weekdays only': '仅工作日' });
+  const { locale, t } = useI18n(formMessages);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -123,7 +130,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
           className="absolute z-30 mt-1 rounded-[var(--radius)] border border-border bg-panel p-2 shadow-[var(--shadow)]"
         >
           <DayPicker
-            locale={locale === 'zh-CN' ? zhCN : enUS}
+            locale={calendarLocales[catalogLanguage(locale)]}
             mode="single"
             selected={selected}
             defaultMonth={selected}

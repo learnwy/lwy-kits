@@ -4,10 +4,11 @@
 // persisted selection.
 import { Select } from '../form';
 import { useI18n } from '../../hooks/use-i18n';
+import { boundaryPickerMessages } from './boundary-picker.strings';
 import type { BoundaryPickerProps } from './types';
 
 export function BoundaryPicker({ boundaries, value, onChange }: BoundaryPickerProps) {
-  const { t } = useI18n({ Boundary: '边界' });
+  const { t } = useI18n(boundaryPickerMessages);
   if (boundaries.length <= 1) return null;
   return (
     <div className="mb-4 flex items-center gap-2">

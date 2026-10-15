@@ -1,6 +1,34 @@
+import { type ConnectionStatus, statusOfResponse } from './connection-status';
+
+/** The outcome of the session's last request for its current token. */
+export interface Connection {
+  ok: boolean;
+  /** Where the session stands; branch on this, and word it with `connectionStatusLabel`. */
+  status: ConnectionStatus;
+  /**
+   * Untranslated diagnostic text (`connecting…`, `invalid token`, `error 500`, ...).
+   * @deprecated Branch on `status`; this text is kept until every app has switched.
+   */
+  msg: string;
+}
+
 export interface SessionState {
   token: string;
-  connection: { ok: boolean; msg: string };
+  connection: Connection;
+}
+
+const CONNECTING: Connection = { ok: false, status: 'connecting', msg: 'connecting…' };
+const OFFLINE: Connection = { ok: false, status: 'offline', msg: 'offline' };
+
+function answered(response: Response): Connection {
+  const status = statusOfResponse(response.status, response.ok);
+  const msg =
+    status === 'invalid-token'
+      ? 'invalid token'
+      : status === 'connected'
+        ? 'connected'
+        : `error ${response.status}`;
+  return { ok: response.ok, status, msg };
 }
 
 /** Owns authentication changes and request status; browser storage and fetch are injected. */
@@ -13,7 +41,7 @@ export class ApiSession {
   constructor(token: string, persist: (token: string) => void, send: typeof fetch) {
     this.persist = persist;
     this.send = send;
-    this.state = { token, connection: { ok: false, msg: 'connecting…' } };
+    this.state = { token, connection: CONNECTING };
   }
 
   snapshot = () => this.state;
@@ -27,7 +55,7 @@ export class ApiSession {
   setToken(token: string) {
     if (token === this.state.token) return;
     this.persist(token);
-    this.publish({ token, connection: { ok: false, msg: 'connecting…' } });
+    this.publish({ token, connection: CONNECTING });
   }
 
   async request(boundary: string, path: string, options: RequestInit = {}): Promise<Response> {
@@ -48,23 +76,12 @@ export class ApiSession {
     try {
       const response = await this.send(url, { ...options, headers });
       if (token === this.state.token && !options.signal?.aborted) {
-        this.publish({
-          token,
-          connection: {
-            ok: response.ok,
-            msg:
-              response.status === 401
-                ? 'invalid token'
-                : response.ok
-                  ? 'connected'
-                  : `error ${response.status}`,
-          },
-        });
+        this.publish({ token, connection: answered(response) });
       }
       return response;
     } catch (error) {
       if (token === this.state.token && !options.signal?.aborted) {
-        this.publish({ token, connection: { ok: false, msg: 'offline' } });
+        this.publish({ token, connection: OFFLINE });
       }
       throw error;
     }

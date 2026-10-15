@@ -3,9 +3,8 @@
 # runs `make i18n-check` (committed equals fresh, the audit, unused keys).
 
 [audit]
-# The audit covers the presentation sources. @lwy/ui joins when its components move their
-# wording into catalogs (i18n work package 5).
-include = ["packages/presentation/src/**"]
+# The audit covers the presentation sources and the whole UI kit (its sources and tests).
+include = ["packages/presentation/src/**", "packages/ui/**"]
 
 [[web]]
 catalogs = ["packages/presentation/src/*.strings.json"]
@@ -14,3 +13,10 @@ runtime = "./translate"
 # Endonyms are chosen by id (`preferenceLabel`), so the modules also export `<export>ById`.
 ids = true
 sources = ["packages/presentation/src/**/*.ts"]
+
+[[web]]
+# The UI kit's own chrome wording, one catalog beside each component or hook; the runtime is the
+# default `@lwy/presentation`. Connection statuses are chosen by id (`connectionStatusLabel`).
+catalogs = ["packages/ui/src/**/*.strings.json"]
+ids = true
+sources = ["packages/ui/src/**/*.ts", "packages/ui/src/**/*.tsx"]

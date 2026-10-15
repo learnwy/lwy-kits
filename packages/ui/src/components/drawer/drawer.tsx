@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
 import { useI18n } from '../../hooks/use-i18n';
 import { Icon, Icons } from '../icon';
+import { drawerMessages } from './drawer.strings';
 import type { DrawerProps } from './types';
 
 export function Drawer({ open, onClose, title, path, files, children }: DrawerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const { t } = useI18n({ Details: '详情', 'Close (Esc)': '关闭（Esc）' });
+  const { t } = useI18n(drawerMessages);
   useEffect(() => {
     if (open) dialog.current?.showModal();
     else dialog.current?.close();

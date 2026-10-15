@@ -1,9 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { WEBKIT_HANDLER, connectHost } from '@lwy/host';
+import type { ConnectionStatus } from './connection-status';
 import { ApiSession } from './session';
 
 export type ApiOptions = RequestInit;
-export type ConnCallback = (ok: boolean, msg: string) => void;
+export type ConnCallback = (ok: boolean, msg: string, status: ConnectionStatus) => void;
 const TOKEN_KEY = 'lwy-token';
 /** The placeholder token of a session whose host attaches the real one. */
 export const HOST_TOKEN = 'host';
@@ -83,8 +84,8 @@ export function useApi(boundary = 'base', onConn?: ConnCallback) {
         return await owner.request(boundary, path, options);
       } finally {
         if (!options.signal?.aborted) {
-          const { ok, msg } = owner.snapshot().connection;
-          onConn?.(ok, msg);
+          const { ok, msg, status } = owner.snapshot().connection;
+          onConn?.(ok, msg, status);
         }
       }
     },

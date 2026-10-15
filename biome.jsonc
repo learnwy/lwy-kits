@@ -39,6 +39,20 @@
   // fixed; never add a file to them.
   "overrides": [
     {
+      // UI text lives in `<name>.strings.json` catalogs (lwy-i18n): no CJK literals and no
+      // hand-written translation tables. The i18n runtime itself (`translate.ts`) is the one
+      // place that picks the catalog language, so it is not an adopter.
+      "includes": [
+        "packages/ui/**",
+        "packages/presentation/src/**",
+        "!packages/presentation/src/translate.ts"
+      ],
+      "plugins": [
+        "../standards/biome/no-cjk-literal.grit",
+        "../standards/biome/no-handwritten-i18n.grit"
+      ]
+    },
+    {
       // Keyboard and semantics work on interactive elements: a design and behavior change.
       "includes": ["packages/ui/src/components/drawer/drawer.tsx"],
       "linter": { "rules": { "a11y": { "useKeyWithClickEvents": "off" } } }

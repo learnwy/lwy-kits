@@ -1,6 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { connectionStatusLabel } from '../src/hooks/use-api/connection-status';
+import { connectionStatusMessages } from '../src/hooks/use-api/connection-status.strings';
 import { ApiSession } from '../src/hooks/use-api/session';
+
+test('each request outcome leaves a typed status that the catalog words', async () => {
+  const answers = [
+    new Response(null, { status: 401 }),
+    Response.json([]),
+    null,
+    new Response(null, { status: 503 }),
+  ];
+  const session = new ApiSession(
+    'fixture',
+    () => {},
+    async () => {
+      const answer = answers.shift();
+      if (answer === null) throw new TypeError('network down');
+      return answer;
+    },
+  );
+  const seen = [session.snapshot().connection.status];
+  for (let i = 0; i < 4; i += 1) {
+    await session.request('base', '/api/nav').catch(() => {});
+    seen.push(session.snapshot().connection.status);
+  }
+  assert.deepEqual(seen, ['connecting', 'invalid-token', 'connected', 'offline', 'service-error']);
+  assert.equal(session.snapshot().connection.msg, 'error 503');
+  assert.equal(connectionStatusLabel('en', 'invalid-token'), 'Invalid token');
+  assert.equal(
+    connectionStatusLabel('zh-CN', 'invalid-token'),
+    connectionStatusMessages['Invalid token'],
+  );
+  assert.notEqual(connectionStatusMessages['Invalid token'], 'Invalid token');
+});
 
 // Moved from lwy's web/tests/client-behavior.test.mjs with the session adapter; the console keeps
 // the entity-editor cases that combine both.
