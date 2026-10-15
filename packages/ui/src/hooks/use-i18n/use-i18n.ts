@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { resolveLocale } from '@lwy/presentation';
+import {
+  resolveLocale,
+  type TranslationDictionary,
+  type TranslationParameters,
+  translate,
+} from '@lwy/presentation';
 import { usePreferences } from '../use-preferences';
-import { translate } from './translate';
-import type { TranslationDictionary, TranslationParameters } from './types';
 
 export function useI18n<D extends TranslationDictionary>(dictionary: D) {
   const { language, setPreference } = usePreferences();

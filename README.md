@@ -14,7 +14,7 @@ It is consumed by path: the composition root mounts it at `libs/web`, next to th
 | Package | Contents | Consumers |
 | --- | --- | --- |
 | `@lwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `invalidateBoundaries` to reread), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, the page frame (`PageFrame`, `PageHeader`, `Tabs`, `SplitPage`, `useLocationSearch`; see [Page frame](#page-frame)), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy console, boundary React services (canteen) |
-| `@lwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; `@lwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`, and `startStandaloneTheme` for a reader opened without a host hint: its own stored system/light/dark choice under a key the reader passes); `@lwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@lwy/presentation/tokens.css` (generated, standalone CSS) | `@lwy/ui`, the console (preferences panel, embedded iframes), the offline learning readers |
+| `@lwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; the i18n runtime (`translate`, `TranslationDictionary`, `catalogLanguage` mapping `zh-CN` to the `zh-Hans` catalog language, `formatNumber` for number placeholders; `@lwy/ui` re-exports them); `preferenceLabel` and the generated `preferenceLabels` (Auto/Light/Dark, language endonyms); `@lwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`, and `startStandaloneTheme` for a reader opened without a host hint: its own stored system/light/dark choice under a key the reader passes); `@lwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@lwy/presentation/tokens.css` (generated, standalone CSS) | `@lwy/ui`, the console (preferences panel, embedded iframes), the offline learning readers |
 | `@lwy/tooling` (`packages/tooling`) | `@lwy/tooling/vite-preset` (`embeddedAppConfig`: predictable `assets/` names for a Rust-embedded app), `@lwy/tooling/reader` (`bundleReader`: one offline HTML file from a shell, an entry, stylesheets, and data), `@lwy/tooling/ssr-loader` (`createSsrLoader`: load TS/TSX modules through Vite in Node tests), `@lwy/tooling/ts-resolve` (`node --import @lwy/tooling/ts-resolve --test`: resolves extensionless relative TypeScript imports, trying `.ts`, `.tsx`, `/index.ts`, `/index.tsx`) | The console and canteen (preset, loader, resolve hook), both readers (bundler) |
 
 Packages ship TypeScript or ESM source; consumers compile them with their own bundler. The
@@ -110,6 +110,12 @@ run `pnpm run generate` (it runs `cargo run --manifest-path ../design/Cargo.toml
 lwy-design-gen`), and `tests/design-outputs.test.mjs` fails until each committed file equals a
 fresh render. Biome excludes them.
 
+Each `<name>.strings.ts` (today `packages/presentation/src/preference-labels.strings.ts`) is
+rendered by lwy-design's `lwy-i18n` from the sibling `<name>.strings.json` catalog, as
+`i18n.toml` declares. Change the catalog, never the module: `make i18n` regenerates, and
+`make i18n-check` (part of `make check`) fails while a module is stale, a key is unused, or the
+audited files carry CJK text or a hand-written translation table. Biome excludes them.
+
 `docs/api/` is the API reference of the three packages, rendered by TypeDoc (a pinned dev
 dependency; `typedoc.json` lists the entry points). Open `docs/api/index.html`. After changing
 a public declaration or its doc comment, run `make docs`; `make docs-check` (part of
@@ -118,7 +124,7 @@ a public declaration or its doc comment, run `make docs`; `make docs-check` (par
 ## Gates
 
 ```sh
-make check   # pnpm install if needed, Biome lint + format check, tsc for every package, tests, docs-check
+make check   # pnpm install if needed, i18n-check, Biome lint + format check, tsc for every package, tests, docs-check
 ```
 
 Requirements: Node 22.18 or newer (TypeScript stripping in tests), a Rust toolchain (freshness

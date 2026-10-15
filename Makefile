@@ -9,6 +9,8 @@ SHELL := /bin/bash
 PNPM := COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm
 STANDARDS := $(abspath $(CURDIR)/../standards)
 DESIGN := $(abspath $(CURDIR)/../design)
+# The i18n generator, built from lwy-design's workspace (the same pattern in every repository).
+I18N := cargo run --quiet --manifest-path $(DESIGN)/Cargo.toml --bin lwy-i18n --
 
 .PHONY: siblings
 siblings:
@@ -24,7 +26,7 @@ node_modules: package.json pnpm-workspace.yaml pnpm-lock.yaml $(wildcard package
 	@touch node_modules
 
 .PHONY: check
-check: siblings lockfile-check file-length node_modules ## Lockfile registry, file length, Biome lint and format check, type-check every package, the tests, docs currency
+check: siblings lockfile-check file-length i18n-check node_modules ## Lockfile registry, file length, i18n, Biome lint and format check, type-check every package, the tests, docs currency
 	$(PNPM) run lint
 	$(PNPM) run format:check
 	$(PNPM) -r run build
@@ -52,6 +54,14 @@ docs-check: siblings node_modules ## The committed API reference equals a fresh 
 .PHONY: test
 test: siblings node_modules ## Package tests (Node test runner), incl. generated-file freshness
 	$(PNPM) test
+
+.PHONY: i18n
+i18n: siblings ## Regenerate every <name>.strings.ts from its catalog (lwy-i18n, i18n.toml)
+	$(I18N) generate
+
+.PHONY: i18n-check
+i18n-check: siblings ## Generated i18n modules equal a fresh render; the i18n audit and unused-key check pass
+	$(I18N) check
 
 .PHONY: generate
 generate: siblings node_modules ## Regenerate tokens.css and the icon tables from lwy-design

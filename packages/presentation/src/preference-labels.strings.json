@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "export": "preferenceLabels",
+  "strings": {
+    "mode.system": { "en": "Auto", "zh-Hans": "自动", "keep": true },
+    "mode.light": { "en": "Light", "zh-Hans": "浅色", "keep": true },
+    "mode.dark": { "en": "Dark", "zh-Hans": "深色", "keep": true },
+    "language.system": { "en": "System language", "zh-Hans": "跟随系统语言", "keep": true },
+    "language.en": {
+      "en": "English",
+      "zh-Hans": "English",
+      "note": "Endonym: each language is named in itself, whatever the interface language.",
+      "keep": true
+    },
+    "language.zh-CN": {
+      "en": "简体中文",
+      "zh-Hans": "简体中文",
+      "note": "Endonym: each language is named in itself, whatever the interface language.",
+      "keep": true
+    }
+  }
+}

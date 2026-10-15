@@ -4,6 +4,9 @@
 import type { Locale, PresentationHint, Preferences } from './types';
 
 export type * from './types';
+export * from './translate';
+export * from './preference-labels';
+export * from './preference-labels.strings';
 
 export const preferenceDefaults: Readonly<Preferences> = {
   mode: 'system',

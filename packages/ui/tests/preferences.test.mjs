@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePresentationHint, preferenceDefaults, resolveLocale } from '@lwy/presentation';
 import { createPreferenceStore } from '../src/hooks/use-preferences/preferences';
-import { translate } from '../src/hooks/use-i18n/translate';
 import { readStorageValue, stringList } from '../src/hooks/use-local-storage/storage-value';
 
 function storage(initial = {}) {
@@ -115,17 +114,10 @@ test('an embedded document without hint values keeps stored values but stays rea
   assert.equal(disk.getItem('lwy-theme'), null);
 });
 
-test('language follows explicit choice or system, interpolates and preserves unknown content', () => {
+test('language follows explicit choice or system', () => {
   assert.equal(resolveLocale('system', 'zh-Hans-CN'), 'zh-CN');
   assert.equal(resolveLocale('en', 'zh-CN'), 'en');
   assert.equal(resolveLocale('system', 'fr'), 'en');
-  const dictionary = { '{count} items': '{count} 项' };
-  assert.equal(translate('zh-CN', dictionary, '{count} items', { count: 7 }), '7 项');
-  assert.equal(translate('en', dictionary, '{count} items', { count: 7 }), '7 items');
-  assert.equal(translate('zh-CN', dictionary, 'User owned text'), 'User owned text');
-  assert.equal(translate('zh-CN', dictionary, 'toString'), 'toString');
-  assert.equal(translate('zh-CN', dictionary, '__proto__'), '__proto__');
-  assert.equal(translate('en', dictionary, '{toString}', {}), '{toString}');
 });
 
 test('stored primitive and favorite data cannot change the declared value shape', () => {
