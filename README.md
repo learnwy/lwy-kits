@@ -26,15 +26,16 @@ so a consumer never resolves a second copy of a build tool from this repository.
 Declare a `file:` dependency on the package directory and install:
 
 ```json
-"@lwy/ui": "file:../../libs/web/packages/ui",
-"@lwy/presentation": "file:../../libs/web/packages/presentation"
+"@lwy/ui": "link:../../libs/web/packages/ui",
+"@lwy/presentation": "link:../../libs/web/packages/presentation"
 ```
 
-npm links the directory. `@lwy/ui` resolves its own imports (React wrappers, Lucide, Marked,
+pnpm links the directory. `@lwy/ui` resolves its own imports (React wrappers, Lucide, Marked,
 DOMPurify, date libraries, Tailwind's CSS entry) from this repository's `node_modules`, so run
-`npm ci` here before building a consumer that uses it; Vite's React plugin dedupes React to the
-consumer's copy. `@lwy/presentation/markdown` resolves Marked and DOMPurify the same way, so a
-consumer that imports it also runs `npm ci` here first; the rest of `@lwy/presentation` and
+`corepack pnpm install` here before building a consumer that uses it; Vite's React plugin
+dedupes React to the consumer's copy. `@lwy/presentation/markdown` resolves Marked and DOMPurify
+the same way, so a consumer that imports it also installs here first; the rest of
+`@lwy/presentation` and
 `@lwy/tooling` have no dependencies and need no install here. A consumer that uses `@lwy/ui` also adds `@source` for `libs/web/packages/ui/src` to its
 Tailwind entry so the kit's utility classes are generated.
 
@@ -105,7 +106,7 @@ change here is a change for every client.
 `packages/presentation/src/tokens.css`, `packages/ui/src/components/icon/icons.ts`, and
 `packages/ui/src/components/icon/lucide-icons.ts` are rendered by lwy-design's `lwy-design-gen`
 from `design/tokens.json` and `design/icons.json`. Never edit them: after bumping `libs/design`,
-run `npm run generate` (it runs `cargo run --manifest-path ../design/Cargo.toml --bin
+run `pnpm run generate` (it runs `cargo run --manifest-path ../design/Cargo.toml --bin
 lwy-design-gen`), and `tests/design-outputs.test.mjs` fails until each committed file equals a
 fresh render. Biome excludes them.
 
@@ -117,7 +118,7 @@ a public declaration or its doc comment, run `make docs`; `make docs-check` (par
 ## Gates
 
 ```sh
-make check   # npm ci if needed, Biome lint + format check, tsc for every package, npm test, docs-check
+make check   # pnpm install if needed, Biome lint + format check, tsc for every package, tests, docs-check
 ```
 
 Requirements: Node 22.18 or newer (TypeScript stripping in tests), a Rust toolchain (freshness

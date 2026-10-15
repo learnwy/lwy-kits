@@ -18,10 +18,10 @@
     "react-dom": "18.3.1"
   },
   "dependencies": {
-    "@lwy/host": "*",
-    "@lwy/presentation": "*",
-    "lucide-react": "*",
-    "react-day-picker": "*",
-    "date-fns": "*"
+    "@lwy/host": "workspace:*",
+    "@lwy/presentation": "workspace:*",
+    "lucide-react": "catalog:",
+    "react-day-picker": "catalog:",
+    "date-fns": "catalog:"
   }
 }

@@ -13,8 +13,8 @@
     "./tokens.css": "./src/tokens.css"
   },
   "dependencies": {
-    "marked": "*",
-    "dompurify": "*"
+    "marked": "catalog:",
+    "dompurify": "catalog:"
   },
   "scripts": {
     "build": "tsc --noEmit"

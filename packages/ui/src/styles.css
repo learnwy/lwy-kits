@@ -2,7 +2,7 @@
    Consumed by every app; tokens are CSS variables so both Tailwind utilities and our
    component CSS read the same palette. Import once at the app entry.
    Color, radius, and spacing tokens are generated from lwy-design's design/tokens.json into
-   @lwy/presentation's tokens.css (`npm run generate` in lwy-web); change them there. */
+   @lwy/presentation's tokens.css (`pnpm run generate` in lwy-web); change them there. */
 @import "tailwindcss";
 @import "@lwy/presentation/tokens.css";
 

@@ -30,7 +30,7 @@ repository may tighten a rule or record an explicit, shrinking baseline with a c
 
 Package `tsconfig.json` files extend `../standards/tsconfig/tsconfig.json`. Generated files
 (`tokens.css`, `icons.ts`, `lucide-icons.ts`) are excluded from formatters and linters; their
-generator (`npm run generate`) and `tests/design-outputs.test.mjs` own those bytes.
+generator (`pnpm run generate`) and `tests/design-outputs.test.mjs` own those bytes.
 
 Run `make check` after the last change. A completion claim names each gate and its real exit
 status; a piped command must not hide the status it reports. Agents run unit and package tests
