@@ -24,7 +24,7 @@ node_modules: package.json pnpm-workspace.yaml pnpm-lock.yaml $(wildcard package
 	@touch node_modules
 
 .PHONY: check
-check: siblings lockfile-check node_modules ## Lockfile registry, Biome lint and format check, type-check every package, the tests, docs currency
+check: siblings lockfile-check file-length node_modules ## Lockfile registry, file length, Biome lint and format check, type-check every package, the tests, docs currency
 	$(PNPM) run lint
 	$(PNPM) run format:check
 	$(PNPM) -r run build
@@ -34,6 +34,10 @@ check: siblings lockfile-check node_modules ## Lockfile registry, Biome lint and
 .PHONY: lockfile-check
 lockfile-check: siblings ## Every package in the pnpm lockfile comes from registry.npmjs.org (lwy-standards)
 	$(STANDARDS)/lockfile/check.sh pnpm-lock.yaml
+
+.PHONY: file-length
+file-length: siblings ## Every maintained source file has at most 400 lines (lwy-standards)
+	"$(STANDARDS)/file-length/check.sh"
 
 .PHONY: docs
 docs: siblings node_modules ## Regenerate the API reference in docs/api with TypeDoc

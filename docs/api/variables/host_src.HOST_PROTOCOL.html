@@ -12,17 +12,7 @@
 <li><a href="" aria-current="page">HOST_PROTOCOL</a></li></ul>
 <h1>Variable HOST_PROTOCOL<code class="tsd-tag">Const</code></h1></div>
 <div class="tsd-signature"><span class="tsd-kind-variable">HOST_PROTOCOL</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;lwy.host.v1&quot;</span><span class="tsd-signature-symbol"> = ...</span></div>
-<div class="tsd-comment tsd-typography"><p>The lwy host API, version 1 (arch/21). An extension page talks to &quot;the host&quot; — the console
-shell around its iframe today, a native web view tomorrow — through one small, versioned
-surface, and never holds a daemon token: every daemon call is made by the host with a token
-scoped to that one extension.</p>
-<p>Two halves share one wire protocol over <code>postMessage</code>-shaped channels:</p>
-<ul>
-<li><code>createHostClient</code> / <code>connectHost</code> run inside the page and expose a <a href="../interfaces/host_src.Host.html" class="tsd-kind-interface">Host</a>.</li>
-<li><code>createHostServer</code> / <code>serveHostInIframe</code> run in the shell and answer with <a href="../interfaces/host_src.HostHandlers.html" class="tsd-kind-interface">HostHandlers</a>.</li>
-</ul>
-<p>The channel abstraction (<a href="../interfaces/host_src.HostChannel.html" class="tsd-kind-interface">HostChannel</a>) is deliberately tiny so both halves are testable
-without a browser and a different transport (a WebKit message handler) is one more adapter.</p>
+<div class="tsd-comment tsd-typography"><p>The protocol identifier every wire message carries.</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">

@@ -1,0 +1,79 @@
+import { createHostClient } from './client';
+import { createHostServer } from './server';
+import type { Host, HostEvent, HostHandlers } from './types';
+
+/** The WebKit message handler name a native shell installs, and the DOM event it replies on. */
+export const WEBKIT_HANDLER = 'lwyHost';
+export const WEBKIT_EVENT = 'lwy-host-message';
+
+interface WebKitBridge {
+  webkit?: { messageHandlers?: Record<string, { postMessage(message: unknown): void }> };
+}
+
+/**
+ * Browser adapter for the page: the host is `window.parent`, and only messages from that
+ * window on the page's own origin are accepted. Throws when the page is not embedded, so a
+ * standalone open fails loudly instead of waiting on a host that is not there.
+ */
+export function connectHost(options: { timeoutMs?: number } = {}): Host & { close(): void } {
+  if (typeof window === 'undefined') throw new Error('not embedded in an lwy host');
+  // A native shell (a WebKit web view) comes first: it installs a message handler and delivers
+  // replies as DOM events on this window.
+  const native = (window as unknown as WebKitBridge).webkit?.messageHandlers?.[WEBKIT_HANDLER];
+  if (native) {
+    return createHostClient(
+      {
+        send: (message) => native.postMessage(message),
+        subscribe(listener) {
+          const handler = (event: Event) => listener((event as CustomEvent).detail);
+          window.addEventListener(WEBKIT_EVENT, handler);
+          return () => window.removeEventListener(WEBKIT_EVENT, handler);
+        },
+      },
+      options,
+    );
+  }
+  if (window.parent === window) throw new Error('not embedded in an lwy host');
+  const parent = window.parent;
+  const origin = window.location.origin;
+  return createHostClient(
+    {
+      send: (message) => parent.postMessage(message, origin),
+      subscribe(listener) {
+        const handler = (event: MessageEvent) => {
+          if (event.source !== parent || event.origin !== origin) return;
+          listener(event.data);
+        };
+        window.addEventListener('message', handler);
+        return () => window.removeEventListener('message', handler);
+      },
+    },
+    options,
+  );
+}
+
+/**
+ * Browser adapter for the shell: serve one iframe. Only messages whose source is that frame's
+ * window and whose origin is `origin` are answered, and replies go to that window alone.
+ */
+export function serveHostInIframe(
+  iframe: HTMLIFrameElement,
+  handlers: HostHandlers,
+  origin: string,
+): { emit(event: HostEvent): void; close(): void } {
+  return createHostServer(
+    {
+      send: (message) => iframe.contentWindow?.postMessage(message, origin),
+      subscribe(listener) {
+        const handler = (event: MessageEvent) => {
+          if (!iframe.contentWindow || event.source !== iframe.contentWindow) return;
+          if (event.origin !== origin) return;
+          listener(event.data);
+        };
+        window.addEventListener('message', handler);
+        return () => window.removeEventListener('message', handler);
+      },
+    },
+    handlers,
+  );
+}
