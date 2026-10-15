@@ -1,0 +1,82 @@
+//! The navigation group vocabulary every client shares. An extension manifest places a feature
+//! in one of these groups; every client orders groups as [`NavGroup::ORDER`] (the declaration
+//! order, which the generated Swift `CaseIterable` order and TypeScript value list follow).
+//! Wording is the product's: a client labels a group from its own catalog.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// A navigation group, in navigation order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum NavGroup {
+    /// Configuration and installation.
+    Manage,
+    /// Learning material and practice.
+    Learn,
+    /// Work tasks and evidence.
+    Work,
+    /// Runtime state: events, schedules, services.
+    Runtime,
+    /// Developer tools.
+    Tools,
+    /// Controls of the local device.
+    Device,
+    /// Experimental pages and tools under review before promotion into another group.
+    Research,
+}
+
+impl NavGroup {
+    /// Navigation order of the groups, shared by every client.
+    pub const ORDER: [NavGroup; 7] = [
+        NavGroup::Manage,
+        NavGroup::Learn,
+        NavGroup::Work,
+        NavGroup::Runtime,
+        NavGroup::Tools,
+        NavGroup::Device,
+        NavGroup::Research,
+    ];
+
+    /// The wire spelling (`manage`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            NavGroup::Manage => "manage",
+            NavGroup::Learn => "learn",
+            NavGroup::Work => "work",
+            NavGroup::Runtime => "runtime",
+            NavGroup::Tools => "tools",
+            NavGroup::Device => "device",
+            NavGroup::Research => "research",
+        }
+    }
+
+    /// The group a manifest names, or `None` for a word outside the vocabulary.
+    pub fn parse(id: &str) -> Option<NavGroup> {
+        NavGroup::ORDER.into_iter().find(|g| g.as_str() == id)
+    }
+
+    /// Position in [`NavGroup::ORDER`].
+    pub fn rank(self) -> usize {
+        NavGroup::ORDER
+            .iter()
+            .position(|g| *g == self)
+            .expect("ORDER lists every group")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_spelling_matches_serde_and_parse() {
+        for (rank, group) in NavGroup::ORDER.into_iter().enumerate() {
+            assert_eq!(serde_json::to_value(group).unwrap(), group.as_str());
+            assert_eq!(NavGroup::parse(group.as_str()), Some(group));
+            assert_eq!(group.rank(), rank);
+        }
+        assert_eq!(NavGroup::parse("Manage"), None);
+        assert_eq!(NavGroup::parse("plugins"), None);
+    }
+}

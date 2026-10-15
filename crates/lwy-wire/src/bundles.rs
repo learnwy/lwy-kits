@@ -1,0 +1,227 @@
+//! The two contract bundles the kits generate, and the fixtures their decode tests read.
+//!
+//! - `daemon`: what a daemon built on the kits answers over HTTP — the error body, the
+//!   extension registry, snapshots, scoped tokens, extension events, and the navigation groups.
+//!   TypeScript in `@lwy/host`, Swift in `LwyDaemon`.
+//! - `host`: the host bridge `lwy.host.v1`. TypeScript in `@lwy/host`, Swift in `LwyWorkspace`.
+
+use crate::{
+    ErrorBody, ErrorCode, ExtensionEntry, ExtensionEvent, ExtensionEventType,
+    ExtensionFeatureEntry, ExtensionService, ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi,
+    HOST_PROTOCOL, HostCallInit, HostCallResult, HostEvent, HostEventMessage, HostMessageKind,
+    HostMethod, HostMode, HostPresentation, HostReply, HostRequest, NavGroup, ScopedToken,
+};
+use lwy_codegen::Bundle;
+use serde_json::json;
+use std::collections::BTreeMap;
+
+fn feature(id: &str, ui: FeatureUi, offline: bool) -> ExtensionFeatureEntry {
+    ExtensionFeatureEntry {
+        id: id.into(),
+        menu: "Algorithm Lab".into(),
+        path: format!("/ext/{id}/{id}.html?tool=json#top"),
+        group: NavGroup::Learn.as_str().into(),
+        order: 2,
+        icon: Some("flask".into()),
+        titles: BTreeMap::from([("zh-CN".to_owned(), "Lab".to_owned())]),
+        needs: "daemon".into(),
+        ui,
+        offline,
+        snapshot: offline.then(|| "3f2a".into()),
+    }
+}
+
+/// The daemon bundle.
+pub fn daemon() -> Bundle {
+    let minimal_feature = ExtensionFeatureEntry {
+        icon: None,
+        titles: BTreeMap::new(),
+        snapshot: None,
+        ..feature("canteen", FeatureUi::Service, false)
+    };
+    Bundle::new()
+        .add::<ErrorBody>()
+        .add::<ExtensionEntry>()
+        .add::<ExtensionSnapshot>()
+        .add::<ScopedToken>()
+        .add::<ExtensionEvent>()
+        .add::<NavGroup>()
+        .fixture(
+            "errorBody",
+            &ErrorBody::new(ErrorCode::Conflict, "the feature workspace is not ready")
+                .with_detail("worktree missing")
+                .with_fix("run `lwy feature update`")
+                .with_check("worktree"),
+        )
+        .fixture(
+            "errorBodyMinimal",
+            &ErrorBody::new(ErrorCode::NotFound, "unknown extension"),
+        )
+        .fixture(
+            "registry",
+            &vec![
+                ExtensionEntry {
+                    id: "lab".into(),
+                    boundary: "lab".into(),
+                    edition: "personal".into(),
+                    service: Some(ExtensionService {
+                        host: "127.0.0.1".into(),
+                        port: 4610,
+                        serve: Some("lab".into()),
+                        listening: false,
+                    }),
+                    features: vec![
+                        feature("algorithm-lab", FeatureUi::Static, true),
+                        minimal_feature,
+                        feature("history", FeatureUi::Route, false),
+                    ],
+                },
+                ExtensionEntry {
+                    id: "empty".into(),
+                    boundary: "self".into(),
+                    edition: "personal".into(),
+                    service: None,
+                    features: Vec::new(),
+                },
+            ],
+        )
+        .fixture(
+            "snapshot",
+            &ExtensionSnapshot {
+                hash: "3f2a".into(),
+                files: vec![
+                    ExtensionSnapshotFile {
+                        path: "index.html".into(),
+                        size: 812,
+                    },
+                    ExtensionSnapshotFile {
+                        path: "assets/app.js".into(),
+                        size: 40_960,
+                    },
+                ],
+            },
+        )
+        .fixture(
+            "scopedToken",
+            &ScopedToken {
+                token: "ab".repeat(32),
+                expires_in: 3600,
+            },
+        )
+        .fixture(
+            "storeChanged",
+            &ExtensionEvent {
+                extension: "lab".into(),
+                kind: ExtensionEventType::StoreChanged,
+                key: Some("draft".into()),
+            },
+        )
+        .fixture("navOrder", &NavGroup::ORDER)
+}
+
+/// The host bridge bundle.
+pub fn host() -> Bundle {
+    let request = |id: u64, method: HostMethod, args: Vec<serde_json::Value>| HostRequest {
+        lwy_host: HOST_PROTOCOL.into(),
+        kind: HostMessageKind::Request,
+        id,
+        method,
+        args,
+    };
+    Bundle::new()
+        .constant(
+            "HOST_PROTOCOL",
+            "hostProtocol",
+            HOST_PROTOCOL,
+            "The protocol identifier every wire message carries in `lwyHost`.",
+        )
+        .add::<HostMethod>()
+        .add::<HostPresentation>()
+        .add::<HostCallInit>()
+        .add::<HostCallResult>()
+        .add::<HostEvent>()
+        .add::<HostRequest>()
+        .add::<HostReply>()
+        .add::<HostEventMessage>()
+        .fixture("methods", &HostMethod::ALL)
+        .fixture(
+            "presentation",
+            &HostPresentation {
+                mode: Some(HostMode::Dark),
+                palette: Some("tide".into()),
+                language: Some("zh-CN".into()),
+            },
+        )
+        .fixture(
+            "callRequest",
+            &request(
+                7,
+                HostMethod::Call,
+                vec![
+                    json!("/api/ext/lab/store/draft"),
+                    serde_json::to_value(HostCallInit {
+                        method: Some("PUT".into()),
+                        headers: Some(BTreeMap::from([(
+                            "content-type".to_owned(),
+                            "application/json".to_owned(),
+                        )])),
+                        body: Some("{\"n\":1}".into()),
+                    })
+                    .expect("serializes"),
+                ],
+            ),
+        )
+        .fixture(
+            "storeSetRequest",
+            &request(
+                8,
+                HostMethod::StoreSet,
+                vec![json!("draft"), json!({ "n": 1 })],
+            ),
+        )
+        .fixture(
+            "reply",
+            &HostReply {
+                lwy_host: HOST_PROTOCOL.into(),
+                kind: HostMessageKind::Reply,
+                id: 7,
+                ok: true,
+                result: Some(
+                    serde_json::to_value(HostCallResult {
+                        status: 204,
+                        headers: BTreeMap::new(),
+                        body: String::new(),
+                    })
+                    .expect("serializes"),
+                ),
+                error: None,
+            },
+        )
+        .fixture(
+            "failure",
+            &HostReply {
+                lwy_host: HOST_PROTOCOL.into(),
+                kind: HostMessageKind::Reply,
+                id: 9,
+                ok: false,
+                result: None,
+                error: Some("unknown host method".into()),
+            },
+        )
+        .fixture(
+            "event",
+            &HostEventMessage {
+                lwy_host: HOST_PROTOCOL.into(),
+                kind: HostMessageKind::Event,
+                event: HostEvent::forwarded(
+                    ExtensionEventType::StoreChanged,
+                    serde_json::to_value(ExtensionEvent {
+                        extension: "lab".into(),
+                        kind: ExtensionEventType::StoreChanged,
+                        key: Some("draft".into()),
+                    })
+                    .expect("serializes"),
+                ),
+            },
+        )
+}

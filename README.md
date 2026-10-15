@@ -16,6 +16,8 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | `crates/lwy-design-tokens` | Parses, validates, resolves, and renders both resources (embedded at compile time) |
 | `crates/lwy-design-tokens/src/bin/lwy-design-gen.rs` | `lwy-design-gen <output> <path>`: writes one output to a consumer path |
 | `crates/lwy-i18n` | The i18n generator: validates a repository's catalogs and renders its TypeScript, xcstrings, and Swift outputs; `lwy-i18n generate\|check` (see [Generated i18n](#generated-i18n)) |
+| `crates/lwy-codegen` | The contract generator: Rust types (`serde` + `schemars::JsonSchema`) → TypeScript types and Swift `Codable` structs, plus decode fixtures (see [Generated contracts](#generated-contracts)) |
+| `crates/lwy-wire` | The kits' wire contracts (error body, extension host HTTP shapes, `NavGroup`, host bridge `lwy.host.v1`) and `lwy-wire-gen <output> <path>` |
 
 ## Outputs
 
@@ -145,6 +147,27 @@ i18n-check: ## i18n outputs equal a fresh render; audit and unused keys pass
 `lwy-i18n --list` prints each output and its source. The lint side (Biome
 `no-cjk-literal`/`no-handwritten-i18n`, SwiftLint `no_cjk_literal`/`no_cjk_comment`/
 `no_raw_l10n_key`) lives in lwy-standards and is enabled per folder as catalogs land.
+
+## Generated contracts
+
+A wire shape that crosses languages is a Rust type here (or in the product that owns it) and is
+generated everywhere else. `lwy-codegen` reads a bundle of `JsonSchema` types in the serialize
+contract and renders TypeScript (`export interface`; a string union and a `<name>Values` list per
+enum) and Swift (`Codable, Equatable, Sendable` structs with `CodingKeys`, `String` raw-value
+enums, `JSONValue` for "any JSON"). Anything outside objects, string enums, scalars, arrays,
+string-keyed maps, nullable values, and "any JSON" is refused at generation time.
+
+| `lwy-wire-gen` output | Contents | Consumer |
+| --- | --- | --- |
+| `daemon-ts`, `daemon-swift` | `ErrorBody`/`ErrorCode`, the extension registry, snapshot, scoped token, extension events, `NavGroup` | `@lwy/host` (`daemon-wire.generated.ts`), `LwyDaemon` (`DaemonWire.generated.swift`) |
+| `host-ts`, `host-swift` | `lwy.host.v1`: methods, presentation, call init and result, events, wire messages | `@lwy/host` (`host-wire.generated.ts`), `LwyWorkspace` (`HostWire.generated.swift`) |
+| `daemon-fixtures`, `host-fixtures` | Values as Rust serializes them (first key `_generated`) | each kit's decode and parity tests |
+
+A product's own contracts use `lwy-codegen` from its own crate (lwy: `lwy-contracts`, `lwy
+handbook contracts --apply`). To add a contract: define the type with `JsonSchema`, add it and a
+fixture to the bundle in `crates/lwy-wire/src/bundles.rs`, regenerate every consumer (`pnpm run
+generate` in libs/web, `make generate` in libs/apple), and delete the hand-written mirror. Each
+consumer's committed-equals-fresh test fails until it is regenerated.
 
 ## Gates
 

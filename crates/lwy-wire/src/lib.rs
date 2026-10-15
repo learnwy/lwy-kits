@@ -1,0 +1,38 @@
+//! lwy-wire — the wire contracts the lwy kits share across Rust, TypeScript, and Swift.
+//!
+//! These are the contracts a kit consumes, so they belong below every kit: the HTTP error body
+//! (served by `lwy-server`, read by `@lwy/host` and `LwyDaemon`), the extension host's HTTP
+//! shapes (registry, snapshot, scoped token, events), the navigation group vocabulary, and the
+//! host bridge `lwy.host.v1` (`@lwy/host` and `LwyWorkspace`). Each type here is the single
+//! source: `lwy-wire-gen` renders it (through `lwy-codegen`) into the kits, whose tests check
+//! their committed copies equal a fresh render and decode the fixtures rendered here.
+//! A product's own contracts live in the product and use `lwy-codegen` the same way.
+//!
+//! lib.rs is a facade; logic lives in modules:
+//! - `bundles`    — which types each generated file carries, and the fixtures
+//! - `error`      — `ErrorBody` and `ErrorCode`
+//! - `extensions` — the extension host's HTTP shapes
+//! - `host`       — `lwy.host.v1`
+//! - `nav`        — `NavGroup`
+//! - `output`     — the named outputs of `lwy-wire-gen`
+
+#![deny(missing_docs)]
+
+pub mod bundles;
+pub mod error;
+pub mod extensions;
+pub mod host;
+pub mod nav;
+pub mod output;
+
+pub use error::{ErrorBody, ErrorCode};
+pub use extensions::{
+    ExtensionEntry, ExtensionEvent, ExtensionEventType, ExtensionFeatureEntry, ExtensionService,
+    ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi, ScopedToken,
+};
+pub use host::{
+    HOST_PROTOCOL, HostCallInit, HostCallResult, HostEvent, HostEventMessage, HostMessageKind,
+    HostMethod, HostMode, HostPresentation, HostReply, HostRequest,
+};
+pub use nav::NavGroup;
+pub use output::Output;

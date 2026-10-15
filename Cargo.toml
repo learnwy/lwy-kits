@@ -1,9 +1,16 @@
 # lwy-design Rust workspace: the design-token and icon resources under `design/`, their parser,
 # validator, resolver, and renderers (`lwy-design-tokens`), and the `lwy-design-gen` binary; the
-# i18n catalog validator and generator (`lwy-i18n`), whose catalogs stay in the products.
+# i18n catalog validator and generator (`lwy-i18n`), whose catalogs stay in the products; the
+# contract generator (`lwy-codegen`: Rust types → TypeScript and Swift) and the kits' wire
+# contracts with their `lwy-wire-gen` binary (`lwy-wire`).
 [workspace]
 resolver = "2"
-members = ["crates/lwy-design-tokens", "crates/lwy-i18n"]
+members = [
+    "crates/lwy-design-tokens",
+    "crates/lwy-i18n",
+    "crates/lwy-codegen",
+    "crates/lwy-wire",
+]
 
 [workspace.package]
 version = "0.6.0"
@@ -17,6 +24,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 toml = "0.8"
+# Contract schemas (lwy-codegen, lwy-wire). Without `preserve_order`: that feature would unify
+# serde_json's map order into every consumer workspace.
+schemars = { version = "1.2", default-features = false, features = ["derive", "std"] }
 
 # Clippy preset from lwy-standards (`libs/standards/rust/workspace-lints.toml`), kept
 # byte-for-byte equal by `crates/lwy-design-tokens/tests/standards-parity.rs`.
