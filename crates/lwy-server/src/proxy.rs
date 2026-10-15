@@ -1,14 +1,14 @@
 //! Reverse proxy over a host-supplied upstream table.
 //!
 //! Each upstream maps a path prefix to a base URL. A request goes to the upstream with the
-//! longest matching prefix. Requests under the host's protected prefix need the primary bearer
-//! before anything is forwarded. URL normalization must not change the requested path (so a
-//! public route cannot be turned into a protected one), and upstream redirects are returned to
-//! the client, never followed.
+//! longest matching prefix. Routes under the host's protected prefix are classified
+//! [`RouteClass::PrimaryOrScoped`] and the rest [`RouteClass::Public`]; the host's auth layer
+//! enforces them before anything is forwarded. URL normalization must not change the requested
+//! path (so a public route cannot be turned into a protected one), and upstream redirects are
+//! returned to the client, never followed.
 
-use crate::auth::{Auth, check_scoped_or_primary_bearer};
+use crate::routes::{RouteClass, Routes};
 use axum::{
-    Router,
     body::Body,
     extract::{Request, State},
     http::StatusCode,
@@ -32,54 +32,53 @@ pub struct Upstream {
 #[derive(Clone)]
 struct ProxyState {
     upstreams: Arc<Vec<Upstream>>,
-    protected_prefix: &'static str,
     client: reqwest::Client,
-    bearer: Arc<Auth>,
 }
 
-/// A router that proxies `path` and `path/*` of every upstream. Requests whose path starts with
-/// `protected_prefix` must carry the primary bearer of `bearer`. Returns `None` for an empty
-/// table, so the host need not mount anything.
-pub fn proxy_router(
-    upstreams: Vec<Upstream>,
-    protected_prefix: &'static str,
-    bearer: Arc<Auth>,
-) -> Option<Router> {
+/// Classified routes that proxy `path` and `path/*` of every upstream. Routes at or below
+/// `protected_prefix` take the primary bearer, or a scoped token whose scope admits the request
+/// path (an extension's own page reaching its own proxied API); the others are public. Returns
+/// `None` for an empty table, so the host need not mount anything.
+pub fn proxy_router(upstreams: Vec<Upstream>, protected_prefix: &'static str) -> Option<Routes> {
     if upstreams.is_empty() {
         return None;
     }
     let state = ProxyState {
         upstreams: Arc::new(upstreams),
-        protected_prefix,
         client: reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .expect("HTTP client"),
-        bearer,
     };
-    let mut router = Router::new();
+    let mut routes = Routes::new();
     // Register a prefix proxy for each path: the path itself, the path with a trailing slash
     // (axum's `{*rest}` never matches an empty tail), and everything below it.
     for up in state.upstreams.iter() {
         let prefix = up.path.trim_end_matches('/');
-        router = router
-            .route(prefix, any(proxy_handler))
-            .route(&format!("{prefix}/"), any(proxy_handler))
-            .route(&format!("{prefix}/{{*rest}}"), any(proxy_handler));
+        let class = proxy_class(prefix, protected_prefix);
+        routes = routes
+            .route(prefix, class, any(proxy_handler))
+            .route(&format!("{prefix}/"), class, any(proxy_handler))
+            .route(&format!("{prefix}/{{*rest}}"), class, any(proxy_handler));
     }
-    Some(router.with_state(state))
+    Some(routes.with_state(state))
+}
+
+/// One class for an upstream's three routes. It is protected when anything below the prefix
+/// could lie under `protected_prefix`, so a prefix that only reaches the protected area through
+/// its tail (`/api` with `/api/`) is protected as a whole.
+fn proxy_class(prefix: &str, protected_prefix: &str) -> RouteClass {
+    let below = format!("{prefix}/");
+    if below.starts_with(protected_prefix) || protected_prefix.starts_with(&below) {
+        RouteClass::PrimaryOrScoped
+    } else {
+        RouteClass::Public
+    }
 }
 
 /// Forward to the upstream with the longest matching path prefix.
 async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
     let path = req.uri().path().to_string();
-    // The primary bearer, or a scoped token whose scope admits this path (an extension's own
-    // page reaching its own proxied API).
-    if path.starts_with(st.protected_prefix)
-        && let Err(error) = check_scoped_or_primary_bearer(req.headers(), &path, &st.bearer)
-    {
-        return error.into_response();
-    }
     let Some(up) = st
         .upstreams
         .iter()
@@ -145,6 +144,8 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::auth::{Auth, ScopeVerdict};
+    use axum::Router;
     use axum::body::to_bytes;
     use axum::http::Request as HttpRequest;
     use tower::ServiceExt;
@@ -185,15 +186,32 @@ mod tests {
 
     #[test]
     fn empty_table_mounts_nothing() {
-        assert!(proxy_router(vec![], "/api/", Arc::new(Auth::new("t"))).is_none());
+        assert!(proxy_router(vec![], "/api/").is_none());
+    }
+
+    #[test]
+    fn a_prefix_reaching_the_protected_area_is_protected_as_a_whole() {
+        assert_eq!(
+            proxy_class("/api/app", "/api/"),
+            RouteClass::PrimaryOrScoped
+        );
+        assert_eq!(proxy_class("/api", "/api/"), RouteClass::PrimaryOrScoped);
+        assert_eq!(proxy_class("", "/api/"), RouteClass::PrimaryOrScoped);
+        assert_eq!(proxy_class("/app", "/api/"), RouteClass::Public);
+        assert_eq!(proxy_class("/apix", "/api/"), RouteClass::Public);
     }
 
     #[tokio::test]
     async fn scoped_token_reaches_only_its_own_protected_prefix() {
         let base = spawn_upstream("app").await;
-        let auth = Auth::new("primary").with_scope_check(Arc::new(|token: &str, path: &str| {
-            token == "scoped" && path.starts_with("/api/app")
-        }));
+        let auth =
+            Auth::new("primary").with_scope_check(Arc::new(
+                |token: &str, path: &str| match token {
+                    "scoped" if path.starts_with("/api/app") => ScopeVerdict::Within,
+                    "scoped" => ScopeVerdict::Outside,
+                    _ => ScopeVerdict::Unknown,
+                },
+            ));
         let router = proxy_router(
             vec![
                 Upstream {
@@ -206,16 +224,16 @@ mod tests {
                 },
             ],
             "/api/",
-            Arc::new(auth),
         )
-        .unwrap();
+        .unwrap()
+        .into_router(Arc::new(auth));
         assert_eq!(
             send(&router, "/api/app/menu", Some("scoped")).await.0,
             StatusCode::OK
         );
         assert_eq!(
             send(&router, "/api/other/menu", Some("scoped")).await.0,
-            StatusCode::UNAUTHORIZED
+            StatusCode::FORBIDDEN
         );
         assert_eq!(
             send(&router, "/api/other/menu", Some("primary")).await.0,
@@ -247,9 +265,9 @@ mod tests {
                 },
             ],
             "/api/",
-            Arc::new(Auth::new("fixture-token")),
         )
-        .unwrap();
+        .unwrap()
+        .into_router(Arc::new(Auth::new("fixture-token")));
 
         assert_eq!(
             send(&router, "/app/page", None).await,

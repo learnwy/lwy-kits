@@ -1,7 +1,9 @@
 //! Axum shell helpers with no product knowledge: the host assembles routes and passes tokens,
 //! upstream tables, prefixes, and assets in.
 //!
-//! - `auth`   -- primary/paired bearer verification (`Auth`, `check_*`)
+//! - `auth`   -- who a bearer is: primary, paired device, or scoped token (`Auth`, `Credential`)
+//! - `routes` -- every route registered with an auth class (`Routes`, `RouteClass`) and one
+//!   layer that enforces the classes, failing closed on an unclassified route
 //! - `assets` -- exact-match lookup and serving of an embedded asset table
 //! - `spa`    -- the single-page-app fallback response
 //! - `proxy`  -- a reverse proxy that picks the longest matching path prefix, never follows
@@ -13,16 +15,16 @@
 mod assets;
 mod auth;
 mod diagnostics;
+mod gate;
 mod proxy;
+mod routes;
 mod spa;
 
 pub use assets::{
     Asset, BinaryAsset, asset_response, binary_asset_response, find_asset, find_binary_asset,
 };
-pub use auth::{
-    Auth, DeviceCheck, ScopeCheck, check_bearer, check_paired_or_primary_bearer,
-    check_primary_bearer, check_scoped_or_primary_bearer,
-};
+pub use auth::{Auth, Credential, DeviceCheck, ScopeCheck, ScopeVerdict};
 pub use diagnostics::{Clock, REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
 pub use proxy::{Upstream, proxy_router};
+pub use routes::{Access, Admission, RouteClass, RouteTable, Routes};
 pub use spa::spa_fallback_response;

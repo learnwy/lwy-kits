@@ -1,6 +1,8 @@
-//! Bearer verification: one primary token plus an optional injected verifier for paired devices.
+//! Bearer identification: one primary token plus optional injected verifiers for paired devices
+//! and for scoped tokens. This module says *who* a bearer is ([`Credential`]); whether that
+//! credential may reach a route is the route's class (`routes`).
 
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::HeaderMap;
 use std::sync::Arc;
 
 /// Verifies the token of a **paired device**. Injected by the host (which owns where devices are
@@ -8,11 +10,40 @@ use std::sync::Arc;
 /// revocation takes effect immediately.
 pub type DeviceCheck = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
-/// Verifies a **scoped** token for one request path: the host mints tokens that are valid only
+/// Classifies a **scoped** token for one request path: the host mints tokens that are valid only
 /// for the routes of one extension (a hosted page never holds the primary token), and this
-/// predicate answers whether `(token, path)` is within that scope. Consulted on every request,
-/// so expiry and revocation take effect immediately.
-pub type ScopeCheck = Arc<dyn Fn(&str, &str) -> bool + Send + Sync>;
+/// verifier answers whether `(token, path)` is a live scoped token and whether its scope admits
+/// the path. Consulted on every request, so expiry and revocation take effect immediately.
+pub type ScopeCheck = Arc<dyn Fn(&str, &str) -> ScopeVerdict + Send + Sync>;
+
+/// A scope verifier's answer for one `(token, path)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScopeVerdict {
+    /// Not a live scoped token (never minted, expired, or revoked).
+    Unknown,
+    /// A live scoped token whose scope does not include the path.
+    Outside,
+    /// A live scoped token whose scope includes the path.
+    Within,
+}
+
+/// Who presented a request, as far as the bearer header says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Credential {
+    /// No `Authorization: Bearer` value, or an empty one.
+    Absent,
+    /// A bearer no verifier recognizes: wrong, expired, or revoked.
+    Unrecognized,
+    /// The primary token.
+    Primary,
+    /// A paired device's token (only where a device verifier is attached).
+    Device,
+    /// A live scoped token; `in_scope` says whether its scope admits the request path.
+    Scoped {
+        /// Whether the token's scope includes the request path.
+        in_scope: bool,
+    },
+}
 
 /// Bearer authentication capability: one **primary** token + an optional **device verifier**
 /// + an optional **scope verifier**.
@@ -27,7 +58,8 @@ pub struct Auth {
 
 impl Auth {
     /// Primary token only. Surrounding ASCII whitespace (a token file's trailing newline) is
-    /// removed, so the stored token compares the same way as a trimmed bearer.
+    /// removed, so the stored token compares the same way as a trimmed bearer. An empty primary
+    /// never matches anything.
     pub fn new(primary: impl Into<String>) -> Self {
         let primary: String = primary.into();
         let primary = primary
@@ -52,86 +84,35 @@ impl Auth {
         self
     }
 
-    /// Whether a nonempty token may reach `path`: the primary always, a scoped token only where
-    /// its scope verifier admits it. Paired devices are not admitted here.
-    pub fn accepts_for_path(&self, token: &str, path: &str) -> bool {
-        if self.accepts_primary(token) {
-            return true;
-        }
-        !token.is_empty()
-            && self
-                .scope_check
-                .as_ref()
-                .map(|f| f(token, path))
-                .unwrap_or(false)
+    /// The credential the request's bearer header carries, for a request to `path`.
+    pub fn credential(&self, headers: &HeaderMap, path: &str) -> Credential {
+        self.credential_of(bearer_token(headers), path)
     }
 
-    /// Whether a token is valid for a route that explicitly admits paired devices.
-    pub fn accepts(&self, token: &str) -> bool {
+    /// The credential `token` is, for a request to `path`. The primary is checked first, then
+    /// the scope verifier, then the device verifier (which may read the host's device table).
+    pub fn credential_of(&self, token: &str, path: &str) -> Credential {
         if token.is_empty() {
-            return false;
+            return Credential::Absent;
         }
         if token == self.primary.as_str() {
-            return true;
+            return Credential::Primary;
         }
-        self.device_check
-            .as_ref()
-            .map(|f| f(token))
-            .unwrap_or(false)
-    }
-
-    /// Whether a nonempty token is the primary token, excluding paired devices.
-    pub fn accepts_primary(&self, token: &str) -> bool {
-        !token.is_empty() && token == self.primary.as_str()
-    }
-}
-
-/// Validate the primary bearer for protected routes; paired tokens are denied by default.
-pub fn check_bearer(headers: &HeaderMap, auth: &Auth) -> Result<(), (StatusCode, &'static str)> {
-    check_primary_bearer(headers, auth)
-}
-
-/// Validate a primary bearer for host controls and other primary-only routes.
-pub fn check_primary_bearer(
-    headers: &HeaderMap,
-    auth: &Auth,
-) -> Result<(), (StatusCode, &'static str)> {
-    if auth.accepts_primary(bearer_token(headers)) {
-        Ok(())
-    } else {
-        Err((StatusCode::UNAUTHORIZED, "missing or invalid bearer token"))
-    }
-}
-
-/// Opt in to paired-device access on a specific route.
-pub fn check_paired_or_primary_bearer(
-    headers: &HeaderMap,
-    auth: &Auth,
-) -> Result<(), (StatusCode, &'static str)> {
-    if auth.accepts(bearer_token(headers)) {
-        Ok(())
-    } else {
-        Err((StatusCode::UNAUTHORIZED, "missing or invalid bearer token"))
-    }
-}
-
-/// Validate the primary bearer, or a scoped token whose scope admits this request path. For
-/// routes an extension's own page may call: its proxied API, its store, its events.
-pub fn check_scoped_or_primary_bearer(
-    headers: &HeaderMap,
-    path: &str,
-    auth: &Auth,
-) -> Result<(), (StatusCode, &'static str)> {
-    if auth.accepts_for_path(bearer_token(headers), path) {
-        Ok(())
-    } else {
-        Err((StatusCode::UNAUTHORIZED, "missing or invalid bearer token"))
+        match self.scope_check.as_ref().map(|f| f(token, path)) {
+            Some(ScopeVerdict::Within) => return Credential::Scoped { in_scope: true },
+            Some(ScopeVerdict::Outside) => return Credential::Scoped { in_scope: false },
+            Some(ScopeVerdict::Unknown) | None => {}
+        }
+        if self.device_check.as_ref().is_some_and(|f| f(token)) {
+            return Credential::Device;
+        }
+        Credential::Unrecognized
     }
 }
 
 /// The token after `Bearer `, with surrounding ASCII whitespace (spaces, tabs, CR, LF) removed.
-/// A token that is empty after trimming is absent, and every `accepts*` refuses an empty token.
-fn bearer_token(headers: &HeaderMap) -> &str {
+/// A token that is empty after trimming is absent.
+pub(crate) fn bearer_token(headers: &HeaderMap) -> &str {
     let raw = headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
@@ -145,15 +126,28 @@ fn bearer_token(headers: &HeaderMap) -> &str {
 mod tests {
     use super::*;
 
-    #[test]
-    fn bearer_check() {
-        let auth = Auth::new("secret");
+    fn headers(value: &str) -> HeaderMap {
         let mut h = HeaderMap::new();
-        assert!(check_bearer(&h, &auth).is_err());
-        h.insert("authorization", "Bearer secret".parse().unwrap());
-        assert!(check_bearer(&h, &auth).is_ok());
-        h.insert("authorization", "Bearer wrong".parse().unwrap());
-        assert!(check_bearer(&h, &auth).is_err());
+        h.insert("authorization", value.parse().unwrap());
+        h
+    }
+
+    #[test]
+    fn primary_is_recognized_and_others_are_not() {
+        let auth = Auth::new("secret");
+        assert_eq!(auth.credential(&HeaderMap::new(), "/x"), Credential::Absent);
+        assert_eq!(
+            auth.credential(&headers("Bearer secret"), "/x"),
+            Credential::Primary
+        );
+        assert_eq!(
+            auth.credential(&headers("Bearer wrong"), "/x"),
+            Credential::Unrecognized
+        );
+        assert_eq!(
+            auth.credential(&headers("Basic secret"), "/x"),
+            Credential::Absent
+        );
     }
 
     #[test]
@@ -162,91 +156,79 @@ mod tests {
         // An HTTP header value cannot carry CR or LF (the parser rejects or strips them), so the
         // header cases use spaces and tabs; the stored side covers the newline.
         let auth = Auth::new("secret\n");
-        let mut h = HeaderMap::new();
         for value in ["Bearer secret  ", "Bearer \tsecret\t", "Bearer   secret"] {
-            h.insert("authorization", value.parse().unwrap());
-            assert!(check_bearer(&h, &auth).is_ok(), "`{value}` is accepted");
-            assert!(check_paired_or_primary_bearer(&h, &auth).is_ok());
+            assert_eq!(
+                auth.credential(&headers(value), "/x"),
+                Credential::Primary,
+                "`{value}` is accepted"
+            );
         }
-        h.insert("authorization", "Bearer other  ".parse().unwrap());
-        assert!(
-            check_bearer(&h, &auth).is_err(),
-            "a different token is refused"
+        assert_eq!(
+            auth.credential(&headers("Bearer other  "), "/x"),
+            Credential::Unrecognized
         );
-        h.insert("authorization", "Bearer  \t ".parse().unwrap());
-        assert!(
-            check_bearer(&h, &auth).is_err(),
+        assert_eq!(
+            auth.credential(&headers("Bearer  \t "), "/x"),
+            Credential::Absent,
             "whitespace only is absent"
         );
-        assert!(check_paired_or_primary_bearer(&h, &auth).is_err());
-        let blank = Auth::new(" \n");
-        assert!(
-            check_bearer(&h, &blank).is_err(),
-            "a blank primary never matches a blank bearer"
+    }
+
+    #[test]
+    fn empty_primary_never_matches() {
+        // Otherwise a request without an Authorization header would pass by mistake.
+        let auth = Auth::new(" \n");
+        assert_eq!(auth.credential(&HeaderMap::new(), "/x"), Credential::Absent);
+        assert_eq!(
+            auth.credential(&headers("Bearer "), "/x"),
+            Credential::Absent
         );
     }
 
     #[test]
-    fn empty_token_never_accepted() {
-        // An empty primary never passes (otherwise a request without an Authorization header
-        // would pass by mistake).
-        let auth = Auth::new("");
-        let mut h = HeaderMap::new();
-        assert!(check_bearer(&h, &auth).is_err(), "no header → 401");
-        h.insert("authorization", "Bearer ".parse().unwrap());
-        assert!(check_bearer(&h, &auth).is_err(), "empty bearer → 401");
-    }
-
-    #[test]
-    fn scoped_token_is_admitted_only_where_its_scope_says() {
-        // A hosted page holds a token minted for one extension; it reaches that extension's
-        // routes and nothing else. The primary is admitted everywhere; a device token nowhere.
+    fn scoped_and_device_tokens_are_told_apart() {
         let auth = Auth::new("primary")
-            .with_scope_check(Arc::new(|token: &str, path: &str| {
-                token == "ext-tok" && path.starts_with("/api/canteen")
+            .with_scope_check(Arc::new(|token: &str, path: &str| match token {
+                "ext-tok" if path.starts_with("/api/canteen") => ScopeVerdict::Within,
+                "ext-tok" => ScopeVerdict::Outside,
+                _ => ScopeVerdict::Unknown,
             }))
             .with_device_check(Arc::new(|t: &str| t == "dev-tok"));
-        let mut h = HeaderMap::new();
-        h.insert("authorization", "Bearer ext-tok".parse().unwrap());
-        assert!(check_scoped_or_primary_bearer(&h, "/api/canteen/menu", &auth).is_ok());
-        assert!(check_scoped_or_primary_bearer(&h, "/api/entities", &auth).is_err());
-        assert!(
-            check_bearer(&h, &auth).is_err(),
-            "primary-only routes still refuse it"
+        assert_eq!(
+            auth.credential_of("ext-tok", "/api/canteen/menu"),
+            Credential::Scoped { in_scope: true }
         );
-        h.insert("authorization", "Bearer primary".parse().unwrap());
-        assert!(check_scoped_or_primary_bearer(&h, "/api/entities", &auth).is_ok());
-        h.insert("authorization", "Bearer dev-tok".parse().unwrap());
-        assert!(check_scoped_or_primary_bearer(&h, "/api/canteen/menu", &auth).is_err());
+        assert_eq!(
+            auth.credential_of("ext-tok", "/api/entities"),
+            Credential::Scoped { in_scope: false }
+        );
+        assert_eq!(auth.credential_of("dev-tok", "/x"), Credential::Device);
+        assert_eq!(auth.credential_of("primary", "/x"), Credential::Primary);
+        assert_eq!(auth.credential_of("nope", "/x"), Credential::Unrecognized);
+        // Without the verifiers the same tokens are unrecognized.
         let plain = Auth::new("primary");
-        h.insert("authorization", "Bearer ext-tok".parse().unwrap());
-        assert!(check_scoped_or_primary_bearer(&h, "/api/canteen/menu", &plain).is_err());
+        assert_eq!(
+            plain.credential_of("ext-tok", "/api/canteen/menu"),
+            Credential::Unrecognized
+        );
+        assert_eq!(
+            plain.credential_of("dev-tok", "/x"),
+            Credential::Unrecognized
+        );
     }
 
     #[test]
-    fn paired_device_token_requires_explicit_route_opt_in() {
-        // Device tokens are valid only on routes with an explicit paired-device grant.
-        let paired = std::sync::Arc::new(std::sync::Mutex::new(vec!["dev-tok".to_string()]));
+    fn device_revocation_takes_effect_on_the_next_request() {
+        let paired = Arc::new(std::sync::Mutex::new(vec!["dev-tok".to_string()]));
         let p2 = paired.clone();
         let auth = Auth::new("primary").with_device_check(Arc::new(move |t: &str| {
             p2.lock().unwrap().iter().any(|d| d == t)
         }));
-        let mut h = HeaderMap::new();
-        h.insert("authorization", "Bearer dev-tok".parse().unwrap());
-        assert!(check_bearer(&h, &auth).is_err(), "default is primary-only");
-        assert!(
-            check_paired_or_primary_bearer(&h, &auth).is_ok(),
-            "explicit paired-device route accepts the token"
-        );
-        h.insert("authorization", "Bearer primary".parse().unwrap());
-        assert!(check_bearer(&h, &auth).is_ok(), "primary still accepted");
-        assert!(check_paired_or_primary_bearer(&h, &auth).is_ok());
-        // Revoke the device → rejected immediately (checked on every request, not cached).
+        assert_eq!(auth.credential_of("dev-tok", "/x"), Credential::Device);
         paired.lock().unwrap().clear();
-        h.insert("authorization", "Bearer dev-tok".parse().unwrap());
-        assert!(
-            check_paired_or_primary_bearer(&h, &auth).is_err(),
-            "revoked device token rejected"
+        assert_eq!(
+            auth.credential_of("dev-tok", "/x"),
+            Credential::Unrecognized
         );
     }
 }

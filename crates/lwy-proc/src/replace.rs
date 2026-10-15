@@ -18,7 +18,12 @@ pub fn replace_process(mut command: Command, input: &[u8]) -> Result<Infallible,
     context.write_all(input)?;
     context.rewind()?;
     command.stdin(Stdio::from(context)).stdout(Stdio::inherit());
-    Err(command.exec().into())
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "lwy-proc owns process replacement for foreground services"
+    )]
+    let failure = command.exec();
+    Err(failure.into())
 }
 
 /// Process replacement is unavailable off Unix; this always returns an unsupported I/O error.
