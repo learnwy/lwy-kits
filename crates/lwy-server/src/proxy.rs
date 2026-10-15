@@ -30,10 +30,26 @@ pub struct Upstream {
     pub base: String,
 }
 
+/// The upstream client's purpose name in egress refusals.
+const PURPOSE: lwy_http::Purpose = lwy_http::Purpose::new("proxy-upstream");
+
 #[derive(Clone)]
 struct ProxyState {
     upstreams: Arc<Vec<Upstream>>,
-    client: reqwest::Client,
+    client: lwy_http::Client,
+}
+
+/// The upstream client: no client-side timeout, redirects returned to the caller, and only the
+/// upstream table's origins admitted. A base that is not an absolute URL admits nothing; its
+/// requests are refused as an invalid upstream path, as before.
+fn upstream_client(upstreams: &[Upstream]) -> lwy_http::Client {
+    let bases = upstreams
+        .iter()
+        .map(|u| u.base.as_str())
+        .filter(|base| lwy_http::AllowOrigins::from_endpoints([base]).is_ok());
+    let hook = lwy_http::AllowOrigins::from_endpoints(bases).expect("filtered to valid bases");
+    lwy_http::Client::new(PURPOSE, &lwy_http::Policy::reverse_proxy(), Arc::new(hook))
+        .expect("HTTP client")
 }
 
 /// Classified routes that proxy `path` and `path/*` of every upstream. Routes at or below
@@ -45,11 +61,8 @@ pub fn proxy_router(upstreams: Vec<Upstream>, protected_prefix: &'static str) ->
         return None;
     }
     let state = ProxyState {
+        client: upstream_client(&upstreams),
         upstreams: Arc::new(upstreams),
-        client: reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .expect("HTTP client"),
     };
     let mut routes = Routes::new();
     // Register a prefix proxy for each path: the path itself, the path with a trailing slash
@@ -111,7 +124,10 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
         }
     };
 
-    let mut rb = st.client.request(method, target).body(body_bytes.to_vec());
+    let Ok(rb) = st.client.request(method, target) else {
+        return ApiError::new(ErrorCode::BadRequest, "invalid upstream path").into_response();
+    };
+    let mut rb = rb.body(body_bytes.to_vec());
     for (name, value) in headers.iter() {
         // Forward most headers; skip host (reqwest sets it itself).
         if name.as_str().eq_ignore_ascii_case("host") {

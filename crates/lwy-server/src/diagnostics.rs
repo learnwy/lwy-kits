@@ -20,6 +20,7 @@ use axum::extract::Request;
 use axum::http::StatusCode;
 use axum::middleware::{self, Next};
 use lwy_diag::{Event, EventSink};
+use lwy_time::SharedClock;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -57,9 +58,6 @@ impl StatusClass {
     }
 }
 
-/// Milliseconds since the Unix epoch, supplied by the host.
-pub type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
-
 #[derive(Default)]
 struct Window {
     last_written_ms: Option<u64>,
@@ -70,7 +68,7 @@ struct Window {
 pub struct RequestDiagnostics<S> {
     sink: Arc<dyn EventSink<S>>,
     source: S,
-    clock: Clock,
+    clock: SharedClock,
     window_ms: u64,
     windows: Arc<Mutex<HashMap<(&'static str, StatusClass), Window>>>,
 }
@@ -89,8 +87,13 @@ impl<S: Clone> Clone for RequestDiagnostics<S> {
 
 impl<S: Clone + Send + Sync + 'static> RequestDiagnostics<S> {
     /// `source` is the host's producer label for every event; `window` bounds how often one
-    /// component and class is written.
-    pub fn new(sink: Arc<dyn EventSink<S>>, source: S, clock: Clock, window: Duration) -> Self {
+    /// component and class is written; `clock` is the host's injected clock.
+    pub fn new(
+        sink: Arc<dyn EventSink<S>>,
+        source: S,
+        clock: SharedClock,
+        window: Duration,
+    ) -> Self {
         Self {
             sink,
             source,
@@ -118,7 +121,7 @@ impl<S: Clone + Send + Sync + 'static> RequestDiagnostics<S> {
         let Some(class) = StatusClass::of(status) else {
             return;
         };
-        let now = (self.clock)();
+        let now = lwy_time::unix_millis(self.clock.now());
         let count = {
             let mut windows = self.windows.lock().unwrap_or_else(PoisonError::into_inner);
             let window = windows.entry((component, class)).or_default();

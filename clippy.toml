@@ -15,6 +15,12 @@ disallowed-methods = [
     { path = "std::env::current_dir", reason = "read the working directory at the host and inject it (code rule 4)" },
     { path = "std::env::home_dir", reason = "read the home directory at the host and inject it (code rule 4)" },
     { path = "std::time::SystemTime::now", reason = "read the clock at the host and inject `now` or a clock (code rule 4)" },
+    # The one clock shape is `lwy_time::Clock` (libs/rust); only a host builds the wall clock
+    # (`SystemClock::new`) and injects it. The `time` crate's ambient readers are the same clock.
+    { path = "lwy_time::SystemClock::new", reason = "build the wall clock at the host and inject it as a lwy_time::Clock (code rule 4)", allow-invalid = true },
+    { path = "time::OffsetDateTime::now_utc", reason = "read the clock at the host and inject `now` or a lwy_time::Clock (code rule 4)", allow-invalid = true },
+    { path = "time::OffsetDateTime::now_local", reason = "read the clock at the host and inject `now` or a lwy_time::Clock (code rule 4)", allow-invalid = true },
+    { path = "time::UtcDateTime::now", reason = "read the clock at the host and inject `now` or a lwy_time::Clock (code rule 4)", allow-invalid = true },
     # Code rule 6: every subprocess has an owner and an end. Execution goes through `lwy-proc`
     # (`run_bounded` / `run_limited`: timeout, process-group kill, per-stream output cap, or
     # `replace_process`). Building a `Command` stays allowed; running it directly does not. An
@@ -32,4 +38,19 @@ disallowed-methods = [
     # `ExitCode::from(u8)` trait call cannot be named here; a repository with an exit-status
     # enum guards its numeric literals with its own check.)
     { path = "std::process::exit", reason = "return the exit status from main as an ExitCode so cleanup runs (code rule 8)" },
+    # Code rule 4: every outbound HTTP client is built by `lwy-http` (libs/rust) for a named
+    # purpose, from a named policy (timeouts, proxy, redirects, TLS trust) and an egress hook that
+    # admits each target and each redirect hop. Only lwy-http constructs a reqwest client.
+    { path = "reqwest::Client::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::Client::builder", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::ClientBuilder::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::get", reason = "send requests through an lwy-http client (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::Client::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::Client::builder", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::get", reason = "send requests through an lwy-http client (named policy, egress hook; code rule 4)", allow-invalid = true },
+    # Diagnostics have one owned sink: lwy opens its event stream only through
+    # `lwy_events::EventStream` (lwy arch 15), so no caller joins a stream path by hand. The kit's
+    # own tests and that one constructor carry the narrowest `#[expect]`.
+    { path = "lwy_diag::NdjsonSink::new", reason = "open the event stream through lwy_events::EventStream so one place owns its path (lwy arch 15)", allow-invalid = true },
 ]

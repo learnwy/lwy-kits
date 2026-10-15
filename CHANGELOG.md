@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- feat(lwy-http): the one outbound HTTP client builder — named policies (timeouts, proxy mode,
+  redirects, user agent, https-only, pinned root), async and blocking clients, and an egress
+  hook checked before each request and on every redirect hop; `AllowOrigins` default hook
+- refactor(lwy-server): the proxy's upstream client is an lwy-http client (`reverse_proxy`
+  policy, the upstream table's origins admitted); status codes and bodies unchanged
+- feat(lwy-time): time values and formats with no product knowledge — the `Clock` trait
+  (`SystemClock`, the one reader of `SystemTime::now`; `FixedClock` for tests), `CivilDate` ⇄
+  days since the epoch (Hinnant's algorithms), `YYYY-MM-DD` / `YYYYMMDD`, weekdays and ISO
+  weeks, `DateTime` at a fixed `UtcOffset`, RFC 3339 formatting (seconds, milliseconds) and
+  parsing (any offset and fraction), and `duration::parse_secs` (moved from lwy's `lwy-types`)
+- feat(lwy-server)!: `RequestDiagnostics::new` takes the host's `lwy_time::SharedClock`;
+  `lwy_server::Clock` (`Arc<dyn Fn() -> u64>`) is removed
+- build(standards): the shared Clippy configuration disallows `lwy_time::SystemClock::new` and
+  the `time` crate's `OffsetDateTime::{now_utc, now_local}` and `UtcDateTime::now` outside a
+  host's `#[expect]`
+
 ## v0.5.0 — 2026-10-11
 
 lwy-server request diagnostics through lwy-diag

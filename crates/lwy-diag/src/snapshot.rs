@@ -124,6 +124,10 @@ fn same_physical_file(_left: &Metadata, _right: &Metadata) -> bool {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the kit's own tests construct the sink it defines; products open it through their owned stream"
+)]
 mod tests {
     use super::*;
     use crate::{Event, EventSink, NdjsonSink};

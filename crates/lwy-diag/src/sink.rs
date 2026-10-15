@@ -8,6 +8,10 @@
 
 mod file;
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the kit's own tests construct the sink it defines; products open it through their owned stream"
+)]
 mod tests;
 
 pub(crate) use file::{ensure_open_regular_matches_path, open_coordination_lock};

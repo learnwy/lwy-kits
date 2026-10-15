@@ -7,8 +7,8 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
 use axum::routing::post;
 use lwy_diag::{Event, EventError, EventSink};
-use lwy_server::{Clock, REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics};
-use std::sync::atomic::{AtomicU64, Ordering};
+use lwy_server::{REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics};
+use lwy_time::FixedClock;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tower::ServiceExt;
@@ -54,9 +54,8 @@ fn data(events: &[Event<String>], field: &str) -> Vec<serde_json::Value> {
     values
 }
 
-fn clock_at(now: &Arc<AtomicU64>) -> Clock {
-    let now = now.clone();
-    Arc::new(move || now.load(Ordering::SeqCst))
+fn clock_at(millis: i64) -> Arc<FixedClock> {
+    Arc::new(FixedClock::at_unix_millis(millis))
 }
 
 /// A route that refuses a request without the expected token and fails on any body.
@@ -93,11 +92,10 @@ async fn send(router: &Router, token: &str, body: &'static str) -> StatusCode {
 #[tokio::test]
 async fn a_request_with_a_token_and_a_body_produces_an_event_without_either() {
     let sink = Arc::new(MemorySink::default());
-    let now = Arc::new(AtomicU64::new(1_000));
     let diagnostics = RequestDiagnostics::new(
         sink.clone(),
         "daemon".to_string(),
-        clock_at(&now),
+        clock_at(1_000),
         Duration::from_secs(60),
     );
     let router = diagnostics.observe(app(), "api");
@@ -138,11 +136,11 @@ async fn a_request_with_a_token_and_a_body_produces_an_event_without_either() {
 #[tokio::test]
 async fn failures_inside_a_window_are_counted_into_the_next_event() {
     let sink = Arc::new(MemorySink::default());
-    let now = Arc::new(AtomicU64::new(0));
+    let now = clock_at(0);
     let diagnostics = RequestDiagnostics::new(
         sink.clone(),
         "daemon".to_string(),
-        clock_at(&now),
+        now.clone(),
         Duration::from_secs(10),
     );
     let router = diagnostics.observe(app(), "proxy");
@@ -151,7 +149,7 @@ async fn failures_inside_a_window_are_counted_into_the_next_event() {
         send(&router, "stale", "").await;
     }
     assert_eq!(written(&sink, 1).await.len(), 1, "one event per window");
-    now.store(10_000, Ordering::SeqCst);
+    now.set(lwy_time::from_unix_millis(10_000));
     send(&router, "stale", "").await;
 
     assert_eq!(
@@ -164,11 +162,10 @@ async fn failures_inside_a_window_are_counted_into_the_next_event() {
 #[tokio::test]
 async fn successes_are_not_recorded_and_classes_are_counted_apart() {
     let sink = Arc::new(MemorySink::default());
-    let now = Arc::new(AtomicU64::new(0));
     let diagnostics = RequestDiagnostics::new(
         sink.clone(),
         "daemon".to_string(),
-        clock_at(&now),
+        clock_at(0),
         Duration::from_secs(10),
     );
     let router = diagnostics.observe(app(), "api");
@@ -185,9 +182,8 @@ async fn a_failing_sink_leaves_the_response_unchanged() {
         fail: true,
         ..MemorySink::default()
     });
-    let now = Arc::new(AtomicU64::new(0));
     let diagnostics =
-        RequestDiagnostics::new(sink, "daemon".to_string(), clock_at(&now), Duration::ZERO);
+        RequestDiagnostics::new(sink, "daemon".to_string(), clock_at(0), Duration::ZERO);
     let router = diagnostics.observe(app(), "api");
     assert_eq!(send(&router, "stale", "").await, StatusCode::UNAUTHORIZED);
 }

@@ -4,6 +4,8 @@
 # - lwy-diag: the event record, sink contract, bounded NDJSON stream, and locked snapshot reads
 # - lwy-output: the one terminal writer (human text or JSON, levelled messages, closed-pipe safe)
 # - lwy-server: Axum shell helpers (bearer checks, no-redirect proxy, SPA fallback, assets)
+# - lwy-http: the one outbound HTTP client builder (named policies, egress hook)
+# - lwy-time: time values and formats (RFC 3339, civil dates, durations), the injected clock
 [workspace]
 resolver = "2"
 members = [
@@ -12,6 +14,8 @@ members = [
     "crates/lwy-diag",
     "crates/lwy-output",
     "crates/lwy-server",
+    "crates/lwy-http",
+    "crates/lwy-time",
 ]
 
 [workspace.package]

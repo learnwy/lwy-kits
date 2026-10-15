@@ -1,7 +1,7 @@
 # AGENTS.md — lwy-rust
 
 This repository owns the product-neutral Rust crates `lwy-fs`, `lwy-proc`, `lwy-diag`,
-`lwy-output`, and `lwy-server` (see `README.md`). It holds mechanisms only, never product event kinds, boundary or
+`lwy-output`, `lwy-server`, and `lwy-http` (see `README.md`). It holds mechanisms only, never product event kinds, boundary or
 edition names, configuration, routes, wording, or personal or organizational content, and it
 depends on no product. A file that originated in a personal or organizational repository never
 moves here; write the generic mechanism from public sources instead.

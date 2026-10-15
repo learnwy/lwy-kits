@@ -12,6 +12,10 @@ workspace = true
 [dependencies]
 axum = { workspace = true }
 lwy-diag = { path = "../lwy-diag" }
+# The proxy's upstream client (no-redirect policy, upstream-table egress hook).
+lwy-http = { path = "../lwy-http" }
+# The host's injected clock (request diagnostics windows).
+lwy-time = { path = "../lwy-time" }
 # The shared error body (kits depend on lwy-design, mounted next to this repository).
 lwy-wire = { path = "../../../design/crates/lwy-wire" }
 reqwest = { workspace = true }

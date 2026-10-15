@@ -27,7 +27,7 @@ pub use assets::{
     Asset, BinaryAsset, asset_response, binary_asset_response, find_asset, find_binary_asset,
 };
 pub use auth::{Auth, Credential, DeviceCheck, ScopeCheck, ScopeVerdict};
-pub use diagnostics::{Clock, REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
+pub use diagnostics::{REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
 pub use error::ApiError;
 pub use lwy_wire::{ErrorBody, ErrorCode};
 pub use proxy::{Upstream, proxy_router};
