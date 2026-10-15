@@ -74,8 +74,7 @@
       // Adding the reported dependencies changes when effects and callbacks rerun.
       "includes": [
         "packages/ui/src/components/sidebar/sidebar.tsx",
-        "packages/ui/src/hooks/use-api/use-api.ts",
-        "packages/ui/src/hooks/use-favorites/use-favorites.ts"
+        "packages/ui/src/hooks/use-api/use-api.ts"
       ],
       "linter": { "rules": { "correctness": { "useExhaustiveDependencies": "off" } } }
     },

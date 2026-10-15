@@ -46,5 +46,3 @@ export function useLocalStorageValue<T>(
   );
   return [state.value, set];
 }
-
-export const useLocalStorage = useLocalStorageValue;

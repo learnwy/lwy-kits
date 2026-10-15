@@ -13,9 +13,9 @@ It is consumed by path: the composition root mounts it at `libs/web`, next to th
 
 | Package | Contents | Consumers |
 | --- | --- | --- |
-| `@lwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `invalidateBoundaries` to reread), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, the page frame (`PageFrame`, `PageHeader`, `Tabs`, `SplitPage`, `useLocationSearch`; see [Page frame](#page-frame)), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy console, boundary React services (canteen) |
+| `@lwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, the page frame (`PageFrame`, `PageHeader`, `Tabs`, `SplitPage`, `useLocationSearch`; see [Page frame](#page-frame)), the controls and feedback primitives (`Button`, `Field`, `TextInput`, `TextArea`, `NumberInput`, `Select`, `Notice`/`useNotice`, `Dialog`/`useConfirm`, `ToastProvider`/`useToast`; see [Controls and feedback](#controls-and-feedback)), `Table`, `LineChart`/`BarChart`/`BarRow`, the data layer (`useResource`, `invalidate`, `useMutation`, `requestJson`/`sendJson`, `createRequestOwner`), clipboard and download (`copyText`, `copyImage`, `downloadBlob`, `downloadText`), `ErrorBoundary` and the client error report (see [Data, effects, and errors](#data-effects-and-errors)), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy console, boundary React services (canteen) |
 | `@lwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; the i18n runtime (`translate`, `TranslationDictionary`, `catalogLanguage` mapping `zh-CN` to the `zh-Hans` catalog language, `formatNumber` for number placeholders; `@lwy/ui` re-exports them); `preferenceLabel` and the generated `preferenceLabels` (Auto/Light/Dark, language endonyms); `@lwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`, and `startStandaloneTheme` for a reader opened without a host hint: its own stored system/light/dark choice under a key the reader passes); `@lwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@lwy/presentation/tokens.css` (generated, standalone CSS) | `@lwy/ui`, the console (preferences panel, embedded iframes), the offline learning readers |
-| `@lwy/host` (`packages/host`) | Framework-free host API `lwy.host.v1` for extension pages (`createHostClient`/`connectHost` in the page, `createHostServer`/`serveHostInIframe` in the shell); the wire contracts generated from lwy-design's `lwy-wire` Rust types (`host-wire.generated.ts`: host methods and messages; `daemon-wire.generated.ts`: `ErrorBody`/`ErrorCode`, the extension registry, snapshots, `ScopedToken`, `NavGroup`), with Rust-emitted fixtures and a parity test; `readDaemonError`/`DaemonRequestError`, the one reader of a failed daemon response | `@lwy/ui` (hosted session), the console (extension host, daemon error handling) |
+| `@lwy/host` (`packages/host`) | Framework-free host API `lwy.host.v1` for extension pages (`createHostClient`/`connectHost` in the page, `createHostServer`/`serveHostInIframe` in the shell; `pageHost()`, the document's one client; `clipboard.write` and `download` with `HostContent` checked by `checkHostContent`/`checkDownloadName`); the wire contracts generated from lwy-design's `lwy-wire` Rust types (`host-wire.generated.ts`: host methods and messages; `daemon-wire.generated.ts`: `ErrorBody`/`ErrorCode`, the extension registry, snapshots, `ScopedToken`, `NavGroup`), with Rust-emitted fixtures and a parity test; `readDaemonError`/`DaemonRequestError`, the one reader of a failed daemon response | `@lwy/ui` (hosted session), the console (extension host, daemon error handling) |
 | `@lwy/tooling` (`packages/tooling`) | `@lwy/tooling/vite-preset` (`embeddedAppConfig`: predictable `assets/` names for a Rust-embedded app), `@lwy/tooling/reader` (`bundleReader`: one offline HTML file from a shell, an entry, stylesheets, and data), `@lwy/tooling/ssr-loader` (`createSsrLoader`: load TS/TSX modules through Vite in Node tests), `@lwy/tooling/ts-resolve` (`node --import @lwy/tooling/ts-resolve --test`: resolves extensionless relative TypeScript imports, trying `.ts`, `.tsx`, `/index.ts`, `/index.tsx`) | The console and canteen (preset, loader, resolve hook), both readers (bundler) |
 
 Packages ship TypeScript or ESM source; consumers compile them with their own bundler. The
@@ -84,6 +84,73 @@ actions; `hostTitle` states it explicitly. `status` (a loading or error view) re
 while the heading stays. The frame's root fills its container as a flex column, so `SplitPage`
 works directly in the page or in a tab. `PageHeader`, `Tabs` (WAI-ARIA tabs with arrow keys,
 Home, and End), and `SplitPage` are also exported for pages that compose their own frame.
+
+### Controls and feedback
+
+Pages build controls and messages from the kit, never from raw `<button>`, `<input>`,
+`<textarea>`, `<select>`, `<table>`, or `window.confirm/alert/prompt`; lwy-standards'
+`no-raw-controls.grit` rejects those forms in the folders that adopt it.
+
+```tsx
+<Field label={t('Name')} hint={t('Lowercase letters')} error={nameError} required>
+  <TextInput value={name} onChange={setName} mono />
+</Field>
+<Button variant="primary" icon={Icons.Check} loading={saving} onClick={save}>{t('Save')}</Button>
+<Button variant="ghost" icon={Icons.Copy} label={t('Copy path')} onClick={copy} />
+
+const [notice, setNotice] = useNotice<{ tone: NoticeTone; text: string }>();
+{notice && <Notice tone={notice.tone} title={notice.text} onDismiss={() => setNotice(null)} />}
+
+const { confirm, prompt, dialog } = useConfirm();
+if (await confirm({ title: t('Delete this file?'), tone: 'danger', confirmLabel: t('Delete') })) remove();
+return <>{page}{dialog}</>;
+
+useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider> at the app root
+```
+
+- `Button`: `variant` `primary` | `secondary` (default) | `ghost` | `danger`, `size` `sm` | `md`,
+  a leading `icon`, and `loading` (spinner, `aria-busy`, disabled; the label stays, so the name
+  never changes). It is `type="button"` unless told otherwise. An icon-only button takes no
+  children and must carry `label`, its accessible name and tooltip.
+- `Field` wraps one control: the label names it (`htmlFor`), the hint and error describe it
+  (`aria-describedby`), an error marks it `aria-invalid`, and `required` sets the native flag.
+  `TextInput` (`type` text, search, email, url, password, tel), `TextArea`, `NumberInput`
+  (`number | null`; it keeps the typed draft, so `-` or `1.` is not replaced), `Select`, and
+  `DatePicker` read that wiring; outside a `Field` they take `aria-label` and `invalid`.
+- `Notice` is an inline message with the status vocabulary `info` | `ok` | `warn` | `crit`
+  (`Pill`'s tones): `crit` is an `alert`, the others a `status`. `useNotice<N>()` holds the last
+  outcome and clears `ok` and `info` after `NOTICE_TIMEOUT_MS` (5 s); `warn` and `crit` stay.
+- `Dialog` is a modal DOM `<dialog>` (`showModal`, so the page behind is inert; it works in the
+  Apple apps' web view too): titled, Escape and the backdrop close it, focus moves to
+  `initialFocus` or the first control and returns to the opener on close. `useConfirm()` gives
+  `confirm` (resolves `boolean`) and `prompt` (resolves `string | null`, with `validate`) as
+  promises and the `dialog` element to render; a `danger` question starts on Cancel, asking
+  again or unmounting answers the open question as cancelled.
+- `ToastProvider` renders one polite live region (named "Notifications"); `useToast()` gives
+  `show` (returns an id) and `dismiss`. `ok`/`info` toasts leave after 5 s unless `duration`
+  says otherwise, `warn`/`crit` stay; a toast pauses while hovered or focused; `crit` is an
+  `alert`.
+- `Table` adds `rowNumbers` (a `#` row-header column), `maxHeight` (a scroll box with a sticky
+  header and number column), `compact` (monospace, no wrapping), and per-column `cellTitle`
+  and `cellTone: 'warn'`. `BarChart` draws one column per bucket with a gap for a missing
+  value; each bar's `label` is its accessible name.
+
+### Data, effects, and errors
+
+Reads, writes, browser effects, and failures each have one kit owner, so a page never
+hand-rolls fetch state, cache-busting, clipboard code, or an error screen.
+
+| Need | Use |
+| --- | --- |
+| Read a daemon route | `useResource<T>(path, boundary?)` → `{ data, error, failure, loading, refetch }`: the latest answer only (a newer path, refetch, or unmount aborts the read in flight); `error` is the catalog sentence, `failure` the typed `DaemonError`; reads report to the nearest `ResourceTimingProvider` |
+| Refresh reads after a write | `invalidate('/api/feature/registry')` (the route, any query) or `invalidate({ prefix: '/api/feature' })`; never a `?r=` cache-bust |
+| Run a write | `useMutation((input, { api, signal }) => sendJson(api, 'POST', path, input), { invalidates: [path] })` → `{ run, reset, busy, ok, result, error, message }`; `run` resolves `ok`, `failed` (a `DaemonRequestError`), or `cancelled` |
+| One request at a time outside React state | `createRequestOwner()` / `useRequestOwner()`: `run(signal => …)` resolves `loaded`, `failed`, or `cancelled`; only the latest publishes |
+| Read or send JSON imperatively | `requestJson(api, path, init)` / `sendJson(api, method, path, body)`: every failure is a `DaemonRequestError` (`check: 'network'` without a response, `'response-format'` for a non-JSON success) |
+| Copy | `copyText(text)`, `copyImage(blobOrPromise)` → `copied`/`unsupported`/`denied`; the browser Clipboard API first, then the host's `clipboard.write` |
+| Save a file | `downloadBlob(blob, name)`, `downloadText(text, name, type)` → `saved`/`offered`/`cancelled`/`failed`; the host's `download` under a native host, a browser download otherwise |
+| Contain a render failure | `<ErrorBoundary onError={() => report('render')}>`; the default fallback is worded from the kit catalog |
+| Report page failures | `createClientErrorReporter({ send, page, hosted, now })` and `installErrorCapture(report)`; posts `{ kind, page?, hosted }` to `POST /api/diagnostics/client`, never a message, stack, or URL |
 
 ### Sidebar
 

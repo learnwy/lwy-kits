@@ -19,6 +19,13 @@ components and hooks follow the kebab-case folder convention (`{name}/index.ts` 
 imports never name `.ts`/`.tsx` (the standards Biome plugin and `tsc` reject it); Node tests run
 under `node --import @lwy/tooling/ts-resolve`, which resolves the extensionless specifiers.
 
+The kit owns the raw control forms its consumers may not use (`<button>`, text `<input>`,
+`<textarea>`, `<select>`, `<table>`, `window.confirm/alert/prompt`; lwy-standards'
+`no-raw-controls.grit`): a consumer that needs a control the kit lacks gets it added here, as a
+primitive with an accessible name, Field wiring where it is a form control, design tokens only,
+catalog wording, and a jsdom behavior test (`tests/primitives-*.test.mjs`,
+`tests/accessibility.test.mjs`), rather than a raw element in the app.
+
 ## Formatting, linting, and gates (from lwy-standards)
 
 This repository formats and lints with the shared configurations in `../standards`. Do not

@@ -1,3 +1,4 @@
+import { checkDownloadName, checkHostContent } from './content';
 import {
   HOST_PROTOCOL,
   type HostCallInit,
@@ -70,6 +71,10 @@ async function dispatch(
       );
     case 'open':
       return handlers.open(str(args[0], 'url'));
+    case 'clipboard.write':
+      return handlers.clipboardWrite(checkHostContent(args[0]));
+    case 'download':
+      return handlers.download(checkDownloadName(args[0]), checkHostContent(args[1]));
     default: {
       // A method added to the Rust contract fails to compile here until it is dispatched.
       const unhandled: never = method;

@@ -24,6 +24,26 @@ export interface HostCallResult {
   body: string;
 }
 
+/** Content a page hands its host to copy or save: one media type, as text or as base64 bytes. */
+export interface HostContent {
+  /** The media type (`text/plain`, `image/png`, `application/json`). */
+  mime: string;
+  /** The content as standard base64, for a binary type. */
+  base64?: string;
+  /** The content as text, for a textual type. */
+  text?: string;
+}
+
+/** Every `HostDownloadOutcome`, in contract order. */
+export const hostDownloadOutcomeValues = [
+  /** The file was saved or handed to the system. */
+  'saved',
+  /** The person dismissed the save panel or share sheet. */
+  'cancelled',
+] as const;
+/** What became of a `download`. */
+export type HostDownloadOutcome = (typeof hostDownloadOutcomeValues)[number];
+
 /**
  * An event pushed by the host. For a known `type` (an `ExtensionEventType`), `data` is the
  * daemon's `ExtensionEvent`.
@@ -73,6 +93,10 @@ export const hostMethodValues = [
   'notify',
   /** Open an external URL outside the page. */
   'open',
+  /** Put text or an image on the system clipboard. */
+  'clipboard.write',
+  /** Offer content as a file the person saves. */
+  'download',
 ] as const;
 /** The closed set of request methods. */
 export type HostMethod = (typeof hostMethodValues)[number];

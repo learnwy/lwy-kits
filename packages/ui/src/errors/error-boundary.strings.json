@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "unavailable": {
+      "en": "This page is unavailable.",
+      "zh-Hans": "此页面不可用。"
+    },
+    "failed": {
+      "en": "This page could not be displayed. Your other tools are still available.",
+      "zh-Hans": "此页面暂时无法显示，其他工具仍然可用。"
+    },
+    "try-again": {
+      "en": "Try again",
+      "zh-Hans": "重试"
+    }
+  }
+}

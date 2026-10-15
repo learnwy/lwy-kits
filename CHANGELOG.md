@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- feat(ui): the data layer moves into the kit: `useResource` (typed `failure`, `loading`, `refetch`, timing through `ResourceTimingProvider`), `invalidate`, `useMutation`, `requestJson`/`sendJson`, and `createRequestOwner`/`useRequestOwner`
+- feat(ui): `copyText`/`copyImage`/`downloadBlob`/`downloadText` with a host fallback; `ErrorBoundary`, `installErrorCapture`, and `createClientErrorReporter` for `POST /api/diagnostics/client`
+- feat(host): `clipboard.write` and `download` in `lwy.host.v1` (`HostContent`, `HostDownloadOutcome`), checked before dispatch; `pageHost()` shares one client per document
 - feat(host): the host wire types derive from the generated `lwy-wire` contract; `dispatch` is exhaustive and a parity test feeds Rust-emitted fixtures through client and server
 - feat(host): export the generated daemon wire types (`ErrorBody`, `ErrorCode`, extension registry, `ScopedToken`) and `readDaemonError`/`DaemonRequestError`, one reader for every failed daemon response
 

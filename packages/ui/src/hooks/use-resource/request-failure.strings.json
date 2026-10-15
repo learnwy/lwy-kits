@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "invalid-token": {
+      "en": "Invalid token. Update the daemon token to retry.",
+      "zh-Hans": "令牌无效，请更新服务令牌后重试。"
+    },
+    "host-refused": {
+      "en": "The app's access to this page was refused. Reconnect in the app's connection settings.",
+      "zh-Hans": "应用访问此页面被拒绝，请在应用的连接设置中重新连接。"
+    },
+    "request-failed": {
+      "en": "Request failed ({status}).",
+      "zh-Hans": "请求失败（{status}）。"
+    },
+    "offline": {
+      "en": "Unable to connect. Check the service and try again.",
+      "zh-Hans": "无法连接，请检查服务后重试。"
+    },
+    "invalid-response": {
+      "en": "The service returned an invalid response.",
+      "zh-Hans": "服务返回的数据格式无效。"
+    },
+    "page-error": {
+      "en": "Something went wrong on this page. Try again.",
+      "zh-Hans": "此页面出现问题，请重试。"
+    }
+  }
+}

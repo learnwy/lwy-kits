@@ -63,6 +63,13 @@ function handlers(log) {
       if (!url.startsWith('https://')) throw new Error('only https may be opened');
       log.push(['open', url]);
     },
+    async clipboardWrite(content) {
+      log.push(['clipboard', content]);
+    },
+    async download(name, content) {
+      log.push(['download', name, content]);
+      return name.startsWith('cancel') ? 'cancelled' : 'saved';
+    },
   };
 }
 
@@ -80,6 +87,12 @@ test('every host method round-trips over the channel and the page never sees a t
   await host.store.delete('prefs');
   await host.notify('Hello', 'world');
   await host.open('https://example.com/');
+  await host.clipboard.write({ mime: 'text/plain', text: 'hi' });
+  assert.equal(
+    await host.download('qr.png', { mime: 'image/png', base64: 'iVBORw0KGgo=' }),
+    'saved',
+  );
+  assert.equal(await host.download('cancel.txt', { mime: 'text/plain', text: '' }), 'cancelled');
   assert.deepEqual(log, [
     ['call', '/api/canteen/menu', { method: 'GET' }],
     ['get', 'prefs'],
@@ -88,6 +101,9 @@ test('every host method round-trips over the channel and the page never sees a t
     ['delete', 'prefs'],
     ['notify', 'Hello', 'world'],
     ['open', 'https://example.com/'],
+    ['clipboard', { mime: 'text/plain', text: 'hi' }],
+    ['download', 'qr.png', { mime: 'image/png', base64: 'iVBORw0KGgo=' }],
+    ['download', 'cancel.txt', { mime: 'text/plain', text: '' }],
   ]);
   // Nothing on the wire carried an Authorization header or a token field.
   assert.ok(!JSON.stringify(log).toLowerCase().includes('token'));
@@ -140,8 +156,51 @@ test('unknown methods and foreign messages are ignored or refused, never dispatc
   ]);
   assert.deepEqual(
     [...HOST_METHODS],
-    ['presentation', 'call', 'store.get', 'store.set', 'store.delete', 'notify', 'open'],
+    [
+      'presentation',
+      'call',
+      'store.get',
+      'store.set',
+      'store.delete',
+      'notify',
+      'open',
+      'clipboard.write',
+      'download',
+    ],
   );
+});
+
+test('clipboard and download content is checked before any handler runs', async () => {
+  const { client, server } = pair();
+  const log = [];
+  const host = createHostClient(client);
+  createHostServer(server, handlers(log));
+  await assert.rejects(host.clipboard.write({ text: 'x' }), /mime must be a media type/);
+  await assert.rejects(
+    host.clipboard.write({ mime: 'text/plain', text: 'x', base64: 'eA==' }),
+    /exactly one of text or base64/,
+  );
+  await assert.rejects(host.clipboard.write({ mime: 'text/plain' }), /exactly one/);
+  await assert.rejects(
+    host.download('../etc/passwd', { mime: 'text/plain', text: 'x' }),
+    /plain file name/,
+  );
+  await assert.rejects(host.download('', { mime: 'text/plain', text: 'x' }), /plain file name/);
+  const huge = 'x'.repeat(16 * 1024 * 1024 + 1);
+  await assert.rejects(host.download('big.txt', { mime: 'text/plain', text: huge }), /too large/);
+  assert.deepEqual(log, []);
+});
+
+test('blobs become host content: text types as text, others as base64', async () => {
+  const { hostContentFromBlob, bytesFromBase64, hostContentSize } =
+    await loader.load('/src/content.ts');
+  const text = await hostContentFromBlob(new Blob(['{"a":1}'], { type: 'application/json' }));
+  assert.deepEqual(text, { mime: 'application/json', text: '{"a":1}' });
+  const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 255]);
+  const image = await hostContentFromBlob(new Blob([bytes], { type: 'image/png' }));
+  assert.equal(image.mime, 'image/png');
+  assert.deepEqual([...bytesFromBase64(image.base64)], [...bytes]);
+  assert.equal(hostContentSize(image), bytes.length);
 });
 
 test('a silent host times out the call instead of hanging the page', async () => {

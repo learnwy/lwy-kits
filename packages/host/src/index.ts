@@ -20,6 +20,7 @@
 
 export * from './browser';
 export * from './client';
+export * from './content';
 export * from './daemon-error';
 export * from './daemon-wire.generated';
 export * from './host-wire.generated';

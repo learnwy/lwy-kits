@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { WEBKIT_HANDLER, connectHost } from '@lwy/host';
+import { hasNativeHost, pageHost } from '@lwy/host';
 import type { ConnectionStatus } from './connection-status';
 import { ApiSession } from './session';
 
@@ -15,10 +15,9 @@ let session: ApiSession | undefined;
  * the host, which attaches a token scoped to this extension. Returns `undefined` elsewhere.
  */
 function hostedSession(): ApiSession | undefined {
-  const bridge = (window as unknown as { webkit?: { messageHandlers?: Record<string, unknown> } })
-    .webkit?.messageHandlers?.[WEBKIT_HANDLER];
-  if (!bridge) return undefined;
-  const host = connectHost();
+  if (!hasNativeHost()) return undefined;
+  const host = pageHost();
+  if (!host) return undefined;
   const send: typeof fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const headers: Record<string, string> = {};

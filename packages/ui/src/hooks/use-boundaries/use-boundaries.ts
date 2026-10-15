@@ -40,8 +40,3 @@ export function useBoundaryList(): BoundaryList {
 export function useBoundaries(): BoundaryRef[] {
   return useBoundaryList().boundaries;
 }
-
-/** Discards the shared list (e.g. after a reconnect); mounted consumers read it again. */
-export function invalidateBoundaries(): void {
-  shared?.directory.invalidate();
-}

@@ -5,7 +5,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { enUS, zhCN } from 'date-fns/locale';
 import { type CatalogLanguage, catalogLanguage, useI18n } from '../../hooks/use-i18n';
-import { isDismissKey } from '../keyboard';
+import { controlClass, useFieldControl } from '../field/field-control';
 import 'react-day-picker/style.css';
 import { formMessages } from './form.strings';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';
@@ -16,16 +16,16 @@ const calendarLocales: Readonly<Record<CatalogLanguage, typeof enUS>> = {
   'zh-Hans': zhCN,
 };
 
-const FIELD =
-  'rounded-[var(--radius-sm)] border border-border bg-panel px-2.5 py-1.5 text-fs-4 text-fg';
-
-export function Select({ value, options, onChange, ariaLabel }: SelectProps) {
+export function Select({ value, options, onChange, ariaLabel, disabled }: SelectProps) {
+  const wiring = useFieldControl({});
   return (
     <select
+      {...wiring}
       aria-label={ariaLabel}
       value={value}
+      disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className={FIELD}
+      className={controlClass}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -64,6 +64,8 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
 
 export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: DatePickerProps) {
   const { locale, t } = useI18n(formMessages);
+  // A button has no `required`; the Field's marker still shows it.
+  const { required: _required, ...wiring } = useFieldControl({});
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -93,7 +95,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
   };
 
   const dismissOnEscape = (e: KeyboardEvent) => {
-    if (open && isDismissKey(e.key)) {
+    if (open && e.key === 'Escape') {
       e.preventDefault();
       close();
     }
@@ -102,6 +104,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
   return (
     <div ref={ref} className="relative inline-block">
       <button
+        {...wiring}
         ref={trigger}
         type="button"
         aria-label={ariaLabel}
@@ -109,7 +112,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={dismissOnEscape}
-        className={`${FIELD} inline-flex items-center gap-2`}
+        className={`${controlClass} inline-flex items-center gap-2`}
         title={workdayOnly ? t('Weekdays only') : undefined}
       >
         <span className="tabular-nums">{value || t('Choose a date')}</span>

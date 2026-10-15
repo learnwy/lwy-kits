@@ -60,6 +60,8 @@ function recordingHandlers(log) {
     storeDelete: record('store.delete'),
     notify: record('notify'),
     open: record('open'),
+    clipboardWrite: record('clipboard.write'),
+    download: record('download', fixtures.downloadReply.result),
   };
 }
 
@@ -73,11 +75,25 @@ test('Rust-emitted requests reach the right handler with the right arguments', a
   const { sent, deliver } = scriptedServer(recordingHandlers(log));
   deliver(fixtures.callRequest);
   deliver(fixtures.storeSetRequest);
+  deliver(fixtures.clipboardRequest);
+  deliver(fixtures.downloadRequest);
   await settle();
   assert.deepEqual(log, [
     ['call', ...fixtures.callRequest.args],
     ['store.set', ...fixtures.storeSetRequest.args],
+    ['clipboard.write', ...fixtures.clipboardRequest.args],
+    ['download', ...fixtures.downloadRequest.args],
   ]);
+  // The download's reply is the Rust fixture reply.
+  const saved = sent.find((message) => message.id === fixtures.downloadRequest.id);
+  assert.deepEqual(
+    { id: saved.id, ok: saved.ok, result: saved.result },
+    {
+      id: fixtures.downloadReply.id,
+      ok: fixtures.downloadReply.ok,
+      result: fixtures.downloadReply.result,
+    },
+  );
   // The reply to the call request carries what the fixture reply does.
   const reply = sent.find((message) => message.id === fixtures.callRequest.id);
   assert.equal(reply.ok, true);
@@ -96,6 +112,8 @@ test('the server dispatches every contract method and nothing else', async () =>
     'store.delete': ['k'],
     notify: ['title', 'body'],
     open: ['https://example.com/'],
+    'clipboard.write': [{ mime: 'text/plain', text: 'x' }],
+    download: ['x.txt', { mime: 'text/plain', text: 'x' }],
   };
   for (const [index, method] of fixtures.methods.entries())
     deliver({ lwyHost: HOST_PROTOCOL, kind: 'request', id: index + 1, method, args: args[method] });

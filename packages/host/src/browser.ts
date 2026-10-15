@@ -52,6 +52,32 @@ export function connectHost(options: { timeoutMs?: number } = {}): Host & { clos
   );
 }
 
+let documentHost: (Host & { close(): void }) | null | undefined;
+
+/**
+ * This document's one host client, or `undefined` when the page has no host (a top-level
+ * window without a native bridge). Every caller in a document shares the client, so two
+ * clients never number requests on the same channel and resolve each other's replies.
+ */
+export function pageHost(): Host | undefined {
+  if (documentHost === undefined) {
+    try {
+      documentHost = connectHost();
+    } catch {
+      documentHost = null;
+    }
+  }
+  return documentHost ?? undefined;
+}
+
+/** Whether this document runs in a native shell's web view (a WebKit message handler). */
+export function hasNativeHost(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean((window as unknown as WebKitBridge).webkit?.messageHandlers?.[WEBKIT_HANDLER])
+  );
+}
+
 /**
  * Browser adapter for the shell: serve one iframe. Only messages whose source is that frame's
  * window and whose origin is `origin` are answered, and replies go to that window alone.

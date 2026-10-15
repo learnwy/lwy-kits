@@ -3,6 +3,7 @@ import {
   type Host,
   type HostCallResult,
   type HostChannel,
+  type HostDownloadOutcome,
   type HostEvent,
   type HostMethod,
   type HostPresentation,
@@ -59,6 +60,11 @@ export function createHostClient(
     },
     notify: (title, body) => request('notify', [title, body]) as Promise<void>,
     open: (url) => request('open', [url]) as Promise<void>,
+    clipboard: {
+      write: (content) => request('clipboard.write', [content]) as Promise<void>,
+    },
+    download: (name, content) =>
+      request('download', [name, content]) as Promise<HostDownloadOutcome>,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

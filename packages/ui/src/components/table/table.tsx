@@ -1,19 +1,53 @@
-// Table — generic typed data table. columns describe how to render each cell.
+// Table — generic typed data table. columns describe how to render each cell; the options add
+// a row-number column, a scroll box with a sticky header, and a compact density for wide data.
 import type { ReactNode } from 'react';
+import { useI18n } from '../../hooks/use-i18n';
+import { tableMessages } from './table.strings';
 import type { TableProps } from './types';
 
-export function Table<T extends Record<string, unknown>>({ columns, rows, label }: TableProps<T>) {
+const HEAD =
+  'border-b border-border bg-panel-2 text-left text-[11.5px] font-semibold uppercase tracking-wide text-fg-muted';
+
+export function Table<T extends object>({
+  columns,
+  rows,
+  label,
+  rowNumbers = false,
+  maxHeight,
+  compact = false,
+}: TableProps<T>) {
+  const { t } = useI18n(tableMessages);
+  const boxed = maxHeight !== undefined;
+  const pad = compact
+    ? 'max-w-[28ch] overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-1'
+    : 'px-[18px] py-2.5';
+  const stickyHead = boxed ? 'sticky top-0 z-[2]' : '';
   return (
-    <div className="overflow-x-auto">
-      <table aria-label={label} className="w-full border-collapse text-fs-4">
+    <div
+      className={
+        boxed
+          ? 'max-w-full overflow-auto rounded-[var(--radius-sm)] border border-border bg-panel'
+          : 'overflow-x-auto'
+      }
+      style={boxed ? { maxHeight } : undefined}
+    >
+      <table
+        aria-label={label}
+        className={`border-separate border-spacing-0 ${compact ? 'font-mono text-fs-3' : 'w-full text-fs-4'}`}
+      >
         <thead>
           <tr>
-            {columns.map((c) => (
+            {rowNumbers && (
               <th
-                key={c.key}
                 scope="col"
-                className="border-b border-border bg-panel-2 px-[18px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-fg-muted"
+                aria-label={t('Row number')}
+                className={`${HEAD} ${pad} ${boxed ? 'sticky top-0 left-0 z-[3]' : ''}`}
               >
+                #
+              </th>
+            )}
+            {columns.map((c) => (
+              <th key={c.key} scope="col" className={`${HEAD} ${pad} ${stickyHead}`}>
                 {c.label}
               </th>
             ))}
@@ -22,12 +56,24 @@ export function Table<T extends Record<string, unknown>>({ columns, rows, label 
         <tbody>
           {rows.map((row, i) => (
             <tr key={i} className="hover:bg-panel-2">
+              {rowNumbers && (
+                <th
+                  scope="row"
+                  className={`border-b border-border bg-panel text-left font-normal text-fg-muted tabular-nums ${pad} ${boxed ? 'sticky left-0 z-[1]' : ''}`}
+                >
+                  {i + 1}
+                </th>
+              )}
               {columns.map((c) => {
-                const cell = c.render ? c.render(row) : (row[c.key] as ReactNode);
+                const cell = c.render
+                  ? c.render(row)
+                  : ((row as Record<string, unknown>)[c.key] as ReactNode);
+                const tone = c.cellTone?.(row) === 'warn' ? 'bg-[var(--warn-soft)]' : '';
                 return (
                   <td
                     key={c.key}
-                    className={`border-b border-border px-[18px] py-2.5 align-top ${c.mono ? 'font-mono text-fs-3' : ''}`}
+                    title={c.cellTitle?.(row)}
+                    className={`border-b border-border align-top ${pad} ${c.mono ? 'font-mono text-fs-3' : ''} ${tone}`}
                   >
                     {cell == null ? '' : cell}
                   </td>
