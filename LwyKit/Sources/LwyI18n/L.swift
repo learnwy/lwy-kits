@@ -34,6 +34,27 @@ public enum L {
     public static func string(_ k: String.LocalizationValue, locale: Locale = AppLanguage.load().locale) -> String {
         String(localized: key(k, locale: locale))
     }
+
+    /// Looks up one of the keys the kit renders (`LwyKitStringKey`, generated from the kit's key
+    /// contract, which every product's catalog satisfies).
+    public static func key(_ k: LwyKitStringKey, locale: Locale = AppLanguage.load().locale) -> LocalizedStringResource {
+        key(String.LocalizationValue(k.rawValue), locale: locale)
+    }
+
+    /// A kit key as a plain `String`.
+    public static func string(_ k: LwyKitStringKey, locale: Locale = AppLanguage.load().locale) -> String {
+        String(localized: key(k, locale: locale))
+    }
+
+    /// A resource (a product's generated accessor) as a plain `String` in `locale`. Disfavored so
+    /// that a string literal still selects the `String.LocalizationValue` overload (tests look up
+    /// raw keys; `LocalizedStringResource` is also expressible by a literal).
+    @_disfavoredOverload
+    public static func string(_ resource: LocalizedStringResource, locale: Locale = AppLanguage.load().locale) -> String {
+        var resource = resource
+        resource.locale = locale
+        return String(localized: resource)
+    }
 }
 
 public extension Bundle {
@@ -49,18 +70,19 @@ public extension Bundle {
 
 //
 // Why call sites do not write string keys directly: a mistyped key does not fail to compile, it
-// just shows the raw key in the UI, and often only on some rarely used path. Named constants
-// move this class of error to compile time.
+// just shows the raw key in the UI, and often only on some rarely used path. The kit's keys are
+// the generated `LwyKitStringKey` cases (`L.key(.themeSystem)`), and a product's are its own
+// generated accessors; the SwiftLint rule `no_raw_l10n_key` rejects a quoted key.
 
 public extension L {
     // Theme
-    static var themeSystem: LocalizedStringResource { key("theme.system") }
-    static var themeLight: LocalizedStringResource { key("theme.light") }
-    static var themeDark: LocalizedStringResource { key("theme.dark") }
+    static var themeSystem: LocalizedStringResource { key(.themeSystem) }
+    static var themeLight: LocalizedStringResource { key(.themeLight) }
+    static var themeDark: LocalizedStringResource { key(.themeDark) }
 
     // Connection state
-    static var connConnected: LocalizedStringResource { key("conn.connected") }
-    static var connOffline: LocalizedStringResource { key("conn.offline") }
-    static var connUnauthorized: LocalizedStringResource { key("conn.unauthorized") }
-    static var connFingerprintMismatch: LocalizedStringResource { key("conn.fingerprintMismatch") }
+    static var connConnected: LocalizedStringResource { key(.connConnected) }
+    static var connOffline: LocalizedStringResource { key(.connOffline) }
+    static var connUnauthorized: LocalizedStringResource { key(.connUnauthorized) }
+    static var connFingerprintMismatch: LocalizedStringResource { key(.connFingerprintMismatch) }
 }

@@ -11,10 +11,10 @@ public enum AppPalette: String, CaseIterable, Sendable, Codable {
 
     public var label: LocalizedStringResource {
         switch self {
-        case .cobalt: L.key("palette.cobalt")
-        case .tide: L.key("palette.tide")
-        case .slate: L.key("palette.slate")
-        case .plum: L.key("palette.plum")
+        case .cobalt: L.key(.paletteCobalt)
+        case .tide: L.key(.paletteTide)
+        case .slate: L.key(.paletteSlate)
+        case .plum: L.key(.palettePlum)
         }
     }
 
@@ -52,8 +52,8 @@ public enum AppLayout: String, CaseIterable, Sendable, Codable {
 
     public var label: LocalizedStringResource {
         switch self {
-        case .workspace: L.key("layout.workspace")
-        case .focus: L.key("layout.focus")
+        case .workspace: L.key(.layoutWorkspace)
+        case .focus: L.key(.layoutFocus)
         }
     }
 

@@ -8,19 +8,19 @@ struct UtilityHashView: View {
     @Binding var algorithm: UtilityHashAlgorithm
     var body: some View {
         VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
-            Text(L.key("utilities.hashHint")).foregroundStyle(.secondary)
+            Text(L.key(.utilitiesHashHint)).foregroundStyle(.secondary)
             UtilityEditor(source: $draft.source)
             Picker(selection: $algorithm) {
                 ForEach(UtilityHashAlgorithm.allCases, id: \.self) { Text($0.label).tag($0) }
-            } label: { Text(L.key("utilities.algorithm")) }
+            } label: { Text(L.key(.utilitiesAlgorithm)) }
                 .pickerStyle(.segmented)
             HStack {
                 Button {
                     let source = draft.source, algorithm = algorithm
                     draft.job.run { try UtilityHash.digest(source, algorithm: algorithm) }
-                } label: { Text(L.key("utilities.hashCalculate")) }
+                } label: { Text(L.key(.utilitiesHashCalculate)) }
                     .buttonStyle(.borderedProminent)
-                Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
+                Button { draft.clear() } label: { Text(L.key(.utilitiesClear)) }
             }
             UtilityCalculationStatus(job: draft.job)
             if let output = draft.job.result { UtilityOutput(label: algorithm.label, value: output) }

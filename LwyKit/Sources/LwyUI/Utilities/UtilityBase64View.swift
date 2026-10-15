@@ -8,23 +8,23 @@ struct UtilityBase64View: View {
     @Bindable var draft: UtilityStringDraft
     var body: some View {
         VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
-            Text(L.key("utilities.base64Hint")).foregroundStyle(.secondary)
-            UtilityEditor(source: $draft.source, inputHint: L.key("utilities.base64Limit"))
+            Text(L.key(.utilitiesBase64Hint)).foregroundStyle(.secondary)
+            UtilityEditor(source: $draft.source, inputHint: L.key(.utilitiesBase64Limit))
             ViewThatFits(in: .horizontal) {
                 HStack { actions }
                 VStack(alignment: .leading) { actions }
             }
             UtilityCalculationStatus(job: draft.job)
-            if let output = draft.job.result { UtilityOutput(label: L.string("utilities.output", locale: locale), value: output) }
+            if let output = draft.job.result { UtilityOutput(label: L.string(.utilitiesOutput, locale: locale), value: output) }
         }
     }
 
     @ViewBuilder private var actions: some View {
         Button { let source = draft.source; draft.job.run { try UtilityBase64.encode(source) } }
-            label: { Text(L.key("utilities.encode")) }
+            label: { Text(L.key(.utilitiesEncode)) }
             .buttonStyle(.borderedProminent)
         Button { let source = draft.source; draft.job.run { try UtilityBase64.decode(source) } }
-            label: { Text(L.key("utilities.decode")) }
-        Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
+            label: { Text(L.key(.utilitiesDecode)) }
+        Button { draft.clear() } label: { Text(L.key(.utilitiesClear)) }
     }
 }

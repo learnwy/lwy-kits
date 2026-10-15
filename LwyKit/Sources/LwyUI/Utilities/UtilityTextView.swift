@@ -9,15 +9,15 @@ struct UtilityTextView: View {
     @State private var statistics = UtilityTask<UtilityTextStatistics>()
     var body: some View {
         VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
-            Text(L.key("utilities.textHint")).foregroundStyle(.secondary)
+            Text(L.key(.utilitiesTextHint)).foregroundStyle(.secondary)
             UtilityEditor(source: $draft.source)
             if let statistics = statistics.result {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], spacing: LwyTokens.Space.step3) {
-                    statistic("utilities.textCharacters", value: statistics.characters)
-                    statistic("utilities.textScalars", value: statistics.scalars)
-                    statistic("utilities.textBytes", value: statistics.bytes)
-                    statistic("utilities.textWords", value: statistics.words)
-                    statistic("utilities.textLines", value: statistics.lines)
+                    statistic(.utilitiesTextCharacters, value: statistics.characters)
+                    statistic(.utilitiesTextScalars, value: statistics.scalars)
+                    statistic(.utilitiesTextBytes, value: statistics.bytes)
+                    statistic(.utilitiesTextWords, value: statistics.words)
+                    statistic(.utilitiesTextLines, value: statistics.lines)
                 }
             }
             UtilityCalculationStatus(job: statistics)
@@ -26,7 +26,7 @@ struct UtilityTextView: View {
                 VStack(alignment: .leading) { actions }
             }
             UtilityCalculationStatus(job: draft.job)
-            if let output = draft.job.result { UtilityOutput(label: L.string("utilities.output", locale: locale), value: output) }
+            if let output = draft.job.result { UtilityOutput(label: L.string(.utilitiesOutput, locale: locale), value: output) }
         }
         .task(id: draft.revision) {
             let source = draft.source
@@ -35,7 +35,7 @@ struct UtilityTextView: View {
         .onDisappear { statistics.clear() }
     }
 
-    private func statistic(_ key: String.LocalizationValue, value: Int) -> some View {
+    private func statistic(_ key: LwyKitStringKey, value: Int) -> some View {
         VStack(alignment: .leading, spacing: LwyTokens.Space.step1) {
             Text(value.formatted()).font(.title2.monospacedDigit().bold())
             Text(L.key(key)).font(.caption).foregroundStyle(.secondary)
@@ -49,14 +49,14 @@ struct UtilityTextView: View {
                 draft.job.run { try UtilityText.transform(source, operation: operation) }
             } label: { Text(operationLabel(operation)) }
         }
-        Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
+        Button { draft.clear() } label: { Text(L.key(.utilitiesClear)) }
     }
 
     private func operationLabel(_ operation: UtilityTextOperation) -> LocalizedStringResource {
         switch operation {
-        case .uppercase: L.key("utilities.textUppercase")
-        case .lowercase: L.key("utilities.textLowercase")
-        case .deduplicateLines: L.key("utilities.textDedupe")
+        case .uppercase: L.key(.utilitiesTextUppercase)
+        case .lowercase: L.key(.utilitiesTextLowercase)
+        case .deduplicateLines: L.key(.utilitiesTextDedupe)
         }
     }
 }

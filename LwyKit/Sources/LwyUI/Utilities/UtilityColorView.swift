@@ -9,8 +9,8 @@ struct UtilityColorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
-            Text(L.key("utilities.colorHint")).foregroundStyle(.secondary)
-            TextField(L.string("utilities.colorInput", locale: locale), text: $source)
+            Text(L.key(.utilitiesColorHint)).foregroundStyle(.secondary)
+            TextField(L.string(.utilitiesColorInput, locale: locale), text: $source)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
@@ -22,22 +22,22 @@ struct UtilityColorView: View {
                     }
                     .frame(height: 120)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityLabel(L.string("utilities.preview", locale: locale))
+                    .accessibilityLabel(L.string(.utilitiesPreview, locale: locale))
                     HStack {
-                        Text(L.key("utilities.recognized"))
+                        Text(L.key(.utilitiesRecognized))
                         Text(color.format.rawValue).fontWeight(.semibold)
                     }.font(.caption).foregroundStyle(.secondary)
                 }
                 UtilityOutput(label: "HEX", value: color.hex)
                 UtilityOutput(label: "RGBA", value: color.rgbaDisplay,
-                              tag: color.rgbaRounded ? L.string("utilities.twoDecimal", locale: locale) : nil,
+                              tag: color.rgbaRounded ? L.string(.utilitiesTwoDecimal, locale: locale) : nil,
                               exactValue: color.rgba)
                 UtilityOutput(label: "HSLA", value: color.hslaDisplay,
-                              tag: color.hslaRounded ? L.string("utilities.twoDecimal", locale: locale) : nil,
+                              tag: color.hslaRounded ? L.string(.utilitiesTwoDecimal, locale: locale) : nil,
                               exactValue: color.hsla)
-                Text(L.key("utilities.hexHint")).font(.caption).foregroundStyle(.secondary)
+                Text(L.key(.utilitiesHexHint)).font(.caption).foregroundStyle(.secondary)
             } else if !source.isEmpty {
-                Label { Text(L.key("utilities.colorInvalid")) } icon: { AppIcon.warning.image }
+                Label { Text(L.key(.utilitiesColorInvalid)) } icon: { AppIcon.warning.image }
                     .foregroundStyle(.token(.crit))
             }
         }

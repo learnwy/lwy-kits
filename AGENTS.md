@@ -51,3 +51,11 @@ Only Swift applies here: `make lint` runs SwiftFormat and SwiftLint (`.swiftlint
 holds the findings carried from lwy with the moved files; remove an entry when its code is fixed,
 never add one), `make test` runs `swift test` in `LwyKit/` (the freshness test needs `cargo`), and
 `make check` runs both. `Tokens.swift` and `AppIcon.swift` come from `make generate`.
+
+The kit holds no wording. `LwyKit/i18n/keys.json` lists every key the kit's views look up;
+`make i18n` (lwy-i18n, `i18n.toml`) renders it as `LwyI18n/LwyKitStringKey.swift`, and kit code
+writes `L.key(.utilitiesCopy)`, never a quoted key (SwiftLint `no_raw_l10n_key`; `no_cjk_literal`
+and `no_cjk_comment` are on too). `make i18n-check` (in `make check`) fails on a stale enum, a
+contract key no kit source names, or CJK text in the sources. Adding a key is a contract change:
+add it to `keys.json`, regenerate, and add its text to every product's catalog (lwy's
+`lwy-i18n check` reads this file and fails until it does).

@@ -95,13 +95,13 @@ public struct ClientWorkspaceView: View {
             guard !Task.isCancelled, navigation.selection != nil, selected == nil else { return }
             navigation.select(registry?.initialSelection, session: session)
         }
-        .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $navigation.requiresConfirmation,
+        .confirmationDialog(Text(L.key(.workspaceDiscardTitle)), isPresented: $navigation.requiresConfirmation,
                             titleVisibility: .visible) {
             Button(role: .destructive) { navigation.confirmDiscard(session: session) }
-                label: { Text(L.key("workspace.discard")) }
+                label: { Text(L.key(.workspaceDiscard)) }
             Button(role: .cancel) { navigation.cancel() }
-                label: { Text(L.key("workspace.keepEditing")) }
-        } message: { Text(L.key("workspace.discardHint")) }
+                label: { Text(L.key(.workspaceKeepEditing)) }
+        } message: { Text(L.key(.workspaceDiscardHint)) }
     }
 
     /// The group the middle column lists: the browsed one, else the selected feature's.
@@ -136,7 +136,7 @@ public struct ClientWorkspaceView: View {
             // A registry fetch that failed used to be silent: the hosted features just never
             // appeared. Say so where they would have been listed.
             if hostsExtensions, let failure = session.attachment(ExtensionHostAttachment.self).failure {
-                Label { Text(L.key("workspace.extensionRegistryFailed")) } icon: { AppIcon.warning.image }
+                Label { Text(L.key(.workspaceExtensionRegistryFailed)) } icon: { AppIcon.warning.image }
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .help(Text(verbatim: failure))
@@ -167,16 +167,16 @@ public struct ClientWorkspaceView: View {
     @ToolbarContentBuilder private var workspaceActions: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button { showAppearance = true } label: { AppIcon.palette.image }
-                .accessibilityLabel(Text(L.key("settings.personalize")))
-                .help(Text(L.key("settings.personalize")))
+                .accessibilityLabel(Text(L.key(.settingsPersonalize)))
+                .help(Text(L.key(.settingsPersonalize)))
             // With the form in Settings the connection is configured once there; the toolbar
             // keeps no entry for it, and the notice below the heading leads there when needed.
             if connectionPlacement == .sheet {
                 Button { showConnection = true } label: {
                     (session.connected ? AppIcon.network : AppIcon.networkOffline).image
                 }
-                .accessibilityLabel(Text(L.key("workspace.connection")))
-                .help(Text(L.key("workspace.connection")))
+                .accessibilityLabel(Text(L.key(.workspaceConnection)))
+                .help(Text(L.key(.workspaceConnection)))
             }
         }
     }
@@ -188,7 +188,7 @@ public struct ClientWorkspaceView: View {
                 Text(feature.title(locale: locale)).font(.title3.weight(.semibold))
                 Spacer()
                 if feature.group == .tools {
-                    Text(L.key("workspace.localOnly"))
+                    Text(L.key(.workspaceLocalOnly))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -199,8 +199,8 @@ public struct ClientWorkspaceView: View {
     @ViewBuilder private var selectedFeature: some View {
         if registry == nil {
             ContentUnavailableView {
-                Label { Text(L.key("workspace.invalidRegistration")) } icon: { AppIcon.warning.image }
-            } description: { Text(L.key("workspace.invalidRegistrationHint")) }
+                Label { Text(L.key(.workspaceInvalidRegistration)) } icon: { AppIcon.warning.image }
+            } description: { Text(L.key(.workspaceInvalidRegistrationHint)) }
         } else if let feature = selected {
             // The split view's detail column is the page's navigation host. A NavigationStack
             // nested here built every page twice at launch, losing its first state; a page that
@@ -211,7 +211,7 @@ public struct ClientWorkspaceView: View {
             .id(feature.refreshesWithConnection ? "\(feature.id)-\(session.generation)" : feature.id)
         } else {
             ContentUnavailableView {
-                Label { Text(L.key("workspace.selectFeature")) } icon: { AppIcon.grid.image }
+                Label { Text(L.key(.workspaceSelectFeature)) } icon: { AppIcon.grid.image }
             }
         }
     }
@@ -232,14 +232,14 @@ public struct ClientWorkspaceView: View {
 extension ClientWorkspaceView {
     private func groupTitle(_ group: ClientFeatureGroup) -> LocalizedStringResource {
         switch group {
-        case .workspace: L.key("layout.workspace")
-        case .manage: L.key("workspace.manage")
-        case .learn: L.key("workspace.learn")
-        case .work: L.key("workspace.work")
-        case .runtime: L.key("workspace.runtime")
-        case .tools: L.key("workspace.tools")
-        case .device: L.key("workspace.device")
-        case .research: L.key("workspace.research")
+        case .workspace: L.key(.layoutWorkspace)
+        case .manage: L.key(.workspaceManage)
+        case .learn: L.key(.workspaceLearn)
+        case .work: L.key(.workspaceWork)
+        case .runtime: L.key(.workspaceRuntime)
+        case .tools: L.key(.workspaceTools)
+        case .device: L.key(.workspaceDevice)
+        case .research: L.key(.workspaceResearch)
         }
     }
 

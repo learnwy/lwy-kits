@@ -10,6 +10,7 @@ STANDARDS := $(abspath $(CURDIR)/../standards)
 DESIGN := $(abspath $(CURDIR)/../design)
 DESIGN_GEN := cargo run --quiet --manifest-path "$(DESIGN)/Cargo.toml" --bin lwy-design-gen --
 WIRE_GEN := cargo run --quiet --manifest-path "$(DESIGN)/Cargo.toml" --bin lwy-wire-gen --
+I18N := cargo run --quiet --manifest-path "$(DESIGN)/Cargo.toml" --bin lwy-i18n --
 
 .PHONY: siblings
 siblings:
@@ -21,7 +22,15 @@ siblings:
 		exit 1; }
 
 .PHONY: check
-check: editorconfig lint test docs ## .editorconfig parity, SwiftFormat lint, SwiftLint strict, the package tests, the DocC build
+check: editorconfig i18n-check lint test docs ## .editorconfig parity, i18n, SwiftFormat lint, SwiftLint strict, the package tests, the DocC build
+
+.PHONY: i18n
+i18n: siblings ## Regenerate LwyKitStringKey.swift from the kit's key contract (LwyKit/i18n/keys.json)
+	$(I18N) generate --manifest i18n.toml
+
+.PHONY: i18n-check
+i18n-check: siblings ## The key enum is fresh, every contract key is used, no CJK in the kit's sources
+	$(I18N) check --manifest i18n.toml
 
 # DocC archives of every library, built from symbol graphs with the toolchain's docc (no package
 # plugin) into a never-indexed directory that git ignores.

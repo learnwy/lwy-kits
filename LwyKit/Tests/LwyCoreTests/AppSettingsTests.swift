@@ -2,13 +2,13 @@ import Foundation
 @testable import LwyCore
 import Testing
 
-@Suite("设置持久化与首次引导（AC-25/AC-26）")
+@Suite("Settings persistence and first-run onboarding (AC-25/AC-26)")
 struct AppSettingsTests {
     private func freshDefaults() -> UserDefaults {
         UserDefaults(suiteName: "lwy.test.settings.\(UUID().uuidString)")!
     }
 
-    @Test("未配保存目录 = 需要引导")
+    @Test("No save folder configured means onboarding is needed")
     func needsOnboardingWhenNoDir() {
         // This is exactly item 2 of the user's feedback: on first entry nobody asked where to save.
         #expect(AppSettings.default.needsOnboarding)
@@ -17,7 +17,7 @@ struct AppSettingsTests {
         #expect(s.needsOnboarding == false)
     }
 
-    @Test("存取往返")
+    @Test("Save and load round trip")
     func roundTrip() {
         let d = freshDefaults()
         var s = AppSettings.default
@@ -53,19 +53,19 @@ struct AppSettingsTests {
         #expect(loaded.keepDisplayAwake == false)
     }
 
-    @Test("无存储时回退默认")
+    @Test("Nothing stored falls back to the defaults")
     func defaultsWhenEmpty() {
         #expect(SettingsStore.load(freshDefaults()) == .default)
     }
 
-    @Test("损坏数据回退默认而非崩溃")
+    @Test("Corrupt data falls back to the defaults instead of crashing")
     func corruptFallsBack() {
         let d = freshDefaults()
         d.set(Data("not json".utf8), forKey: SettingsStore.key)
         #expect(SettingsStore.load(d) == .default)
     }
 
-    @Test("越界值被夹回合法区间——不信任存储值")
+    @Test("Out-of-range values are clamped into range — stored values are not trusted")
     func outOfRangeIsClamped() {
         // Hand-edited plists and downgrade installs can both write out-of-range values; 0ms polling would burn CPU.
         var s = AppSettings.default
@@ -82,7 +82,7 @@ struct AppSettingsTests {
         #expect(c2.historyLimit == 10000)
     }
 
-    @Test("越界值在存盘时就被夹住，不污染磁盘")
+    @Test("Out-of-range values are clamped on save and never reach the disk")
     func saveSanitizes() {
         let d = freshDefaults()
         var s = AppSettings.default

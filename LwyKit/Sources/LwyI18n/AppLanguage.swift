@@ -14,9 +14,9 @@ public enum AppLanguage: String, CaseIterable, Sendable, Codable {
 
     public var label: LocalizedStringResource {
         switch self {
-        case .system: L.key("language.system")
-        case .english: L.key("language.english")
-        case .simplifiedChinese: L.key("language.chinese")
+        case .system: L.key(.languageSystem)
+        case .english: L.key(.languageEnglish)
+        case .simplifiedChinese: L.key(.languageChinese)
         }
     }
 }

@@ -44,7 +44,7 @@ struct UtilityOutput: View {
                 }
                 Spacer()
                 UtilityCopyButton(value: exactValue ?? value)
-                    .accessibilityLabel(L.string("utilities.copy", locale: locale) + " " + label)
+                    .accessibilityLabel(L.string(.utilitiesCopy, locale: locale) + " " + label)
             }
             Text(value).font(.system(.body, design: .monospaced)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -70,7 +70,7 @@ struct UtilityCopyButton: View {
             #endif
         } label: {
             Label {
-                Text(L.key(copied ? "utilities.copied" : "utilities.copy"))
+                Text(L.key(copied ? .utilitiesCopied : .utilitiesCopy))
             } icon: { (copied ? AppIcon.check : AppIcon.copy).image }
         }
         .buttonStyle(.borderless)

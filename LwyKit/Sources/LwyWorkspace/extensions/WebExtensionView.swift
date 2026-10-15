@@ -297,15 +297,15 @@ public struct WebExtensionView: View {
                                     services: host.services(for: extensionID), failed: $failed)
             } else {
                 ContentUnavailableView {
-                    Label { Text(L.key("workspace.extensionUnavailable")) } icon: { AppIcon.networkOffline.image }
-                } description: { Text(L.key("workspace.extensionUnavailableHint")) }
+                    Label { Text(L.key(.workspaceExtensionUnavailable)) } icon: { AppIcon.networkOffline.image }
+                } description: { Text(L.key(.workspaceExtensionUnavailableHint)) }
             }
         }
         .alert(host.notices.last?.title ?? "", isPresented: Binding(
             get: { !host.notices.isEmpty },
             set: { shown in if !shown { host.notices.removeAll() } }
         )) {
-            Button(role: .cancel) {} label: { Text(L.key("workspace.dismissNotice")) }
+            Button(role: .cancel) {} label: { Text(L.key(.workspaceDismissNotice)) }
         } message: {
             if let body = host.notices.last?.body { Text(verbatim: body) }
         }

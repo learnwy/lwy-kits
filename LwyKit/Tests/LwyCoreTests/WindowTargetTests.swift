@@ -2,10 +2,10 @@ import Foundation
 @testable import LwyCore
 import Testing
 
-@Suite("多窗口：身份与复用（AC-20）")
+@Suite("Multiple windows: identity and reuse (AC-20)")
 struct WindowTargetTests {
     /// The core of AC-20: "when a feature is requested from the menu bar or a hotkey, reuse the existing window instead of opening a duplicate".
-    @Test("同一目标第二次请求应复用，不新开")
+    @Test("A second request for the same target reuses the window instead of opening another")
     func secondRequestReuses() {
         let r = WindowRegistry()
         #expect(r.requestOpen(.annotate(shotID: "s1")) == true, "the first request should open a new window")
@@ -13,7 +13,7 @@ struct WindowTargetTests {
         #expect(r.count == 1)
     }
 
-    @Test("不同截图各开各的窗")
+    @Test("Different screenshots each get their own window")
     func differentShotsGetOwnWindows() {
         let r = WindowRegistry()
         #expect(r.requestOpen(.annotate(shotID: "s1")))
@@ -21,7 +21,7 @@ struct WindowTargetTests {
         #expect(r.count == 2)
     }
 
-    @Test("不同 boundary 的主窗互不干扰")
+    @Test("Main windows of different boundaries do not interfere")
     func mainWindowsAreScopedByBoundary() {
         let r = WindowRegistry()
         #expect(r.requestOpen(.main(boundary: "base")))
@@ -30,7 +30,7 @@ struct WindowTargetTests {
         #expect(r.count == 2)
     }
 
-    @Test("设置窗恒单例")
+    @Test("The settings window is always a singleton")
     func settingsIsSingleton() {
         let r = WindowRegistry()
         #expect(r.requestOpen(.settings))
@@ -39,7 +39,7 @@ struct WindowTargetTests {
         #expect(WindowTarget.settings.sceneID == "main")
     }
 
-    @Test("关闭后可再次打开")
+    @Test("A closed window can be opened again")
     func closeThenReopen() {
         let r = WindowRegistry()
         _ = r.requestOpen(.annotate(shotID: "s1"))
@@ -48,7 +48,7 @@ struct WindowTargetTests {
         #expect(r.requestOpen(.annotate(shotID: "s1")), "it should be possible to reopen after closing")
     }
 
-    @Test("去重键不串台")
+    @Test("Dedupe keys do not collide")
     func dedupeKeysDoNotCollide() {
         let keys = Set([
             WindowTarget.main(boundary: "base").dedupeKey,

@@ -7,14 +7,14 @@ public enum DeveloperTool: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: LocalizedStringResource {
         switch self {
-        case .color: L.key("utilities.color")
-        case .json: L.key("utilities.json")
-        case .date: L.key("utilities.date")
-        case .base64: L.key("utilities.base64")
-        case .url: L.key("utilities.url")
-        case .hash: L.key("utilities.hash")
-        case .uuid: L.key("utilities.uuid")
-        case .text: L.key("utilities.text")
+        case .color: L.key(.utilitiesColor)
+        case .json: L.key(.utilitiesJson)
+        case .date: L.key(.utilitiesDate)
+        case .base64: L.key(.utilitiesBase64)
+        case .url: L.key(.utilitiesUrl)
+        case .hash: L.key(.utilitiesHash)
+        case .uuid: L.key(.utilitiesUuid)
+        case .text: L.key(.utilitiesText)
         }
     }
 

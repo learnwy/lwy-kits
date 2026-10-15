@@ -28,14 +28,14 @@ struct WorkspaceConnectionNotice: View {
         HStack(spacing: LwyTokens.Space.step3) {
             AppIcon.warning.image.foregroundStyle(.token(.warn))
             VStack(alignment: .leading, spacing: 2) {
-                Text(L.key(notice == .refused ? "workspace.tokenRejected" : "workspace.notConnected"))
+                Text(L.key(notice == .refused ? .workspaceTokenRejected : .workspaceNotConnected))
                     .font(.callout.weight(.semibold))
-                Text(L.key("workspace.needsConnection"))
+                Text(L.key(.workspaceNeedsConnection))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: LwyTokens.Space.step3)
             Button(action: open) {
-                Text(L.key(placement == .settingsFeature ? "workspace.openSettings" : "workspace.connection"))
+                Text(L.key(placement == .settingsFeature ? .workspaceOpenSettings : .workspaceConnection))
             }
             .accessibilityIdentifier("workspace.openConnectionSettings")
         }

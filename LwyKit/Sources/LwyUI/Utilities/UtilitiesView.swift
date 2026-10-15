@@ -12,7 +12,7 @@ public struct UtilitiesView: View {
         VStack(spacing: 0) {
             Picker(selection: $tool) {
                 ForEach(DeveloperTool.allCases) { tool in Text(tool.title).tag(tool) }
-            } label: { Text(L.key("utilities.tool")) }
+            } label: { Text(L.key(.utilitiesTool)) }
                 .padding()
             UtilityToolView(tool: tool, drafts: drafts)
         }
@@ -44,7 +44,7 @@ public struct UtilityToolView: View {
                         .background(palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                     VStack(alignment: .leading, spacing: 5) {
                         Text(tool.title).font(.largeTitle.bold())
-                        Text(L.key("utilities.offline")).font(.callout).foregroundStyle(.secondary)
+                        Text(L.key(.utilitiesOffline)).font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 Group {

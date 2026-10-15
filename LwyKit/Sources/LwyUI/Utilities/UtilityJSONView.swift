@@ -5,13 +5,13 @@ import SwiftUI
 
 private func kindLabel(_ kind: UtilityJSONFixKind, locale: Locale) -> String {
     switch kind {
-    case .unquotedKey: L.string("utilities.fix.unquoted-key", locale: locale)
-    case .singleQuote: L.string("utilities.fix.single-quote", locale: locale)
-    case .smartQuote: L.string("utilities.fix.smart-quote", locale: locale)
-    case .trailingComma: L.string("utilities.fix.trailing-comma", locale: locale)
-    case .missingComma: L.string("utilities.fix.missing-comma", locale: locale)
-    case .misplacedQuote: L.string("utilities.fix.misplaced-quote", locale: locale)
-    case .pythonLiteral: L.string("utilities.fix.python-literal", locale: locale)
+    case .unquotedKey: L.string(.utilitiesFixUnquotedKey, locale: locale)
+    case .singleQuote: L.string(.utilitiesFixSingleQuote, locale: locale)
+    case .smartQuote: L.string(.utilitiesFixSmartQuote, locale: locale)
+    case .trailingComma: L.string(.utilitiesFixTrailingComma, locale: locale)
+    case .missingComma: L.string(.utilitiesFixMissingComma, locale: locale)
+    case .misplacedQuote: L.string(.utilitiesFixMisplacedQuote, locale: locale)
+    case .pythonLiteral: L.string(.utilitiesFixPythonLiteral, locale: locale)
     }
 }
 
@@ -21,28 +21,28 @@ struct UtilityJSONView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
-            Text(L.key("utilities.jsonHint")).foregroundStyle(.secondary)
-            Text(L.key("utilities.jsonInput")).font(.headline)
+            Text(L.key(.utilitiesJsonHint)).foregroundStyle(.secondary)
+            Text(L.key(.utilitiesJsonInput)).font(.headline)
             TextEditor(text: $draft.source)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
                 .frame(minHeight: 160, maxHeight: 260)
                 .overlay(RoundedRectangle(cornerRadius: LwyTokens.Radius.md).stroke(.secondary.opacity(0.3)))
-                .accessibilityLabel(L.string("utilities.jsonInput", locale: locale))
+                .accessibilityLabel(L.string(.utilitiesJsonInput, locale: locale))
             HStack(spacing: LwyTokens.Space.step5) {
-                Toggle(isOn: $draft.deep) { Text(L.key("utilities.deep")) }
-                Toggle(isOn: $draft.autoFix) { Text(L.key("utilities.autoFix")) }
+                Toggle(isOn: $draft.deep) { Text(L.key(.utilitiesDeep)) }
+                Toggle(isOn: $draft.autoFix) { Text(L.key(.utilitiesAutoFix)) }
             }
             HStack {
-                Button { draft.inspect() } label: { Text(L.key("utilities.inspect")) }
+                Button { draft.inspect() } label: { Text(L.key(.utilitiesInspect)) }
                     .buttonStyle(.borderedProminent)
                     .disabled(draft.source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Spacer()
                 if !draft.source.isEmpty {
                     UtilityCopyButton(value: draft.source)
-                        .accessibilityLabel(L.string("utilities.copy", locale: locale) + " " + L.string("utilities.jsonInput", locale: locale))
+                        .accessibilityLabel(L.string(.utilitiesCopy, locale: locale) + " " + L.string(.utilitiesJsonInput, locale: locale))
                 }
-                Button { draft.clear() } label: { Text(L.key("utilities.clear")) }
+                Button { draft.clear() } label: { Text(L.key(.utilitiesClear)) }
             }
             if let error = draft.job.error as? UtilityJSONError {
                 Label { Text(errorText(error)) } icon: { AppIcon.warning.image }
@@ -53,9 +53,9 @@ struct UtilityJSONView: View {
                 HStack(spacing: LwyTokens.Space.step3) {
                     Label { Text(result.nodeCount.formatted()) } icon: { AppIcon.json.image }
                     Spacer()
-                    Text("+\(result.parseCount) " + L.string("utilities.parseTag", locale: locale))
+                    Text("+\(result.parseCount) " + L.string(.utilitiesParseTag, locale: locale))
                     if result.repaired {
-                        Text("+\(fixTotal(result)) " + L.string("utilities.autoFixedTag", locale: locale))
+                        Text("+\(fixTotal(result)) " + L.string(.utilitiesAutoFixedTag, locale: locale))
                             .foregroundStyle(.token(.warn))
                             .help(result.repairs
                                 .map { "\(kindLabel($0.kind, locale: locale)) ×\($0.count)" }
@@ -63,16 +63,16 @@ struct UtilityJSONView: View {
                     }
                 }.font(.caption).foregroundStyle(.secondary)
                 if result.warnings.contains(.decodeLimit) {
-                    Label { Text(L.key("utilities.decodeLimit")) } icon: { AppIcon.warning.image }
+                    Label { Text(L.key(.utilitiesDecodeLimit)) } icon: { AppIcon.warning.image }
                         .foregroundStyle(.token(.warn))
                 }
                 if result.warnings.contains(.numberPrecision) {
-                    Label { Text(L.key("utilities.numberPrecision")) } icon: { AppIcon.warning.image }
+                    Label { Text(L.key(.utilitiesNumberPrecision)) } icon: { AppIcon.warning.image }
                         .foregroundStyle(.token(.warn))
                 }
                 UtilityJSONNodeView(node: result.root, depth: 0)
             }
-            Text(L.key("utilities.jsonLimits")).font(.caption).foregroundStyle(.secondary)
+            Text(L.key(.utilitiesJsonLimits)).font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -82,10 +82,10 @@ struct UtilityJSONView: View {
 
     private func errorText(_ error: UtilityJSONError) -> LocalizedStringResource {
         switch error {
-        case .invalidJSON: L.key("utilities.jsonInvalid")
-        case .inputTooLarge: L.key("utilities.jsonTooLarge")
-        case .depthLimit: L.key("utilities.jsonTooDeep")
-        case .nodeLimit: L.key("utilities.jsonTooManyNodes")
+        case .invalidJSON: L.key(.utilitiesJsonInvalid)
+        case .inputTooLarge: L.key(.utilitiesJsonTooLarge)
+        case .depthLimit: L.key(.utilitiesJsonTooDeep)
+        case .nodeLimit: L.key(.utilitiesJsonTooManyNodes)
         }
     }
 }
@@ -119,7 +119,7 @@ private struct UtilityJSONNodeView: View {
                 DisclosureGroup {
                     Text(original).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                 } label: {
-                    Text(L.key("utilities.originalString")).font(.caption).foregroundStyle(.secondary)
+                    Text(L.key(.utilitiesOriginalString)).font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -131,14 +131,14 @@ private struct UtilityJSONNodeView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(node.label).fontWeight(.semibold).lineLimit(2)
                 if node.parseCount > 0 {
-                    Text("+\(node.parseCount) " + L.string("utilities.parseTag", locale: locale))
+                    Text("+\(node.parseCount) " + L.string(.utilitiesParseTag, locale: locale))
                         .font(.caption2.bold())
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.tint.opacity(0.14), in: Capsule())
                         .foregroundStyle(.tint)
                 }
                 if node.fixed == true {
-                    Text("+\(node.fixCount ?? 0) " + L.string("utilities.fixedTag", locale: locale))
+                    Text("+\(node.fixCount ?? 0) " + L.string(.utilitiesFixedTag, locale: locale))
                         .font(.caption2.bold())
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.token(.warnSoft), in: Capsule())

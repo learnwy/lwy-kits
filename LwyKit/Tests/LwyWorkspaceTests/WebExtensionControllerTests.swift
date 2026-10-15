@@ -149,8 +149,8 @@ struct WebExtensionDialogTests {
         #expect(await web.answer(.confirm(message: "Delete?"), from: page, over: nil) == .cancelled)
         _ = await web.answer(.alert(message: "Saved"), from: page, over: nil)
         #expect(presenter.shown == [.confirm(message: "Delete?"), .confirm(message: "Delete?"), .alert(message: "Saved")])
-        #expect(WebDialog.confirm(message: "x").buttonKeys == ["workspace.dialogOK", "workspace.dialogCancel"])
-        #expect(WebDialog.alert(message: "x").buttonKeys == ["workspace.dialogOK"])
+        #expect(WebDialog.confirm(message: "x").buttonKeys == [.workspaceDialogOK, .workspaceDialogCancel])
+        #expect(WebDialog.alert(message: "x").buttonKeys == [.workspaceDialogOK])
         #expect(WebDialog.prompt(message: "x", defaultText: nil).buttonKeys.count == 2)
     }
 

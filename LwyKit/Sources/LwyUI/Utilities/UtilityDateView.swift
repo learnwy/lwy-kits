@@ -10,32 +10,32 @@ struct UtilityDateView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: LwyTokens.Space.step4) {
-            Text(L.key("utilities.dateHint")).foregroundStyle(.secondary)
+            Text(L.key(.utilitiesDateHint)).foregroundStyle(.secondary)
             Picker(selection: $mode) {
                 Text("ISO 8601").tag(UtilityDateInput.iso)
-                Text(L.key("utilities.seconds")).tag(UtilityDateInput.seconds)
-                Text(L.key("utilities.milliseconds")).tag(UtilityDateInput.milliseconds)
-            } label: { Text(L.key("utilities.dateFormat")) }
+                Text(L.key(.utilitiesSeconds)).tag(UtilityDateInput.seconds)
+                Text(L.key(.utilitiesMilliseconds)).tag(UtilityDateInput.milliseconds)
+            } label: { Text(L.key(.utilitiesDateFormat)) }
                 .pickerStyle(.menu)
             TextField(placeholder, text: $source)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
-                .accessibilityLabel(L.string("utilities.dateInput", locale: locale))
+                .accessibilityLabel(L.string(.utilitiesDateInput, locale: locale))
             Button {
                 if let value = UtilityDate.now(Date()) {
                     mode = .iso
                     source = value.utc
                 }
-            } label: { Label { Text(L.key("utilities.now")) } icon: { AppIcon.date.image } }
+            } label: { Label { Text(L.key(.utilitiesNow)) } icon: { AppIcon.date.image } }
             if let date = UtilityDate.parse(source, as: mode) {
                 UtilityOutput(label: "UTC · ISO 8601", value: date.utc)
-                UtilityOutput(label: L.string("utilities.local", locale: locale) + " · " + TimeZone.current.identifier,
+                UtilityOutput(label: L.string(.utilitiesLocal, locale: locale) + " · " + TimeZone.current.identifier,
                               value: date.local(timeZone: .current, locale: locale))
-                UtilityOutput(label: L.string("utilities.epochSeconds", locale: locale), value: date.seconds)
-                UtilityOutput(label: L.string("utilities.epochMilliseconds", locale: locale), value: String(date.milliseconds))
+                UtilityOutput(label: L.string(.utilitiesEpochSeconds, locale: locale), value: date.seconds)
+                UtilityOutput(label: L.string(.utilitiesEpochMilliseconds, locale: locale), value: String(date.milliseconds))
             } else if !source.isEmpty {
-                Label { Text(L.key("utilities.dateInvalid")) } icon: { AppIcon.warning.image }
+                Label { Text(L.key(.utilitiesDateInvalid)) } icon: { AppIcon.warning.image }
                     .foregroundStyle(.token(.crit))
             }
         }

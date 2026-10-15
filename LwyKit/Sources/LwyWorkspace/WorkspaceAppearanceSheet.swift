@@ -11,10 +11,10 @@ struct WorkspaceAppearanceSheet: View {
         NavigationStack {
             SettingsView(theme: Binding(get: { AppTheme(rawValue: themeValue) ?? .system },
                                         set: { themeValue = $0.rawValue }))
-                .navigationTitle(Text(L.key("settings.personalize")))
+                .navigationTitle(Text(L.key(.settingsPersonalize)))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: { Text(L.key("workspace.done")) }
+                        Button { dismiss() } label: { Text(L.key(.workspaceDone)) }
                     }
                 }
         }

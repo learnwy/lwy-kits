@@ -18,7 +18,7 @@ public enum ShellFeatures {
     /// The settings feature, with the product's view and title. It belongs to the Device group:
     /// it configures this client, so nothing the shell registers lands in the legacy `workspace`
     /// catch-all.
-    public static func settings(title: LocalizedStringResource = L.key("settings.title"),
+    public static func settings(title: LocalizedStringResource = L.key(.settingsTitle),
                                 content: @escaping ClientFeatureContent) -> ClientFeature {
         ClientFeature(id: settingsID, title: title, icon: .settings, group: .device,
                       refreshesWithConnection: false, content: content)

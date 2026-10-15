@@ -20,15 +20,15 @@ public enum WebDialog: Equatable, Sendable {
     }
 
     /// Catalog keys of the buttons, the accepting one first. An alert only acknowledges.
-    public var buttonKeys: [String] {
+    public var buttonKeys: [LwyKitStringKey] {
         switch self {
         case .alert: [Self.okKey]
         case .confirm, .prompt: [Self.okKey, Self.cancelKey]
         }
     }
 
-    public static let okKey = "workspace.dialogOK"
-    public static let cancelKey = "workspace.dialogCancel"
+    public static let okKey = LwyKitStringKey.workspaceDialogOK
+    public static let cancelKey = LwyKitStringKey.workspaceDialogCancel
 }
 
 /// The person's answer to a ``WebDialog``.
@@ -51,7 +51,7 @@ public extension WebDialog {
         let alert = NSAlert()
         alert.messageText = dialog.message
         for key in dialog.buttonKeys {
-            alert.addButton(withTitle: L.string(String.LocalizationValue(key)))
+            alert.addButton(withTitle: L.string(key))
         }
         var field: NSTextField?
         if case let .prompt(_, defaultText) = dialog {
@@ -79,7 +79,7 @@ public extension WebDialog {
             if case let .prompt(_, defaultText) = dialog {
                 controller.addTextField { $0.text = defaultText }
             }
-            let titles = dialog.buttonKeys.map { L.string(String.LocalizationValue($0)) }
+            let titles = dialog.buttonKeys.map { L.string($0) }
             controller.addAction(UIAlertAction(title: titles[0], style: .default) { [weak controller] _ in
                 let text = MainActor.assumeIsolated { controller?.textFields?.first?.text }
                 continuation.resume(returning: .accepted(text: text))

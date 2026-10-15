@@ -1,0 +1,19 @@
+# lwy-apple's i18n manifest, read by `lwy-i18n` (libs/design/crates/lwy-i18n). The kit owns no
+# wording: `LwyKit/i18n/keys.json` lists the keys the kit looks up, `make i18n` renders them as the
+# `LwyKitStringKey` enum its call sites use, and each product's catalog must define every key
+# (the product names the same file under `[[apple]] contracts`). `make check` runs `make i18n-check`
+# (the enum is fresh, every key is used by a kit source, no CJK text in the kit's sources).
+
+[audit]
+include = ["LwyKit/Sources/**", "LwyKit/i18n/**"]
+
+[[allow]]
+paths = ["LwyKit/Sources/LwyTestStrings/Resources/Localizable.xcstrings"]
+class = "fixture"
+reason = "The synthetic catalog the kit's own tests look keys up in; its Chinese text is what the tests assert."
+
+[[kit]]
+contract = "LwyKit/i18n/keys.json"
+swift = "LwyKit/Sources/LwyI18n/LwyKitStringKey.swift"
+swift_type = "LwyKitStringKey"
+sources = ["LwyKit/Sources/**/*.swift"]

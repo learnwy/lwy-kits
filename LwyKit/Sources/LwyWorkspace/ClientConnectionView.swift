@@ -37,17 +37,17 @@ public struct ClientConnectionSettings: View {
     public var body: some View {
         Form {
             Section {
-                TextField(text: $endpoint) { Text(L.key("workspace.endpoint")) }
+                TextField(text: $endpoint) { Text(L.key(.workspaceEndpoint)) }
                     .textContentType(.URL)
                     .autocorrectionDisabled()
-                SecureField(text: $token) { Text(L.key("workspace.token")) }
+                SecureField(text: $token) { Text(L.key(.workspaceToken)) }
                     .autocorrectionDisabled()
-                Text(L.key("workspace.sessionHint"))
+                Text(L.key(.workspaceSessionHint))
                     .font(.caption).foregroundStyle(.secondary)
-                if let error { Text(L.key(String.LocalizationValue(Self.messageKey(for: error)))).foregroundStyle(.token(.crit)) }
+                if let error { Text(L.key(Self.messageKey(for: error))).foregroundStyle(.token(.crit)) }
                 Button { request(.configure) } label: {
                     HStack(spacing: 8) {
-                        Text(L.key("workspace.useConnection"))
+                        Text(L.key(.workspaceUseConnection))
                         if checking { ProgressView().controlSize(.small) }
                     }
                 }
@@ -58,18 +58,18 @@ public struct ClientConnectionSettings: View {
                     Text(configured).font(.caption).textSelection(.enabled)
                     Button(role: .destructive) {
                         request(.disconnect)
-                    } label: { Text(L.key("workspace.disconnect")) }
-                } header: { Text(L.key("workspace.configured")) }
+                    } label: { Text(L.key(.workspaceDisconnect)) }
+                } header: { Text(L.key(.workspaceConfigured)) }
             }
         }
         .formStyle(.grouped)
         .accessibilityIdentifier("settings.connection")
         .onAppear { endpoint = session.endpoint ?? "http://127.0.0.1:3456" }
-        .confirmationDialog(Text(L.key("workspace.discardTitle")), isPresented: $confirmChange,
+        .confirmationDialog(Text(L.key(.workspaceDiscardTitle)), isPresented: $confirmChange,
                             titleVisibility: .visible) {
-            Button(role: .destructive) { perform(pendingChange) } label: { Text(L.key("workspace.discard")) }
-            Button(role: .cancel) {} label: { Text(L.key("workspace.keepEditing")) }
-        } message: { Text(L.key("workspace.discardHint")) }
+            Button(role: .destructive) { perform(pendingChange) } label: { Text(L.key(.workspaceDiscard)) }
+            Button(role: .cancel) {} label: { Text(L.key(.workspaceKeepEditing)) }
+        } message: { Text(L.key(.workspaceDiscardHint)) }
     }
 
     private func request(_ change: ConnectionChange) {
@@ -108,12 +108,12 @@ public struct ClientConnectionSettings: View {
         }
     }
 
-    static func messageKey(for error: ClientSessionError) -> String {
+    static func messageKey(for error: ClientSessionError) -> LwyKitStringKey {
         switch error {
-        case .invalidEndpoint: "workspace.invalidEndpoint"
-        case .missingToken: "workspace.invalidToken"
-        case .invalidToken: "workspace.tokenRejected"
-        case .unreachable: "workspace.unreachable"
+        case .invalidEndpoint: .workspaceInvalidEndpoint
+        case .missingToken: .workspaceInvalidToken
+        case .invalidToken: .workspaceTokenRejected
+        case .unreachable: .workspaceUnreachable
         }
     }
 }
@@ -127,10 +127,10 @@ struct ClientConnectionView: View {
     var body: some View {
         NavigationStack {
             ClientConnectionSettings(session: session) { dismiss() }
-                .navigationTitle(Text(L.key("workspace.connection")))
+                .navigationTitle(Text(L.key(.workspaceConnection)))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: { Text(L.key("workspace.done")) }
+                        Button { dismiss() } label: { Text(L.key(.workspaceDone)) }
                     }
                 }
         }

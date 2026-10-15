@@ -183,10 +183,10 @@ struct ClientSessionVerificationTests {
 
     @Test("Each failure has its own message key")
     func messageKeys() {
-        #expect(ClientConnectionSettings.messageKey(for: .missingToken) == "workspace.invalidToken")
-        #expect(ClientConnectionSettings.messageKey(for: .invalidEndpoint) == "workspace.invalidEndpoint")
-        #expect(ClientConnectionSettings.messageKey(for: .invalidToken) == "workspace.tokenRejected")
-        #expect(ClientConnectionSettings.messageKey(for: .unreachable) == "workspace.unreachable")
+        #expect(ClientConnectionSettings.messageKey(for: .missingToken) == .workspaceInvalidToken)
+        #expect(ClientConnectionSettings.messageKey(for: .invalidEndpoint) == .workspaceInvalidEndpoint)
+        #expect(ClientConnectionSettings.messageKey(for: .invalidToken) == .workspaceTokenRejected)
+        #expect(ClientConnectionSettings.messageKey(for: .unreachable) == .workspaceUnreachable)
     }
 
     @Test("A connection settings request stays until the settings feature clears it")
