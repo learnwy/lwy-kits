@@ -1,9 +1,12 @@
 # AGENTS.md — lwy-design
 
 This repository owns the design-token and icon resources under `design/` and the
-`lwy-design-tokens` crate that validates and renders them (see `README.md`). It holds
-vocabularies and mechanisms only, never product features, wording, or personal or
-organizational content, and it depends on no product or kit. Products consume it by path.
+`lwy-design-tokens` crate that validates and renders them, and the `lwy-i18n` crate that
+validates every repository's i18n catalogs and generates their outputs (see `README.md`). It
+holds vocabularies and mechanisms only, never product features, wording, or personal or
+organizational content, and it depends on no product or kit. Products consume it by path; i18n
+catalogs and their `i18n.toml` stay in the products. `lwy-i18n`'s test fixtures are copies of
+public lwy files; a test never reads a product.
 
 A resource change is a contract change for every client: keep ids stable, never change a
 rendered value or glyph as a side effect of another task, and regenerate every consumer's

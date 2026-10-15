@@ -1,0 +1,142 @@
+//! `lwy-i18n check`: every generated file equals a fresh render, the audit passes, and no key is
+//! unused. A web key is used when a source names its English text as a string literal; an Apple
+//! key when a source names its accessor (`.<memberName>`) or the key itself. `keep: true` exempts
+//! a key built at run time.
+
+use crate::audit::{Finding, audit};
+use crate::project::{Plan, Project};
+use crate::render_swift::member_name;
+use std::collections::BTreeMap;
+
+/// Generated files that are missing or differ from a fresh render.
+pub fn stale(project: &Project, plan: &Plan) -> Vec<Finding> {
+    plan.outputs
+        .iter()
+        .filter(|o| project.read(&o.path).ok().as_deref() != Some(o.text.as_str()))
+        .map(|o| {
+            Finding::file(
+                &o.path,
+                format!(
+                    "stale: differs from a fresh render of {}; run `make i18n`",
+                    o.from
+                ),
+            )
+        })
+        .collect()
+}
+
+/// The ways a TypeScript or JavaScript source can spell `text` as a string literal.
+fn literal_forms(text: &str) -> [String; 3] {
+    let single = text.replace('\\', "\\\\").replace('\'', "\\'");
+    let double = crate::text::json_string(text);
+    [format!("'{single}'"), double, format!("`{text}`")]
+}
+
+/// Whether `source` names `.member` as a whole identifier.
+fn names_member(source: &str, member: &str) -> bool {
+    let needle = format!(".{member}");
+    source.match_indices(&needle).any(|(at, _)| {
+        !source[at + needle.len()..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+/// Read every file matching `globs` once, skipping generated outputs.
+fn sources<'a>(
+    project: &Project,
+    plan: &Plan,
+    globs: &[String],
+    cache: &'a mut BTreeMap<String, String>,
+) -> Vec<&'a str> {
+    let paths: Vec<String> = project
+        .select(globs)
+        .into_iter()
+        .filter(|p| !plan.outputs.iter().any(|o| o.path == *p))
+        .collect();
+    for path in &paths {
+        if !cache.contains_key(path) {
+            let text = project.read(path).unwrap_or_default();
+            cache.insert(path.clone(), text);
+        }
+    }
+    paths
+        .iter()
+        .filter_map(|p| cache.get(p).map(String::as_str))
+        .collect()
+}
+
+/// Keys no source uses.
+pub fn unused(project: &Project, plan: &Plan) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    let mut cache = BTreeMap::new();
+    for web in plan.web.iter().filter(|w| !w.sources.is_empty()) {
+        let texts: Vec<String> = sources(project, plan, &web.sources, &mut cache)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        for entry in web.catalog.entries.iter().filter(|e| !e.keep) {
+            let english = entry.text(&web.catalog.source);
+            let forms = literal_forms(english);
+            if !texts
+                .iter()
+                .any(|t| forms.iter().any(|f| t.contains(f.as_str())))
+            {
+                findings.push(Finding::file(
+                    &web.path,
+                    format!(
+                        "key `{}` (\"{english}\") is used by no source; remove it, or mark it \
+                         `\"keep\": true` when its text is chosen at run time",
+                        entry.id
+                    ),
+                ));
+            }
+        }
+    }
+    for apple in plan.apple.iter().filter(|a| !a.sources.is_empty()) {
+        let texts: Vec<String> = sources(project, plan, &apple.sources, &mut cache)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        for row in apple.table.rows.iter().filter(|r| !r.keep) {
+            let member = member_name(&row.key);
+            let quoted = format!("\"{}\"", row.key);
+            if !texts
+                .iter()
+                .any(|t| names_member(t, &member) || t.contains(&quoted))
+            {
+                findings.push(Finding::file(
+                    &apple.path,
+                    format!("key `{}` is used by no source ({})", row.key, row.origin),
+                ));
+            }
+        }
+    }
+    findings
+}
+
+/// Every check: stale outputs, the audit, and unused keys.
+pub fn check(project: &Project, plan: &Plan) -> Vec<Finding> {
+    let mut findings = stale(project, plan);
+    findings.extend(audit(project, plan));
+    findings.extend(unused(project, plan));
+    findings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn literal_forms_cover_each_quote_style() {
+        let [single, double, back] = literal_forms("It's \"fine\"");
+        assert_eq!(single, r#"'It\'s "fine"'"#);
+        assert_eq!(double, r#""It's \"fine\"""#);
+        assert_eq!(back, "`It's \"fine\"`");
+    }
+
+    #[test]
+    fn member_names_match_whole_identifiers() {
+        assert!(names_member("Text(LwyStrings.menuQuit)", "menuQuit"));
+        assert!(!names_member("Text(LwyStrings.menuQuitAll)", "menuQuit"));
+        assert!(names_member("x.menuQuit\n", "menuQuit"));
+    }
+}

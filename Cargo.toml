@@ -1,8 +1,9 @@
 # lwy-design Rust workspace: the design-token and icon resources under `design/`, their parser,
-# validator, resolver, and renderers (`lwy-design-tokens`), and the `lwy-design-gen` binary.
+# validator, resolver, and renderers (`lwy-design-tokens`), and the `lwy-design-gen` binary; the
+# i18n catalog validator and generator (`lwy-i18n`), whose catalogs stay in the products.
 [workspace]
 resolver = "2"
-members = ["crates/lwy-design-tokens"]
+members = ["crates/lwy-design-tokens", "crates/lwy-i18n"]
 
 [workspace.package]
 version = "0.6.0"
@@ -15,6 +16,7 @@ rust-version = "1.85"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+toml = "0.8"
 
 # Clippy preset from lwy-standards (`libs/standards/rust/workspace-lints.toml`), kept
 # byte-for-byte equal by `crates/lwy-design-tokens/tests/standards-parity.rs`.

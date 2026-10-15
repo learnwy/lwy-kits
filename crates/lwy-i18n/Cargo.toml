@@ -1,0 +1,19 @@
+[package]
+name = "lwy-i18n"
+description = "Validate lwy i18n catalogs and generate their TypeScript, xcstrings, and Swift outputs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+# Catalog order is kept by `catalog::ordered`, not serde_json's `preserve_order`: that feature
+# would unify into every workspace that depends on this crate and reorder its JSON output.
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
