@@ -7,7 +7,7 @@ the same semantic name. This repository depends on nothing but `lwy-standards` (
 lint settings).
 
 It is consumed by path: the composition root mounts it at `libs/design`, next to the products
-(`lwy/`, `self/`, `work/...`) and `libs/standards`.
+(`lwy/code`, `self/code`, `work/code`) and `libs/standards`.
 
 | Path | Contents |
 | --- | --- |
