@@ -27,7 +27,7 @@ public extension DaemonClient {
         do {
             (response, body) = try await streamTransport(request)
         } catch let error as DaemonClientError {
-            Self.log.error("daemon stream refused: \(String(describing: error), privacy: .public)")
+            Self.log.error("daemon stream refused: \(LwyLog.code(of: error), privacy: .public)")
             throw error
         } catch {
             Self.log.error("daemon stream failed: \(LwyLog.code(of: error), privacy: .public)")

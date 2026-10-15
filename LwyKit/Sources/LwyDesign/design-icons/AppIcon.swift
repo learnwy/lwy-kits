@@ -37,6 +37,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case menuBar
     case messages
     case models
+    case moon
     case network
     case networkOffline
     case offline
@@ -50,6 +51,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case settings
     case sidebar
     case status
+    case sun
     case text
     case tools
     case upload
@@ -92,6 +94,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .menuBar: "square.stack.3d.up"
         case .messages: "message"
         case .models: "brain"
+        case .moon: "moon"
         case .network: "network"
         case .networkOffline: "network.slash"
         case .offline: "wifi.slash"
@@ -105,6 +108,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .settings: "gearshape"
         case .sidebar: "sidebar.left"
         case .status: "network"
+        case .sun: "sun.max.fill"
         case .text: "text.alignleft"
         case .tools: "wrench.and.screwdriver"
         case .upload: "arrow.up"

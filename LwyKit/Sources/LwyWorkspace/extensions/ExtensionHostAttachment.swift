@@ -305,6 +305,8 @@ final class AttachmentHostServices: ExtensionHostServices {
     private unowned let host: ExtensionHostAttachment
     /// Opens an admitted external link; the system browser by default.
     var openExternal: @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser
+    /// The pasteboard and save a page's clipboard and download requests reach; the system's by default.
+    var effects = HostSystemEffects.system
 
     init(extensionID: String, host: ExtensionHostAttachment) {
         self.extensionID = extensionID
@@ -366,5 +368,13 @@ final class AttachmentHostServices: ExtensionHostServices {
             throw ExtensionHostError.refused("only public https URLs may be opened")
         }
         openExternal(target)
+    }
+
+    func clipboardWrite(content: HostContent) async throws {
+        try effects.writeClipboard(content)
+    }
+
+    func download(name: String, content: HostContent) async throws -> HostDownloadOutcome {
+        try await effects.save(name, content)
     }
 }

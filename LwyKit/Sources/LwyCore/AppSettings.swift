@@ -101,14 +101,23 @@ public struct AppSettings: Sendable, Equatable, Codable {
 public enum SettingsStore {
     public static let key = "lwy.appSettings"
 
+    private static let log = LwyLog.kit.logger("settings")
+
     public static func load(_ defaults: UserDefaults = .standard) -> AppSettings {
-        guard let data = defaults.data(forKey: key),
-              let s = try? JSONDecoder().decode(AppSettings.self, from: data) else { return .default }
-        return s.sanitized
+        guard let data = defaults.data(forKey: key) else { return .default }
+        do {
+            return try JSONDecoder().decode(AppSettings.self, from: data).sanitized
+        } catch {
+            log.error("stored settings unreadable, using defaults: \(LwyLog.code(of: error), privacy: .public)")
+            return .default
+        }
     }
 
     public static func save(_ s: AppSettings, to defaults: UserDefaults = .standard) {
-        guard let data = try? JSONEncoder().encode(s.sanitized) else { return }
-        defaults.set(data, forKey: key)
+        do {
+            try defaults.set(JSONEncoder().encode(s.sanitized), forKey: key)
+        } catch {
+            log.error("settings not saved: \(LwyLog.code(of: error), privacy: .public)")
+        }
     }
 }

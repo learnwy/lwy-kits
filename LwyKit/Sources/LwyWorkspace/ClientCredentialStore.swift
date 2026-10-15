@@ -1,5 +1,5 @@
 import Foundation
-import Security
+import LwyCore
 
 /// Where a session keeps its connection between launches. The kit never chooses a store: a
 /// host that wants the connection remembered passes one (the apps pass the Keychain); tests
@@ -33,62 +33,54 @@ public final class InMemoryCredentialStore: ClientCredentialStore, @unchecked Se
     public func clear() { lock.withLock { saved = nil } }
 }
 
-/// Keeps the connection in this device's Keychain: one generic-password item, readable only
-/// while the device is unlocked, never synced to another device. The item holds the endpoint
-/// and the bearer as one JSON document.
+/// Keeps the connection in this device's Keychain through LwyCore's `KeychainStore`: one
+/// generic-password item, readable only while the device is unlocked, never synced to another
+/// device. The item holds the endpoint and the bearer as one JSON document. A failure is logged
+/// as a code and leaves the session as the protocol describes: nothing loaded, or nothing saved.
 public struct KeychainCredentialStore: ClientCredentialStore {
     private struct Record: Codable {
         var endpoint: String
         var token: String
     }
 
-    private let service: String
+    private static let log = LwyLog.kit.logger("credentials")
+    private let keychain: KeychainStore
     private let account: String
 
     /// `service` and `account` name the Keychain item; a host with several daemons uses one
-    /// account per daemon.
+    /// account per daemon. An item an earlier build kept in the macOS legacy keychain moves to
+    /// the data-protection keychain on its first load.
     public init(service: String = "com.learnwy.lwy.connection", account: String = "daemon") {
-        self.service = service
+        keychain = KeychainStore(service: service, accessibility: .whenUnlockedThisDeviceOnly)
         self.account = account
     }
 
-    private var query: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-    }
-
     public func load() -> ClientConnection? {
-        var read = query
-        read[kSecReturnData as String] = true
-        read[kSecMatchLimit as String] = kSecMatchLimitOne
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(read as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data,
-              let record = try? JSONDecoder().decode(Record.self, from: data),
-              let url = URL(string: record.endpoint),
-              !record.token.isEmpty else { return nil }
-        return ClientConnection(baseURL: url, token: record.token)
+        do {
+            guard let data = try keychain.read(account: account) else { return nil }
+            let record = try JSONDecoder().decode(Record.self, from: data)
+            guard let url = URL(string: record.endpoint), !record.token.isEmpty else { return nil }
+            return ClientConnection(baseURL: url, token: record.token)
+        } catch {
+            Self.log.error("saved connection unreadable: \(LwyLog.code(of: error), privacy: .public)")
+            return nil
+        }
     }
 
     public func save(_ connection: ClientConnection) {
         let record = Record(endpoint: connection.baseURL.absoluteString, token: connection.token)
-        guard let data = try? JSONEncoder().encode(record) else { return }
-        let attributes: [String: Any] = [
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]
-        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if status == errSecItemNotFound {
-            var add = query
-            add.merge(attributes) { _, new in new }
-            SecItemAdd(add as CFDictionary, nil)
+        do {
+            try keychain.write(JSONEncoder().encode(record), account: account)
+        } catch {
+            Self.log.error("connection not saved: \(LwyLog.code(of: error), privacy: .public)")
         }
     }
 
     public func clear() {
-        SecItemDelete(query as CFDictionary)
+        do {
+            try keychain.delete(account: account)
+        } catch {
+            Self.log.error("saved connection not cleared: \(LwyLog.code(of: error), privacy: .public)")
+        }
     }
 }

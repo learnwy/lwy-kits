@@ -129,17 +129,17 @@ public struct ClientWorkspaceView: View {
         List(selection: Binding(get: { navigation.selection },
                                 set: { navigation.select($0, session: session) })) {
             ForEach(shownGroup.flatMap { registry?.features(in: $0) } ?? []) { feature in
-                Label(feature.title(locale: locale), systemImage: feature.systemImage)
+                Label { Text(verbatim: feature.title(locale: locale)) } icon: { feature.icon.image }
                     .tag(feature.id as String?)
                     .accessibilityIdentifier("workspace.feature.\(feature.id)")
             }
             // A registry fetch that failed used to be silent: the hosted features just never
-            // appeared. Say so where they would have been listed.
-            if hostsExtensions, let failure = session.attachment(ExtensionHostAttachment.self).failure {
+            // appeared. Say so where they would have been listed; the cause is logged as a code
+            // and its text never reaches the screen.
+            if hostsExtensions, session.attachment(ExtensionHostAttachment.self).failure != nil {
                 Label { Text(L.key(.workspaceExtensionRegistryFailed)) } icon: { AppIcon.warning.image }
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .help(Text(verbatim: failure))
                     .selectionDisabled()
                     .accessibilityIdentifier("workspace.extensionRegistryFailed")
             }
@@ -184,8 +184,8 @@ public struct ClientWorkspaceView: View {
     private var featureHeading: some View {
         HStack(spacing: LwyTokens.Space.step3) {
             if let feature = selected {
-                Image(systemName: feature.systemImage).foregroundStyle(palette.accent(colorScheme: colorScheme))
-                Text(feature.title(locale: locale)).font(.title3.weight(.semibold))
+                feature.icon.image.foregroundStyle(palette.accent(colorScheme: colorScheme))
+                Text(verbatim: feature.title(locale: locale)).font(.title3.weight(.semibold))
                 Spacer()
                 if feature.group == .tools {
                     Text(L.key(.workspaceLocalOnly))

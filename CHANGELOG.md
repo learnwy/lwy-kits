@@ -2,7 +2,41 @@
 
 ## Unreleased
 
+Kit primitives (lwy arch/23 step 4): error presentation, one Keychain store, an injected clock,
+token and logging lints
+
+- feat(LwyUI): `UserFacingError` (catalog title and message, a diagnostic code),
+  `UserFacingErrorConvertible`, and its presentations `ErrorBanner`, `InlineErrorText`, and
+  `.errorAlert(_:)`; `DaemonClientError` (per `ErrorCode`, the console's wording) and
+  `ClientSessionError` conform in `LwyWorkspace`; the kit contract gains `error.*`
+- feat(LwyCore): `KeychainStore` (data-protection keychain, explicit `KeychainAccessibility`,
+  legacy-keychain fallback without the entitlement, legacy items moved on read);
+  `KeychainCredentialStore` uses it with the same item and accessibility
+- feat(LwyCore): `LwyClock`, `SystemClock`, `FixedClock`; `Fmt.relative(_:to:)` measures from
+  the given reference (it ignored it before)
+- feat(LwyCore): `LwyLog.kit` and `LwyLog.app`; the daemon client logs refusals as codes only
+  (it logged the error's description, which could carry a refusal's message)
+- feat(lint): `no_localized_description`, `no_ambient_clock`, `no_log_subsystem_literal`,
+  `no_empty_catch`, `no_literal_font_size`, `no_literal_spacing`, `no_literal_corner_radius`,
+  `no_raw_color`; the extension host is exempt from the error and logging rules until its
+  pending change lands
+- feat(LwyDesign): `AppIcon.sun` and `AppIcon.moon` (lwy-design `icons.json`)
+- feat(LwyWorkspace)!: `ClientFeature.icon` is non-optional and `group` is required; the
+  string-symbol initializer `ClientFeature(id:aliases:title:systemImage:…)` is removed;
+  `systemImage` is derived from the icon
+- feat!: removed the dead developer-tool surface (`ShellFeatures.tools(drafts:)`,
+  `UtilitiesDrafts`, `UtilitiesView`, `UtilityToolView`, `DeveloperTool`, the eight tool views,
+  their logic in `LwyCore` (`Utility*`, `JSONRepairer`), and the `utilities.*` contract keys),
+  `RequestFailedBanner` (use `ErrorBanner`), and the `Icon` string constants (use `AppIcon`);
+  the tools are a hosted web extension
+
 Wire contracts generated from Rust; typed daemon errors; extension events in the apps
+
+- feat(LwyWorkspace)!: `ExtensionHostServices` gains `clipboardWrite(content:)` and
+  `download(name:content:)` for the host methods `clipboard.write` and `download`; the
+  attachment answers them through `HostSystemEffects` (the system pasteboard, a save panel on
+  macOS, a share sheet on iOS), injectable for tests. Content and file names are checked by the
+  dispatcher before a service runs
 
 - feat(LwyDaemon)!: the daemon's wire types are generated from `lwy-wire`
   (`DaemonWire.generated.swift`); the hand-written `ExtensionEntry`, `ExtensionFeatureEntry`,

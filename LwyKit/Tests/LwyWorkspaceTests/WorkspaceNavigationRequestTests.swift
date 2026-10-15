@@ -45,28 +45,24 @@ struct WorkspaceNavigationRequestTests {
         #expect(probe.session?.hasUnsavedChanges(for: "editor") == true)
     }
 
-    @Test("A request naming a renamed feature's old id opens it with the scene's tool drafts")
-    func aliasRequestRetainsToolDrafts() async throws {
+    @Test("A request naming a renamed feature's old id opens it")
+    func aliasRequestOpensRenamedFeature() async throws {
         let request = Request()
         let probe = Probe()
-        let drafts = UtilitiesDrafts()
-        drafts.json.source = #"{"synthetic":true}"#
         let features = [
-            ClientFeature(id: "history", title: "History", systemImage: "clock") { _ in AnyView(Text("History")) },
-            ClientFeature(id: "utilities/json", aliases: ["tools.json"], title: DeveloperTool.json.title,
-                          icon: DeveloperTool.json.icon, group: .tools, refreshesWithConnection: false) { _ in
-                AnyView(UtilityToolView(tool: .json, drafts: drafts).onAppear { probe.toolAppearances += 1 })
+            ClientFeature.fixture("history") { _ in AnyView(Text("History")) },
+            ClientFeature.fixture("utilities/json", aliases: ["tools.json"], group: .tools) { _ in
+                AnyView(Text("JSON").onAppear { probe.renamedAppearances += 1 })
             },
         ]
         let window = host(features: features, request: request)
         defer { window.close() }
 
         request.feature = "tools.json"
-        try await settle { probe.toolAppearances > 0 }
+        try await settle { probe.renamedAppearances > 0 }
 
         #expect(request.feature == nil)
-        #expect(probe.toolAppearances == 1)
-        #expect(drafts.json.source == #"{"synthetic":true}"#)
+        #expect(probe.renamedAppearances == 1)
     }
 
     @Test("An editor still reporting its old id keeps its unsaved draft guarded after the rename")
@@ -74,14 +70,13 @@ struct WorkspaceNavigationRequestTests {
         let request = Request()
         let probe = Probe()
         let features = [
-            ClientFeature(id: "entities/skill", aliases: ["manager-skill"], title: "Skills",
-                          systemImage: "sparkles") { session in
+            ClientFeature.fixture("entities/skill", aliases: ["manager-skill"], title: "Skills") { session in
                 AnyView(Text("Editor").onAppear {
                     probe.session = session
                     session.setUnsavedChanges(true, for: "manager-skill")
                 })
             },
-            ClientFeature(id: "settings", title: "Settings", systemImage: "gearshape") { _ in
+            ClientFeature.fixture("settings") { _ in
                 AnyView(Text("Settings").onAppear { probe.settingsAppearances += 1 })
             },
         ]
@@ -121,13 +116,13 @@ struct WorkspaceNavigationRequestTests {
         request.feature = initialRequest
         let probe = Probe()
         let features = [
-            ClientFeature(id: "editor", title: "Editor", systemImage: "pencil") { session in
+            ClientFeature.fixture("editor") { session in
                 AnyView(Text("Editor").onAppear {
                     probe.session = session
                     session.setUnsavedChanges(dirty, for: "editor")
                 })
             },
-            ClientFeature(id: "settings", title: "Settings", systemImage: "gearshape") { _ in
+            ClientFeature.fixture("settings") { _ in
                 AnyView(Text("Settings").onAppear { probe.settingsAppearances += 1 })
             },
         ]
@@ -150,6 +145,6 @@ struct WorkspaceNavigationRequestTests {
 @MainActor private final class Probe {
     var session: ClientSession?
     var settingsAppearances = 0
-    var toolAppearances = 0
+    var renamedAppearances = 0
 }
 #endif

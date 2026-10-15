@@ -195,6 +195,8 @@ private final class EventServices: ExtensionHostServices {
     func storeDelete(key _: String) async throws {}
     func notify(title _: String, body _: String?) async throws {}
     func open(url _: String) async throws {}
+    func clipboardWrite(content _: HostContent) async throws {}
+    func download(name _: String, content _: HostContent) async throws -> HostDownloadOutcome { .cancelled }
     func events() -> AsyncStream<ExtensionEvent> { stream }
 }
 

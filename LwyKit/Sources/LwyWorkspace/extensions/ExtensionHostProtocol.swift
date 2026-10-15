@@ -46,6 +46,10 @@ public protocol ExtensionHostServices: AnyObject {
     func storeDelete(key: String) async throws
     func notify(title: String, body: String?) async throws
     func open(url: String) async throws
+    /// Put `content` on the system clipboard; the dispatcher has checked it (``HostContent/checked()``).
+    func clipboardWrite(content: HostContent) async throws
+    /// Save `content` as a file the person names, starting from `name` (already a plain file name).
+    func download(name: String, content: HostContent) async throws -> HostDownloadOutcome
     /// The daemon's events for the page's extension, until the page stops listening; the host
     /// forwards each to the page as a host event.
     func events() -> AsyncStream<ExtensionEvent>
@@ -178,6 +182,28 @@ public enum ExtensionHostProtocol {
         case .open:
             try await services.open(url: string(args, 0, "url"))
             return nil
+        case .clipboardWrite, .download:
+            return try await performEffect(method, args: args, services: services)
         }
+    }
+
+    /// The system effects: the clipboard and a download, each with checked content.
+    @MainActor
+    private static func performEffect(_ method: HostMethod, args: [JSONValue],
+                                      services: ExtensionHostServices) async throws -> JSONValue? {
+        if method == .clipboardWrite {
+            try await services.clipboardWrite(content: content(args, 0))
+            return nil
+        }
+        let name = try HostContent.checkedFileName(string(args, 0, "name"))
+        return try await JSONValue(encoding: services.download(name: name, content: content(args, 1)))
+    }
+
+    /// The checked ``HostContent`` at `index`.
+    private static func content(_ args: [JSONValue], _ index: Int) throws -> HostContent {
+        guard let value = optional(args, index), let decoded: HostContent = try? value.decode() else {
+            throw ExtensionHostError.refused("content must be an object")
+        }
+        return try decoded.checked()
     }
 }

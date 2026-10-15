@@ -4,10 +4,19 @@ Shared SwiftUI views of the lwy apps.
 
 ## Overview
 
-LwyUI holds the presentation settings, the developer tools, the status views
-(``ConnectFirstView`` and ``RequestFailedBanner``), and ``BundledReaderView``, which shows a
-bundled HTML document under LwyDesign's `EmbeddedPresentation` hint. A product passes its own
-wording into each view.
+LwyUI holds the presentation settings, error presentation, the status view
+``ConnectFirstView``, and ``BundledReaderView``, which shows a bundled HTML document under
+LwyDesign's `EmbeddedPresentation` hint. A product passes its own wording into each view.
+
+## Error presentation
+
+A failure reaches the screen as a ``UserFacingError``: a title and an optional message from the
+string catalog, and a diagnostic code that is safe to show and log. `UserFacingError(error,
+fallback:)` reads a ``UserFacingErrorConvertible`` error its own way and any other error as the
+surface's fallback title (or the generic one) with the error's domain and code; an error's
+`localizedDescription` never reaches a view. The surface picks the presentation:
+``ErrorBanner`` above the content it concerns, ``InlineErrorText`` beside the control that
+failed, or `errorAlert(_:)` for a failure that interrupts.
 
 ## Page frame
 
@@ -32,6 +41,13 @@ LwyPageFrame(feature: "settings", label: Text(AppStrings.settingsSections), sect
 ```
 
 ## Topics
+
+### Error presentation
+
+- ``UserFacingError``
+- ``UserFacingErrorConvertible``
+- ``ErrorBanner``
+- ``InlineErrorText``
 
 ### Page frame
 

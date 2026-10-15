@@ -29,6 +29,19 @@ extension ClientFeatureCatalog {
 }
 
 @MainActor
+extension ClientFeature {
+    /// A synthetic feature titled with `title` (its id by default), in `group` (the fallback group
+    /// by default), with an empty page unless the test passes one.
+    static func fixture(_ id: String, aliases: [String] = [], title: String? = nil,
+                        group: ClientFeatureGroup = .workspace,
+                        content: @escaping @MainActor (ClientSession) -> AnyView = { _ in AnyView(EmptyView()) })
+        -> ClientFeature {
+        ClientFeature(id: id, aliases: aliases, title: LocalizedStringResource(stringLiteral: title ?? id),
+                      icon: .feature, group: group, content: content)
+    }
+}
+
+@MainActor
 extension ClientFeatureRegistry {
     /// A registry over the fixture catalog.
     init(features: [ClientFeature]) throws {

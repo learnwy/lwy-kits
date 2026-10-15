@@ -48,16 +48,13 @@ struct AppThemeTests {
     }
 }
 
-@Suite("Icon constants (AC-22)")
+@Suite("Icon vocabulary (AC-22)")
 struct IconTests {
-    @Test("Icon names are non-empty and contain no spaces")
+    @Test("Every icon's symbol name is non-empty and contains no spaces")
     func namesAreWellFormed() {
-        let all = [Icon.clipboard, Icon.screenshot, Icon.entities, Icon.models,
-                   Icon.events, Icon.settings, Icon.connected, Icon.offline,
-                   Icon.warning, Icon.menuBar]
-        for n in all {
-            #expect(!n.isEmpty)
-            #expect(!n.contains(" "), "an SF Symbol name must not contain spaces: \(n)")
+        for icon in AppIcon.allCases {
+            #expect(!icon.systemImage.isEmpty)
+            #expect(!icon.systemImage.contains(" "), "an SF Symbol name must not contain spaces: \(icon)")
         }
     }
 }

@@ -41,6 +41,30 @@ public struct HostCallResult: Codable, Equatable, Sendable {
     }
 }
 
+/// Content a page hands its host to copy or save: one media type, as text or as base64 bytes.
+public struct HostContent: Codable, Equatable, Sendable {
+    /// The media type (`text/plain`, `image/png`, `application/json`).
+    public let mime: String
+    /// The content as standard base64, for a binary type.
+    public let base64: String?
+    /// The content as text, for a textual type.
+    public let text: String?
+
+    public init(mime: String, base64: String? = nil, text: String? = nil) {
+        self.mime = mime
+        self.base64 = base64
+        self.text = text
+    }
+}
+
+/// What became of a `download`.
+public enum HostDownloadOutcome: String, Codable, CaseIterable, Sendable {
+    /// The file was saved or handed to the system.
+    case saved
+    /// The person dismissed the save panel or share sheet.
+    case cancelled
+}
+
 /// An event pushed by the host. For a known `type` (an `ExtensionEventType`), `data` is the
 /// daemon's `ExtensionEvent`.
 public struct HostEvent: Codable, Equatable, Sendable {
@@ -97,6 +121,10 @@ public enum HostMethod: String, Codable, CaseIterable, Sendable {
     case notify
     /// Open an external URL outside the page.
     case `open`
+    /// Put text or an image on the system clipboard.
+    case clipboardWrite = "clipboard.write"
+    /// Offer content as a file the person saves.
+    case download
 }
 
 /// The color mode a host asks a page to follow.

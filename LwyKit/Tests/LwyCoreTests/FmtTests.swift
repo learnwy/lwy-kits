@@ -25,10 +25,12 @@ struct FmtTests {
         #expect(!Fmt.count(1_234_567).isEmpty)
     }
 
-    @Test("Relative time produces output for just now and for the past")
+    @Test("Relative time is measured from the injected reference, for just now and for the past")
     func relativeAlwaysProduces() {
-        let now = Date()
-        #expect(!Fmt.relative(now, to: now).isEmpty)
-        #expect(!Fmt.relative(now.addingTimeInterval(-3600), to: now).isEmpty)
+        let clock = FixedClock(now: Date(timeIntervalSince1970: 1_756_700_000))
+        let hourAgo = clock.now.addingTimeInterval(-3600)
+        #expect(!Fmt.relative(clock.now, to: clock.now).isEmpty)
+        #expect(!Fmt.relative(hourAgo, to: clock.now).isEmpty)
+        #expect(Fmt.relative(hourAgo, to: clock.now) != Fmt.relative(hourAgo, to: hourAgo))
     }
 }

@@ -20,17 +20,12 @@ struct WorkspacePresentationTests {
         defaults.set("en", forKey: AppLanguage.storageKey)
         defaults.set("light", forKey: ThemeStorage.key)
         let probe = PresentationProbeState()
-        let drafts = UtilitiesDrafts()
         let features = [
-            ClientFeature(id: "fixture", title: L.key("workspace.history"), icon: .clipboard) { session in
+            ClientFeature(id: "fixture", title: L.key("workspace.history"), icon: .clipboard,
+                          group: .workspace) { session in
                 AnyView(PresentationEditorProbe(probe: probe, session: session))
             },
-        ] + DeveloperTool.allCases.map { tool in
-            ClientFeature(id: "utilities/\(tool.id)", title: tool.title, icon: tool.icon, group: .tools,
-                          refreshesWithConnection: false) { _ in
-                AnyView(UtilityToolView(tool: tool, drafts: drafts))
-            }
-        }
+        ] + ["utilities/color", "utilities/json"].map { ClientFeature.fixture($0, group: .tools) }
         let host = NSHostingView(rootView: ClientWorkspaceView(features: features)
             .appPresentation().defaultAppStorage(defaults))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 780),
@@ -66,38 +61,6 @@ struct WorkspacePresentationTests {
         #expect(probe.draft == "synthetic unsaved draft")
         #expect(probe.session?.hasUnsavedChanges(for: "fixture") == true)
         try render(host, name: "compact-dark-zh")
-    }
-
-    @Test("Chinese deep JSON renders with retained source and parsed values")
-    func renderLocalizedTool() async throws {
-        let domain = "lwy.workspace.tool.test.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: domain))
-        defer { defaults.removePersistentDomain(forName: domain) }
-        defaults.set("zh-Hans", forKey: AppLanguage.storageKey)
-        defaults.set("light", forKey: ThemeStorage.key)
-        defaults.set("tide", forKey: AppPalette.storageKey)
-        let drafts = UtilitiesDrafts()
-        drafts.json.source = ##"{"name":"lwy","active":true,"payload":"{\"colors\":[\"#1677ff\",\"hsl(280 40% 55%)\"],\"ready\":true}"}"##
-        drafts.json.deep = true
-        drafts.json.inspect()
-        let features = DeveloperTool.allCases.sorted { $0 == .json && $1 != .json }.map { tool in
-            ClientFeature(id: "utilities/\(tool.id)", title: tool.title, icon: tool.icon, group: .tools,
-                          refreshesWithConnection: false) { _ in
-                AnyView(UtilityToolView(tool: tool, drafts: drafts))
-            }
-        }
-        let host = NSHostingView(rootView: ClientWorkspaceView(features: features)
-            .appPresentation().defaultAppStorage(defaults))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 1000),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = host
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(250))
-        host.layoutSubtreeIfNeeded()
-        #expect(drafts.json.job.result?.parseCount == 1)
-        #expect(!drafts.json.source.isEmpty)
-        try render(host, name: "json-tide-zh")
     }
 
     private func render(_ view: NSView, name: String) throws {

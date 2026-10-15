@@ -13,12 +13,12 @@ It is consumed by path: the composition root mounts it at `libs/apple`, next to 
 
 | Library | Contents |
 | --- | --- |
-| `LwyCore` | Value types and formatting, instance and window identity, `AppSettings` and its storage, the developer tools' logic (`Utility*`, `JSONRepairer`), `LwyLog` (an `os.Logger` per product subsystem and category; its privacy rule allows only static event names, error codes, and counts) |
+| `LwyCore` | Value types and formatting, instance and window identity, `AppSettings` and its storage, `LwyLog` (an `os.Logger` per subsystem and category: `LwyLog.kit` for the kit, `LwyLog.app` for an app bundle, its bundle identifier; the privacy rule allows only static event names, error codes, and counts), the clock (`LwyClock` with `now` and the monotonic `uptime`; `SystemClock`, and `FixedClock` for tests), and `KeychainStore`, the one Keychain store (below) |
 | `LwyI18n` | `L.key` / `L.string` over a registered bundle (`L.register(bundle:)`), `AppLanguage`; no strings |
-| `LwyDesign` | `AppTheme`, `AppPalette`, `AppLayout`, `appPresentation()`, `EmbeddedPresentation`, `Icon`, `TokenStyle` (`.foregroundStyle(.token(.crit))`: a token role resolved against the drawing color scheme), and the generated `Tokens.swift` (`LwyTokens`, `TokenRole`) and `AppIcon.swift` |
-| `LwyUI` | `LwyPageFrame` (the page rule: a segmented section picker only for two or more `LwyPageSection`s, no title under the shell's heading, selection bound or kept per feature in `SceneStorage`), `SettingsView` (theme, palette, layout, language), the eight developer tools (`DeveloperTool`, `UtilityToolView`, `UtilitiesDrafts`), the status views `ConnectFirstView` and `RequestFailedBanner` (the product passes the wording), and `BundledReaderView` / `BundledReaderController` (a bundled HTML document under the `EmbeddedPresentation` hint and navigation policy, no persistent website data) |
+| `LwyDesign` | `AppTheme`, `AppPalette`, `AppLayout`, `appPresentation()`, `EmbeddedPresentation`, `TokenStyle` (`.foregroundStyle(.token(.crit))`: a token role resolved against the drawing color scheme), and the generated `Tokens.swift` (`LwyTokens`, `TokenRole`) and `AppIcon.swift` |
+| `LwyUI` | `LwyPageFrame` (the page rule: a segmented section picker only for two or more `LwyPageSection`s, no title under the shell's heading, selection bound or kept per feature in `SceneStorage`), `SettingsView` (theme, palette, layout, language), error presentation (below), the status view `ConnectFirstView` (the product passes the wording), and `BundledReaderView` / `BundledReaderController` (a bundled HTML document under the `EmbeddedPresentation` hint and navigation policy, no persistent website data) |
 | `LwyDaemon` | `DaemonClient`, the one HTTP client for the lwy daemon: relative paths only (no dot segments), `?boundary=` like the web `useApi`, `DaemonAuth` (session credential, explicit bearer, none), a revocable `DaemonCredential`, timeouts, JSON decoding, and typed `DaemonClientError`s (a refusal whose body is the daemon's `ErrorBody` is `.daemon(status:_:)`, so a caller branches on its `ErrorCode`; `.code` and `.status` read either form); `events(_:)` opens a server-sent event stream (`ServerSentEventParser`, `ServerSentEvent`) under the same grammar, guard, and pin, without reconnecting; `DaemonTransport` never follows a redirect to another origin (`RedirectPolicy`) and, with a `TLSPin`, trusts only the pinned certificate. Failures are logged as codes only. The `no_raw_url_session` SwiftLint rule rejects a `URLSession` call anywhere else. The daemon's wire types (`ErrorBody`, `ErrorCode`, `ExtensionEntry`, `ExtensionFeatureEntry`, `ExtensionService`, `ExtensionSnapshot`, `ScopedToken`, `ExtensionEvent`, `NavGroup`, `FeatureUi`) are generated (`DaemonWire.generated.swift`) |
-| `LwyWorkspace` | `ClientFeature`, `ClientFeatureGroup` (the generated `NavGroup` in its order, then the compatibility `workspace`), `ClientFeatureCatalog`, `ClientFeatureRegistry`, `ClientSession` with `ClientSessionAttachment`, `ClientWorkspaceView`, `ShellFeatures` (settings, in the Device group, and the tools), and the extension host (`ExtensionHostAttachment`, `WebExtensionView`, and `ExtensionCache`: offline bundles content-addressed under `<root>/bundles/<hash>/` beside `registry.json`, shared by every feature with that snapshot hash, pruned to the hashes the last registry names); the extension web view shows a page's `alert`/`confirm`/`prompt` as native dialogs (`WebDialog`, buttons from `workspace.dialogOK`/`workspace.dialogCancel`) and forwards the extension's daemon events to the page as host events (`ExtensionHostAttachment.events(for:)`: scoped token in `?token=`, re-minted on 401, backoff 1–30 s, at most eight consecutive failures, ended with the page or the connection). The `lwy.host.v1` wire (`HostMethod`, `HostRequest`, `HostReply`, `HostEventMessage`, `HostCallInit`, `HostCallResult`, `HostPresentation`, `JSONValue`) is generated (`HostWire.generated.swift`); `ExtensionHostMethod`, `ExtensionHostCallInit`, and `ExtensionHostCallResult` remain as aliases |
+| `LwyWorkspace` | `ClientFeature` (a catalog title, an `AppIcon`, and a group), `ClientFeatureGroup` (the generated `NavGroup` in its order, then `workspace`, the group of a manifest group this client does not know), `ClientFeatureCatalog`, `ClientFeatureRegistry`, `ClientSession` with `ClientSessionAttachment` and `KeychainCredentialStore`, `ClientWorkspaceView`, `ShellFeatures` (settings, in the Device group), the error readings of `DaemonClientError` (per `ErrorCode`, the console's wording) and `ClientSessionError`, and the extension host (`ExtensionHostAttachment`, `WebExtensionView`, and `ExtensionCache`: offline bundles content-addressed under `<root>/bundles/<hash>/` beside `registry.json`, shared by every feature with that snapshot hash, pruned to the hashes the last registry names); the extension web view shows a page's `alert`/`confirm`/`prompt` as native dialogs (`WebDialog`, buttons from `workspace.dialogOK`/`workspace.dialogCancel`) and forwards the extension's daemon events to the page as host events (`ExtensionHostAttachment.events(for:)`: scoped token in `?token=`, re-minted on 401, backoff 1–30 s, at most eight consecutive failures, ended with the page or the connection). The `lwy.host.v1` wire (`HostMethod`, `HostRequest`, `HostReply`, `HostEventMessage`, `HostCallInit`, `HostCallResult`, `HostPresentation`, `JSONValue`) is generated (`HostWire.generated.swift`); `ExtensionHostMethod`, `ExtensionHostCallInit`, and `ExtensionHostCallResult` remain as aliases |
 
 ## Consume the kit
 
@@ -40,13 +40,15 @@ A product supplies what the kit deliberately does not own:
   startup, before any feature builds a localized title: `L.register(bundle: .module)` from the
   product's own target (lwy's `LwyStrings.register()` in each app's `init`). The kit's views use
   keys from that catalog (`workspace.*`, `settings.*`, `theme.*`, `palette.*`, `layout.*`,
-  `language.*`, `utilities.*`, `conn.*`).
+  `language.*`, `error.*`, `conn.*`; the full list is `LwyKit/i18n/keys.json`).
 - **The catalog.** Pass a `ClientFeatureCatalog` (ids with their navigation group, in catalog
   order) to `ClientFeatureRegistry(features:catalog:)` and `ClientWorkspaceView(features:catalog:)`.
   A catalog id takes the catalog's group and order; any other id keeps its registered group and
   follows in registration order.
 - **Built-ins and features.** A product's scene registers `ShellFeatures.settings(title:content:)`
-  and `ShellFeatures.tools(drafts:)` beside its own built-ins and its host's features.
+  beside its own built-ins and its host's features; feature pages arrive as hosted extensions.
+- **Its own errors' wording.** A product error conforms to `UserFacingErrorConvertible` with its
+  catalog's keys; any other error reads as the generic title with its code.
 - **The connection form.** `ClientWorkspaceView(connectionPlacement:)` chooses where the
   endpoint and token are entered. `.sheet` (the default) keeps a header button that presents the
   form. `.settingsFeature` removes that button: the product's settings view embeds
@@ -57,6 +59,22 @@ A product supplies what the kit deliberately does not own:
 - **Session state.** Transport clients, pairings, and other per-session product state are
   `ClientSessionAttachment`s: `session.attachment(MyState.self)` creates one per session and the
   session tells it about each connection change (a replacement, or `nil` on disconnect).
+
+## Foundations
+
+Each foundation has one owner here and a SwiftLint rule (in `.swiftlint.yml`, mirrored by every
+product) that rejects the raw form it replaces:
+
+| Foundation | API | Rule |
+| --- | --- | --- |
+| Error presentation | `UserFacingError(error, fallback:)` → title and message from the catalog, a diagnostic code; `UserFacingErrorConvertible` for a typed error; shown by `ErrorBanner`, `InlineErrorText`, or `.errorAlert($error)` | `no_localized_description` (`localizedDescription`, `String(describing: error)`) |
+| Keychain | `KeychainStore(service:accessibility:)` with `read`/`write`/`delete(account:)`: the data-protection keychain with an explicit `KeychainAccessibility`; without the keychain entitlement (unsigned builds, `swift test`) it falls back to the legacy keychain; an item an earlier build left in the legacy keychain moves to the data-protection keychain on its first read, and the legacy copy is deleted only after that write succeeded | — (one implementation) |
+| Clock | `LwyClock` (`now`, `uptime`), `SystemClock`, `FixedClock` | `no_ambient_clock` (`Date()`, `Date.now`, a `Date = .now` default, `systemUptime`) outside `LwyCore/clock/`, tests, and app entry files |
+| Tokens | `LwyTokens.Space`/`Radius`/`FontSize`, `.token(_:)`, `AppIcon` | `no_literal_font_size`, `no_literal_spacing` (`spacing: 0` allowed), `no_literal_corner_radius`, `no_raw_color` (named and literal colors; `.primary`/`.secondary` allowed); frame sizes are layout and not checked |
+| Logging | `LwyLog.kit` / `LwyLog.app`, `LwyLog.code(of:)` | `no_log_subsystem_literal`, `no_empty_catch` |
+
+The extension host (`LwyWorkspace/extensions/`) is exempt from the error and logging rules until
+its pending change moves its registry failure to `UserFacingError` and its loggers to `LwyLog.kit`.
 
 ## Generated files
 

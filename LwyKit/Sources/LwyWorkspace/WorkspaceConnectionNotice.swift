@@ -27,7 +27,7 @@ struct WorkspaceConnectionNotice: View {
     var body: some View {
         HStack(spacing: LwyTokens.Space.step3) {
             AppIcon.warning.image.foregroundStyle(.token(.warn))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: LwyTokens.Space.step1) {
                 Text(L.key(notice == .refused ? .workspaceTokenRejected : .workspaceNotConnected))
                     .font(.callout.weight(.semibold))
                 Text(L.key(.workspaceNeedsConnection))

@@ -3,20 +3,20 @@
 //
 // Libraries are split by **reason to change**:
 //
-//   LwyCore       Pure value types, formatting, settings storage, the developer-tool logic, and
-//                 `LwyLog` (per-subsystem `os.Logger` under a codes-and-counts privacy rule).
-//                 Zero dependencies.
+//   LwyCore       Pure value types, formatting, settings storage, `LwyLog` (per-subsystem
+//                 `os.Logger` under a codes-and-counts privacy rule), the injected clock
+//                 (`LwyClock`), and the one Keychain store (`KeychainStore`). Zero dependencies.
 //   LwyI18n       Localization mechanics: `L.key` / `L.string`, `AppLanguage`, locale application.
 //                 It holds no strings; a product registers the bundle of its own catalog with
 //                 `L.register(bundle:)` at startup.
 //   LwyDesign     Theme, palette, generated design tokens and icons (`Tokens.swift`, `AppIcon.swift`
 //                 from lwy-design), and `EmbeddedPresentation`.
-//   LwyUI         Shared views: presentation settings, the developer tools, status views, and the
-//                 bundled reader.
+//   LwyUI         Shared views: presentation settings, error presentation (`UserFacingError`),
+//                 the status view, the page frame, and the bundled reader.
 //   LwyDaemon     The one daemon HTTP client: path and boundary grammar, bearer, timeouts, typed
 //                 errors, JSON decoding, the same-origin redirect guard, and the optional TLS pin.
 //   LwyWorkspace  The shell: feature registration, the registry over an injected catalog,
-//                 navigation, the session, the workspace view, and `ShellFeatures` (settings, tools).
+//                 navigation, the session, the workspace view, and `ShellFeatures` (settings).
 //
 // The kit depends on no product. Products register their features, catalog, strings, and
 // session attachments; they never reach into these targets' internals.

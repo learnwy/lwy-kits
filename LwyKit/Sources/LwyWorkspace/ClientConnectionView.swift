@@ -1,5 +1,6 @@
 import LwyDesign
 import LwyI18n
+import LwyUI
 import SwiftUI
 
 /// Where a product shows the connection form.
@@ -44,9 +45,9 @@ public struct ClientConnectionSettings: View {
                     .autocorrectionDisabled()
                 Text(L.key(.workspaceSessionHint))
                     .font(.caption).foregroundStyle(.secondary)
-                if let error { Text(L.key(Self.messageKey(for: error))).foregroundStyle(.token(.crit)) }
+                if let error { InlineErrorText(error.userFacingError) }
                 Button { request(.configure) } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: LwyTokens.Space.step2) {
                         Text(L.key(.workspaceUseConnection))
                         if checking { ProgressView().controlSize(.small) }
                     }
@@ -105,15 +106,6 @@ public struct ClientConnectionSettings: View {
             } catch {
                 self.error = .unreachable
             }
-        }
-    }
-
-    static func messageKey(for error: ClientSessionError) -> LwyKitStringKey {
-        switch error {
-        case .invalidEndpoint: .workspaceInvalidEndpoint
-        case .missingToken: .workspaceInvalidToken
-        case .invalidToken: .workspaceTokenRejected
-        case .unreachable: .workspaceUnreachable
         }
     }
 }

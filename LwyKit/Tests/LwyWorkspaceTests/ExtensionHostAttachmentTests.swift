@@ -335,4 +335,26 @@ extension ExtensionHostAttachmentTests {
         let paths = daemon.requests.compactMap { $0.url?.path }
         #expect(paths.contains("/api/ext/canteen/store/prefs"))
     }
+
+    @Test("A page's clipboard and download requests reach the injected system effects as bytes")
+    func effects() async throws {
+        let host = attachment(Daemon())
+        let services = try #require(host.services(for: "canteen") as? AttachmentHostServices)
+        var copied: [Data] = []
+        var saved: [(String, String?)] = []
+        services.effects = HostSystemEffects(
+            writeClipboard: { try copied.append($0.data()) },
+            save: { name, content in
+                saved.append((name, content.uniformType?.identifier))
+                return .cancelled
+            }
+        )
+        try await services.clipboardWrite(content: HostContent(mime: "image/png", base64: "AQID"))
+        let outcome = try await services.download(name: "menu.json",
+                                                  content: HostContent(mime: "application/json", text: "{}"))
+        #expect(copied == [Data([1, 2, 3])])
+        #expect(outcome == .cancelled)
+        #expect(saved.map(\.0) == ["menu.json"])
+        #expect(saved.map(\.1) == ["public.json"])
+    }
 }

@@ -34,6 +34,15 @@ private final class RecordingServices: ExtensionHostServices {
         guard url.hasPrefix("https://") else { throw ExtensionHostError.refused("only public https URLs may be opened") }
         log.append("open \(url)")
     }
+
+    func clipboardWrite(content: HostContent) async throws {
+        try log.append("clipboard \(content.mime) \(content.data().count)")
+    }
+
+    func download(name: String, content: HostContent) async throws -> HostDownloadOutcome {
+        try log.append("download \(name) \(content.mime) \(content.data().count)")
+        return .saved
+    }
 }
 
 /// `Fixtures/host-wire.json`: the wire values exactly as the Rust contract serializes them.
@@ -188,11 +197,50 @@ struct HostWireParityTests {
         #expect(try JSONValue(encoding: event) == fixtures["event"])
     }
 
+    @Test("Rust's clipboard and download requests reach the services decoded, and the reply equals Rust's")
+    func effectsParity() async throws {
+        let fixtures = try HostWireFixtures.load()
+        let services = RecordingServices()
+        let copied = try #require(await ExtensionHostProtocol.dispatch(HostWireFixtures.message("clipboardRequest"),
+                                                                       services: services))
+        #expect(copied.ok && copied.result == nil)
+        let saved = try #require(await ExtensionHostProtocol.dispatch(HostWireFixtures.message("downloadRequest"),
+                                                                      services: services))
+        #expect(try JSONValue(encoding: saved) == fixtures["downloadReply"])
+        // "copied text" is 11 UTF-8 bytes; the PNG signature fixture decodes to 8.
+        #expect(services.log == ["clipboard text/plain 11", "download qr.png image/png 8"])
+    }
+
+    @Test("Content and names outside the contract are refused before any service runs")
+    func effectRefusals() async {
+        let services = RecordingServices()
+        let message = { (id: Int, method: String, args: [Any]) -> [String: Any] in
+            ["lwyHost": HostWire.hostProtocol, "kind": "request", "id": id, "method": method, "args": args]
+        }
+        let cases: [([String: Any], String)] = [
+            (message(1, "clipboard.write", [["text": "x"]]), "content must be an object"),
+            (message(2, "clipboard.write", [["mime": "x", "text": "x"]]), "content mime must be a media type"),
+            (message(3, "clipboard.write", [["mime": "text/plain", "text": "x", "base64": "eA=="]]),
+             "content must carry exactly one of text or base64"),
+            (message(4, "clipboard.write", [["mime": "image/png", "base64": "%%%"]]), "content base64 is not valid"),
+            (message(5, "download", ["../x", ["mime": "text/plain", "text": "x"]]), "name must be a plain file name"),
+            (message(6, "download", ["", ["mime": "text/plain", "text": "x"]]), "name must be a plain file name"),
+        ]
+        for (request, error) in cases {
+            let reply = await ExtensionHostProtocol.dispatch(request, services: services)
+            #expect(reply?.ok == false)
+            #expect(reply?.error == error)
+        }
+        #expect(services.log.isEmpty)
+    }
+
     @Test("Dispatch handles exactly the generated method set")
     func methodSet() async throws {
         let arguments: [HostMethod: [Any]] = [
             .presentation: [], .call: ["/api/x"], .storeGet: ["k"], .storeSet: ["k", 1], .storeDelete: ["k"],
             .notify: ["t"], .open: ["https://example.com/"],
+            .clipboardWrite: [["mime": "text/plain", "text": "x"]],
+            .download: ["x.txt", ["mime": "text/plain", "text": "x"]],
         ]
         #expect(Set(arguments.keys) == Set(HostMethod.allCases))
         for (index, method) in HostMethod.allCases.enumerated() {

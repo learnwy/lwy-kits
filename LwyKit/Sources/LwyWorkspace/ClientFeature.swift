@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Navigation groups are structural; each tool remains an independently addressable feature.
 /// The catalog groups come first, exactly the generated `NavGroup` (LwyDaemon, from the Rust
-/// contract) in its order, which is navigation order; `workspace` is last, the compatibility
-/// group for legacy string registrations and for a manifest group this client does not know.
+/// contract) in its order, which is navigation order; `workspace` is last, the group of a hosted
+/// feature whose manifest names a group this client does not know.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
     case manage, learn, work, runtime, tools, device, research, workspace
 
@@ -22,7 +22,7 @@ public enum ClientFeatureGroup: String, CaseIterable, Sendable {
         }
     }
 
-    /// The contract group, or `nil` for the compatibility group `workspace`.
+    /// The contract group, or `nil` for the fallback group `workspace`.
     public var navGroup: NavGroup? { NavGroup(rawValue: rawValue) }
 }
 
@@ -72,8 +72,7 @@ public struct ClientFeature: Identifiable {
     /// names an old id resolves to `id`.
     public let aliases: [String]
     public let title: String
-    public let systemImage: String
-    public let icon: AppIcon?
+    public let icon: AppIcon
     /// The registered group. `ClientFeatureRegistry` replaces it with the catalog's group for a
     /// feature whose id the catalog names, so a registry's features carry their effective group.
     public fileprivate(set) var group: ClientFeatureGroup
@@ -84,25 +83,13 @@ public struct ClientFeature: Identifiable {
     private let titleResolver: ((Locale) -> String)?
     let content: @MainActor (ClientSession) -> AnyView
 
-    /// Compatibility boundary for externally supplied symbols and localized titles.
-    public init(id: String, aliases: [String] = [], title: String, systemImage: String,
-                group: ClientFeatureGroup = .workspace,
-                refreshesWithConnection: Bool = true,
-                content: @escaping @MainActor (ClientSession) -> AnyView) {
-        self.id = id
-        self.aliases = aliases
-        self.title = title
-        self.systemImage = systemImage
-        icon = nil
-        self.group = group
-        localizedTitle = nil
-        titleResolver = nil
-        self.refreshesWithConnection = refreshesWithConnection
-        self.content = content
-    }
+    /// The SF Symbol of ``icon``.
+    public var systemImage: String { icon.systemImage }
 
+    /// A compiled feature: a catalog title, an icon from the shared vocabulary, and the
+    /// navigation group it belongs to.
     public init(id: String, aliases: [String] = [], title: LocalizedStringResource, icon: AppIcon,
-                group: ClientFeatureGroup = .workspace,
+                group: ClientFeatureGroup,
                 refreshesWithConnection: Bool = true,
                 content: @escaping @MainActor (ClientSession) -> AnyView) {
         self.id = id
@@ -111,7 +98,6 @@ public struct ClientFeature: Identifiable {
         localizedTitle = title
         titleResolver = nil
         self.icon = icon
-        systemImage = icon.systemImage
         self.group = group
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content
@@ -119,7 +105,7 @@ public struct ClientFeature: Identifiable {
 
     /// A feature registered at runtime whose title comes from `title(locale)`, so the shell shows
     /// it in the app's language like a catalog-titled feature.
-    init(id: String, title: @escaping (Locale) -> String, systemImage: String,
+    init(id: String, title: @escaping (Locale) -> String, icon: AppIcon,
          group: ClientFeatureGroup, refreshesWithConnection: Bool,
          content: @escaping @MainActor (ClientSession) -> AnyView) {
         self.id = id
@@ -127,11 +113,20 @@ public struct ClientFeature: Identifiable {
         self.title = title(.current)
         localizedTitle = nil
         titleResolver = title
-        icon = nil
-        self.systemImage = systemImage
+        self.icon = icon
         self.group = group
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content
+    }
+
+    /// The runtime form above for a caller that still names the SF Symbol; it resolves to the
+    /// vocabulary's icon of that symbol, or the fallback glyph.
+    init(id: String, title: @escaping (Locale) -> String, systemImage: String,
+         group: ClientFeatureGroup, refreshesWithConnection: Bool,
+         content: @escaping @MainActor (ClientSession) -> AnyView) {
+        self.init(id: id, title: title,
+                  icon: AppIcon.allCases.first { $0.systemImage == systemImage } ?? .feature,
+                  group: group, refreshesWithConnection: refreshesWithConnection, content: content)
     }
 
     public func title(locale: Locale) -> String {
@@ -212,7 +207,7 @@ public struct ClientFeatureRegistry {
 
     /// A group's features in navigation order, owned here rather than by `features`, which keeps
     /// registration order: catalog ids in catalog (depth-first) order, then the other features
-    /// (boundary and legacy registrations) in registration order.
+    /// (built-ins and hosted features) in registration order.
     public func features(in group: ClientFeatureGroup) -> [ClientFeature] {
         let members = features.filter { $0.group == group }
         let named = members.compactMap { feature in catalog.position(of: feature.id).map { ($0, feature) } }

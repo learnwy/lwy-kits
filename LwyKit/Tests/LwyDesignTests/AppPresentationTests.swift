@@ -34,7 +34,6 @@ struct AppPresentationTests {
             #expect(NSImage(systemSymbolName: icon.systemImage, accessibilityDescription: nil) != nil,
                     "Unavailable symbol for \(icon.rawValue): \(icon.systemImage)")
         }
-        #expect(Icon.clipboard == AppIcon.clipboard.systemImage)
         #expect(AppIcon(rawValue: "clipboard") == .clipboard)
         #expect(AppIcon(rawValue: "doc.on.clipboard") == nil)
     }

@@ -1,4 +1,5 @@
 import Foundation
+import LwyI18n
 @testable import LwyWorkspace
 import Testing
 
@@ -183,10 +184,11 @@ struct ClientSessionVerificationTests {
 
     @Test("Each failure has its own message key")
     func messageKeys() {
-        #expect(ClientConnectionSettings.messageKey(for: .missingToken) == .workspaceInvalidToken)
-        #expect(ClientConnectionSettings.messageKey(for: .invalidEndpoint) == .workspaceInvalidEndpoint)
-        #expect(ClientConnectionSettings.messageKey(for: .invalidToken) == .workspaceTokenRejected)
-        #expect(ClientConnectionSettings.messageKey(for: .unreachable) == .workspaceUnreachable)
+        #expect(ClientSessionError.missingToken.messageKey == .workspaceInvalidToken)
+        #expect(ClientSessionError.invalidEndpoint.messageKey == .workspaceInvalidEndpoint)
+        #expect(ClientSessionError.invalidToken.messageKey == .workspaceTokenRejected)
+        #expect(ClientSessionError.unreachable.messageKey == .workspaceUnreachable)
+        #expect(ClientSessionError.unreachable.userFacingError.title.key == LwyKitStringKey.workspaceUnreachable.rawValue)
     }
 
     @Test("A connection settings request stays until the settings feature clears it")

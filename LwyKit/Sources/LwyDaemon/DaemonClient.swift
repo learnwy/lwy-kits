@@ -105,7 +105,7 @@ public struct DaemonClient: Sendable {
     /// Seconds a request may wait for the daemon before it counts as offline.
     public static let defaultTimeout: TimeInterval = 15
 
-    static let log = LwyLog(subsystem: "learnwy.lwy-apple").logger("daemon-client")
+    static let log = LwyLog.kit.logger("daemon-client")
 
     public let baseURL: URL
     public let boundary: String
@@ -205,7 +205,7 @@ public struct DaemonClient: Sendable {
         do {
             (data, response) = try await transport(request)
         } catch let error as DaemonClientError {
-            Self.log.error("daemon request refused: \(String(describing: error), privacy: .public)")
+            Self.log.error("daemon request refused: \(LwyLog.code(of: error), privacy: .public)")
             throw error
         } catch {
             Self.log.error("daemon request failed: \(LwyLog.code(of: error), privacy: .public)")

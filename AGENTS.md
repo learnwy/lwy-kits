@@ -15,7 +15,14 @@ The kit never compiles a product's catalog, strings, or session state in: the pr
 its catalog (`ClientFeatureCatalog`), registers its string bundle (`L.register(bundle:)`), and
 keeps its session state in `ClientSessionAttachment`s. Daemon HTTP is a kit mechanism: every
 request, the kit's and a product's, goes through `LwyDaemon.DaemonClient`, and the
-`no_raw_url_session` SwiftLint rule rejects a hand-rolled `URLSession` call. `LwyTestStrings` is a synthetic catalog for the
+`no_raw_url_session` SwiftLint rule rejects a hand-rolled `URLSession` call. The other kit
+primitives are owned the same way (README, "Foundations"): a failure reaches the screen only as a
+`UserFacingError` (`no_localized_description`), the Keychain only through `KeychainStore`, the
+time only through an injected `LwyClock` (`no_ambient_clock`), sizes and colors only through
+`LwyTokens`/`.token(_:)`/`AppIcon` (`no_literal_font_size`, `no_literal_spacing`,
+`no_literal_corner_radius`, `no_raw_color`), and logs only through `LwyLog.kit`/`LwyLog.app`
+(`no_log_subsystem_literal`, `no_empty_catch`). Each product's `.swiftlint.yml` mirrors these
+rules. `LwyTestStrings` is a synthetic catalog for the
 kit's own tests and is not a product. Tests use synthetic values and isolated `UserDefaults`
 suites; they never assemble a product scene or start capture services.
 
