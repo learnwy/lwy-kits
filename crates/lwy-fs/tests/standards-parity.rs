@@ -34,6 +34,15 @@ fn rustfmt_config_equals_the_standard() {
 }
 
 #[test]
+fn clippy_config_equals_the_standard() {
+    assert_eq!(
+        workspace_file("clippy.toml"),
+        standards_file("rust/clippy.toml"),
+        "clippy.toml drifted from libs/standards/rust/clippy.toml; copy the library file"
+    );
+}
+
+#[test]
 fn editorconfig_equals_the_standard() {
     assert_eq!(
         workspace_file(".editorconfig"),

@@ -1,0 +1,18 @@
+# lwy-standards Clippy configuration. Copy this file verbatim next to the workspace root
+# `Cargo.toml` (like `rustfmt.toml`); Clippy reads the nearest `clippy.toml` in the manifest
+# directory or its ancestors. A consumer never edits its copy: a parity check compares it.
+#
+# Code rule 4: time, the environment, and the working directory are read at the host and injected.
+# Library code takes them as parameters (a typed environment struct, a `now` value, or a clock), so
+# a test can pass fake values and two callers never disagree about the process state.
+# The host itself (a binary's `main`, its explicit host-environment module, a build script) reads
+# them behind the narrowest `#[expect(clippy::disallowed_methods, reason = "...")]`.
+disallowed-methods = [
+    { path = "std::env::var", reason = "read the environment at the host and inject the value (code rule 4)" },
+    { path = "std::env::var_os", reason = "read the environment at the host and inject the value (code rule 4)" },
+    { path = "std::env::vars", reason = "read the environment at the host and inject the values (code rule 4)" },
+    { path = "std::env::vars_os", reason = "read the environment at the host and inject the values (code rule 4)" },
+    { path = "std::env::current_dir", reason = "read the working directory at the host and inject it (code rule 4)" },
+    { path = "std::env::home_dir", reason = "read the home directory at the host and inject it (code rule 4)" },
+    { path = "std::time::SystemTime::now", reason = "read the clock at the host and inject `now` or a clock (code rule 4)" },
+]
