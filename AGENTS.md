@@ -29,7 +29,7 @@ Run the repository's gates (`make check`, `make test`, and the platform targets 
 the last change. A completion claim names each gate and its real exit status; a piped command
 must not hide the status it reports.
 
-Agents run unit and package tests only, never UI launch tests. Every `xcodebuild` passes a
+Agents run unit and package tests only, never launch the applications. Every `xcodebuild` passes a
 never-indexed `-derivedDataPath` (a directory containing `.metadata_never_index`), never the
 default DerivedData, and build products are removed when the task ends.
 

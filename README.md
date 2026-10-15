@@ -6,8 +6,8 @@ or record an explicit, shrinking baseline, never loosen a rule. This repository 
 dependencies on any other lwy repository.
 
 It is consumed by path: the composition root mounts it at `libs/standards`, next to the
-products (`lwy/`, `self/`, `work/...`). Paths below are written from a product checked out
-beside `libs/`.
+products (`lwy/code`, `self/code`, `work/code`). Paths below are written from a product checked
+out two levels below the composition root, so `libs/` is `../../libs`.
 
 | Directory | Contents |
 | --- | --- |
@@ -17,7 +17,7 @@ beside `libs/`.
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
-| `agents/` | `AGENTS.fragment.md`: the gate, no-UI-test, and derived-data rules for an agent guide |
+| `agents/` | `AGENTS.fragment.md`: the gate, no-app-launch, and derived-data rules for an agent guide |
 | `ci/` | `gate.yml`: the GitHub Actions workflow that runs a repository's `make check` |
 | `lockfile/` | `check.sh`: every pnpm lockfile package comes from the public registry |
 | `file-length/` | `check.sh`: maintained source files have at most 400 lines |
@@ -35,19 +35,21 @@ equal with a substring test. Copy `rust/clippy.toml` next to the workspace `Carg
 (Clippy reads the nearest one in the manifest directory or an ancestor) and keep it equal with a
 test that compares the two files. The gate is
 `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check`.
-(`lwy/source/cli/tests/standards-parity.rs` is the reference implementation of these tests.)
+(`lwy/code/source/cli/tests/standards-parity.rs` is the reference implementation of these tests.)
 
 **Host reads.** `rust/clippy.toml` disallows `std::env::{var, var_os, vars, vars_os,
 current_dir, home_dir}` and `std::time::SystemTime::now`: library code takes the environment,
 working directory, and time as parameters. A host (a binary's `main`, one explicit
 host-environment module, a build script) reads them behind the narrowest
 `#[expect(clippy::disallowed_methods, reason = "...")]`; a test that needs the real clock or
-environment does the same. The SwiftLint configuration's `no_ambient_environment` rule rejects
+environment does the same. The same rule covers the Rust kit's wall clock and the `time`
+crate's readers: `lwy_time::SystemClock::new`, `time::OffsetDateTime::{now_utc, now_local}`,
+and `time::UtcDateTime::now` (library code takes a `lwy_time::Clock`). The SwiftLint configuration's `no_ambient_environment` rule rejects
 `ProcessInfo.processInfo.environment`, `ProcessInfo().environment`, and `getenv(` outside the
 app entry (`*App.swift`, `main.swift`, the launch `*Delegate.swift`), scripts, and tests.
 Biome has no rule for one member of a global (`noRestrictedGlobals` bans every `Date` use,
 including `new Date(value)`), so a product scopes a GritQL plugin through `overrides`, as
-the lwy console does with `lwy/web/biome-plugins/host-clock.grit` for `Date.now()` and
+the lwy console does with `lwy/code/web/biome-plugins/host-clock.grit` for `Date.now()` and
 `new Date()`.
 
 **Bounded subprocesses.** `rust/clippy.toml` also disallows running a subprocess directly:
@@ -67,6 +69,13 @@ flushed. A diverging startup refusal that runs before anything is owned carries 
 `ExitCode::from(u8)` trait call, so a repository that names its statuses (lwy's
 `lwy_base_api::Exit`) keeps numeric literals out with its own source check. `make check`
 proves the rule with the `fixtures/rejected/rust-exit` fixture.
+
+**Outbound HTTP and the event stream.** `rust/clippy.toml` disallows building a reqwest client
+directly (`reqwest::{Client, blocking::Client}::{new, builder}`, `ClientBuilder::new`,
+`reqwest::{get, blocking::get}`): outbound clients come from `lwy-http` in the Rust kit, with a
+named policy and an egress hook. It also disallows `lwy_diag::NdjsonSink::new`, so one place in
+a product (lwy's `lwy_events::EventStream`) owns the event stream's path. These entries are
+`allow-invalid`, so a repository without those crates adopts the file unchanged.
 
 **One output writer per language.** Programs never write to the terminal with the raw calls:
 the preset denies Clippy's `print_stdout`, `print_stderr`, and `dbg_macro` (Rust code uses
@@ -207,7 +216,7 @@ equal to the template.
 A repository whose gate needs sibling lwy repositories (the libraries, lwy, and self all do)
 cannot adopt it yet: those repositories are private, and the workflow's token cannot read
 another private repository. That needs either a read-only token secret or public repositories,
-which is the owner's decision. work is not on GitHub.
+which is the owner's decision. The organization repository is not on GitHub.
 
 ## Use one pnpm workspace per repository
 
