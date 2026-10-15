@@ -64,7 +64,7 @@ i18n-check: siblings ## Generated i18n modules equal a fresh render; the i18n au
 	$(I18N) check
 
 .PHONY: generate
-generate: siblings node_modules ## Regenerate tokens.css and the icon tables from lwy-design
+generate: siblings node_modules ## Regenerate tokens.css, the icon tables, and the @lwy/host wire contracts and fixtures from lwy-design
 	$(PNPM) run generate
 
 .PHONY: fmt

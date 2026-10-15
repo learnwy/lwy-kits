@@ -3,6 +3,6 @@
 import { join } from 'node:path';
 import { designOutputs, root, writeDesignOutput } from './design-outputs.mjs';
 
-for (const [output, path] of designOutputs) {
-  process.stdout.write(writeDesignOutput(output, join(root, path)));
+for (const [bin, output, path] of designOutputs) {
+  process.stdout.write(writeDesignOutput(bin, output, join(root, path)));
 }

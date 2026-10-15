@@ -1,26 +1,21 @@
 /** Wire messages shared by the client and server halves; internal to this package. */
 
-import { HOST_METHODS, HOST_PROTOCOL, type HostEvent, type HostMethod } from './types';
+import type { HostEventMessage, HostReply, HostRequest } from './host-wire.generated';
+import { HOST_METHODS, HOST_PROTOCOL, type HostMethod } from './types';
 
-export interface RequestMessage {
+// The generated messages type `lwyHost` and `kind` as plain fields; these narrow them to the
+// literal each message carries so the union below discriminates on `kind`.
+export interface RequestMessage extends HostRequest {
   lwyHost: typeof HOST_PROTOCOL;
   kind: 'request';
-  id: number;
-  method: HostMethod;
-  args: unknown[];
 }
-export interface ReplyMessage {
+export interface ReplyMessage extends HostReply {
   lwyHost: typeof HOST_PROTOCOL;
   kind: 'reply';
-  id: number;
-  ok: boolean;
-  result?: unknown;
-  error?: string;
 }
-export interface EventMessage {
+export interface EventMessage extends HostEventMessage {
   lwyHost: typeof HOST_PROTOCOL;
   kind: 'event';
-  event: HostEvent;
 }
 export type WireMessage = RequestMessage | ReplyMessage | EventMessage;
 

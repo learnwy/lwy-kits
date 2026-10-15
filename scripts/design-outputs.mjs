@@ -1,5 +1,7 @@
-// The files in this repository that lwy-design's generator owns, and how to render them. The
-// generator lives in the sibling checkout `../design` (the composition mounts both under `libs/`).
+// The files in this repository that lwy-design's generators own, and how to render them. The
+// generators live in the sibling checkout `../design` (the composition mounts both under `libs/`):
+// `lwy-design-gen` renders the tokens and icons, `lwy-wire-gen` the wire contracts and their
+// decode fixtures (Rust types are the single source).
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,28 +11,32 @@ import { fileURLToPath } from 'node:url';
 export const root = fileURLToPath(new URL('..', import.meta.url));
 const manifest = join(root, '../design/Cargo.toml');
 
-/** `[lwy-design-gen output, path relative to this repository]` for every generated file. */
+/** `[generator binary, output, path relative to this repository]` for every generated file. */
 export const designOutputs = [
-  ['css', 'packages/presentation/src/tokens.css'],
-  ['icons-ts', 'packages/ui/src/components/icon/icons.ts'],
-  ['icons-lucide', 'packages/ui/src/components/icon/lucide-icons.ts'],
+  ['lwy-design-gen', 'css', 'packages/presentation/src/tokens.css'],
+  ['lwy-design-gen', 'icons-ts', 'packages/ui/src/components/icon/icons.ts'],
+  ['lwy-design-gen', 'icons-lucide', 'packages/ui/src/components/icon/lucide-icons.ts'],
+  ['lwy-wire-gen', 'daemon-ts', 'packages/host/src/daemon-wire.generated.ts'],
+  ['lwy-wire-gen', 'host-ts', 'packages/host/src/host-wire.generated.ts'],
+  ['lwy-wire-gen', 'daemon-fixtures', 'packages/host/tests/fixtures/daemon-wire.json'],
+  ['lwy-wire-gen', 'host-fixtures', 'packages/host/tests/fixtures/host-wire.json'],
 ];
 
-/** Runs `lwy-design-gen <output> <path>`; the generator rewrites the file only when it differs. */
-export function writeDesignOutput(output, path) {
+/** Runs `<bin> <output> <path>`; the generator rewrites the file only when it differs. */
+export function writeDesignOutput(bin, output, path) {
   return execFileSync(
     'cargo',
-    ['run', '--quiet', '--manifest-path', manifest, '--bin', 'lwy-design-gen', '--', output, path],
+    ['run', '--quiet', '--manifest-path', manifest, '--bin', bin, '--', output, path],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
 }
 
 /** A fresh render of one output, without touching the committed file. */
-export function renderDesignOutput(output) {
+export function renderDesignOutput(bin, output) {
   const dir = mkdtempSync(join(tmpdir(), 'lwy-web-design-'));
   try {
     const path = join(dir, 'out');
-    writeDesignOutput(output, path);
+    writeDesignOutput(bin, output, path);
     return readFileSync(path, 'utf8');
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -11,10 +11,17 @@
  * The channel abstraction ({@link HostChannel}) is deliberately tiny so both halves are testable
  * without a browser and a different transport (a WebKit message handler) is one more adapter.
  *
+ * The wire data types, and the daemon's shared shapes (the error body, the extension registry,
+ * scoped tokens), are generated from the Rust contract types in lwy-design's `lwy-wire`;
+ * {@link readDaemonError} reads any failed daemon response into one {@link DaemonError}.
+ *
  * @module
  */
 
 export * from './browser';
 export * from './client';
+export * from './daemon-error';
+export * from './daemon-wire.generated';
+export * from './host-wire.generated';
 export * from './server';
 export * from './types';

@@ -70,5 +70,10 @@ async function dispatch(
       );
     case 'open':
       return handlers.open(str(args[0], 'url'));
+    default: {
+      // A method added to the Rust contract fails to compile here until it is dispatched.
+      const unhandled: never = method;
+      throw new Error(`unknown host method ${String(unhandled)}`);
+    }
   }
 }

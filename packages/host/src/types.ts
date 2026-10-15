@@ -1,32 +1,25 @@
-/** The protocol identifier every wire message carries. */
-export const HOST_PROTOCOL = 'lwy.host.v1' as const;
+import type {
+  HostCallInit,
+  HostCallResult,
+  HostEvent,
+  HostPresentation,
+} from './host-wire.generated';
+import { hostMethodValues } from './host-wire.generated';
 
-/** Presentation the host asks the page to follow; same vocabulary as `@lwy/presentation`. */
-export interface HostPresentation {
-  mode?: 'system' | 'light' | 'dark';
-  palette?: string;
-  language?: string;
-}
+// The wire data types are generated from the Rust contract (`lwy-wire`); this module keeps
+// their established public names and adds the behaviour interfaces written by hand.
+export {
+  HOST_PROTOCOL,
+  type HostCallInit,
+  type HostCallResult,
+  type HostEvent,
+  type HostMethod,
+  type HostMode,
+  type HostPresentation,
+} from './host-wire.generated';
 
-/** A daemon call from a page: the host attaches the extension's scoped token. */
-export interface HostCallInit {
-  method?: string;
-  headers?: Record<string, string>;
-  body?: string;
-}
-
-/** The daemon's answer, flattened so it crosses any message channel. */
-export interface HostCallResult {
-  status: number;
-  headers: Record<string, string>;
-  body: string;
-}
-
-/** An event pushed by the host, e.g. `{ type: 'store.changed', data: { key } }`. */
-export interface HostEvent {
-  type: string;
-  data?: unknown;
-}
+/** The closed set of request methods on the wire, in contract order. */
+export const HOST_METHODS = hostMethodValues;
 
 /** What an extension page can do through its host. */
 export interface Host {
@@ -52,18 +45,6 @@ export interface HostHandlers {
   notify(title: string, body?: string): Promise<void>;
   open(url: string): Promise<void>;
 }
-
-/** The closed set of request methods on the wire. */
-export const HOST_METHODS = [
-  'presentation',
-  'call',
-  'store.get',
-  'store.set',
-  'store.delete',
-  'notify',
-  'open',
-] as const;
-export type HostMethod = (typeof HOST_METHODS)[number];
 
 /**
  * A duplex message channel: `send` posts one message to the peer, `subscribe` registers a

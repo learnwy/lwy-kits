@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- feat(host): the host wire types derive from the generated `lwy-wire` contract; `dispatch` is exhaustive and a parity test feeds Rust-emitted fixtures through client and server
+- feat(host): export the generated daemon wire types (`ErrorBody`, `ErrorCode`, extension registry, `ScopedToken`) and `readDaemonError`/`DaemonRequestError`, one reader for every failed daemon response
+
 ## v0.5.0 — 2026-10-11
 
 accessibility baseline (Select, DatePicker, and Switch names now required: breaking), TypeDoc reference, elevation tokens, public-registry lockfile
