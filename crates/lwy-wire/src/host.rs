@@ -5,8 +5,13 @@
 //! `id`, and pushes [`HostEventMessage`]s (`store.changed` when the extension's store changes).
 //! Arguments per method: `presentation()`; `call(path, init?: HostCallInit)` →
 //! [`HostCallResult`]; `store.get(key)` → the JSON document or nothing; `store.set(key, value)`;
-//! `store.delete(key)`; `notify(title, body?)`; `open(url)`. A request naming any other method
-//! is answered `ok: false` and never dispatched.
+//! `store.delete(key)`; `notify(title, body?)`; `open(url)`; `clipboard.write(content:
+//! HostContent)`; `download(name, content: HostContent)` → [`HostDownloadOutcome`]. A request
+//! naming any other method is answered `ok: false` and never dispatched.
+//!
+//! [`HostContent`] carries exactly one of `text` or `base64`; a host refuses content with both,
+//! neither, or more than [`HOST_CONTENT_MAX_BYTES`] bytes, and a `download` name that is empty
+//! or contains a path separator.
 
 use crate::ExtensionEventType;
 use schemars::JsonSchema;
@@ -16,6 +21,9 @@ use std::collections::BTreeMap;
 
 /// The protocol identifier every message carries in `lwyHost`.
 pub const HOST_PROTOCOL: &str = "lwy.host.v1";
+
+/// The most bytes a host accepts in one [`HostContent`] (16 MiB, decoded).
+pub const HOST_CONTENT_MAX_BYTES: usize = 16 * 1024 * 1024;
 
 /// The closed set of request methods.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -41,11 +49,17 @@ pub enum HostMethod {
     /// Open an external URL outside the page.
     #[serde(rename = "open")]
     Open,
+    /// Put text or an image on the system clipboard.
+    #[serde(rename = "clipboard.write")]
+    ClipboardWrite,
+    /// Offer content as a file the person saves.
+    #[serde(rename = "download")]
+    Download,
 }
 
 impl HostMethod {
     /// Every method, in contract order.
-    pub const ALL: [HostMethod; 7] = [
+    pub const ALL: [HostMethod; 9] = [
         HostMethod::Presentation,
         HostMethod::Call,
         HostMethod::StoreGet,
@@ -53,7 +67,32 @@ impl HostMethod {
         HostMethod::StoreDelete,
         HostMethod::Notify,
         HostMethod::Open,
+        HostMethod::ClipboardWrite,
+        HostMethod::Download,
     ];
+}
+
+/// Content a page hands its host to copy or save: one media type, as text or as base64 bytes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct HostContent {
+    /// The media type (`text/plain`, `image/png`, `application/json`).
+    pub mime: String,
+    /// The content as text, for a textual type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// The content as standard base64, for a binary type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base64: Option<String>,
+}
+
+/// What became of a `download`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum HostDownloadOutcome {
+    /// The file was saved or handed to the system.
+    Saved,
+    /// The person dismissed the save panel or share sheet.
+    Cancelled,
 }
 
 /// The kind of a wire message.

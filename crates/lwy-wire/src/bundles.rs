@@ -8,8 +8,9 @@
 use crate::{
     ErrorBody, ErrorCode, ExtensionEntry, ExtensionEvent, ExtensionEventType,
     ExtensionFeatureEntry, ExtensionService, ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi,
-    HOST_PROTOCOL, HostCallInit, HostCallResult, HostEvent, HostEventMessage, HostMessageKind,
-    HostMethod, HostMode, HostPresentation, HostReply, HostRequest, NavGroup, ScopedToken,
+    HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent, HostDownloadOutcome, HostEvent,
+    HostEventMessage, HostMessageKind, HostMethod, HostMode, HostPresentation, HostReply,
+    HostRequest, NavGroup, ScopedToken,
 };
 use lwy_codegen::Bundle;
 use serde_json::json;
@@ -139,6 +140,8 @@ pub fn host() -> Bundle {
         .add::<HostPresentation>()
         .add::<HostCallInit>()
         .add::<HostCallResult>()
+        .add::<HostContent>()
+        .add::<HostDownloadOutcome>()
         .add::<HostEvent>()
         .add::<HostRequest>()
         .add::<HostReply>()
@@ -178,6 +181,48 @@ pub fn host() -> Bundle {
                 HostMethod::StoreSet,
                 vec![json!("draft"), json!({ "n": 1 })],
             ),
+        )
+        .fixture(
+            "clipboardRequest",
+            &request(
+                10,
+                HostMethod::ClipboardWrite,
+                vec![
+                    serde_json::to_value(HostContent {
+                        mime: "text/plain".into(),
+                        text: Some("copied text".into()),
+                        base64: None,
+                    })
+                    .expect("serializes"),
+                ],
+            ),
+        )
+        .fixture(
+            "downloadRequest",
+            &request(
+                11,
+                HostMethod::Download,
+                vec![
+                    json!("qr.png"),
+                    serde_json::to_value(HostContent {
+                        mime: "image/png".into(),
+                        text: None,
+                        base64: Some("iVBORw0KGgo=".into()),
+                    })
+                    .expect("serializes"),
+                ],
+            ),
+        )
+        .fixture(
+            "downloadReply",
+            &HostReply {
+                lwy_host: HOST_PROTOCOL.into(),
+                kind: HostMessageKind::Reply,
+                id: 11,
+                ok: true,
+                result: Some(serde_json::to_value(HostDownloadOutcome::Saved).expect("serializes")),
+                error: None,
+            },
         )
         .fixture(
             "reply",

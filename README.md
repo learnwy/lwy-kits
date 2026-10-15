@@ -163,7 +163,7 @@ string-keyed maps, nullable values, and "any JSON" is refused at generation time
 | `lwy-wire-gen` output | Contents | Consumer |
 | --- | --- | --- |
 | `daemon-ts`, `daemon-swift` | `ErrorBody`/`ErrorCode`, the extension registry, snapshot, scoped token, extension events, `NavGroup` | `@lwy/host` (`daemon-wire.generated.ts`), `LwyDaemon` (`DaemonWire.generated.swift`) |
-| `host-ts`, `host-swift` | `lwy.host.v1`: methods, presentation, call init and result, events, wire messages | `@lwy/host` (`host-wire.generated.ts`), `LwyWorkspace` (`HostWire.generated.swift`) |
+| `host-ts`, `host-swift` | `lwy.host.v1`: methods, presentation, call init and result, clipboard and download content (`HostContent`, `HostDownloadOutcome`), events, wire messages | `@lwy/host` (`host-wire.generated.ts`), `LwyWorkspace` (`HostWire.generated.swift`) |
 | `daemon-fixtures`, `host-fixtures` | Values as Rust serializes them (first key `_generated`) | each kit's decode and parity tests |
 
 A product's own contracts use `lwy-codegen` from its own crate (lwy: `lwy-contracts`, `lwy

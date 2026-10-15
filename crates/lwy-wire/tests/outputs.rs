@@ -43,6 +43,9 @@ fn fixtures_decode_as_their_contract_types() {
     round_trip::<Vec<HostMethod>>(&host, "methods");
     round_trip::<HostRequest>(&host, "callRequest");
     round_trip::<HostRequest>(&host, "storeSetRequest");
+    round_trip::<HostRequest>(&host, "clipboardRequest");
+    round_trip::<HostRequest>(&host, "downloadRequest");
+    round_trip::<HostReply>(&host, "downloadReply");
     round_trip::<HostReply>(&host, "reply");
     round_trip::<HostReply>(&host, "failure");
     round_trip::<HostEventMessage>(&host, "event");

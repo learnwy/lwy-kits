@@ -31,8 +31,9 @@ pub use extensions::{
     ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi, ScopedToken,
 };
 pub use host::{
-    HOST_PROTOCOL, HostCallInit, HostCallResult, HostEvent, HostEventMessage, HostMessageKind,
-    HostMethod, HostMode, HostPresentation, HostReply, HostRequest,
+    HOST_CONTENT_MAX_BYTES, HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent,
+    HostDownloadOutcome, HostEvent, HostEventMessage, HostMessageKind, HostMethod, HostMode,
+    HostPresentation, HostReply, HostRequest,
 };
 pub use nav::NavGroup;
 pub use output::Output;
