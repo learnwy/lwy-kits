@@ -1,25 +1,40 @@
 #!/usr/bin/env bash
-# Fixture test for lockfile/check.sh: a public-only lockfile (with a workspace link) passes; one
-# planted internal, git, or file URL fails and the message names the host.
+# Fixture test for lockfile/check.sh: a public-only pnpm lockfile (with a workspace link and a
+# public tarball) passes; one planted internal tarball, git, or directory resolution fails and
+# the message names its source.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# $1: the lockfile to write; $2: package b's resolution map.
 write_lock() {
-  cat > "$1" <<'JSON'
-{
-  "name": "fixture",
-  "lockfileVersion": 3,
-  "packages": {
-    "": { "name": "fixture" },
-    "node_modules/a": { "version": "1.0.0", "resolved": "https://registry.npmjs.org/a/-/a-1.0.0.tgz" },
-    "node_modules/member": { "resolved": "packages/member", "link": true },
-    "node_modules/b": { "version": "2.0.0", "resolved": "RESOLVED_B" }
-  }
-}
-JSON
+  cat > "$1" <<YAML
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      a:
+        specifier: 1.0.0
+        version: 1.0.0
+      b:
+        specifier: 2.0.0
+        version: 2.0.0
+      member:
+        specifier: link:packages/member
+        version: link:packages/member
+
+packages:
+
+  a@1.0.0:
+    resolution: {integrity: sha512-AAAA}
+
+  b@2.0.0:
+    resolution: $2
+YAML
 }
 
 expect_pass() {
@@ -37,24 +52,17 @@ expect_fail() {
   echo "ok: $2"
 }
 
-lock="$work/package-lock.json"
-for url in \
-  "https://registry.npmjs.org/b/-/b-2.0.0.tgz|public" \
-  "https://npm.internal.example/b/-/b-2.0.0.tgz|internal" \
-  "git+ssh://git@example.invalid/b.git|git" \
-  "file:../b|file"; do
-  write_lock "$lock"
-  resolved=${url%%|*}
-  kind=${url##*|}
-  jq --arg url "$resolved" '.packages["node_modules/b"].resolved = $url' "$lock" > "$lock.tmp"
-  mv "$lock.tmp" "$lock"
-  case "$kind" in
-    public) expect_pass "$lock" "a public-only lockfile" ;;
-    internal) expect_fail "$lock" "an internal registry URL" "npm.internal.example" ;;
-    git) expect_fail "$lock" "a git URL" "git+ssh://git@example.invalid" ;;
-    file) expect_fail "$lock" "a file URL" "file" ;;
-  esac
-done
+lock="$work/pnpm-lock.yaml"
+write_lock "$lock" '{integrity: sha512-BBBB}'
+expect_pass "$lock" "a registry package (integrity only)"
+write_lock "$lock" '{integrity: sha512-BBBB, tarball: https://registry.npmjs.org/b/-/b-2.0.0.tgz}'
+expect_pass "$lock" "a public tarball"
+write_lock "$lock" '{integrity: sha512-BBBB, tarball: https://npm.internal.example/b/-/b-2.0.0.tgz}'
+expect_fail "$lock" "an internal registry tarball" "npm.internal.example"
+write_lock "$lock" '{commit: 0123abc, repo: git+ssh://git@example.invalid/b.git, type: git}'
+expect_fail "$lock" "a git resolution" "git+ssh://git@example.invalid"
+write_lock "$lock" '{directory: ../b, type: directory}'
+expect_fail "$lock" "a directory resolution" "../b"
 
 if "$here/check.sh" >/dev/null 2>&1; then
   echo "FAIL: no arguments were accepted" >&2

@@ -6,7 +6,8 @@
 # 1. Refuses a dirty working tree, a malformed version, or a tag that already exists.
 # 2. Sets <version> in every manifest the repository has: the root Cargo.toml's
 #    [workspace.package] (or [package]) version, with Cargo.lock refreshed offline, and the root
-#    package.json plus its npm workspaces, with package-lock.json (npm version). A repository
+#    package.json plus every pnpm workspace package (pnpm version -r, through corepack at the
+#    version `packageManager` pins; pnpm-lock.yaml records no workspace versions). A repository
 #    without manifests (a Swift package) only gets the changelog and the tag.
 # 3. Prepends a CHANGELOG.md entry: the version, the date, the summary, and the subjects of the
 #    commits since the previous v* tag (release commits excluded).
@@ -61,13 +62,16 @@ if [ -f Cargo.toml ]; then
   fi
 fi
 
-# npm: the root package.json and, when it declares workspaces, every workspace package.
+# pnpm: the root package.json and, in a workspace, every workspace package.
 if [ -f package.json ]; then
-  npm_args=(version "$version" --no-git-tag-version --allow-same-version --ignore-scripts)
-  if grep -q '"workspaces"' package.json; then
-    npm_args+=(--workspaces --include-workspace-root)
+  pnpm_args=(version "$version" --no-git-checks --allow-same-version)
+  if [ -f pnpm-workspace.yaml ]; then
+    pnpm_args+=(-r)
+  else
+    pnpm_args+=(--no-git-tag-version)
   fi
-  npm "${npm_args[@]}" >/dev/null || die "npm version failed"
+  COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm "${pnpm_args[@]}" >/dev/null ||
+    die "pnpm version failed"
 fi
 
 # Changelog: newest entry first, under the title.

@@ -76,13 +76,22 @@ cannot adopt it yet: those repositories are private, and the workflow's token ca
 another private repository. That needs either a read-only token secret or public repositories,
 which is the owner's decision. work is not on GitHub.
 
+## Use one pnpm workspace per repository
+
+Every lwy repository's JavaScript root is a pnpm workspace: a `pnpm-workspace.yaml` listing its
+projects, one `pnpm-lock.yaml`, `"packageManager": "pnpm@<version>"` in the root `package.json`,
+and an `.npmrc` with `registry=https://registry.npmjs.org/`. Run pnpm through Node's corepack
+(`corepack pnpm …`), which uses exactly the pinned version; there is no `package-lock.json`.
+A library from a sibling repository is a `link:` dependency.
+
 ## Keep lockfiles on the public registry
 
-`lockfile/check.sh <package-lock.json>...` fails when any `resolved` URL is not on
+`lockfile/check.sh <pnpm-lock.yaml>...` fails when any package does not come from
 `https://registry.npmjs.org/`: a library lockfile must not record an organization-internal
-registry, and a hosted CI runner cannot reach one. Run it from the repository's `make check`
-(this repository and lwy-web do). To regenerate a lockfile, remove it and run `npm install` with
-`NPM_CONFIG_REGISTRY=https://registry.npmjs.org/` and a fresh `--cache`.
+registry, and a hosted CI runner cannot reach one. A registry package's resolution holds only
+its integrity hash, so the pinned registry serves it; a `tarball:` URL elsewhere, or a git or
+directory resolution, fails. Run it from the repository's `make check` (this repository and
+lwy-web do).
 
 ## Self-check
 
@@ -95,7 +104,7 @@ verbatim), Biome and `tsc` on `fixtures/biome`, and SwiftFormat and SwiftLint on
 `fixtures/swift`; each must pass unchanged. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under
 `fixtures/rejected/`, which proves the configuration is actually applied. Requirements: a Rust
-toolchain, Node (Biome and TypeScript are pinned in `package.json`; `make` runs `npm ci`), and
+toolchain, Node (Biome and TypeScript are pinned in `package.json`; `make` runs `corepack pnpm install --frozen-lockfile`), and
 `swiftformat` and `swiftlint` on `PATH`.
 
 ## Versions
@@ -114,7 +123,7 @@ landed `main` with a clean tree:
 
 It sets the version in every manifest the repository has (the root `Cargo.toml`
 `[workspace.package]` or `[package]` version with `Cargo.lock` refreshed offline; the root
-`package.json` and its npm workspaces with `package-lock.json`), prepends a `CHANGELOG.md` entry
+`package.json` and every pnpm workspace package, through `pnpm version -r`), prepends a `CHANGELOG.md` entry
 listing the commit subjects since the previous tag, commits `chore(release): v<version>`, and
 creates the annotated tag `v<version>` with the message `lwy-<name> v<version>: <summary>`. It
 never pushes: it prints the exact-ref pushes for the branch and the tag. `RELEASE_DATE` overrides

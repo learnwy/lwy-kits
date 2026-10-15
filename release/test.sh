@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Self-check for release/release.sh against throwaway fixture repositories: a Cargo workspace
-# with an npm workspace beside it, and a repository without manifests. Every assertion names
+# with a pnpm workspace beside it, and a repository without manifests. Every assertion names
 # what it checks; the first failure exits non-zero.
 set -euo pipefail
 
@@ -27,7 +27,7 @@ git_init() {
   git -C "$1" config tag.gpgsign false
 }
 
-# A Cargo workspace plus an npm workspace, like lwy-design and lwy-web side by side.
+# A Cargo workspace plus a pnpm workspace, like lwy-design and lwy-web side by side.
 repo=$scratch/fixture
 git_init "$repo"
 mkdir -p "$repo/crates/one/src" "$repo/packages/kit"
@@ -48,13 +48,16 @@ edition.workspace = true
 TOML
 echo 'pub fn one() -> u8 { 1 }' >"$repo/crates/one/src/lib.rs"
 printf 'node_modules/\ntarget/\n' >"$repo/.gitignore"
-cat >"$repo/package.json" <<'JSON'
-{ "name": "fixture-root", "version": "0.1.0", "private": true, "workspaces": ["packages/*"] }
+pnpm_pin=$(jq -r .packageManager "$(dirname "$script")/../package.json")
+cat >"$repo/package.json" <<JSON
+{ "name": "fixture-root", "version": "0.1.0", "private": true, "packageManager": "$pnpm_pin" }
 JSON
+printf 'packages:\n  - packages/*\n' >"$repo/pnpm-workspace.yaml"
 cat >"$repo/packages/kit/package.json" <<'JSON'
 { "name": "@fixture/kit", "version": "0.1.0", "private": true }
 JSON
-(cd "$repo" && cargo generate-lockfile --offline -q && npm install --package-lock-only --ignore-scripts --offline --no-audit --no-fund >/dev/null)
+(cd "$repo" && cargo generate-lockfile --offline -q &&
+  COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --offline >/dev/null)
 git -C "$repo" add -A
 git -C "$repo" commit -q -m "feat(one): first"
 git -C "$repo" tag -a v0.1.0 -m "lwy-fixture v0.1.0: first"
@@ -76,8 +79,8 @@ check "Cargo.lock records the member at the new version" \
   bash -c "grep -A1 -x 'name = \"fixture-one\"' '$repo/Cargo.lock' | grep -qx 'version = \"0.2.0\"'"
 check "the root package.json carries the new version" test "$(jq -r .version "$repo/package.json")" = 0.2.0
 check "the workspace package.json carries the new version" test "$(jq -r .version "$repo/packages/kit/package.json")" = 0.2.0
-check "package-lock.json records the new versions" \
-  test "$(jq -r '[.version, .packages[""].version, .packages["packages/kit"].version] | join(" ")' "$repo/package-lock.json")" = "0.2.0 0.2.0 0.2.0"
+check "pnpm-lock.yaml needs no change for the new versions" \
+  bash -c "cd '$repo' && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile --offline"
 check "the changelog entry has the version and date" grep -qx '## v0.2.0 — 2026-01-02' "$repo/CHANGELOG.md"
 check "the changelog entry has the summary" grep -qx 'Second fixture release' "$repo/CHANGELOG.md"
 check "the changelog lists the commits since the previous tag" grep -q '^- fix(one): second (' "$repo/CHANGELOG.md"

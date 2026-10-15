@@ -6,6 +6,8 @@ SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
+# pnpm at the version `packageManager` pins, through Node's corepack.
+PNPM := COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm
 BIOME := node_modules/.bin/biome
 TSC := node_modules/.bin/tsc
 RUSTFMT := rustfmt --edition 2024 --config-path rust/rustfmt.toml
@@ -22,9 +24,9 @@ endef
 check: lockfile-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
 
 .PHONY: lockfile-check
-lockfile-check: ## Every resolved URL in this repository's npm lockfile is on registry.npmjs.org
+lockfile-check: ## Every package in this repository's pnpm lockfile comes from registry.npmjs.org
 	lockfile/test.sh
-	lockfile/check.sh package-lock.json
+	lockfile/check.sh pnpm-lock.yaml
 
 .PHONY: ci-check
 ci-check: ## This repository's own workflow equals the gate template it ships
@@ -47,8 +49,8 @@ rust-check: ## rustfmt and the Clippy preset on fixtures/rust
 	cd fixtures/rust && cargo clippy --quiet --all-targets -- -D warnings
 	cd fixtures/rust && cargo test --quiet
 
-node_modules: package.json package-lock.json
-	npm ci --no-audit --no-fund
+node_modules: package.json pnpm-lock.yaml
+	$(PNPM) install --frozen-lockfile
 	@touch node_modules
 
 .PHONY: biome-check

@@ -1,0 +1,4 @@
+# Every lwy repository is a pnpm workspace with one lockfile at its JavaScript root. This one has
+# a single project, the root's tool pins for `make check`.
+packages:
+  - .
