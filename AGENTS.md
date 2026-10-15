@@ -45,7 +45,7 @@ Run the repository's gates (`make check`, `make test`, and the platform targets 
 the last change. A completion claim names each gate and its real exit status; a piped command
 must not hide the status it reports.
 
-Agents run unit and package tests only, never UI launch tests. Every `xcodebuild` passes a
+Agents run unit and package tests only, never launch the applications. Every `xcodebuild` passes a
 never-indexed `-derivedDataPath` (a directory containing `.metadata_never_index`), never the
 default DerivedData, and build products are removed when the task ends.
 
@@ -57,11 +57,13 @@ Commits follow `libs/standards/git/commit-convention.md`, including the active a
 Only Swift applies here: `make lint` runs SwiftFormat and SwiftLint (`.swiftlint-baseline.json`
 holds the findings carried from lwy with the moved files; remove an entry when its code is fixed,
 never add one), `make test` runs `swift test` in `LwyKit/` (the freshness test needs `cargo`), and
-`make check` runs both. `Tokens.swift` and `AppIcon.swift` come from `make generate`.
+`make check` runs the `.editorconfig` parity check, `make i18n-check`, both of those, and
+`make docs`. `Tokens.swift`, `AppIcon.swift`, and the `*.generated.swift` wire contracts come from
+`make generate`.
 
 The kit holds no wording. `LwyKit/i18n/keys.json` lists every key the kit's views look up;
 `make i18n` (lwy-i18n, `i18n.toml`) renders it as `LwyI18n/LwyKitStringKey.swift`, and kit code
-writes `L.key(.utilitiesCopy)`, never a quoted key (SwiftLint `no_raw_l10n_key`; `no_cjk_literal`
+writes `L.key(.settingsAppearance)`, never a quoted key (SwiftLint `no_raw_l10n_key`; `no_cjk_literal`
 and `no_cjk_comment` are on too). `make i18n-check` (in `make check`) fails on a stale enum, a
 contract key no kit source names, or CJK text in the sources. Adding a key is a contract change:
 add it to `keys.json`, regenerate, and add its text to every product's catalog (lwy's

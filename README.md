@@ -7,7 +7,7 @@ wording, or personal or organizational content. It depends on `lwy-standards` (S
 SwiftLint) and `lwy-design` (tokens and icons); it never depends on a product.
 
 It is consumed by path: the composition root mounts it at `libs/apple`, next to the products
-(`lwy/`, `self/`, `work/...`), `libs/standards`, and `libs/design`.
+(`lwy/code`, `self/code`, `work/code`), `libs/standards`, and `libs/design`.
 
 ## Libraries
 
@@ -92,7 +92,7 @@ the host's replies and events encode to the Rust JSON and that dispatch handles 
 ## Gates
 
 ```sh
-make check   # SwiftFormat --lint, SwiftLint --strict (with .swiftlint-baseline.json), swift test, make docs
+make check   # .editorconfig parity, i18n-check, SwiftFormat --lint, SwiftLint --strict (with .swiftlint-baseline.json), swift test, make docs
 make docs    # DocC archive of every library into build-docc/ (warnings fail; never indexed, ignored)
 ```
 
