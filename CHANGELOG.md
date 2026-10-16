@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+### v0.7.0 notes
 
 Kit primitives (lwy arch/23 step 4): error presentation, one Keychain store, an injected clock,
 token and logging lints
