@@ -3,7 +3,8 @@
 //! These are the contracts a kit consumes, so they belong below every kit: the HTTP error body
 //! (served by `lwy-server`, read by `@lwy/host` and `LwyDaemon`), the extension host's HTTP
 //! shapes (registry, snapshot, scoped token, events), the navigation group vocabulary, and the
-//! host bridge `lwy.host.v1` (`@lwy/host` and `LwyWorkspace`). Each type here is the single
+//! host bridge `lwy.host.v1` (`@lwy/host` and `LwyWorkspace`), and the offline extension cache
+//! layout (`LwyWorkspace` and lwy's installer). Each type here is the single
 //! source: `lwy-wire-gen` renders it (through `lwy-codegen`) into the kits, whose tests check
 //! their committed copies equal a fresh render and decode the fixtures rendered here.
 //! A product's own contracts live in the product and use `lwy-codegen` the same way.
@@ -13,8 +14,9 @@
 //! - `error`      — `ErrorBody` and `ErrorCode`
 //! - `extensions` — the extension host's HTTP shapes
 //! - `host`       — `lwy.host.v1`
-//! - `nav`        — `NavGroup`
-//! - `output`     — the named outputs of `lwy-wire-gen`
+//! - `nav`           — `NavGroup`
+//! - `offline_cache` — the offline extension cache layout
+//! - `output`        — the named outputs of `lwy-wire-gen`
 
 #![deny(missing_docs)]
 
@@ -23,6 +25,7 @@ pub mod error;
 pub mod extensions;
 pub mod host;
 pub mod nav;
+pub mod offline_cache;
 pub mod output;
 
 pub use error::{ErrorBody, ErrorCode};
@@ -36,4 +39,8 @@ pub use host::{
     HostPresentation, HostReply, HostRequest,
 };
 pub use nav::NavGroup;
+pub use offline_cache::{
+    OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_REGISTRY, OFFLINE_CACHE_ROOT,
+    OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths,
+};
 pub use output::Output;

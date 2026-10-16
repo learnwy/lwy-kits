@@ -3,10 +3,11 @@
 //! Properties are camelCase with `CodingKeys` mapping the wire names; optional fields are
 //! Swift optionals (decoded when absent, omitted when `nil`); "any JSON" is the bundle's
 //! [`SwiftOptions::json_type`], emitted only when a field uses it. Constants sit on a
-//! caseless namespace enum.
+//! caseless namespace enum. A tagged union is one struct per alternative (`<Name><Tag>`, without
+//! the tag) and an enum with one associated-value case each, coded through the tag key.
 
 use crate::model::{Constant, Decl, Field, Ty};
-use crate::naming::{camel, doc_lines, swift_ident, swift_string};
+use crate::naming::{camel, case_type, doc_lines, swift_ident, swift_string};
 
 /// Per-file choices.
 pub struct SwiftOptions<'a> {
@@ -189,12 +190,27 @@ pub fn render(options: &SwiftOptions<'_>, constants: &[Constant], decls: &[Decl]
                 }
                 out.push_str("}\n");
             }
+            Decl::Union {
+                name,
+                doc,
+                tag,
+                cases,
+            } => {
+                for case in cases {
+                    render_struct(
+                        &mut out,
+                        &case_type(name, &case.tag),
+                        case.doc.as_deref(),
+                        &case.fields,
+                        json,
+                    );
+                    out.push('\n');
+                }
+                crate::swift_union::render(&mut out, name, doc.as_deref(), tag, cases);
+            }
         }
     }
-    let uses_json = decls.iter().any(|d| match d {
-        Decl::Struct { fields, .. } => fields.iter().any(|f| f.ty.uses_json()),
-        Decl::Enum { .. } => false,
-    });
+    let uses_json = decls.iter().any(Decl::uses_json);
     if uses_json {
         out.push_str("\n/// Any JSON value, for a contract field that carries arbitrary JSON.\n");
         out.push_str(&JSON_VALUE.replace("JSON_TYPE", json));

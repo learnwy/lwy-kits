@@ -157,14 +157,18 @@ A wire shape that crosses languages is a Rust type here (or in the product that 
 generated everywhere else. `lwy-codegen` reads a bundle of `JsonSchema` types in the serialize
 contract and renders TypeScript (`export interface`; a string union and a `<name>Values` list per
 enum) and Swift (`Codable, Equatable, Sendable` structs with `CodingKeys`, `String` raw-value
-enums, `JSONValue` for "any JSON"). Anything outside objects, string enums, scalars, arrays,
-string-keyed maps, nullable values, and "any JSON" is refused at generation time.
+enums, `JSONValue` for "any JSON"). An internally tagged enum (`#[serde(tag = "…")]`, struct or
+unit variants) becomes one `<Name><Tag>` interface per variant and their union in TypeScript,
+and per-variant structs under an associated-value enum in Swift. Anything outside objects,
+string enums, tagged unions, scalars, arrays, string-keyed maps, nullable values, and "any
+JSON" is refused at generation time.
 
 | `lwy-wire-gen` output | Contents | Consumer |
 | --- | --- | --- |
 | `daemon-ts`, `daemon-swift` | `ErrorBody`/`ErrorCode`, the extension registry, snapshot, scoped token, extension events, `NavGroup` | `@lwy/host` (`daemon-wire.generated.ts`), `LwyDaemon` (`DaemonWire.generated.swift`) |
 | `host-ts`, `host-swift` | `lwy.host.v1`: methods, presentation, call init and result, clipboard and download content (`HostContent`, `HostDownloadOutcome`), events, wire messages | `@lwy/host` (`host-wire.generated.ts`), `LwyWorkspace` (`HostWire.generated.swift`) |
-| `daemon-fixtures`, `host-fixtures` | Values as Rust serializes them (first key `_generated`) | each kit's decode and parity tests |
+| `offline-cache-swift` | The offline extension cache layout (`offline_cache`): root, bundles directory, staging prefix, registry file, `OfflineCachePaths` | `LwyWorkspace` (`OfflineCacheWire.generated.swift`); lwy's installer uses the Rust module |
+| `daemon-fixtures`, `host-fixtures`, `offline-cache-fixtures` | Values as Rust serializes them (first key `_generated`) | each kit's decode and parity tests |
 
 A product's own contracts use `lwy-codegen` from its own crate (lwy: `lwy-contracts`, `lwy
 handbook contracts --apply`). To add a contract: define the type with `JsonSchema`, add it and a

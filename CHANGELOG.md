@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+i18n, contract, and wire generators; sun and moon SF Symbols
+
+- feat(i18n): `lwy-i18n`, the generator for every repository's string catalogs: catalog
+  validation, generated TypeScript modules, `.xcstrings`, and typed Swift keys, plus the
+  `check`, audit, and unused-key gates each repository's `make check` runs (6ada2ce)
+- feat(i18n): Apple shared catalogs, kit contracts, and per-target `InfoPlist` catalogs; deleted
+  files are skipped (ea5231a)
+- feat: `lwy-codegen` and `lwy-wire`, the kits' wire contracts (error body, extension registry,
+  host bridge, nav groups) generated from Rust into TypeScript and Swift, with fixtures and
+  freshness tests (3a2d96c)
+- feat(codegen): internally tagged unions (`oneOf` with a shared `const` tag) render as tagged
+  TypeScript interfaces and their union, and as a Swift enum over per-variant structs
+- feat(wire): host `clipboard.write` and `download` (`HostContent`) (03d3289)
+- feat(wire): `offline_cache`, the offline extension cache layout (root, bundles, staging
+  prefix, registry file, `OfflineCachePaths`), with `offline-cache-swift` and
+  `offline-cache-fixtures` outputs
+- feat(icons): `sun` and `moon` gain SF Symbols (`sun.max.fill`, `moon`) (03d3289)
+- refactor(tokens): `tokens.rs` split into parsing, validation, and errors; the generator writes
+  through one writer instead of print macros (3e70246, 99b239f)
+- chore: adopt the shared Clippy configuration (`clippy.toml`, the subprocess lint) and the
+  400-line gate; license under GPL-3.0-only (6a6368a, 96d04c2, e0b2172)
+
 ## v0.6.0 — 2026-10-11
 
 popover and dialog elevations and a backdrop role

@@ -14,6 +14,8 @@
 //! - `parse`        — JSON Schema (the supported subset) → model
 //! - `render_swift` — model → Swift
 //! - `render_ts`    — model → TypeScript
+//! - `union`        — internally tagged unions (`oneOf` with a `const` tag) → model
+//! - `swift_union`  — a tagged union → a Swift enum with associated values
 
 #![deny(missing_docs)]
 
@@ -23,8 +25,10 @@ pub mod naming;
 pub mod parse;
 pub mod render_swift;
 pub mod render_ts;
+mod swift_union;
+mod union;
 
 pub use bundle::Bundle;
-pub use model::{Constant, Decl, Field, Ty, Variant};
+pub use model::{Case, Constant, Decl, Field, Ty, Variant};
 pub use parse::ParseError;
 pub use render_swift::SwiftOptions;

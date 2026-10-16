@@ -20,17 +20,23 @@ pub enum Output {
     HostSwift,
     /// Host bridge messages as the Rust owner serializes them, for decode tests.
     HostFixtures,
+    /// The offline extension cache layout as Swift (`LwyWorkspace`).
+    OfflineCacheSwift,
+    /// Offline cache paths and a saved registry as the Rust owner writes them, for parity tests.
+    OfflineCacheFixtures,
 }
 
 impl Output {
     /// Every output, in `lwy-wire-gen --list` order.
-    pub const ALL: [Output; 6] = [
+    pub const ALL: [Output; 8] = [
         Output::DaemonTs,
         Output::DaemonSwift,
         Output::DaemonFixtures,
         Output::HostTs,
         Output::HostSwift,
         Output::HostFixtures,
+        Output::OfflineCacheSwift,
+        Output::OfflineCacheFixtures,
     ];
 
     /// The name used on the command line.
@@ -42,6 +48,8 @@ impl Output {
             Output::HostTs => "host-ts",
             Output::HostSwift => "host-swift",
             Output::HostFixtures => "host-fixtures",
+            Output::OfflineCacheSwift => "offline-cache-swift",
+            Output::OfflineCacheFixtures => "offline-cache-fixtures",
         }
     }
 
@@ -66,6 +74,9 @@ impl Output {
             Output::HostTs | Output::HostSwift | Output::HostFixtures => {
                 (bundles::host(), "HostWire")
             }
+            Output::OfflineCacheSwift | Output::OfflineCacheFixtures => {
+                (bundles::offline_cache(), "OfflineCacheWire")
+            }
         };
         let header = self.header();
         let decls = || {
@@ -77,16 +88,18 @@ impl Output {
             Output::DaemonTs | Output::HostTs => {
                 render_ts::render(&header, bundle.constants(), &decls())
             }
-            Output::DaemonSwift | Output::HostSwift => render_swift::render(
-                &SwiftOptions {
-                    header: &header,
-                    namespace,
-                    json_type: "JSONValue",
-                },
-                bundle.constants(),
-                &decls(),
-            ),
-            Output::DaemonFixtures | Output::HostFixtures => {
+            Output::DaemonSwift | Output::HostSwift | Output::OfflineCacheSwift => {
+                render_swift::render(
+                    &SwiftOptions {
+                        header: &header,
+                        namespace,
+                        json_type: "JSONValue",
+                    },
+                    bundle.constants(),
+                    &decls(),
+                )
+            }
+            Output::DaemonFixtures | Output::HostFixtures | Output::OfflineCacheFixtures => {
                 bundle.fixtures_json(&header.replace('\n', " "))
             }
         }

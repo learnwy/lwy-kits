@@ -2,9 +2,10 @@
 //!
 //! The accepted subset is what a wire contract needs and both target languages express
 //! directly: objects with fixed keys, string enums, strings, booleans, integers, numbers,
-//! arrays, string-keyed maps, nullable values, references, and "any JSON". A tagged union,
-//! `flatten`, a tuple, or a numeric enum is refused with the offending path, so a contract that
-//! would render wrongly fails at generation time instead.
+//! arrays, string-keyed maps, nullable values, references, "any JSON", and internally tagged
+//! unions (read by the `union` module). An untagged or externally tagged union, `flatten` that
+//! schemars cannot merge, a tuple, or a numeric enum is refused with the offending path, so a
+//! contract that would render wrongly fails at generation time instead.
 
 use crate::model::{Decl, Field, Ty, Variant};
 use serde_json::{Map, Value};
@@ -20,7 +21,7 @@ pub struct ParseError {
     pub reason: String,
 }
 
-fn fail(path: &str, reason: impl Into<String>) -> ParseError {
+pub(crate) fn fail(path: &str, reason: impl Into<String>) -> ParseError {
     ParseError {
         path: path.to_owned(),
         reason: reason.into(),
@@ -34,7 +35,7 @@ pub fn declarations(defs: &Map<String, Value>) -> Result<Vec<Decl>, ParseError> 
         .collect()
 }
 
-fn doc(schema: &Map<String, Value>) -> Option<String> {
+pub(crate) fn doc(schema: &Map<String, Value>) -> Option<String> {
     schema
         .get("description")
         .and_then(Value::as_str)
@@ -45,6 +46,9 @@ fn decl(name: &str, schema: &Value) -> Result<Decl, ParseError> {
     let object = schema
         .as_object()
         .ok_or_else(|| fail(name, "a definition must be an object schema"))?;
+    if let Some(union) = crate::union::union(name, object)? {
+        return Ok(union);
+    }
     if let Some(variants) = enum_variants(name, object)? {
         return Ok(Decl::Enum {
             name: name.to_owned(),
@@ -68,6 +72,20 @@ fn decl(name: &str, schema: &Value) -> Result<Decl, ParseError> {
             return Err(fail(name, format!("`{unsupported}` (flatten or a union)")));
         }
     }
+    Ok(Decl::Struct {
+        name: name.to_owned(),
+        doc: doc(object),
+        fields: object_fields(name, object, None)?,
+    })
+}
+
+/// The fields of an object schema, without the key `skip` (a union's tag): required fields in
+/// declaration order, then optional fields by wire name.
+pub(crate) fn object_fields(
+    name: &str,
+    object: &Map<String, Value>,
+    skip: Option<&str>,
+) -> Result<Vec<Field>, ParseError> {
     let empty = Map::new();
     let properties = object
         .get("properties")
@@ -85,22 +103,18 @@ fn decl(name: &str, schema: &Value) -> Result<Decl, ParseError> {
     let mut fields = Vec::with_capacity(properties.len());
     // `required` keeps declaration order; the property map does not, so optional fields follow
     // in wire-name order.
-    for key in &required {
+    for key in required.iter().filter(|key| Some(**key) != skip) {
         let schema = properties
             .get(*key)
             .ok_or_else(|| fail(name, format!("required `{key}` has no property")))?;
         fields.push(field(name, key, schema, true)?);
     }
     for (key, schema) in properties {
-        if !required.contains(&key.as_str()) {
+        if !required.contains(&key.as_str()) && Some(key.as_str()) != skip {
             fields.push(field(name, key, schema, false)?);
         }
     }
-    Ok(Decl::Struct {
-        name: name.to_owned(),
-        doc: doc(object),
-        fields,
-    })
+    Ok(fields)
 }
 
 fn field(owner: &str, key: &str, schema: &Value, required: bool) -> Result<Field, ParseError> {

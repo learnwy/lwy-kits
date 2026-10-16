@@ -24,6 +24,17 @@ pub fn camel(wire: &str) -> String {
     out
 }
 
+/// The type name of one union alternative: the union's name, then the tag in PascalCase
+/// (`Schedule` + `daily` → `ScheduleDaily`, `Findings` + `not-read` → `FindingsNotRead`).
+pub fn case_type(union: &str, tag: &str) -> String {
+    let tail = camel(tag);
+    let mut chars = tail.trim_start_matches('_').chars();
+    let tail = chars.next().map_or_else(String::new, |first| {
+        first.to_ascii_uppercase().to_string() + chars.as_str()
+    });
+    format!("{union}{tail}")
+}
+
 /// `ErrorCode` → `errorCode`.
 pub fn lower_first(name: &str) -> String {
     let mut chars = name.chars();
@@ -156,6 +167,8 @@ mod tests {
         assert_eq!(swift_ident("default"), "`default`");
         assert_eq!(swift_ident("code"), "code");
         assert_eq!(lower_first("ErrorCode"), "errorCode");
+        assert_eq!(case_type("Schedule", "daily"), "ScheduleDaily");
+        assert_eq!(case_type("Findings", "not-read"), "FindingsNotRead");
         assert_eq!(ts_string("it's"), "'it\\'s'");
         assert_eq!(swift_string("a\"b"), "\"a\\\"b\"");
     }

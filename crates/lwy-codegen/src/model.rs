@@ -1,5 +1,5 @@
-//! The contract model the renderers read: named structs and string enums whose fields use a
-//! small closed set of types. [`crate::parse`] builds it from a JSON Schema; anything outside
+//! The contract model the renderers read: named structs, string enums, and tagged unions whose
+//! fields use a small closed set of types. [`crate::parse`] builds it from a JSON Schema; anything outside
 //! the set is refused there, so a renderer never meets a shape it cannot express.
 
 /// A field or element type.
@@ -62,6 +62,17 @@ pub struct Variant {
     pub doc: Option<String>,
 }
 
+/// One alternative of a tagged union: its tag value and the fields beside the tag.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Case {
+    /// The tag's value on the wire (`daily`).
+    pub tag: String,
+    /// The Rust doc comment of the variant.
+    pub doc: Option<String>,
+    /// The variant's fields, without the tag; ordered as a struct's.
+    pub fields: Vec<Field>,
+}
+
 /// A named type of a bundle.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Decl {
@@ -83,13 +94,36 @@ pub enum Decl {
         /// The values, in schema order.
         variants: Vec<Variant>,
     },
+    /// An object whose string `tag` key selects one of several field sets: a Rust enum with
+    /// `#[serde(tag = "…")]` (internally tagged) and struct or unit variants.
+    Union {
+        /// The type name.
+        name: String,
+        /// The Rust doc comment.
+        doc: Option<String>,
+        /// The discriminating key on the wire (`kind`).
+        tag: String,
+        /// The alternatives, in schema order.
+        cases: Vec<Case>,
+    },
 }
 
 impl Decl {
     /// The declaration's type name.
     pub fn name(&self) -> &str {
         match self {
-            Decl::Struct { name, .. } | Decl::Enum { name, .. } => name,
+            Decl::Struct { name, .. } | Decl::Enum { name, .. } | Decl::Union { name, .. } => name,
+        }
+    }
+
+    /// Whether any field of the declaration uses [`Ty::Json`].
+    pub fn uses_json(&self) -> bool {
+        match self {
+            Decl::Struct { fields, .. } => fields.iter().any(|f| f.ty.uses_json()),
+            Decl::Enum { .. } => false,
+            Decl::Union { cases, .. } => cases
+                .iter()
+                .any(|c| c.fields.iter().any(|f| f.ty.uses_json())),
         }
     }
 }

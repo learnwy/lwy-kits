@@ -2,10 +2,11 @@
 //!
 //! A struct is an interface whose optional keys are `key?:`; an enum is a frozen value list
 //! (`<camelName>Values`) and the union type of its members, so a consumer can both narrow a
-//! string and iterate the closed set.
+//! string and iterate the closed set. A tagged union is one interface per alternative
+//! (`<Name><Tag>`, the tag a string literal) and the union type of those interfaces.
 
-use crate::model::{Constant, Decl, Field, Ty};
-use crate::naming::{doc_lines, lower_first, ts_string};
+use crate::model::{Case, Constant, Decl, Field, Ty};
+use crate::naming::{case_type, doc_lines, lower_first, ts_string};
 
 /// The TypeScript spelling of a type.
 pub fn ts_type(ty: &Ty) -> String {
@@ -38,18 +39,23 @@ fn field(out: &mut String, f: &Field) {
     if let Some(doc) = &f.doc {
         out.push_str(&jsdoc(doc, "  "));
     }
-    let key = if f
-        .wire
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && !f.wire.starts_with(|c: char| c.is_ascii_digit())
-    {
-        f.wire.clone()
-    } else {
-        ts_string(&f.wire)
-    };
     let optional = if f.required { "" } else { "?" };
-    out.push_str(&format!("  {key}{optional}: {};\n", ts_type(&f.ty)));
+    out.push_str(&format!(
+        "  {}{optional}: {};\n",
+        key(&f.wire),
+        ts_type(&f.ty)
+    ));
+}
+
+/// A property key: bare when it is an identifier, quoted otherwise.
+fn key(wire: &str) -> String {
+    if wire.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && !wire.starts_with(|c: char| c.is_ascii_digit())
+    {
+        wire.to_owned()
+    } else {
+        ts_string(wire)
+    }
 }
 
 /// Render the module. `header` is the comment block's text (without comment markers): who
@@ -100,9 +106,37 @@ pub fn render(header: &str, constants: &[Constant], decls: &[Decl]) -> String {
                     "export type {name} = (typeof {values})[number];\n"
                 ));
             }
+            Decl::Union {
+                name,
+                doc,
+                tag,
+                cases,
+            } => union(&mut out, name, doc.as_deref(), tag, cases),
         }
     }
     out
+}
+
+/// One interface per alternative, its tag a literal type, then the union of them; a consumer
+/// narrows by comparing the tag.
+fn union(out: &mut String, name: &str, doc: Option<&str>, tag: &str, cases: &[Case]) {
+    for case in cases {
+        let case_name = case_type(name, &case.tag);
+        if let Some(doc) = &case.doc {
+            out.push_str(&jsdoc(doc, ""));
+        }
+        out.push_str(&format!("export interface {case_name} {{\n"));
+        out.push_str(&format!("  {}: {};\n", key(tag), ts_string(&case.tag)));
+        for f in &case.fields {
+            field(out, f);
+        }
+        out.push_str("}\n\n");
+    }
+    if let Some(doc) = doc {
+        out.push_str(&jsdoc(doc, ""));
+    }
+    let members: Vec<String> = cases.iter().map(|c| case_type(name, &c.tag)).collect();
+    out.push_str(&format!("export type {name} = {};\n", members.join(" | ")));
 }
 
 #[cfg(test)]
@@ -169,5 +203,39 @@ mod tests {
         assert!(text.contains("  code: Code;\n"));
         assert!(text.contains("  /** Hyphen. */\n  'x-y'?: Record<string, unknown>;\n"));
         assert!(text.contains("  list: (number | null)[];\n"));
+    }
+
+    #[test]
+    fn renders_a_tagged_union_as_tagged_interfaces() {
+        let decls = vec![Decl::Union {
+            name: "Findings".into(),
+            doc: Some("The findings.".into()),
+            tag: "state".into(),
+            cases: vec![
+                Case {
+                    tag: "absent".into(),
+                    doc: Some("None yet.".into()),
+                    fields: vec![Field {
+                        wire: "path".into(),
+                        doc: None,
+                        ty: Ty::String,
+                        required: true,
+                    }],
+                },
+                Case {
+                    tag: "not-read".into(),
+                    doc: None,
+                    fields: vec![],
+                },
+            ],
+        }];
+        let text = render("Generated.", &[], &decls);
+        assert!(text.contains(
+            "/** None yet. */\nexport interface FindingsAbsent {\n  state: 'absent';\n  path: string;\n}\n"
+        ));
+        assert!(text.contains("export interface FindingsNotRead {\n  state: 'not-read';\n}\n"));
+        assert!(text.contains(
+            "/** The findings. */\nexport type Findings = FindingsAbsent | FindingsNotRead;\n"
+        ));
     }
 }
