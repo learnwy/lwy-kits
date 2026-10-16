@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+### v0.6.0 notes
 
 - feat(ui): the data layer moves into the kit: `useResource` (typed `failure`, `loading`, `refetch`, timing through `ResourceTimingProvider`), `invalidate`, `useMutation`, `requestJson`/`sendJson`, and `createRequestOwner`/`useRequestOwner`
 - feat(ui): `copyText`/`copyImage`/`downloadBlob`/`downloadText` with a host fallback; `ErrorBoundary`, `installErrorCapture`, and `createClientErrorReporter` for `POST /api/diagnostics/client`
