@@ -44,6 +44,8 @@ struct DaemonWireFixtureTests {
         let snapshot = try DaemonWireFixtures.roundTrip("snapshot", as: ExtensionSnapshot.self)
         #expect(snapshot.files.map(\.size) == [812, 40960])
         let token = try DaemonWireFixtures.roundTrip("scopedToken", as: ScopedToken.self)
+        // The count is the behavior: a scoped token is 32 bytes, 64 hex characters.
+        // swiftlint:disable:next no_pinned_collection_size
         #expect(token.expiresIn == 3600 && token.token.count == 64)
         let event = try DaemonWireFixtures.roundTrip("storeChanged", as: ExtensionEvent.self)
         #expect(event == ExtensionEvent(extension: "lab", type: .storeChanged, key: "draft"))
