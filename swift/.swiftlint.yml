@@ -81,6 +81,24 @@ custom_rules:
     message: "Read the environment at the app entry and inject it; library code takes it as a parameter (code rule 4)."
     severity: error
 
+  # A test asserts what each entry of a growing collection must hold and names the entries callers
+  # depend on; it does not pin how many entries the repository has today (the lwy `testing`
+  # skill, references/bad-cases.md). Counts of 10 or more are flagged: a count the test built by
+  # hand is almost always single-digit, a repository catalog almost never is. A two-digit count
+  # that is the behavior (a 64-character SHA-256 hex digest, a fixed frame size) says why on the
+  # line above: `// swiftlint:disable:next no_pinned_collection_size` after a reason comment.
+  no_pinned_collection_size:
+    name: "No pinned collection size"
+    # SwiftLint compiles custom regexes with `.` matching newlines, so each part is held to one
+    # line; a match that ran across lines would report the wrong line and swallow the next one.
+    regex: 'XCTAssertEqual\([^,\n]+\.count,[ \t]*\d{2,}|XCTAssertEqual\([ \t]*\d{2,}[ \t]*,[^,)\n]+\.count\b|#expect\([^\n]*\.count == \d{2,}'
+    included: '(/Tests/|Tests\.swift$)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "Do not pin the size of a collection: assert the property every entry holds and the entries callers depend on (lwy testing skill, references/bad-cases.md)."
+    severity: error
+
 identifier_name:
   # Coordinates, color channels, and POSIX descriptors (`x`, `r`, `fd`) are idiomatic short names.
   min_length: 1

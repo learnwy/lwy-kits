@@ -106,6 +106,15 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/window-local-storage.ts,biome no-raw-local-storage plugin (window))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/session-storage.ts,biome no-raw-local-storage plugin (sessionStorage))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/raw-browser-launch.mjs,biome no-raw-browser-launch plugin)
+	@# The pinned-size fixtures are clean without the plugin, so each rejection below is the plugin's.
+	@# fixtures/biome-tests holds the allowed forms, linted through the adopter only: without the
+	@# plugin its `biome-ignore` is an unused suppression, which is a warning.
+	$(BIOME) format --config-path biome fixtures/biome-tests fixtures/rejected/biome-tests
+	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/biome-tests
+	$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome-tests
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-length.test.mjs,biome no-pinned-collection-size plugin (.length))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-size-reversed.test.mjs,biome no-pinned-collection-size plugin (reversed .size))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-count.browser.mjs,biome no-pinned-collection-size plugin (Playwright count))
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig
@@ -120,6 +129,8 @@ swift-check: ## SwiftFormat and SwiftLint on fixtures/swift
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-lint,swiftlint)
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-print,swiftlint no_print_or_nslog)
 	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-env,swiftlint no_ambient_environment)
+	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-pinned-count,swiftlint no_pinned_collection_size (XCTAssertEqual))
+	$(call reject,$(SWIFTLINT) fixtures/rejected/swift-pinned-expect,swiftlint no_pinned_collection_size (#expect))
 	@# The i18n rules are opt-in: the base accepts their fixtures, an adopter rejects each one.
 	$(SWIFTLINT) fixtures/rejected/swift-cjk-literal fixtures/rejected/swift-cjk-comment fixtures/rejected/swift-l10n-key
 	$(SWIFTLINT_I18N) fixtures/swift

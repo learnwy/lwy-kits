@@ -13,7 +13,7 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests; `no-pinned-collection-size.grit` for test files |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
@@ -65,6 +65,22 @@ plugins through `overrides` in the root `biome.jsonc` (or a nested app configura
 `webkit` `.launch(…)` and `.launchPersistentContext(…)`: browser tests launch through
 `@lwy/tooling/playwright`, which owns headless mode, the channel, and teardown. Every web root
 lists it in its top-level `plugins`; the helper is the one exception.
+
+**Pinned collection sizes.** A test asserts the property every entry of a growing collection
+holds and names the entries callers depend on; it does not pin how many entries the repository
+has today (`icons.length === 55` fails on every legitimate addition and passes when a wrong entry
+replaces a right one; the lwy `testing` skill, references/bad-cases.md).
+`biome/no-pinned-collection-size.grit` rejects `assert.equal`,
+`strictEqual`, `deepEqual`, or `deepStrictEqual` between a `.length`, a `.size`, or an awaited
+Playwright `.count()` and an integer literal of 10 or more, in either argument order, and
+`expect(…).toHaveLength(n)` / `toHaveCount(n)`. The threshold keeps counts a test builds by hand
+(three lines in, three rows out) out of the rule; repository catalogs are almost never that small.
+A count that is the behavior (24 hours in a day, a limit of 20) says so under
+`// biome-ignore lint/plugin: count is the behavior: <reason>`. Every web root adopts it through
+`overrides` on its test paths (`**/tests/**`, `**/test/**`, `**/*.test.*`, `**/*.browser.mjs`).
+The SwiftLint rule `no_pinned_collection_size` rejects the same shape in Swift tests
+(`XCTAssertEqual(x.count, 249)`, `#expect(x.count == 249)`); its escape is a reason comment and
+`// swiftlint:disable:next no_pinned_collection_size`.
 
 **Bounded subprocesses.** `rust/clippy.toml` also disallows running a subprocess directly:
 `std::process::Command::{output, status, spawn}`, `std::os::unix::process::CommandExt::exec`,
@@ -285,7 +301,8 @@ verbatim), Biome and `tsc` on `fixtures/biome` (Biome again through `fixtures/bi
 configured the way an adopter lists the plugins), and SwiftFormat and SwiftLint on
 `fixtures/swift` (SwiftLint again through `fixtures/swift-i18n-adopter`, which opts in to the i18n
 rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/`, the
-raw-control fixtures under `fixtures/rejected/biome-controls/` (one per raw form), and
+raw-control fixtures under `fixtures/rejected/biome-controls/` (one per raw form), the
+pinned-size fixtures under `fixtures/rejected/biome-tests/`, and
 `fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh`,
 `lockfile/test.sh`, and `versions/test.sh` against throwaway fixtures, then each check on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under

@@ -7,6 +7,7 @@
     "../../biome/no-raw-controls.grit",
     "../../biome/no-ambient-clock.grit",
     "../../biome/no-raw-local-storage.grit",
-    "../../biome/no-raw-browser-launch.grit"
+    "../../biome/no-raw-browser-launch.grit",
+    "../../biome/no-pinned-collection-size.grit"
   ]
 }

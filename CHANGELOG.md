@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- feat(biome): `no-pinned-collection-size.grit` rejects a test assertion that pins the size of a
+  collection (`.length`, `.size`, or an awaited Playwright `.count()` against an integer literal
+  of 10 or more, either argument order, through `assert.equal`/`strictEqual`/`deepEqual`/
+  `deepStrictEqual`, and `toHaveLength`/`toHaveCount`); adopted on test paths through
+  `overrides`; with rejected fixtures and an accepted one for the `biome-ignore` escape
+- feat(swift): the SwiftLint rule `no_pinned_collection_size` rejects
+  `XCTAssertEqual(x.count, NN)` (either order) and `#expect(x.count == NN)` in test files; with
+  rejected fixtures and an accepted one for the `disable:next` escape
+
 ## v0.4.0 — 2026-10-16
 
 Lints for the foundations: one output writer, host reads, i18n, kit controls, clock, storage, browser launch, subprocesses, process exit, HTTP clients; one version catalog
