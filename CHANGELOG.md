@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.7.0 — 2026-10-16
+
+LwyDaemon, error presentation, KeychainStore, LwyClock, generated wire types, offline cache layout from lwy-wire
+
+- docs(changelog): notes for v0.7.0 (5abe1cf)
+- feat(workspace): offline cache paths from the generated lwy-wire layout (b9468c2)
+- docs: match the code after the foundations work (aada441)
+- refactor(extensions): UserFacingError, LwyLog.kit, and typed icons; exemptions removed (0b4f6f2)
+- feat: Apple foundations — error presentation, one Keychain store, clock, tokens, logging (9ff5951)
+- feat(i18n): typed kit string keys from a contract; i18n gates on (a89beaa)
+- feat: generated wire types; host bridge events in the apps (880545c)
+- feat(daemon): LwyDaemon, the one daemon HTTP client; native web dialogs (0c0a52a)
+- chore: license under GPL-3.0-only (42aef28)
+- feat(workspace): three-column split view — groups | items | page (bbcdc74)
+- feat(workspace): content-addressed offline cache; settings in the Device group (49d3c5d)
+- feat(ui): LwyPageFrame with the tabs-only-for-two-or-more rule (2045dd2)
+- feat(workspace): research navigation group (54449f4)
+- feat(workspace): connection form as settings content, refused-token notice (096db07)
+- feat(workspace): verify the connection before using it (28eaf19)
+- docs(agents): trailer names the agent, its model, and the address (b568488)
+- feat(workspace): a host can keep the connection in a credential store (bf3c6a2)
+- feat(workspace): say when the extension registry could not be loaded (209858c)
+- fix(workspace): extension host survives reconnects and restarts (52fafbe)
+- feat(workspace): host daemon-routed extension features (61534de)
+- feat(workspace): cache offline extension bundles by content hash (bd69008)
+- feat(workspace): host web extensions from the daemon registry (f4ad00a)
+
 ### v0.7.0 notes
 
 Kit primitives (lwy arch/23 step 4): error presentation, one Keychain store, an injected clock,
