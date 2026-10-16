@@ -66,6 +66,13 @@
       ]
     },
     {
+      // Tests assert properties and named entries, never how many entries a growing collection
+      // holds today (the lwy `testing` skill, references/bad-cases.md); a count that is the
+      // behavior says why under `// biome-ignore lint/plugin: count is the behavior: <reason>`.
+      "includes": ["**/tests/**", "**/*.test.*", "**/*.browser.mjs"],
+      "plugins": ["../standards/biome/no-pinned-collection-size.grit"]
+    },
+    {
       // Keyboard and semantics work on interactive elements: a design and behavior change.
       "includes": ["packages/ui/src/components/drawer/drawer.tsx"],
       "linter": { "rules": { "a11y": { "useKeyWithClickEvents": "off" } } }

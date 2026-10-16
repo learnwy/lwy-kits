@@ -24,7 +24,11 @@ const canonicalZone = (zone) =>
 const whole = (source) => new RegExp(`^(?:${source})$`, 'u');
 
 test('every ISO 3166-1 code once, with unique alpha-3 and numeric codes', () => {
-  assert.equal(countries.length, 249);
+  // Both alphabetical ends and the countries the kit's patterns cover: a truncated or emptied
+  // table loses one of them. The total follows ISO 3166-1 and is not pinned.
+  for (const code of ['AD', 'CN', 'DE', 'GB', 'JP', 'US', 'ZW']) {
+    assert.ok(isCountryCode(code), code);
+  }
   for (const field of ['alpha2', 'alpha3', 'numeric']) {
     const values = countries.map((c) => c[field]);
     assert.equal(new Set(values).size, values.length, field);

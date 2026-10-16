@@ -139,6 +139,7 @@ test('client error reports carry kind, page, and hosted only, and never repeat',
     now += 60_000;
     report('uncaught');
   }
+  // biome-ignore lint/plugin: count is the behavior: the per-document report limit is 20.
   assert.equal(sent.length, 20, 'a document sends at most 20 reports');
 });
 
