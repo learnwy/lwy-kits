@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+### v0.7.0 notes
 
 i18n, contract, and wire generators; sun and moon SF Symbols
 
