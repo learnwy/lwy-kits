@@ -13,13 +13,14 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
 | `agents/` | `AGENTS.fragment.md`: the gate, no-app-launch, and derived-data rules for an agent guide |
 | `ci/` | `gate.yml`: the GitHub Actions workflow that runs a repository's `make check` |
 | `lockfile/` | `check.sh`: every pnpm lockfile package comes from the public registry |
+| `versions/` | `catalog.yaml`, the one version catalog of every lwy pnpm workspace; `check.sh`: a workspace's catalog (or a `package.json`) pins only those versions |
 | `file-length/` | `check.sh`: maintained source files have at most 400 lines |
 | `fixtures/` | Inputs for the self-check; `fixtures/rejected/` must fail |
 
@@ -48,9 +49,22 @@ and `time::UtcDateTime::now` (library code takes a `lwy_time::Clock`). The Swift
 `ProcessInfo.processInfo.environment`, `ProcessInfo().environment`, and `getenv(` outside the
 app entry (`*App.swift`, `main.swift`, the launch `*Delegate.swift`), scripts, and tests.
 Biome has no rule for one member of a global (`noRestrictedGlobals` bans every `Date` use,
-including `new Date(value)`), so a product scopes a GritQL plugin through `overrides`, as
-the lwy console does with `lwy/code/web/biome-plugins/host-clock.grit` for `Date.now()` and
-`new Date()`.
+including `new Date(value)`), so `biome/no-ambient-clock.grit` rejects `Date.now()` and an
+argument-less `new Date()`; app code takes `useClock()` from `@lwy/ui` or a `now` parameter,
+and the kit's `systemClock` is the one reader, under `// biome-ignore lint/plugin`.
+
+**Browser storage.** `biome/no-raw-local-storage.grit` rejects `localStorage` and
+`sessionStorage`, bare or through `window`, `globalThis`, or `self`. Storage goes through
+`@lwy/ui` (`browserStorage()`, `useLocalStorageValue(key)`), whose key type only an app's one
+`defineStorageKeys` registry module produces, so every stored key is listed in one place. The
+kit's owner module is the one exception, under `// biome-ignore lint/plugin`. Adopt both host
+plugins through `overrides` in the root `biome.jsonc` (or a nested app configuration's
+`plugins`), like the UI-kit plugin below.
+
+**Browser launch.** `biome/no-raw-browser-launch.grit` rejects `chromium`, `firefox`, or
+`webkit` `.launch(…)` and `.launchPersistentContext(…)`: browser tests launch through
+`@lwy/tooling/playwright`, which owns headless mode, the channel, and teardown. Every web root
+lists it in its top-level `plugins`; the helper is the one exception.
 
 **Bounded subprocesses.** `rust/clippy.toml` also disallows running a subprocess directly:
 `std::process::Command::{output, status, spawn}`, `std::os::unix::process::CommandExt::exec`,
@@ -235,6 +249,18 @@ its integrity hash, so the pinned registry serves it; a `tarball:` URL elsewhere
 directory resolution, fails. Run it from the repository's `make check` (this repository and
 lwy-web do).
 
+## Pin each JavaScript dependency once
+
+`versions/catalog.yaml` is the one version catalog for every lwy pnpm workspace (lwy-web, the
+lwy console, and each boundary's web workspace). pnpm cannot import a catalog from another
+workspace, so each `pnpm-workspace.yaml` keeps a `catalog:` that lists only what it uses, and
+`versions/check.sh <pnpm-workspace.yaml | package.json>...` fails when a versioned entry is
+missing from the shared catalog or pins a different version; `link:`, `workspace:`, and
+`catalog:` values pass. To add or bump a dependency, change `catalog.yaml` first, then each
+workspace that uses it, and reinstall that workspace (`corepack pnpm install`) so its lockfile
+follows. Every lwy repository with a pnpm workspace runs it next to the lockfile check in
+`make check`; this repository checks its own `package.json`.
+
 ## Keep source files within 400 lines
 
 `file-length/check.sh [path...]`, run from anywhere inside a repository, fails when a maintained
@@ -260,8 +286,8 @@ configured the way an adopter lists the plugins), and SwiftFormat and SwiftLint 
 `fixtures/swift` (SwiftLint again through `fixtures/swift-i18n-adopter`, which opts in to the i18n
 rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/`, the
 raw-control fixtures under `fixtures/rejected/biome-controls/` (one per raw form), and
-`fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh` and
-`lockfile/test.sh` against throwaway fixtures, then both checks on this repository. It also checks that this repository's own
+`fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh`,
+`lockfile/test.sh`, and `versions/test.sh` against throwaway fixtures, then each check on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under
 `fixtures/rejected/`, which proves the configuration is actually applied. Requirements: a Rust
 toolchain, Node (Biome and TypeScript are pinned in `package.json`; `make` runs `corepack pnpm install --frozen-lockfile`), and

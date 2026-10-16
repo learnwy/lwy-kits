@@ -1,0 +1,29 @@
+// Browser storage goes through its owner: @lwy/ui's `browserStorage()` and
+// `useLocalStorageValue(key)`, where `key` comes from the app's one registry module
+// (`defineStorageKeys`). A key read or written anywhere else is a key nobody can find when it
+// has to stay compatible with what people already saved, and a raw access skips the owner's
+// blocked-storage handling. This rejects `localStorage` and `sessionStorage`, bare or through
+// `window`, `globalThis`, or `self`.
+//
+// The owner module itself is the one exception, under `// biome-ignore lint/plugin: <reason>`.
+// An adopting root `biome.jsonc` lists this file through `overrides` for its sources (Biome
+// resolves plugin paths against the root file); a nested app configuration lists it in its own
+// `plugins`.
+language js
+
+or {
+  `$global.$storage` as $read where {
+    $global <: or { `window`, `globalThis`, `self` },
+    $storage <: or { `localStorage`, `sessionStorage` }
+  },
+  // A bare global read; a property or a parameter that is merely named so is not one.
+  JsReferenceIdentifier() as $read where {
+    $read <: or { r"^localStorage$", r"^sessionStorage$" }
+  }
+} where {
+  register_diagnostic(
+    span=$read,
+    message="Reach browser storage through @lwy/ui: `useLocalStorageValue(appStorageKeys.name, …)` with the key declared in the app's `defineStorageKeys` registry.",
+    severity="error"
+  )
+}

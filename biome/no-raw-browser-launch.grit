@@ -1,0 +1,20 @@
+// Browser tests launch Playwright through @lwy/tooling's `playwright` helper (`launchBrowser`,
+// `withBrowser`, `browserForFile`), which owns the headless mode, the browser channel, and
+// teardown. A test that launches a browser itself drifts from those options and can leave a
+// browser running when it throws. This rejects `chromium`, `firefox`, or `webkit` `.launch(…)`
+// and `.launchPersistentContext(…)`.
+//
+// The helper itself is the one exception, under `// biome-ignore lint/plugin: <reason>`.
+// An adopting root `biome.jsonc` lists this file in `plugins` (Biome resolves plugin paths
+// against the root file).
+language js
+
+`$browser.$launch($args)` as $call where {
+  $browser <: or { `chromium`, `firefox`, `webkit` },
+  $launch <: or { `launch`, `launchPersistentContext` },
+  register_diagnostic(
+    span=$call,
+    message="Launch browsers through @lwy/tooling/playwright (`launchBrowser`, `withBrowser`, `browserForFile`) so headless mode, channel, and teardown have one owner.",
+    severity="error"
+  )
+}

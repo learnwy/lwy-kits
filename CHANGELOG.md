@@ -5,6 +5,33 @@
 - feat(rust): `clippy.toml` disallows building reqwest clients directly
   (`reqwest::{Client, blocking::Client}::{new, builder}`, `ClientBuilder::new`,
   `reqwest::{get, blocking::get}`, all `allow-invalid`); outbound clients come from lwy-http
+- feat(biome): `no-ambient-clock.grit` (moved from the lwy console's `host-clock.grit`) rejects
+  `Date.now()` and `new Date()`; `no-raw-local-storage.grit` rejects raw `localStorage` and
+  `sessionStorage` outside the UI kit's storage owner; both with rejected fixtures
+- feat(biome): `no-raw-browser-launch.grit` rejects `chromium`/`firefox`/`webkit` `.launch()` and
+  `.launchPersistentContext()` outside `@lwy/tooling/playwright`; with a rejected fixture
+- feat(versions): `versions/catalog.yaml`, the one version catalog of every lwy pnpm workspace,
+  and `versions/check.sh`, which fails when a workspace catalog or `package.json` pins a version
+  the shared catalog does not; fixture-tested and run in `make check`
+
+Recorded from the commits since v0.3.2:
+
+- feat(rust): the shared Clippy configuration bans ambient time and raw NDJSON sinks (79a4260),
+  `std::process::exit` (0345fc7), and raw subprocesses outside lwy-proc (df7871c)
+- feat(biome): `no-raw-controls.grit`, app code uses the kit's controls and dialogs (b60b862)
+- feat(i18n): Biome (`no-cjk-literal`, `no-handwritten-i18n`) and SwiftLint rules against
+  hand-written translations (8402ba2)
+- feat(biome): `no-ts-import-extension.grit` rejects relative imports with a TypeScript
+  extension (c9a2abe)
+- feat!: gates for host reads (Clippy `disallowed-methods` for the environment, working
+  directory, and clock), facades, and file length (25ab886)
+- feat!: one output writer per language, enforced by lint (Clippy print macros, Biome
+  `noConsole`, SwiftLint `no_print_or_nslog`) (8dfdc2f)
+- build!: pnpm workspaces; the lockfile check reads `pnpm-lock.yaml` (50b0984); `.npmrc` pins
+  the public registry (771ea5a)
+- docs(git): the trailer names the agent, its model, and the address; the gate checks type and
+  trailer (89b35c1, b6149d6)
+- chore: license under GPL-3.0-only (ba32688)
 
 ## v0.3.2 — 2026-10-11
 

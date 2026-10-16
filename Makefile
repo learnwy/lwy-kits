@@ -22,7 +22,7 @@ define reject
 endef
 
 .PHONY: check
-check: lockfile-check file-length-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+check: lockfile-check versions-check file-length-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
 
 .PHONY: file-length-check
 file-length-check: ## The 400-line checker against fixture repositories, then on this repository
@@ -33,6 +33,11 @@ file-length-check: ## The 400-line checker against fixture repositories, then on
 lockfile-check: ## Every package in this repository's pnpm lockfile comes from registry.npmjs.org
 	lockfile/test.sh
 	lockfile/check.sh pnpm-lock.yaml
+
+.PHONY: versions-check
+versions-check: ## The version-catalog checker against fixtures, then this repository's own tool pins
+	versions/test.sh
+	versions/check.sh package.json
 
 .PHONY: ci-check
 ci-check: ## This repository's own workflow equals the gate template it ships
@@ -93,6 +98,14 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/window-confirm.ts,biome no-raw-controls plugin (window.confirm))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/window-prompt.ts,biome no-raw-controls plugin (window.prompt))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-controls/global-alert.ts,biome no-raw-controls plugin (globalThis.alert))
+	@# The host fixtures are clean without the plugins, so each rejection below is the plugin's.
+	$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome-host
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/date-now.ts,biome no-ambient-clock plugin (Date.now))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/new-date.ts,biome no-ambient-clock plugin (new Date))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/local-storage.ts,biome no-raw-local-storage plugin (bare))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/window-local-storage.ts,biome no-raw-local-storage plugin (window))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/session-storage.ts,biome no-raw-local-storage plugin (sessionStorage))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-host/raw-browser-launch.mjs,biome no-raw-browser-launch plugin)
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig

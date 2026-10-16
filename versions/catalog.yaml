@@ -1,0 +1,38 @@
+# The one version catalog for every lwy pnpm workspace. pnpm cannot import a catalog from another
+# workspace, so each workspace keeps its own `catalog:` in pnpm-workspace.yaml as a checked copy:
+# `versions/check.sh` fails when one of its versioned entries is missing here or pins a different
+# version. A workspace lists only the entries it uses; `link:` entries (the lwy-web kit) are local
+# to it and not checked.
+#
+# To add or bump a dependency, change it here first, then in each workspace that uses it, and
+# reinstall that workspace with pnpm so its lockfile follows.
+catalog:
+  '@biomejs/biome': 2.5.14
+  '@cfworker/json-schema': 4.1.1
+  '@tailwindcss/vite': 4.3.3
+  '@types/dompurify': 3.0.5
+  '@types/node': 22.19.17
+  '@types/react': 18.3.12
+  '@types/react-dom': 18.3.1
+  '@vitejs/plugin-react': 4.7.0
+  date-fns: 3.6.0
+  dompurify: 3.4.15
+  esbuild: 0.25.12
+  jsdom: 25.0.1
+  jsqr: 1.4.0
+  lucide-react: 0.427.0
+  marked: 18.0.14
+  playwright: 1.62.1
+  prettier: 3.9.9
+  qrcode-generator: 2.0.4
+  react: 18.3.1
+  react-day-picker: 9.1.3
+  react-dom: 18.3.1
+  react-router-dom: 6.30.6
+  smol-toml: 1.9.1
+  sql-formatter: 15.9.0
+  tailwindcss: 4.3.3
+  typedoc: 0.28.20
+  typescript: 5.9.3
+  vite: 5.4.21
+  yaml: 2.9.1
