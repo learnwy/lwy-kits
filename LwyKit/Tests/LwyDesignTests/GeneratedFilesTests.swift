@@ -16,6 +16,8 @@ struct GeneratedFilesTests {
         ("lwy-wire-gen", "host-swift", "Sources/LwyWorkspace/extensions/HostWire.generated.swift"),
         ("lwy-wire-gen", "daemon-fixtures", "Fixtures/daemon-wire.json"),
         ("lwy-wire-gen", "host-fixtures", "Fixtures/host-wire.json"),
+        ("lwy-wire-gen", "offline-cache-swift", "Sources/LwyWorkspace/extensions/OfflineCacheWire.generated.swift"),
+        ("lwy-wire-gen", "offline-cache-fixtures", "Fixtures/offline-cache-wire.json"),
     ]
 
     private static let kit = URL(fileURLWithPath: #filePath)

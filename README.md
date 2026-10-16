@@ -83,11 +83,13 @@ bumping `libs/design`, run `make generate` (it runs `cargo run --manifest-path
 file equals a fresh render.
 
 The wire contracts come the same way from lwy-design's `lwy-wire` crate (`lwy-wire-gen`):
-`LwyDaemon/DaemonWire.generated.swift`, `LwyWorkspace/extensions/HostWire.generated.swift`, and
-the fixtures `LwyKit/Fixtures/daemon-wire.json` and `host-wire.json`, the values as Rust
-serializes them. The kit's tests decode every fixture with the generated types, and check that
-the host's replies and events encode to the Rust JSON and that dispatch handles exactly
-`HostMethod.allCases`. SwiftFormat and SwiftLint skip `*.generated.swift`.
+`LwyDaemon/DaemonWire.generated.swift`, `LwyWorkspace/extensions/HostWire.generated.swift`,
+`LwyWorkspace/extensions/OfflineCacheWire.generated.swift` (the offline cache layout
+`ExtensionCache` shares with lwy's installer), and the fixtures `LwyKit/Fixtures/daemon-wire.json`,
+`host-wire.json`, and `offline-cache-wire.json`, the values as Rust serializes them. The kit's
+tests decode every fixture with the generated types, and check that the host's replies and
+events encode to the Rust JSON, that dispatch handles exactly `HostMethod.allCases`, and that
+`ExtensionCache` places a bundle, its staging copy, and the registry where the Rust paths say. SwiftFormat and SwiftLint skip `*.generated.swift`.
 
 ## Gates
 

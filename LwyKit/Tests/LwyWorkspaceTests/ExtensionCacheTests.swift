@@ -108,3 +108,49 @@ struct ExtensionCacheTests {
         try? FileManager.default.removeItem(at: cache.root)
     }
 }
+
+/// `Fixtures/offline-cache-wire.json`: the layout's paths and a saved registry exactly as the
+/// Rust owner (lwy-wire's `offline_cache`, which lwy's installer writes with) spells them.
+@Suite("Offline cache layout parity with the Rust contract")
+@MainActor
+struct OfflineCacheParityTests {
+    private static let url = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent() // LwyWorkspaceTests
+        .deletingLastPathComponent() // Tests
+        .deletingLastPathComponent() // LwyKit
+        .appendingPathComponent("Fixtures/offline-cache-wire.json")
+
+    private static func fixture(_ name: String) throws -> Data {
+        let all = try JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: url))
+        return try JSONEncoder().encode(#require(all[name]))
+    }
+
+    private func relative(_ url: URL, to root: URL) -> String {
+        String(url.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1))
+    }
+
+    @Test("The cache places a bundle, its staging copy, and the registry where the Rust writer does")
+    func paths() throws {
+        let paths = try JSONDecoder().decode(OfflineCachePaths.self, from: Self.fixture("paths"))
+        let hash = try #require(paths.bundle.split(separator: "/").last.map(String.init))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("lwy-cache-parity", isDirectory: true)
+        let cache = ExtensionCache(root: root)
+        #expect(relative(cache.directory(hash: hash), to: root) == paths.bundle)
+        #expect(relative(cache.stagingDirectory(hash: hash), to: root) == paths.staging)
+        #expect(relative(cache.registryURL, to: root) == paths.registry)
+    }
+
+    @Test("A registry the Rust writer saved loads as the saved registry")
+    func registry() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lwy-cache-parity-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+        try? FileManager.default.removeItem(at: root)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = ExtensionCache(root: root)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Self.fixture("registry").write(to: root.appendingPathComponent(OfflineCacheWire.registryFile))
+        let entries = try #require(cache.loadRegistry())
+        #expect(entries.map(\.id) == ["lab", "empty"])
+        #expect(entries.first?.features.first { $0.offline }?.snapshot == "3f2a")
+    }
+}

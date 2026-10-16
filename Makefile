@@ -83,6 +83,8 @@ generate: siblings ## Regenerate Tokens.swift, AppIcon.swift, and the wire contr
 	$(WIRE_GEN) host-swift $(KIT)/Sources/LwyWorkspace/extensions/HostWire.generated.swift
 	$(WIRE_GEN) daemon-fixtures $(KIT)/Fixtures/daemon-wire.json
 	$(WIRE_GEN) host-fixtures $(KIT)/Fixtures/host-wire.json
+	$(WIRE_GEN) offline-cache-swift $(KIT)/Sources/LwyWorkspace/extensions/OfflineCacheWire.generated.swift
+	$(WIRE_GEN) offline-cache-fixtures $(KIT)/Fixtures/offline-cache-wire.json
 
 .PHONY: fmt
 fmt: siblings ## Format the sources with SwiftFormat

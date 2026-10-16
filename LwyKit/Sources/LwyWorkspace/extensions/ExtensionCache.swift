@@ -8,24 +8,25 @@ private let log = LwyLog.kit.logger("extension-cache")
 /// `<root>/bundles/<hash>/`, plus `registry.json`, the last registry the daemon served. Features
 /// that share one static bundle carry the same snapshot hash and so share one copy. A bundle is
 /// written to `bundles/.staging-<hash>/` and renamed, so a reader never sees a partial copy.
-/// `lwy install app` seeds the same layout into the Mac app's container.
+/// `lwy install app` seeds the same layout into the Mac app's container. The names are the
+/// generated ``OfflineCacheWire`` constants (lwy-wire's `offline_cache`), shared with that writer.
 ///
 /// The layout before content addressing, `<root>/<feature>/<hash>/`, is still read so an existing
 /// install keeps working offline; ``prune(keeping:)`` removes it after the next registry sync.
 @MainActor
 public final class ExtensionCache {
     /// The directory under the root that holds every bundle by hash.
-    public static let bundlesDirectory = "bundles"
-    private static let registryFile = "registry.json"
-    private static let stagingPrefix = ".staging-"
+    public static let bundlesDirectory = OfflineCacheWire.bundlesDirectory
+    private static let registryFile = OfflineCacheWire.registryFile
+    private static let stagingPrefix = OfflineCacheWire.stagingPrefix
 
     public let root: URL
 
     /// `root` defaults to `Application Support/lwy/extensions` in the app's container.
     public init(root: URL? = nil) {
         self.root = root ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first.map { $0.appendingPathComponent("lwy/extensions", isDirectory: true) }
-            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("lwy/extensions", isDirectory: true)
+            .first.map { $0.appendingPathComponent(OfflineCacheWire.root, isDirectory: true) }
+            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(OfflineCacheWire.root, isDirectory: true)
     }
 
     private var bundles: URL { root.appendingPathComponent(Self.bundlesDirectory, isDirectory: true) }
@@ -33,6 +34,16 @@ public final class ExtensionCache {
     /// Where the bundle with `hash` lives, cached or not.
     public func directory(hash: String) -> URL {
         bundles.appendingPathComponent(hash, isDirectory: true)
+    }
+
+    /// Where the bundle with `hash` is written before it is renamed to ``directory(hash:)``.
+    func stagingDirectory(hash: String) -> URL {
+        bundles.appendingPathComponent(Self.stagingPrefix + hash, isDirectory: true)
+    }
+
+    /// The saved registry file.
+    var registryURL: URL {
+        root.appendingPathComponent(Self.registryFile)
     }
 
     /// The content-addressed bundle directory with `hash`, when complete.
@@ -57,7 +68,7 @@ public final class ExtensionCache {
 
     /// The registry the daemon last served, when one was saved.
     public func loadRegistry() -> [ExtensionEntry]? {
-        let file = root.appendingPathComponent(Self.registryFile)
+        let file = registryURL
         // Never saved is the ordinary first-launch state, not a failure.
         guard FileManager.default.fileExists(atPath: file.path) else { return nil }
         do {
@@ -73,7 +84,7 @@ public final class ExtensionCache {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let staging = root.appendingPathComponent(".registry.json.tmp")
         try data.write(to: staging, options: .atomic)
-        _ = try FileManager.default.replaceItemAt(root.appendingPathComponent(Self.registryFile), withItemAt: staging)
+        _ = try FileManager.default.replaceItemAt(registryURL, withItemAt: staging)
     }
 
     /// Fetch every file of `snapshot` through `fetch` (a path relative to the bundle, e.g.
@@ -84,7 +95,7 @@ public final class ExtensionCache {
         if cached(hash: snapshot.hash) != nil { return }
         let target = directory(hash: snapshot.hash)
         let fm = FileManager.default
-        let staging = bundles.appendingPathComponent(Self.stagingPrefix + snapshot.hash, isDirectory: true)
+        let staging = stagingDirectory(hash: snapshot.hash)
         try? fm.removeItem(at: staging)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         for file in snapshot.files {

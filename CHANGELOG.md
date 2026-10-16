@@ -21,6 +21,9 @@ token and logging lints
   `no_raw_color`; the extension host is exempt from the error and logging rules until its
   pending change lands
 - feat(LwyDesign): `AppIcon.sun` and `AppIcon.moon` (lwy-design `icons.json`)
+- refactor(LwyWorkspace): `ExtensionCache` takes its layout from the generated
+  `OfflineCacheWire` (lwy-wire `offline_cache`), shared with lwy's installer, with a parity test
+  over `Fixtures/offline-cache-wire.json`
 - feat(LwyWorkspace)!: `ClientFeature.icon` is non-optional and `group` is required; the
   string-symbol initializer `ClientFeature(id:aliases:title:systemImage:…)` is removed;
   `systemImage` is derived from the icon
@@ -62,6 +65,23 @@ Wire contracts generated from Rust; typed daemon errors; extension events in the
   failing the whole registry
 - test: every Rust fixture decodes with the generated types; the host's replies and events equal
   the Rust JSON
+
+Recorded from the commits since v0.6.0:
+
+- feat(daemon): `LwyDaemon`, the one daemon HTTP client; native web dialogs (0c0a52a)
+- feat(i18n): typed kit string keys from a contract; the i18n lints on (a89beaa)
+- feat(workspace): host web extensions from the daemon registry (f4ad00a) and daemon-routed
+  extension features (61534de); the extension host survives reconnects and restarts (52fafbe);
+  say when the extension registry could not be loaded (209858c)
+- feat(workspace): a content-addressed offline cache of extension bundles (bd69008, 49d3c5d);
+  settings in the Device group
+- feat(workspace): a three-column split view, groups | items | page (bbcdc74); a research
+  navigation group (54449f4)
+- feat(ui): `LwyPageFrame`, with tabs only for two or more pages (2045dd2)
+- feat(workspace): verify the connection before using it (28eaf19); the connection form as
+  settings content, with a refused-token notice (096db07); a host can keep the connection in a
+  credential store (bf3c6a2)
+- chore: license under GPL-3.0-only (42aef28)
 
 ## v0.6.0 — 2026-10-11
 
