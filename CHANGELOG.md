@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- feat(biome): `no-pinned-collection-size.grit` rejects a test assertion that pins the size of a
+- feat(biome): `no-foreign-bundle-import.grit` keeps a web bundle (`web/<id>/`) movable between
+  repositories: its sources import only `@lwy/*`, `react`, `react-dom` (and subpaths), and
+  modules inside the bundle, with each relative climb checked against the importing file's place
+  under `src/`; adopted through `overrides` on `*/src/**`; with an accepted bundle fixture and one
+  rejected fixture per escape- feat(biome): `no-pinned-collection-size.grit` rejects a test assertion that pins the size of a
   collection (`.length`, `.size`, or an awaited Playwright `.count()` against an integer literal
   of 10 or more, either argument order, through `assert.equal`/`strictEqual`/`deepEqual`/
   `deepStrictEqual`, and `toHaveLength`/`toHaveCount`); adopted on test paths through

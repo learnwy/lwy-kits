@@ -115,6 +115,17 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-length.test.mjs,biome no-pinned-collection-size plugin (.length))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-size-reversed.test.mjs,biome no-pinned-collection-size plugin (reversed .size))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-count.browser.mjs,biome no-pinned-collection-size plugin (Playwright count))
+	@# The bundle-import fixtures are clean without the plugin, so each rejection below is the plugin's.
+	@# The plugin reads each file's place under `src/`, so the fixtures keep a bundle's layout.
+	$(BIOME) format --config-path biome fixtures/biome-bundle fixtures/rejected/biome-bundle
+	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/biome-bundle
+	$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome-bundle
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/rejected/biome-bundle/src/node-import.ts,biome no-foreign-bundle-import plugin (node:))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/rejected/biome-bundle/src/foreign-package.ts,biome no-foreign-bundle-import plugin (package))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/rejected/biome-bundle/src/escape-from-src.ts,biome no-foreign-bundle-import plugin (climb from src))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/rejected/biome-bundle/src/entity/escape-from-entity.ts,biome no-foreign-bundle-import plugin (climb from an entity))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/rejected/biome-bundle/src/entity/climb-after-name.ts,biome no-foreign-bundle-import plugin (.. after a name))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/rejected/biome-bundle/src/dynamic-escape.ts,biome no-foreign-bundle-import plugin (dynamic import))
 
 .PHONY: tsconfig-check
 tsconfig-check: node_modules ## Type-check the TypeScript fixtures with the base tsconfig

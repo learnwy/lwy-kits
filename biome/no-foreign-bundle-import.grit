@@ -1,0 +1,49 @@
+// A web bundle (`web/<id>/` with its own package.json, the shape lab and lwy share) imports only
+// the shared kit (`@lwy/*`), React (`react`, `react-dom`, and their subpaths), and modules inside
+// its own folder. Then moving the folder to another repository's `web/` changes no import: every
+// crossing goes through the kit's package links, which each workspace declares once.
+//
+// Relative specifiers are checked against the importing file's place under the bundle's `src/`
+// (the nearest `src` segment of `$filename`): a file directly in `src/` may climb one level (to
+// the bundle root), a file in `src/<entity>/` two, one in `src/<entity>/<part>/` three. A `..`
+// segment after a name, a fourth climb, an absolute path, and any other bare specifier
+// (`node:*`, a package the kit does not wrap) are rejected.
+//
+// Adopt it through `overrides` scoped to the bundles' sources, excluding Node unit tests (which
+// import `node:test`), in the web root's `biome.jsonc` (Biome resolves plugin paths against the
+// root file):
+//
+//   { "includes": ["*/src/**", "!*/src/**/*.test.ts"], "plugins": [".../no-foreign-bundle-import.grit"] }
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  // Groups are non-capturing: a capturing group would bind a Grit variable. A path segment that
+  // is not `..` is `(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+)`; a folder that is not
+  // `src` is `(?:[^s/][^/]*|s(?:[^r/][^/]*)?|sr(?:[^c/][^/]*)?|src[^/]+)`.
+  not or {
+    // The kit and React.
+    $source <: r"^['\"](?:@lwy/[^'\"]+|react|react-dom|react/[^'\"]+|react-dom/[^'\"]+)['\"]$",
+    // `./name…` with no `..` segment.
+    $source <: r"^['\"]\./(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+)(?:/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+))*/?['\"]$",
+    // One climb: always inside the bundle (from `src/` it reaches the bundle root).
+    $source <: r"^['\"]\.\.(?:/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+))*/?['\"]$",
+    // Two climbs from a file at least one folder below `src/`.
+    and {
+      $source <: r"^['\"]\.\./\.\.(?:/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+))*/?['\"]$",
+      $filename <: r"^.*/src/(?:(?:[^s/][^/]*|s(?:[^r/][^/]*)?|sr(?:[^c/][^/]*)?|src[^/]+)/)+[^/]+$"
+    },
+    // Three climbs from a file at least two folders below `src/`.
+    and {
+      $source <: r"^['\"]\.\./\.\./\.\.(?:/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+))*/?['\"]$",
+      $filename <: r"^.*/src/(?:(?:[^s/][^/]*|s(?:[^r/][^/]*)?|sr(?:[^c/][^/]*)?|src[^/]+)/){2,}[^/]+$"
+    }
+  },
+  register_diagnostic(
+    span=$source,
+    message="A web bundle imports only `@lwy/*`, `react`, `react-dom`, and modules inside its own folder, so moving the bundle between repositories changes no import. Reach a shared module through the kit (libs/web) instead.",
+    severity="error"
+  )
+}

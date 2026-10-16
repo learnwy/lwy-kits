@@ -13,7 +13,7 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests; `no-pinned-collection-size.grit` for test files |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests; `no-pinned-collection-size.grit` for test files; `no-foreign-bundle-import.grit` for movable web bundles |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
@@ -81,6 +81,15 @@ A count that is the behavior (24 hours in a day, a limit of 20) says so under
 The SwiftLint rule `no_pinned_collection_size` rejects the same shape in Swift tests
 (`XCTAssertEqual(x.count, 249)`, `#expect(x.count == 249)`); its escape is a reason comment and
 `// swiftlint:disable:next no_pinned_collection_size`.
+
+**Movable bundles.** A web bundle (`web/<id>/` with its own `package.json`, the shape the lab
+and lwy share) moves between repositories as a folder, so `biome/no-foreign-bundle-import.grit`
+holds its sources to imports that resolve the same in both: `@lwy/*`, `react`, `react-dom`, their
+subpaths, and relative paths that stay inside the bundle. A relative climb is checked against the
+importing file's place under the bundle's `src/` (one `../` from `src/`, two from
+`src/<entity>/`, three from `src/<entity>/<part>/`); a `..` after a name, a deeper climb, and any
+other bare specifier (`node:*`, a package the kit does not wrap) are rejected. A web root adopts it
+through `overrides` on `*/src/**`, excluding its Node unit tests (`!*/src/**/*.test.ts`).
 
 **Bounded subprocesses.** `rust/clippy.toml` also disallows running a subprocess directly:
 `std::process::Command::{output, status, spawn}`, `std::os::unix::process::CommandExt::exec`,
@@ -302,7 +311,9 @@ configured the way an adopter lists the plugins), and SwiftFormat and SwiftLint 
 `fixtures/swift` (SwiftLint again through `fixtures/swift-i18n-adopter`, which opts in to the i18n
 rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/`, the
 raw-control fixtures under `fixtures/rejected/biome-controls/` (one per raw form), the
-pinned-size fixtures under `fixtures/rejected/biome-tests/`, and
+pinned-size fixtures under `fixtures/rejected/biome-tests/`, the bundle-import fixtures under
+`fixtures/rejected/biome-bundle/` (accepted forms in `fixtures/biome-bundle/`, through
+`fixtures/biome-bundle-adopter`), and
 `fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh`,
 `lockfile/test.sh`, and `versions/test.sh` against throwaway fixtures, then each check on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under

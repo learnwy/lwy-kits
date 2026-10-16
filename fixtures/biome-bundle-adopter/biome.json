@@ -1,0 +1,4 @@
+{
+  "extends": ["../../biome/biome.json"],
+  "plugins": ["../../biome/no-foreign-bundle-import.grit"]
+}
