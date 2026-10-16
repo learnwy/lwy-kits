@@ -18,6 +18,17 @@
   the `time` crate's `OffsetDateTime::{now_utc, now_local}` and `UtcDateTime::now` outside a
   host's `#[expect]`
 
+Recorded from the commits since v0.5.0:
+
+- feat(server): `ApiError` renders the shared `ErrorBody` for every refusal (4dd241c)
+- feat: bounded output in lwy-proc (per-stream cap); route auth classes in lwy-server (e5fc294)
+- feat(lwy-output): the one terminal writer for lwy programs (36f0eb4)
+- refactor: lwy-diag's sink split; adopt `clippy.toml` and the 400-line gate (603d51d)
+- feat(server): admit scoped tokens on the paths their scope allows (346a8f5)
+- fix(server): proxy a prefix's trailing-slash form too (a4c7a71); trim whitespace around the
+  bearer and the stored token (3f060a2)
+- chore: license under GPL-3.0-only (38c6651)
+
 ## v0.5.0 — 2026-10-11
 
 lwy-server request diagnostics through lwy-diag

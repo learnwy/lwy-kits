@@ -111,6 +111,58 @@ async fn redirects_none_returns_the_redirect_unfollowed() {
     assert_eq!(hits.load(Ordering::SeqCst), 1);
 }
 
+/// `describe_error` names the failure without the URL that `reqwest::Error` displays.
+#[tokio::test]
+async fn described_errors_carry_no_url() {
+    const SECRET: &str = "token=hunter2";
+    let assert_hidden = |error: &reqwest::Error, category: &str| {
+        assert!(error.to_string().contains(SECRET), "fixture shows the URL");
+        assert_eq!(describe_error(error), category);
+    };
+
+    // Connection refused: a port that was bound and released.
+    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", closed.local_addr().unwrap());
+    drop(closed);
+    let error = client(&remote(), &[&base])
+        .get(format!("{base}/x?{SECRET}"))
+        .unwrap()
+        .send()
+        .await
+        .unwrap_err();
+    assert_hidden(&error, "connection failed");
+
+    // Timeout: a server that accepts and never answers.
+    let silent = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", silent.local_addr().unwrap());
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((socket, _)) = silent.accept().await {
+            held.push(socket);
+        }
+    });
+    let policy = Policy::remote(Duration::from_millis(200)).with_proxy(Proxy::None);
+    let error = client(&policy, &[&base])
+        .get(format!("{base}/x?{SECRET}"))
+        .unwrap()
+        .send()
+        .await
+        .unwrap_err();
+    assert_hidden(&error, "timed out");
+
+    // A refused redirect hop.
+    let (admitted, _) = serve().await;
+    let (other, _) = serve().await;
+    let error = client(&remote(), &[&admitted])
+        .get(format!("{admitted}/hop?to={other}/x?{SECRET}"))
+        .unwrap()
+        .send()
+        .await
+        .unwrap_err();
+    assert_eq!(describe_error(&error), "egress refused");
+    assert!(!describe_error(&error).contains(SECRET));
+}
+
 #[test]
 fn origins_compare_scheme_host_and_effective_port() {
     let hook = AllowOrigins::from_endpoints(["https://Open.Example.org/apis?key=secret"]).unwrap();
