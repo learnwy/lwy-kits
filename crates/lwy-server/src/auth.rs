@@ -2,6 +2,7 @@
 //! and for scoped tokens. This module says *who* a bearer is ([`Credential`]); whether that
 //! credential may reach a route is the route's class (`routes`).
 
+use crate::service_token::{SERVICE_TOKEN_HEADER, ServiceToken, constant_time_eq};
 use axum::http::HeaderMap;
 use std::sync::Arc;
 
@@ -45,13 +46,24 @@ pub enum Credential {
     },
 }
 
+/// Where [`Auth`] reads the presented token.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TokenSource {
+    /// `Authorization: Bearer <token>`.
+    Bearer,
+    /// The proxy's service header ([`SERVICE_TOKEN_HEADER`]).
+    ServiceHeader,
+}
+
 /// Bearer authentication capability: one **primary** token + an optional **device verifier**
 /// + an optional **scope verifier**.
 ///
-/// This type does no file I/O; device and scope verification are injected closures.
+/// This type does no file I/O; device and scope verification are injected closures. The
+/// primary token is compared in constant time.
 #[derive(Clone)]
 pub struct Auth {
     primary: Arc<String>,
+    source: TokenSource,
     device_check: Option<DeviceCheck>,
     scope_check: Option<ScopeCheck>,
 }
@@ -67,8 +79,19 @@ impl Auth {
             .to_string();
         Self {
             primary: Arc::new(primary),
+            source: TokenSource::Bearer,
             device_check: None,
             scope_check: None,
+        }
+    }
+
+    /// A boundary service's auth: the primary credential is `token`, presented in
+    /// [`SERVICE_TOKEN_HEADER`] by the host's reverse proxy; a bearer header is ignored. Routes
+    /// classed [`crate::RouteClass::Primary`] then admit only relayed requests.
+    pub fn service(token: ServiceToken) -> Self {
+        Self {
+            source: TokenSource::ServiceHeader,
+            ..Self::new(token.expose())
         }
     }
 
@@ -84,9 +107,14 @@ impl Auth {
         self
     }
 
-    /// The credential the request's bearer header carries, for a request to `path`.
+    /// The credential the request's headers carry (the bearer, or the service header for
+    /// [`Auth::service`]), for a request to `path`.
     pub fn credential(&self, headers: &HeaderMap, path: &str) -> Credential {
-        self.credential_of(bearer_token(headers), path)
+        let token = match self.source {
+            TokenSource::Bearer => bearer_token(headers),
+            TokenSource::ServiceHeader => service_header(headers),
+        };
+        self.credential_of(token, path)
     }
 
     /// The credential `token` is, for a request to `path`. The primary is checked first, then
@@ -95,7 +123,7 @@ impl Auth {
         if token.is_empty() {
             return Credential::Absent;
         }
-        if token == self.primary.as_str() {
+        if constant_time_eq(token.as_bytes(), self.primary.as_bytes()) {
             return Credential::Primary;
         }
         match self.scope_check.as_ref().map(|f| f(token, path)) {
@@ -118,6 +146,15 @@ pub(crate) fn bearer_token(headers: &HeaderMap) -> &str {
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
     raw.strip_prefix("Bearer ")
+        .unwrap_or("")
+        .trim_matches(|c: char| c.is_ascii_whitespace())
+}
+
+/// The service header's value, trimmed like a bearer; empty when absent.
+fn service_header(headers: &HeaderMap) -> &str {
+    headers
+        .get(SERVICE_TOKEN_HEADER)
+        .and_then(|v| v.to_str().ok())
         .unwrap_or("")
         .trim_matches(|c: char| c.is_ascii_whitespace())
 }
@@ -215,6 +252,22 @@ mod tests {
             plain.credential_of("dev-tok", "/x"),
             Credential::Unrecognized
         );
+    }
+
+    #[test]
+    fn service_auth_reads_only_the_service_header() {
+        let auth = Auth::service(ServiceToken::new("svc").unwrap());
+        let mut relayed = HeaderMap::new();
+        relayed.insert(SERVICE_TOKEN_HEADER, "svc".parse().unwrap());
+        assert_eq!(auth.credential(&relayed, "/x"), Credential::Primary);
+        // The same value as a bearer is not the service credential.
+        assert_eq!(
+            auth.credential(&headers("Bearer svc"), "/x"),
+            Credential::Absent
+        );
+        let mut wrong = HeaderMap::new();
+        wrong.insert(SERVICE_TOKEN_HEADER, "other".parse().unwrap());
+        assert_eq!(auth.credential(&wrong, "/x"), Credential::Unrecognized);
     }
 
     #[test]

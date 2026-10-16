@@ -7,7 +7,10 @@
 //! - `assets` -- exact-match lookup and serving of an embedded asset table
 //! - `spa`    -- the single-page-app fallback response
 //! - `proxy`  -- a reverse proxy that picks the longest matching path prefix, never follows
-//!   upstream redirects, and refuses paths that URL normalization would change
+//!   upstream redirects, refuses paths that URL normalization would change, never forwards the
+//!   caller's credentials or hop-by-hop headers, and presents each upstream's service token
+//! - `service_token` -- the proxy-to-service credential (`ServiceToken`, `SERVICE_TOKEN_HEADER`),
+//!   checked by a service with `Auth::service`
 //! - `diagnostics` -- failed responses as coalesced `lwy-diag` events with no request content
 //! - `error`  -- `ApiError`: every refusal as the shared wire body (`lwy_wire::ErrorBody`, JSON,
 //!   the status its code owns); this crate's own refusals (auth, proxy, SPA, assets) use it
@@ -21,6 +24,7 @@ mod error;
 mod gate;
 mod proxy;
 mod routes;
+mod service_token;
 mod spa;
 
 pub use assets::{
@@ -32,4 +36,5 @@ pub use error::ApiError;
 pub use lwy_wire::{ErrorBody, ErrorCode};
 pub use proxy::{Upstream, proxy_router};
 pub use routes::{Access, Admission, RouteClass, RouteTable, Routes};
+pub use service_token::{SERVICE_TOKEN_HEADER, ServiceToken};
 pub use spa::spa_fallback_response;

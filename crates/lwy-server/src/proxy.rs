@@ -6,12 +6,19 @@
 //! enforces them before anything is forwarded. URL normalization must not change the requested
 //! path (so a public route cannot be turned into a protected one), and upstream redirects are
 //! returned to the client, never followed.
+//!
+//! The caller's credentials stop here: `Authorization`, `Cookie`, `Proxy-Authorization`, and
+//! the hop-by-hop headers are never forwarded. An upstream with a [`ServiceToken`] receives it
+//! in [`SERVICE_TOKEN_HEADER`] instead (a value the caller sent there is dropped), so the
+//! service admits what its host relayed and nothing a local process sends it directly.
 
 use crate::error::ApiError;
 use crate::routes::{RouteClass, Routes};
+use crate::service_token::{SERVICE_TOKEN_HEADER, ServiceToken};
 use axum::{
     body::Body,
     extract::{Request, State},
+    http::{HeaderMap, HeaderValue, header},
     response::{IntoResponse, Response},
     routing::any,
 };
@@ -28,10 +35,29 @@ pub struct Upstream {
     pub path: String,
     /// The backend base URL (`http://host:port`); the request path is appended unchanged.
     pub base: String,
+    /// The secret presented to the backend in [`SERVICE_TOKEN_HEADER`]; `None` sends none.
+    pub credential: Option<ServiceToken>,
 }
 
 /// The upstream client's purpose name in egress refusals.
 const PURPOSE: lwy_http::Purpose = lwy_http::Purpose::new("proxy-upstream");
+
+/// Request headers never forwarded: the target's own `Host`, the caller's credentials, the
+/// service header (the proxy sets it), and the hop-by-hop headers of RFC 9110 §7.6.1.
+const STRIPPED_REQUEST_HEADERS: &[&str] = &[
+    "host",
+    "authorization",
+    "proxy-authorization",
+    "cookie",
+    SERVICE_TOKEN_HEADER,
+    "connection",
+    "keep-alive",
+    "proxy-connection",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+];
 
 #[derive(Clone)]
 struct ProxyState {
@@ -90,6 +116,33 @@ fn proxy_class(prefix: &str, protected_prefix: &str) -> RouteClass {
     }
 }
 
+/// The headers sent upstream: the caller's, minus [`STRIPPED_REQUEST_HEADERS`] and every header
+/// the caller's `Connection` names, plus the upstream's service token.
+fn upstream_headers(incoming: &HeaderMap, credential: Option<&ServiceToken>) -> HeaderMap {
+    let named_by_connection: Vec<String> = incoming
+        .get_all(header::CONNECTION)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .map(|name| name.trim().to_ascii_lowercase())
+        .filter(|name| !name.is_empty())
+        .collect();
+    let mut out = HeaderMap::new();
+    for (name, value) in incoming {
+        let name_str = name.as_str();
+        if STRIPPED_REQUEST_HEADERS.contains(&name_str)
+            || named_by_connection.iter().any(|named| named == name_str)
+        {
+            continue;
+        }
+        out.append(name.clone(), value.clone());
+    }
+    if let Some(value) = credential.and_then(|token| HeaderValue::from_str(token.expose()).ok()) {
+        out.insert(SERVICE_TOKEN_HEADER, value);
+    }
+    out
+}
+
 /// Forward to the upstream with the longest matching path prefix.
 async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
     let path = req.uri().path().to_string();
@@ -116,7 +169,7 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
     };
 
     let method = req.method().clone();
-    let headers = req.headers().clone();
+    let headers = upstream_headers(req.headers(), up.credential.as_ref());
     let body_bytes = match axum::body::to_bytes(req.into_body(), MAX_BODY_BYTES).await {
         Ok(b) => b,
         Err(_) => {
@@ -127,14 +180,7 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
     let Ok(rb) = st.client.request(method, target) else {
         return ApiError::new(ErrorCode::BadRequest, "invalid upstream path").into_response();
     };
-    let mut rb = rb.body(body_bytes.to_vec());
-    for (name, value) in headers.iter() {
-        // Forward most headers; skip host (reqwest sets it itself).
-        if name.as_str().eq_ignore_ascii_case("host") {
-            continue;
-        }
-        rb = rb.header(name, value);
-    }
+    let rb = rb.body(body_bytes.to_vec()).headers(headers);
     match rb.send().await {
         Ok(resp) => {
             let status = resp.status();
@@ -162,164 +208,4 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::auth::{Auth, ScopeVerdict};
-    use axum::Router;
-    use axum::body::to_bytes;
-    use axum::http::Request as HttpRequest;
-    use axum::http::StatusCode;
-    use tower::ServiceExt;
-
-    async fn spawn_upstream(label: &'static str) -> String {
-        let upstream = Router::new().fallback(any(move |request: Request| async move {
-            if request.uri().path().ends_with("/redirect") {
-                (
-                    StatusCode::FOUND,
-                    [("location", "/api/app/target")],
-                    "redirect",
-                )
-                    .into_response()
-            } else {
-                (StatusCode::OK, format!("{label} {}", request.uri().path())).into_response()
-            }
-        }));
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let port = listener.local_addr().unwrap().port();
-        tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
-        format!("http://127.0.0.1:{port}")
-    }
-
-    async fn send(router: &Router, path: &str, token: Option<&str>) -> (StatusCode, String) {
-        let mut request = HttpRequest::builder().uri(path);
-        if let Some(token) = token {
-            request = request.header("authorization", format!("Bearer {token}"));
-        }
-        let response = router
-            .clone()
-            .oneshot(request.body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        let status = response.status();
-        let body = to_bytes(response.into_body(), 1 << 16).await.unwrap();
-        (status, String::from_utf8_lossy(&body).into_owned())
-    }
-
-    #[test]
-    fn empty_table_mounts_nothing() {
-        assert!(proxy_router(vec![], "/api/").is_none());
-    }
-
-    #[test]
-    fn a_prefix_reaching_the_protected_area_is_protected_as_a_whole() {
-        assert_eq!(
-            proxy_class("/api/app", "/api/"),
-            RouteClass::PrimaryOrScoped
-        );
-        assert_eq!(proxy_class("/api", "/api/"), RouteClass::PrimaryOrScoped);
-        assert_eq!(proxy_class("", "/api/"), RouteClass::PrimaryOrScoped);
-        assert_eq!(proxy_class("/app", "/api/"), RouteClass::Public);
-        assert_eq!(proxy_class("/apix", "/api/"), RouteClass::Public);
-    }
-
-    #[tokio::test]
-    async fn scoped_token_reaches_only_its_own_protected_prefix() {
-        let base = spawn_upstream("app").await;
-        let auth =
-            Auth::new("primary").with_scope_check(Arc::new(
-                |token: &str, path: &str| match token {
-                    "scoped" if path.starts_with("/api/app") => ScopeVerdict::Within,
-                    "scoped" => ScopeVerdict::Outside,
-                    _ => ScopeVerdict::Unknown,
-                },
-            ));
-        let router = proxy_router(
-            vec![
-                Upstream {
-                    path: "/api/app".into(),
-                    base: base.clone(),
-                },
-                Upstream {
-                    path: "/api/other".into(),
-                    base,
-                },
-            ],
-            "/api/",
-        )
-        .unwrap()
-        .into_router(Arc::new(auth));
-        assert_eq!(
-            send(&router, "/api/app/menu", Some("scoped")).await.0,
-            StatusCode::OK
-        );
-        assert_eq!(
-            send(&router, "/api/other/menu", Some("scoped")).await.0,
-            StatusCode::FORBIDDEN
-        );
-        assert_eq!(
-            send(&router, "/api/other/menu", Some("primary")).await.0,
-            StatusCode::OK
-        );
-        assert_eq!(
-            send(&router, "/api/app/menu", None).await.0,
-            StatusCode::UNAUTHORIZED
-        );
-    }
-
-    #[tokio::test]
-    async fn longest_prefix_wins_protected_prefix_needs_bearer_redirects_pass_through() {
-        let outer = spawn_upstream("outer").await;
-        let inner = spawn_upstream("inner").await;
-        let router = proxy_router(
-            vec![
-                Upstream {
-                    path: "/app".into(),
-                    base: outer.clone(),
-                },
-                Upstream {
-                    path: "/app/nested".into(),
-                    base: inner,
-                },
-                Upstream {
-                    path: "/api/app".into(),
-                    base: outer,
-                },
-            ],
-            "/api/",
-        )
-        .unwrap()
-        .into_router(Arc::new(Auth::new("fixture-token")));
-
-        assert_eq!(
-            send(&router, "/app/page", None).await,
-            (StatusCode::OK, "outer /app/page".into())
-        );
-        // The bare prefix with a trailing slash is the app's own index, not the shell's.
-        assert_eq!(
-            send(&router, "/app/", None).await,
-            (StatusCode::OK, "outer /app/".into())
-        );
-        assert_eq!(
-            send(&router, "/app/nested/page", None).await,
-            (StatusCode::OK, "inner /app/nested/page".into())
-        );
-        assert_eq!(
-            send(&router, "/api/app/x", None).await.0,
-            StatusCode::UNAUTHORIZED
-        );
-        assert_eq!(
-            send(&router, "/api/app/x", Some("fixture-token")).await,
-            (StatusCode::OK, "outer /api/app/x".into())
-        );
-        assert_eq!(
-            send(&router, "/api/app/redirect", Some("fixture-token"))
-                .await
-                .0,
-            StatusCode::FOUND
-        );
-        assert_eq!(
-            send(&router, "/app/%2e%2e/api/app", None).await.0,
-            StatusCode::BAD_REQUEST
-        );
-    }
-}
+mod tests;
