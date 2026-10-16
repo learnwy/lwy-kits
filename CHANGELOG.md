@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+### v0.4.0 notes
 
 - feat(rust): `clippy.toml` disallows building reqwest clients directly
   (`reqwest::{Client, blocking::Client}::{new, builder}`, `ClientBuilder::new`,
