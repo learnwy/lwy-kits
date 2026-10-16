@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.4.0 — 2026-10-16
+
+Lints for the foundations: one output writer, host reads, i18n, kit controls, clock, storage, browser launch, subprocesses, process exit, HTTP clients; one version catalog
+
+- docs(changelog): notes for v0.4.0 (222a9d3)
+- feat(biome): host, storage, and browser-launch plugins; one version catalog (0f0b143)
+- docs: match the code after the foundations work (1fb56b9)
+- feat(rust): ban ad-hoc reqwest clients, ambient time, and raw NDJSON sinks (79a4260)
+- feat(biome): no-raw-controls — app code uses the kit's controls and dialogs (b60b862)
+- feat(rust): ban std::process::exit in the shared Clippy config (0345fc7)
+- feat(rust): Clippy rejects raw subprocesses outside lwy-proc (df7871c)
+- feat(i18n): Biome and SwiftLint rules against hand-written translations (8402ba2)
+- feat(biome): reject relative imports with a TypeScript extension (c9a2abe)
+- feat!: gates for host reads, facades, and file length (25ab886)
+- feat!: one output writer per language, enforced by lint (8dfdc2f)
+- chore: license under GPL-3.0-only (ba32688)
+- build!: pnpm workspaces; the lockfile check reads pnpm-lock.yaml (50b0984)
+- build: pin the public npm registry in .npmrc (771ea5a)
+- docs(git): the trailer names the agent, its model, and the address (89b35c1)
+- docs(git): the gate checks type and trailer; the rest is guidance (b6149d6)
+
 ### v0.4.0 notes
 
 - feat(rust): `clippy.toml` disallows building reqwest clients directly
