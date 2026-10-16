@@ -1,7 +1,7 @@
 {
   "name": "@lwy/presentation",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "Framework-free lwy presentation: preference vocabulary, embedded hint parser, generated design tokens, the vanilla reader bootstrap, and the sanitizing markdown renderer.",
   "main": "src/preferences.ts",
@@ -13,8 +13,8 @@
     "./tokens.css": "./src/tokens.css"
   },
   "dependencies": {
-    "marked": "catalog:",
-    "dompurify": "catalog:"
+    "dompurify": "catalog:",
+    "marked": "catalog:"
   },
   "scripts": {
     "build": "tsc --noEmit"

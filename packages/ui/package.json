@@ -1,7 +1,7 @@
 {
   "name": "@lwy/ui",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "lwy shared UI kit — React components/hooks wrapping third-party libs behind one surface. Work-content-free (oss).",
   "main": "src/index.ts",
@@ -20,8 +20,8 @@
   "dependencies": {
     "@lwy/host": "workspace:*",
     "@lwy/presentation": "workspace:*",
+    "date-fns": "catalog:",
     "lucide-react": "catalog:",
-    "react-day-picker": "catalog:",
-    "date-fns": "catalog:"
+    "react-day-picker": "catalog:"
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "@lwy/tooling",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "lwy web build and test helpers: the embedded-app Vite preset, the offline reader bundler, the Vite SSR loader for Node tests, the Playwright launch and preview helper for browser tests, and the extensionless TypeScript resolve hook for `node --test`. Dependency-free: callers pass their own Vite plugins, esbuild, and createServer.",
   "exports": {

@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.6.0 — 2026-10-16
+
+@lwy/host, controls, dialogs, data layer, error capture, error-code wording, storage key registry, kit clock, Playwright helper
+
+- docs(changelog): notes for v0.6.0 (26b330d)
+- i18n(ui): clearer Chinese for host refusal and bad request (773b8e1)
+- feat(ui): error-code wording, storage key registry, kit clock, Playwright helper (9dddfbe)
+- docs: match the code after the foundations work (9978783)
+- feat(ui): controls, feedback, data layer, effects, and error capture (a5456dd)
+- feat(ui): kit wording from generated catalogs; typed connection status (4eec36f)
+- feat(ui): kit wording from generated catalogs; typed connection status (1fa8847)
+- feat(host): generated daemon and host-bridge types; one daemon error reader (eec2dd6)
+- refactor(presentation): translate runtime moves to @lwy/presentation; generated preference labels (5dd58da)
+- feat(tooling): ts-resolve hook for extensionless imports in Node tests (9571ab0)
+- refactor(host): index.ts only re-exports; file-length gate (fdff7b3)
+- chore: license under GPL-3.0-only (8b54dbd)
+- build!: move the kit to a pnpm workspace (08f9687)
+- build: pin the public npm registry in .npmrc (ee369e8)
+- feat(ui): sidebar grouped by menu group, not by boundary (39de4f3)
+- feat(ui): PageFrame, with PageHeader, Tabs, and SplitPage lifted from the console (77fc29f)
+- feat(ui): one shared boundary read with an explicit status (15d5021)
+- docs(agents): trailer names the agent, its model, and the address (e3469df)
+- fix(ui): a one-point line chart draws a level, not a wedge (378c726)
+- feat(ui): route the API session through the host under a native shell (336c164)
+- feat(host): prefer a native WebKit transport when a shell installs one (2080283)
+- feat(host): add @lwy/host, the host API for extension pages (68abdfc)
+
 ### v0.6.0 notes
 
 - feat(ui): the data layer moves into the kit: `useResource` (typed `failure`, `loading`, `refetch`, timing through `ResourceTimingProvider`), `invalidate`, `useMutation`, `requestJson`/`sendJson`, and `createRequestOwner`/`useRequestOwner`

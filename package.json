@@ -14,29 +14,29 @@
     "format:check": "biome format ."
   },
   "dependencies": {
+    "date-fns": "catalog:",
+    "dompurify": "catalog:",
     "lucide-react": "catalog:",
     "marked": "catalog:",
-    "dompurify": "catalog:",
-    "react-day-picker": "catalog:",
-    "date-fns": "catalog:"
+    "react-day-picker": "catalog:"
   },
   "devDependencies": {
+    "@biomejs/biome": "catalog:",
     "@lwy/host": "workspace:*",
     "@lwy/presentation": "workspace:*",
     "@lwy/tooling": "workspace:*",
     "@lwy/ui": "workspace:*",
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "vite": "catalog:",
-    "typescript": "catalog:",
-    "tailwindcss": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "@types/dompurify": "catalog:",
     "@types/node": "catalog:",
-    "@biomejs/biome": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "jsdom": "catalog:",
-    "typedoc": "catalog:"
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typedoc": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   },
-  "version": "0.5.0"
+  "version": "0.6.0"
 }
