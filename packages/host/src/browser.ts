@@ -11,8 +11,28 @@ interface WebKitBridge {
 }
 
 /**
- * Browser adapter for the page: the host is `window.parent`, and only messages from that
- * window on the page's own origin are accepted. Throws when the page is not embedded, so a
+ * The origin of a document framed sandboxed without `allow-same-origin`, as `MessageEvent.origin`
+ * reports it. The console frames every extension page this way, so the page cannot read the
+ * console's storage or call the daemon with the console's token.
+ */
+export const OPAQUE_ORIGIN = 'null';
+
+/** Whether this document runs inside a frame (its parent is another window). */
+export function isFramed(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const parent = window.parent;
+    return parent != null && parent !== window;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Browser adapter for the page: the host is `window.parent`. Requests are posted to it with
+ * target origin `'*'`, because a sandboxed page has an opaque origin and cannot name the
+ * console's; a request carries no secret (the host attaches the scoped token). Only messages
+ * whose source is that parent window are accepted. Throws when the page is not embedded, so a
  * standalone open fails loudly instead of waiting on a host that is not there.
  */
 export function connectHost(options: { timeoutMs?: number } = {}): Host & { close(): void } {
@@ -33,15 +53,14 @@ export function connectHost(options: { timeoutMs?: number } = {}): Host & { clos
       options,
     );
   }
-  if (window.parent === window) throw new Error('not embedded in an lwy host');
+  if (!isFramed()) throw new Error('not embedded in an lwy host');
   const parent = window.parent;
-  const origin = window.location.origin;
   return createHostClient(
     {
-      send: (message) => parent.postMessage(message, origin),
+      send: (message) => parent.postMessage(message, '*'),
       subscribe(listener) {
         const handler = (event: MessageEvent) => {
-          if (event.source !== parent || event.origin !== origin) return;
+          if (event.source !== parent) return;
           listener(event.data);
         };
         window.addEventListener('message', handler);
@@ -80,16 +99,19 @@ export function hasNativeHost(): boolean {
 
 /**
  * Browser adapter for the shell: serve one iframe. Only messages whose source is that frame's
- * window and whose origin is `origin` are answered, and replies go to that window alone.
+ * window and whose origin is `origin` are answered, and replies go to that window alone. For a
+ * sandboxed frame pass {@link OPAQUE_ORIGIN}: an opaque origin cannot be named as a target, so
+ * replies are posted to the frame's window with target `'*'`.
  */
 export function serveHostInIframe(
   iframe: HTMLIFrameElement,
   handlers: HostHandlers,
   origin: string,
 ): { emit(event: HostEvent): void; close(): void } {
+  const target = origin === OPAQUE_ORIGIN ? '*' : origin;
   return createHostServer(
     {
-      send: (message) => iframe.contentWindow?.postMessage(message, origin),
+      send: (message) => iframe.contentWindow?.postMessage(message, target),
       subscribe(listener) {
         const handler = (event: MessageEvent) => {
           if (!iframe.contentWindow || event.source !== iframe.contentWindow) return;

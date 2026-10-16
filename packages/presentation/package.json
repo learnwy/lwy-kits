@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.6.0",
   "type": "module",
-  "description": "Framework-free lwy presentation: preference vocabulary, embedded hint parser, generated design tokens, the vanilla reader bootstrap, and the sanitizing markdown renderer.",
+  "description": "Framework-free lwy presentation: preference vocabulary, embedded hint parser, generated design tokens, the vanilla reader bootstrap, the sanitizing markdown renderer, and the generated country reference data.",
   "main": "src/preferences.ts",
   "types": "src/preferences.ts",
   "exports": {
     ".": "./src/preferences.ts",
     "./reader": "./src/reader.ts",
     "./markdown": "./src/markdown.ts",
+    "./countries": "./src/countries.ts",
     "./tokens.css": "./src/tokens.css"
   },
   "dependencies": {

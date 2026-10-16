@@ -10,20 +10,24 @@ export function readStorageValue<T>(
   try {
     const raw = storage?.getItem(key);
     if (raw == null) return initial;
-    const value: unknown = JSON.parse(raw);
-    const valid = validate
-      ? validate(value)
-      : initial === null
-        ? value === null
-        : Array.isArray(initial)
-          ? Array.isArray(value)
-          : typeof value === typeof initial &&
-            (typeof value !== 'number' || Number.isFinite(value)) &&
-            value !== null;
-    return valid ? (value as T) : initial;
+    return storedValue(JSON.parse(raw), initial, validate);
   } catch {
     return initial;
   }
+}
+
+/** A parsed stored value, or `initial` when it fails `validate` (or does not match its type). */
+export function storedValue<T>(value: unknown, initial: T, validate?: StorageValidator<T>): T {
+  const valid = validate
+    ? validate(value)
+    : initial === null
+      ? value === null
+      : Array.isArray(initial)
+        ? Array.isArray(value)
+        : typeof value === typeof initial &&
+          (typeof value !== 'number' || Number.isFinite(value)) &&
+          value !== null;
+  return valid ? (value as T) : initial;
 }
 
 export function stringList(value: unknown): value is string[] {

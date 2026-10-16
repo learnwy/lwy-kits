@@ -7,16 +7,17 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createServer } from 'vite';
 
-// A static extension page opted into the host's session inside the console's extension frame:
-// a same-origin iframe whose parent serves `lwy.host.v1`. The page's window is a stand-in with
-// just what the host bridge reads (its parent, origin, and message listeners), because jsdom gives
-// an iframe an opaque origin that cannot carry same-origin messages.
-const origin = 'http://localhost';
+// A static extension page inside the console's extension frame: a sandboxed iframe whose parent
+// serves `lwy.host.v1`. The page's window is a stand-in with just what the host bridge reads (its
+// parent, its storage, and message listeners), because jsdom cannot carry messages between an
+// opaque-origin frame and its parent.
 const listeners = new Set();
 const calls = [];
+const store = new Map([['lwy-fixture-prefs', { zones: ['UTC'] }]]);
+const storeWrites = [];
 const parent = {
   postMessage: (message, target) => {
-    assert.equal(target, origin);
+    assert.equal(target, '*', 'a sandboxed page posts with target *');
     server.receive(message);
   },
 };
@@ -25,7 +26,8 @@ const server = (() => {
   const host = createHostServer(
     {
       send: (message) => {
-        for (const listener of listeners) listener({ source: parent, origin, data: message });
+        for (const listener of listeners)
+          listener({ source: parent, origin: 'null', data: message });
       },
       subscribe(listener) {
         deliver = listener;
@@ -38,15 +40,35 @@ const server = (() => {
         calls.push({ path, init });
         return { status: 200, headers: { 'content-type': 'application/json' }, body: '{"ok":1}' };
       },
+      storeGet: async (key) => store.get(key),
+      storeSet: async (key, value) => {
+        storeWrites.push([key, value]);
+        store.set(key, value);
+      },
     },
   );
   return { host, receive: (message) => deliver(message) };
 })();
+// The console's own token sits in the storage the frame would share if it were same-origin. A
+// framed page must never ask for it, nor keep its own values there. (In a real sandboxed frame
+// every access throws; the kit's presentation defaults still try it once and fall back.)
+const storageReads = [];
+const spyStorage = {
+  getItem(key) {
+    storageReads.push(key);
+    return key === 'lwy-token' ? 'primary' : null;
+  },
+  setItem(key) {
+    storageReads.push(`set:${key}`);
+  },
+};
 // The document React renders into is jsdom's; the window the kit reads is the stand-in.
-const dom = new JSDOM('<!doctype html><body></body>', { url: `${origin}/ext/page/page.html` });
+const dom = new JSDOM('<!doctype html><body></body>', {
+  url: 'http://localhost/ext/page/page.html',
+});
 const pageWindow = {
   parent,
-  location: { origin },
+  localStorage: spyStorage,
   document: dom.window.document,
   // What React DOM reads from its window while committing.
   HTMLIFrameElement: dom.window.HTMLIFrameElement,
@@ -64,9 +86,6 @@ for (const [name, value] of Object.entries({
   Object.defineProperty(globalThis, name, { value, configurable: true });
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-// The console's own token sits in the storage the frame shares with it; the page must not use it.
-globalThis.localStorage = dom.window.localStorage;
-dom.window.localStorage.setItem('lwy-token', 'primary');
 const { createRoot } = await import('react-dom/client');
 
 const loader = await createSsrLoader({
@@ -74,24 +93,31 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { HOST_TOKEN, getToken, preferHostSession } = await loader.load(
-  '/src/hooks/use-api/index.ts',
-);
+const { HOST_TOKEN, getToken } = await loader.load('/src/hooks/use-api/index.ts');
 const { useResource } = await loader.load('/src/hooks/use-resource/index.ts');
+const { defineStorageKeys, useLocalStorageValue } = await loader.load(
+  '/src/hooks/use-local-storage/index.ts',
+);
 
-test('an embedded page that prefers the host reads through host.call, holding no token', async () => {
-  preferHostSession();
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+async function render(component) {
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(createElement(component)));
+  await settle();
+  return root;
+}
+
+test('a framed page reads through host.call by default and never reads the token key', async () => {
   assert.equal(getToken(), HOST_TOKEN);
   const seen = [];
   function Probe() {
     seen.push(useResource('/api/worklogs/self'));
     return null;
   }
-  const container = document.createElement('div');
-  document.body.append(container);
-  const root = createRoot(container);
-  await act(async () => root.render(createElement(Probe)));
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  const root = await render(Probe);
   assert.deepEqual(seen.at(-1).data, { ok: 1 });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].path, '/api/worklogs/self');
@@ -100,6 +126,36 @@ test('an embedded page that prefers the host reads through host.call, holding no
     Object.keys(calls[0].init.headers).some((name) => name.toLowerCase() === 'authorization'),
     false,
     'the host attaches the scoped token; the page sends none',
+  );
+  assert.equal(storageReads.includes('lwy-token'), false, 'the token key is never read');
+  await act(async () => root.unmount());
+});
+
+test('a framed page keeps its values in the host store under the same keys', async () => {
+  const keys = defineStorageKeys({ prefs: 'lwy-fixture-prefs', order: 'lwy-fixture-order' });
+  const seen = [];
+  let setOrder;
+  function Probe() {
+    const [prefs] = useLocalStorageValue(keys.prefs, { zones: [] });
+    const [order, set] = useLocalStorageValue(keys.order, 'newest');
+    setOrder = set;
+    seen.push({ prefs, order });
+    return null;
+  }
+  const root = await render(Probe);
+  // The stored document replaces the initial value once the host answers; an absent key keeps
+  // its initial value, and nothing is written back until the page sets a value.
+  assert.deepEqual(seen[0], { prefs: { zones: [] }, order: 'newest' });
+  assert.deepEqual(seen.at(-1), { prefs: { zones: ['UTC'] }, order: 'newest' });
+  assert.deepEqual(storeWrites, []);
+  await act(async () => setOrder('oldest'));
+  await settle();
+  assert.deepEqual(storeWrites, [['lwy-fixture-order', 'oldest']]);
+  assert.equal(seen.at(-1).order, 'oldest');
+  assert.deepEqual(
+    storageReads.filter((key) => key.includes('lwy-fixture') || key.includes('lwy-token')),
+    [],
+    'neither the page values nor the token go through local storage',
   );
   await act(async () => root.unmount());
 });
