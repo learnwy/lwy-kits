@@ -1,13 +1,15 @@
 import { isPreferenceValue, preferenceDefaults } from '@lwy/presentation';
+import { kitStorageKeys, type StorageKey } from '../use-local-storage';
 import type { PresentationHint, Preferences, PreferenceStorage } from './types';
 
 // The vocabulary (choices, defaults, hint grammar, locale resolution) lives in
-// `@lwy/presentation`; this store owns only the browser storage keys and the persistence policy.
-const keys: Record<keyof Preferences, string> = {
-  mode: 'lwy-theme',
-  palette: 'lwy-palette',
-  layout: 'lwy-layout',
-  language: 'lwy-language',
+// `@lwy/presentation`; this store owns which registry key holds each preference and the
+// persistence policy.
+const keys: Record<keyof Preferences, StorageKey> = {
+  mode: kitStorageKeys.theme,
+  palette: kitStorageKeys.palette,
+  layout: kitStorageKeys.layout,
+  language: kitStorageKeys.language,
 };
 
 /**
@@ -60,6 +62,7 @@ export function createPreferenceStore(
       }
     },
     refresh: () => publish(read()),
-    ownsKey: (key: string | null) => key === null || Object.values(keys).includes(key),
+    ownsKey: (key: string | null) =>
+      key === null || (Object.values(keys) as string[]).includes(key),
   };
 }

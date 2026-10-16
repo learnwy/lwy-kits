@@ -4,7 +4,10 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["../standards/biome/biome.json"],
   // Biome resolves plugin paths against this root file, so the shared plugin is listed here.
-  "plugins": ["../standards/biome/no-ts-import-extension.grit"],
+  "plugins": [
+    "../standards/biome/no-ts-import-extension.grit",
+    "../standards/biome/no-raw-browser-launch.grit"
+  ],
   "files": {
     "includes": [
       "packages/**",
@@ -50,6 +53,16 @@
       "plugins": [
         "../standards/biome/no-cjk-literal.grit",
         "../standards/biome/no-handwritten-i18n.grit"
+      ]
+    },
+    {
+      // Host reads (a tightening, lwy docs/arch/23-foundations.md): the kit's sources read the
+      // clock only in `systemClock` and browser storage only in its storage owner
+      // (`use-local-storage/storage-keys.ts`), each under a `biome-ignore`.
+      "includes": ["packages/*/src/**"],
+      "plugins": [
+        "../standards/biome/no-ambient-clock.grit",
+        "../standards/biome/no-raw-local-storage.grit"
       ]
     },
     {

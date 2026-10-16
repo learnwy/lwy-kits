@@ -34,8 +34,9 @@ check: siblings lockfile-check file-length i18n-check node_modules ## Lockfile r
 	$(MAKE) docs-check
 
 .PHONY: lockfile-check
-lockfile-check: siblings ## Every package in the pnpm lockfile comes from registry.npmjs.org (lwy-standards)
+lockfile-check: siblings ## Every lockfile package comes from registry.npmjs.org; the catalog equals the shared version catalog (lwy-standards)
 	$(STANDARDS)/lockfile/check.sh pnpm-lock.yaml
+	$(STANDARDS)/versions/check.sh pnpm-workspace.yaml
 
 .PHONY: file-length
 file-length: siblings ## Every maintained source file has at most 400 lines (lwy-standards)

@@ -12,8 +12,64 @@
       "zh-Hans": "应用访问此页面被拒绝，请在应用的连接设置中重新连接。"
     },
     "request-failed": {
-      "en": "Request failed ({status}).",
-      "zh-Hans": "请求失败（{status}）。"
+      "en": "Request failed ({status}): {reason}",
+      "zh-Hans": "请求失败（{status}）：{reason}",
+      "note": "{reason} is one of the code-* sentences below."
+    },
+    "code-bad-request": {
+      "en": "The daemon refused the request as invalid.",
+      "zh-Hans": "服务拒绝了该请求：请求无效。",
+      "note": "Daemon refusal, ErrorCode bad_request (400); the Apple apps' error.badRequest wording."
+    },
+    "code-unauthorized": {
+      "en": "The daemon did not accept this connection’s token.",
+      "zh-Hans": "服务不接受此连接的令牌。",
+      "note": "Daemon refusal, ErrorCode unauthorized (401)."
+    },
+    "code-forbidden": {
+      "en": "This connection may not perform this action.",
+      "zh-Hans": "此连接无权执行此操作。",
+      "note": "Daemon refusal, ErrorCode forbidden (403)."
+    },
+    "code-not-found": {
+      "en": "The daemon could not find what was requested.",
+      "zh-Hans": "服务找不到所请求的内容。",
+      "note": "Daemon refusal, ErrorCode not_found (404)."
+    },
+    "code-conflict": {
+      "en": "The current state does not allow this action.",
+      "zh-Hans": "当前状态不允许此操作。",
+      "note": "Daemon refusal, ErrorCode conflict (409)."
+    },
+    "code-payload-too-large": {
+      "en": "The request is larger than the daemon accepts.",
+      "zh-Hans": "请求内容超出服务允许的大小。",
+      "note": "Daemon refusal, ErrorCode payload_too_large (413)."
+    },
+    "code-unsupported": {
+      "en": "This daemon or host does not support this action.",
+      "zh-Hans": "此服务或主机不支持此操作。",
+      "note": "Daemon refusal, ErrorCode unsupported (501)."
+    },
+    "code-internal": {
+      "en": "The daemon failed while handling the request.",
+      "zh-Hans": "服务处理请求时出错。",
+      "note": "Daemon refusal, ErrorCode internal (500)."
+    },
+    "code-upstream": {
+      "en": "A service the daemon relies on did not answer correctly.",
+      "zh-Hans": "服务依赖的上游服务未正确响应。",
+      "note": "Daemon refusal, ErrorCode upstream (502)."
+    },
+    "code-unavailable": {
+      "en": "A service the daemon needs is unavailable right now.",
+      "zh-Hans": "服务所需的依赖暂时不可用。",
+      "note": "Daemon refusal, ErrorCode unavailable (503)."
+    },
+    "code-timeout": {
+      "en": "The daemon ran out of time handling the request.",
+      "zh-Hans": "服务处理请求超时。",
+      "note": "Daemon refusal, ErrorCode timeout (504)."
     },
     "offline": {
       "en": "Unable to connect. Check the service and try again.",

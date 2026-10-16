@@ -11,6 +11,7 @@
     "packages/tooling/src/ssr-loader.mjs",
     "packages/tooling/src/vite-preset.mjs",
     "packages/tooling/src/reader.mjs",
+    "packages/tooling/src/playwright.mjs",
     "packages/tooling/src/ts-resolve.mjs"
   ],
   "out": "docs/api",

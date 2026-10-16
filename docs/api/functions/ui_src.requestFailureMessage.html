@@ -17,7 +17,9 @@
 <div class="tsd-signature tsd-anchor-link" id="requestfailuremessage"><span class="tsd-kind-call-signature">requestFailureMessage</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">locale</span><span class="tsd-signature-symbol">:</span> <a href="../types/presentation_src_preferences.Locale.html" class="tsd-signature-type tsd-kind-type-alias">Locale</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">failure</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/host_src.DaemonError.html" class="tsd-signature-type tsd-kind-interface">DaemonError</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">hosted</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><a href="#requestfailuremessage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>The sentence for <code>failure</code> in <code>locale</code>. <code>hosted</code> is true under a native host, where the page
-holds no token and a refusal means the app's connection, not a token the person can paste.</p>
+holds no token and a refusal means the app's connection, not a token the person can paste.
+A failure without a daemon answer reads as what went wrong in the page; a refusal reads as
+its status and the sentence for its <code>ErrorCode</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>

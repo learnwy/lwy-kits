@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { errorCodeStatus, errorCodeValues } from '@lwy/host';
 import { createSsrLoader } from '@lwy/tooling/ssr-loader';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
@@ -139,7 +140,10 @@ test('a read publishes, refetches on invalidate keeping its data, and types a fa
   const missing = seen.at(-1);
   assert.equal(missing.data, null);
   assert.equal(missing.failure.code, 'not_found');
-  assert.equal(missing.error, 'Request failed (404).');
+  assert.equal(
+    missing.error,
+    'Request failed (404): The daemon could not find what was requested.',
+  );
   await view.unmount();
   assert.equal(invalidate('/api/missing'), 0, 'an unmounted read is no longer registered');
 });
@@ -188,9 +192,32 @@ test('a mutation is busy, then ok with its result, invalidating the reads it nam
   });
   assert.equal(failed.status, 'failed');
   assert.equal(failing.error.daemon.code, 'bad_request');
-  assert.equal(failing.message, 'Request failed (400).');
+  assert.equal(failing.message, 'Request failed (400): The daemon refused the request as invalid.');
   assert.equal(failing.ok, false);
   await view.unmount();
+});
+
+test('every ErrorCode has its own sentence in each catalog language', async () => {
+  const { requestFailureMessage, errorCodeMessage } = resource;
+  for (const locale of ['en', 'zh-CN']) {
+    const sentences = errorCodeValues.map((code) => errorCodeMessage(locale, code));
+    assert.equal(new Set(sentences).size, errorCodeValues.length, `${locale}: one per code`);
+  }
+  assert.notEqual(errorCodeMessage('zh-CN', 'internal'), errorCodeMessage('en', 'internal'));
+  const refusal = (code) => ({ code, message: 'm', status: errorCodeStatus[code] });
+  assert.equal(
+    requestFailureMessage('en', refusal('timeout'), false),
+    'Request failed (504): The daemon ran out of time handling the request.',
+  );
+  // A 401 keeps its credential hint, which depends on who holds the token.
+  assert.equal(
+    requestFailureMessage('en', refusal('unauthorized'), false),
+    'Invalid token. Update the daemon token to retry.',
+  );
+  assert.equal(
+    requestFailureMessage('en', { ...refusal('unavailable'), check: 'network', status: 0 }, false),
+    'Unable to connect. Check the service and try again.',
+  );
 });
 
 test('only the latest owned request publishes; cancel resolves cancelled', async () => {

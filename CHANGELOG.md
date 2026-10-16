@@ -7,6 +7,27 @@
 - feat(host): `clipboard.write` and `download` in `lwy.host.v1` (`HostContent`, `HostDownloadOutcome`), checked before dispatch; `pageHost()` shares one client per document
 - feat(host): the host wire types derive from the generated `lwy-wire` contract; `dispatch` is exhaustive and a parity test feeds Rust-emitted fixtures through client and server
 - feat(host): export the generated daemon wire types (`ErrorBody`, `ErrorCode`, extension registry, `ScopedToken`) and `readDaemonError`/`DaemonRequestError`, one reader for every failed daemon response
+- feat(ui): per-`ErrorCode` request-failure wording (`errorCodeMessage`, `useErrorCodeMessage`, exhaustive over `ErrorCode`, the Apple apps' sentences); a refusal reads `Request failed (<status>): <sentence>`
+- feat(ui)!: `useClock`/`ClockProvider`/`systemClock` move into the kit; browser storage has one owner (`browserStorage`, `kitStorageKeys`) and `useLocalStorageValue` takes a `StorageKey` from an app's `defineStorageKeys` registry, not a string; the kit adopts lwy-standards' `no-ambient-clock` and `no-raw-local-storage` plugins
+- feat(tooling): `@lwy/tooling/playwright` (`browserForFile`, `withBrowser`, `launchBrowser`, `startPreview`), the one headless Chromium launch, channel choice, teardown, and preview origin for every browser test
+- build(web): the pnpm catalog is checked against lwy-standards' shared version catalog in `make check`
+
+Recorded from the commits since v0.5.0:
+
+- feat(ui): kit wording from generated catalogs; typed connection status (1fa8847, 4eec36f)
+- refactor(presentation): the translate runtime moves to `@lwy/presentation`; generated
+  preference labels (5dd58da)
+- feat(tooling): `@lwy/tooling/ts-resolve`, the extensionless-import hook for Node tests (9571ab0)
+- refactor(host): `index.ts` only re-exports; the 400-line gate (fdff7b3)
+- build!: the kit is a pnpm workspace (08f9687); `.npmrc` pins the public registry (ee369e8)
+- feat(ui): `PageFrame`, with `PageHeader`, `Tabs`, and `SplitPage` lifted from the console
+  (77fc29f); the sidebar groups by menu group, not by boundary (39de4f3); one shared boundary
+  read with an explicit status (15d5021)
+- feat(host): `@lwy/host`, the host API for extension pages (68abdfc); a native WebKit transport
+  when a shell installs one (2080283); the API session routes through the host under a native
+  shell (336c164)
+- fix(ui): a one-point line chart draws a level, not a wedge (378c726)
+- chore: license under GPL-3.0-only (8b54dbd)
 
 ## v0.5.0 — 2026-10-11
 

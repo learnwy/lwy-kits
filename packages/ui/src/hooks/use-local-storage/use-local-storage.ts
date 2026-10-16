@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import { browserStorage, type StorageKey } from './storage-keys';
 import { readStorageValue, type StorageValidator } from './storage-value';
 
-function browserStorage() {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
+/**
+ * A value kept in `localStorage` under `key`, a key from the app's registry
+ * (`defineStorageKeys`). A stored value that fails `validate` (or, without one, does not match
+ * the type of `initial`) reads as `initial`.
+ */
 export function useLocalStorageValue<T>(
-  key: string,
+  key: StorageKey,
   initial: T,
   validate?: StorageValidator<T>,
 ): [T, (v: T | ((p: T) => T)) => void] {

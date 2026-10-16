@@ -1,11 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { hasNativeHost, pageHost } from '@lwy/host';
 import type { ConnectionStatus } from './connection-status';
+import { browserStorage, kitStorageKeys } from '../use-local-storage';
 import { ApiSession } from './session';
 
 export type ApiOptions = RequestInit;
 export type ConnCallback = (ok: boolean, msg: string, status: ConnectionStatus) => void;
-const TOKEN_KEY = 'lwy-token';
+const TOKEN_KEY = kitStorageKeys.token;
 /** The placeholder token of a session whose host attaches the real one. */
 export const HOST_TOKEN = 'host';
 let session: ApiSession | undefined;
@@ -39,7 +40,7 @@ function browserSession(): ApiSession {
   if (!session) {
     let token = '';
     try {
-      token = window.localStorage.getItem(TOKEN_KEY) || '';
+      token = browserStorage()?.getItem(TOKEN_KEY) || '';
     } catch {
       /* storage blocked */
     }
@@ -47,7 +48,7 @@ function browserSession(): ApiSession {
       token,
       (value) => {
         try {
-          window.localStorage.setItem(TOKEN_KEY, value);
+          browserStorage()?.setItem(TOKEN_KEY, value);
         } catch {
           /* storage blocked */
         }
