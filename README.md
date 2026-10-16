@@ -13,7 +13,8 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | --- | --- |
 | `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16), spacing, and compact font-size (`1`–`4` = 10–13) scales; palette accents per mode; semantic roles per mode, including `backdrop`, the panel `shadow`, and the `popover` and `dialog` elevations (`--shadow-popover`, `--shadow-dialog`) |
 | `design/icons.json` | The icon vocabulary: kebab-case `id`, optional `lucide` component and `sfSymbol` name, and the `fallback` id |
-| `crates/lwy-design-tokens` | Parses, validates, resolves, and renders both resources (embedded at compile time) |
+| `design/countries.json` | Country reference data: one row per ISO 3166-1 code with alpha-3, numeric, calling codes, IANA zones, and currencies, plus date order, mobile number, and postal facts where cited (see [Country reference data](#country-reference-data)) |
+| `crates/lwy-design-tokens` | Parses, validates, resolves, and renders the three resources (embedded at compile time) |
 | `crates/lwy-design-tokens/src/bin/lwy-design-gen.rs` | `lwy-design-gen <output> <path>`: writes one output to a consumer path |
 | `crates/lwy-i18n` | The i18n generator: validates a repository's catalogs and renders its TypeScript, xcstrings, and Swift outputs; `lwy-i18n generate\|check` (see [Generated i18n](#generated-i18n)) |
 | `crates/lwy-codegen` | The contract generator: Rust types (`serde` + `schemars::JsonSchema`) → TypeScript types and Swift `Codable` structs, plus decode fixtures (see [Generated contracts](#generated-contracts)) |
@@ -29,6 +30,8 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | `icons-ts` | `Icons`, `IconName`, and `resolveIcon` for the ids with a Lucide glyph | — |
 | `icons-lucide` | `LUCIDE_ICONS`, id → Lucide component | `lucide-react`, and a sibling `types.ts` exporting `IconMap = Record<IconName, LucideIcon>` |
 | `icons-swift` | `AppIcon` (case names are camelCase ids, also the raw values) with `systemImage` and `image` | SwiftUI |
+| `countries-ts` | `countries`, `CountryCode`, `countrySources`, and the `Country` types | — (`@lwy/presentation/countries` wraps it) |
+| `countries-swift` | `Country.all` and the `Country`, `CountryPhone`, `CountryPostal` types | Foundation only (`LwyCore`) |
 
 ```sh
 cargo run --bin lwy-design-gen -- css ../web/packages/presentation/src/tokens.css
@@ -44,12 +47,41 @@ consumer's formatters and linters; the test owns their bytes.
 
 Edit the JSON, run `make check` here, then regenerate every consumer and run its tests. Today
 that is three steps after the consumers bump their `libs/design` pointer: `pnpm run generate` in
-`libs/web` (`tokens.css`, the console icon tables), `make generate` in `libs/apple`
-(`Tokens.swift`, `AppIcon`), and `lwy handbook icons --apply` in lwy (the Rust `Icon` enum).
+`libs/web` (`tokens.css`, the console icon tables, `countries.generated.ts`), `make generate` in
+`libs/apple` (`Tokens.swift`, `AppIcon`, `Countries.generated.swift`), and
+`lwy handbook icons --apply` in lwy (the Rust `Icon` enum).
 Each consumer's committed-equals-fresh test fails until its step is done. Never
 rename an id or change a glyph casually: a rename is a breaking change for every client that
 stores or exchanges the id. Adding an id is compatible: a client without a glyph for it shows
 the fallback.
+
+## Country reference data
+
+`design/countries.json` holds facts, never names: a client names a country with
+`Intl.DisplayNames` (browser) or `Locale.localizedString(forRegionCode:)` (Apple) in the
+reader's language. Every field comes from one pinned upstream file, listed in the resource's
+`sources` (validated: each field has exactly one source):
+
+| Field | Source |
+| --- | --- |
+| `alpha2` | ISO 3166-1, as listed by the IANA tz database's `iso3166.tab` (tzdb 2026c): 249 codes |
+| `alpha3`, `numeric` | Unicode CLDR 48.2 `supplementalData.xml` `territoryCodes` (ISO 3166-1) |
+| `currencies` | CLDR 48.2 `currencyData`: current legal tender (no `to` date, not `tender="false"`), the region's first currency first |
+| `timeZones` | IANA tz database `zone.tab` (tzdb 2026c), every zone of the country |
+| `callingCodes`, `phone` | Google libphonenumber v9.0.41 `PhoneNumberMetadata.xml` (`countryCode` follows the ITU-T E.164 assignments): `nationalPrefix`, the fixed-line and mobile `possibleLengths`, the mobile `nationalNumberPattern` and `exampleNumber`; `mobileNationalForm` records whether the mobile `numberFormat` carries `$NP$FG` |
+| `postal` | Google libaddressinput `countryinfo.txt` (commit `81eb962`): `zip`, the `zipex` examples that match it, and `posturl` (the national postal operator's lookup) |
+| `dateOrder` | CLDR short date patterns of the main locale (zh-CN, ja-JP `y/M/d`; en-US `M/d/yy`; en-GB, de-DE day first) |
+
+Coverage: codes, currencies, and zones for all 249 rows, except where the source has none (no
+zone for BV and HM, no legal tender for AQ); calling codes for 242 (libphonenumber has no
+territory for AQ, BV, GS, HM, PN, TF, UM). Phone, postal, and date order are filled for CN, US,
+GB, JP, and DE only; a field without a cited source is absent, never guessed. The NANP does not
+separate mobile numbers: libphonenumber's US mobile pattern equals its fixed-line pattern.
+Patterns are written for both ECMAScript `RegExp` and ICU (`NSRegularExpression`); each client's
+tests compile them and match every example.
+
+To refresh, fetch the same files at newer pinned releases, update the rows and `sources`
+together, run `make check`, and regenerate the consumers (above).
 
 ## Generated i18n
 

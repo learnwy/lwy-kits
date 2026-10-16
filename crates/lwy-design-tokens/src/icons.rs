@@ -198,8 +198,10 @@ mod tests {
         assert_eq!(sf("moon"), Some("moon"));
         // The time-zone page's "Now" button draws `clock` in the browser too (2026-10-16).
         assert_eq!(lucide("clock"), Some("Clock"));
+        // The Packages tools page shows `install` in the apps too (2026-10-16).
+        assert_eq!(sf("install"), Some("shippingbox"));
         assert_eq!(icons.lucide().count(), 41);
-        assert_eq!(icons.sf_symbols().count(), 54);
+        assert_eq!(icons.sf_symbols().count(), 55);
     }
 
     fn with(mutate: impl FnOnce(&mut serde_json::Value)) -> Result<Icons, IconsError> {

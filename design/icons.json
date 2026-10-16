@@ -33,7 +33,7 @@
     { "id": "grid", "sfSymbol": "square.grid.2x2" },
     { "id": "hash", "lucide": "Hash", "sfSymbol": "number" },
     { "id": "history", "sfSymbol": "doc.on.clipboard" },
-    { "id": "install", "lucide": "Download" },
+    { "id": "install", "lucide": "Download", "sfSymbol": "shippingbox" },
     { "id": "json", "lucide": "Braces", "sfSymbol": "curlybraces" },
     { "id": "jwt", "lucide": "KeyRound" },
     { "id": "language", "lucide": "Languages", "sfSymbol": "globe" },

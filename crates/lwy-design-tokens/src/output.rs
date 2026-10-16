@@ -20,17 +20,23 @@ pub enum Output {
     IconsLucide,
     /// The icon vocabulary as the Apple apps' `AppIcon` enum.
     IconsSwift,
+    /// The country reference data as the browser's `countries` table.
+    CountriesTs,
+    /// The country reference data as the Apple apps' `Country.all`.
+    CountriesSwift,
 }
 
 impl Output {
     /// Every output, in `lwy-design-gen --list` order.
-    pub const ALL: [Output; 6] = [
+    pub const ALL: [Output; 8] = [
         Output::Css,
         Output::Swift,
         Output::IconsRust,
         Output::IconsTs,
         Output::IconsLucide,
         Output::IconsSwift,
+        Output::CountriesTs,
+        Output::CountriesSwift,
     ];
 
     /// The name used on the command line.
@@ -42,6 +48,8 @@ impl Output {
             Output::IconsTs => "icons-ts",
             Output::IconsLucide => "icons-lucide",
             Output::IconsSwift => "icons-swift",
+            Output::CountriesTs => "countries-ts",
+            Output::CountriesSwift => "countries-swift",
         }
     }
 
@@ -54,6 +62,10 @@ impl Output {
             Output::IconsTs => crate::icon_render::render_icons_ts(crate::icons()),
             Output::IconsLucide => crate::icon_render::render_icons_lucide(crate::icons()),
             Output::IconsSwift => crate::icon_render::render_icons_swift(crate::icons()),
+            Output::CountriesTs => crate::country_render::render_countries_ts(crate::countries()),
+            Output::CountriesSwift => {
+                crate::country_render::render_countries_swift(crate::countries())
+            }
         }
     }
 }
@@ -93,7 +105,7 @@ mod tests {
         assert_eq!(
             err.to_string(),
             "unknown output `scss`; expected one of: css, swift, icons-rust, icons-ts, \
-             icons-lucide, icons-swift"
+             icons-lucide, icons-swift, countries-ts, countries-swift"
         );
     }
 

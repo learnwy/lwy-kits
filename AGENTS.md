@@ -1,7 +1,7 @@
 # AGENTS.md — lwy-design
 
-This repository owns the design-token and icon resources under `design/` and the
-`lwy-design-tokens` crate that validates and renders them, the `lwy-i18n` crate that
+This repository owns the design-token, icon, and country reference resources under `design/`
+and the `lwy-design-tokens` crate that validates and renders them, the `lwy-i18n` crate that
 validates every repository's i18n catalogs and generates their outputs, the `lwy-codegen`
 contract generator (Rust types → TypeScript and Swift), and `lwy-wire`, the kits' wire
 contracts (see `README.md`). It
