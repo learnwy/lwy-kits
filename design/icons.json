@@ -12,7 +12,7 @@
     { "id": "chevron-left", "sfSymbol": "chevron.left" },
     { "id": "chevron-right", "lucide": "ChevronRight", "sfSymbol": "chevron.right" },
     { "id": "clipboard", "sfSymbol": "doc.on.clipboard" },
-    { "id": "clock", "sfSymbol": "clock" },
+    { "id": "clock", "lucide": "Clock", "sfSymbol": "clock" },
     { "id": "close", "lucide": "X" },
     { "id": "color", "lucide": "Palette", "sfSymbol": "paintpalette" },
     { "id": "command", "lucide": "Terminal" },

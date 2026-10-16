@@ -196,7 +196,9 @@ mod tests {
         // The iPhone's Mac status draws the display-awake state with these (2026-10-16).
         assert_eq!(sf("sun"), Some("sun.max.fill"));
         assert_eq!(sf("moon"), Some("moon"));
-        assert_eq!(icons.lucide().count(), 40);
+        // The time-zone page's "Now" button draws `clock` in the browser too (2026-10-16).
+        assert_eq!(lucide("clock"), Some("Clock"));
+        assert_eq!(icons.lucide().count(), 41);
         assert_eq!(icons.sf_symbols().count(), 54);
     }
 
