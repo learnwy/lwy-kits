@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.6.0 — 2026-10-16
+
+lwy-output, bounded lwy-proc, lwy-http with URL-free errors, lwy-time, streamed atomic writes, route classes and ApiError
+
+- docs(changelog): notes for v0.6.0 (dee977b)
+- test: neutral examples instead of a product route (68951b9)
+- feat(http,fs): URL-free error text and streamed atomic writes (978d1f4)
+- docs: match the code after the foundations work (addeaae)
+- feat: lwy-http (policies + egress hook) and lwy-time (one clock, civil dates, RFC 3339) (faf246f)
+- feat(server): ApiError renders the shared ErrorBody for every refusal (4dd241c)
+- feat: bounded output in lwy-proc; route auth classes in lwy-server (e5fc294)
+- refactor: split lwy-diag's sink; adopt clippy.toml and the line gate (603d51d)
+- feat(lwy-output): the one terminal writer for lwy programs (36f0eb4)
+- chore: license under GPL-3.0-only (38c6651)
+- fix(lwy-server): trim whitespace around the bearer and the stored token (3f060a2)
+- docs(agents): trailer names the agent, its model, and the address (6eaf10f)
+- fix(server): proxy a prefix's trailing-slash form too (a4c7a71)
+- feat(server): admit scoped tokens on the paths their scope allows (346a8f5)
+
 ### v0.6.0 notes
 
 - feat(lwy-http): the one outbound HTTP client builder — named policies (timeouts, proxy mode,
