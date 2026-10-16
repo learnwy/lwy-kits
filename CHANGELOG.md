@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+### v0.6.0 notes
 
 - feat(lwy-http): the one outbound HTTP client builder — named policies (timeouts, proxy mode,
   redirects, user agent, https-only, pinned root), async and blocking clients, and an egress
