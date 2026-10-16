@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.7.0 — 2026-10-16
+
+Generators for the foundations: lwy-i18n catalogs, lwy-codegen with tagged unions, lwy-wire kit contracts and the offline cache layout
+
+- docs(changelog): notes for v0.7.0 (50cf197)
+- feat(codegen): tagged unions and the offline cache layout contract (d2b0429)
+- docs: match the code after the foundations work (e9696be)
+- chore: adopt the shared Rust lint config (6a6368a)
+- feat(wire): host clipboard.write and download; sun/moon SF Symbols (03d3289)
+- feat(i18n): Apple shared catalogs, kit contracts, per-target InfoPlist; skip deleted files (ea5231a)
+- feat: lwy-codegen and lwy-wire — kit contracts generated into TS and Swift (3a2d96c)
+- chore: adopt the shared subprocess lint (96d04c2)
+- feat(i18n): lwy-i18n generator for catalogs, TS, xcstrings, and Swift keys (6ada2ce)
+- refactor(tokens): split tokens.rs; adopt clippy.toml and the line gate (3e70246)
+- refactor(design-gen): one writer instead of print macros (99b239f)
+- chore: license under GPL-3.0-only (e0b2172)
+- docs: the web kit regenerates with pnpm run generate (3b9524c)
+- docs(agents): trailer names the agent, its model, and the address (488181e)
+
 ### v0.7.0 notes
 
 i18n, contract, and wire generators; sun and moon SF Symbols
