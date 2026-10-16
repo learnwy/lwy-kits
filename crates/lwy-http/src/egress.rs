@@ -4,7 +4,7 @@ use reqwest::Url;
 
 use crate::error::HttpError;
 
-/// The named reason a client exists (such as `canteen` or `daemon-readiness`). The host owns the
+/// The named reason a client exists (such as `model-catalog` or `daemon-readiness`). The host owns the
 /// vocabulary; the name appears in refusals so a person can tell which client was stopped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Purpose(&'static str);

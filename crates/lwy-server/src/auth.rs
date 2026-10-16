@@ -189,13 +189,13 @@ mod tests {
     fn scoped_and_device_tokens_are_told_apart() {
         let auth = Auth::new("primary")
             .with_scope_check(Arc::new(|token: &str, path: &str| match token {
-                "ext-tok" if path.starts_with("/api/canteen") => ScopeVerdict::Within,
+                "ext-tok" if path.starts_with("/api/reports") => ScopeVerdict::Within,
                 "ext-tok" => ScopeVerdict::Outside,
                 _ => ScopeVerdict::Unknown,
             }))
             .with_device_check(Arc::new(|t: &str| t == "dev-tok"));
         assert_eq!(
-            auth.credential_of("ext-tok", "/api/canteen/menu"),
+            auth.credential_of("ext-tok", "/api/reports/latest"),
             Credential::Scoped { in_scope: true }
         );
         assert_eq!(
@@ -208,7 +208,7 @@ mod tests {
         // Without the verifiers the same tokens are unrecognized.
         let plain = Auth::new("primary");
         assert_eq!(
-            plain.credential_of("ext-tok", "/api/canteen/menu"),
+            plain.credential_of("ext-tok", "/api/reports/latest"),
             Credential::Unrecognized
         );
         assert_eq!(
