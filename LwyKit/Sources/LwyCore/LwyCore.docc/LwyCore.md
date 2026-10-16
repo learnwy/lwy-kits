@@ -27,7 +27,23 @@ advances it.
 entitlement falls back to the legacy keychain, and an item an earlier build left there moves to
 the data-protection keychain on its first read.
 
+## Countries
+
+``Country/all`` is the country reference table generated from lwy-design's
+`design/countries.json`: ISO 3166-1 codes, calling codes, IANA time zones, and ISO 4217
+currencies for every country, plus the date order, mobile number format, and postal code
+pattern where a cited source gives them. Names are not stored;
+``Country/localizedName(in:)`` asks `Locale`.
+
 ## Topics
+
+### Countries
+
+- ``Country``
+- ``CountryPhone``
+- ``CountryPostal``
+- ``CountryDateOrder``
+- ``MobileNationalForm``
 
 ### Clock
 

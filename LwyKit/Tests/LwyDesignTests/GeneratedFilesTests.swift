@@ -12,6 +12,7 @@ struct GeneratedFilesTests {
     static let outputs = [
         ("lwy-design-gen", "swift", "Sources/LwyDesign/design-tokens/Tokens.swift"),
         ("lwy-design-gen", "icons-swift", "Sources/LwyDesign/design-icons/AppIcon.swift"),
+        ("lwy-design-gen", "countries-swift", "Sources/LwyCore/countries/Countries.generated.swift"),
         ("lwy-wire-gen", "daemon-swift", "Sources/LwyDaemon/DaemonWire.generated.swift"),
         ("lwy-wire-gen", "host-swift", "Sources/LwyWorkspace/extensions/HostWire.generated.swift"),
         ("lwy-wire-gen", "daemon-fixtures", "Fixtures/daemon-wire.json"),

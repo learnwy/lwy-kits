@@ -30,6 +30,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case grid
     case hash
     case history
+    case install
     case json
     case language
     case learn
@@ -87,6 +88,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .grid: "square.grid.2x2"
         case .hash: "number"
         case .history: "doc.on.clipboard"
+        case .install: "shippingbox"
         case .json: "curlybraces"
         case .language: "globe"
         case .learn: "books.vertical"

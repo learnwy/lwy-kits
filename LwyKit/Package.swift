@@ -5,7 +5,8 @@
 //
 //   LwyCore       Pure value types, formatting, settings storage, `LwyLog` (per-subsystem
 //                 `os.Logger` under a codes-and-counts privacy rule), the injected clock
-//                 (`LwyClock`), and the one Keychain store (`KeychainStore`). Zero dependencies.
+//                 (`LwyClock`), the one Keychain store (`KeychainStore`), and the generated
+//                 country reference table (`Country.all`, from lwy-design). Zero dependencies.
 //   LwyI18n       Localization mechanics: `L.key` / `L.string`, `AppLanguage`, locale application.
 //                 It holds no strings; a product registers the bundle of its own catalog with
 //                 `L.register(bundle:)` at startup.

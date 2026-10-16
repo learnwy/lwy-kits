@@ -76,9 +76,10 @@ test: siblings ## Swift package tests, incl. generated-file freshness (needs car
 	cd $(KIT) && swift test
 
 .PHONY: generate
-generate: siblings ## Regenerate Tokens.swift, AppIcon.swift, and the wire contracts from lwy-design
+generate: siblings ## Regenerate Tokens.swift, AppIcon.swift, the country table, and the wire contracts from lwy-design
 	$(DESIGN_GEN) swift $(KIT)/Sources/LwyDesign/design-tokens/Tokens.swift
 	$(DESIGN_GEN) icons-swift $(KIT)/Sources/LwyDesign/design-icons/AppIcon.swift
+	$(DESIGN_GEN) countries-swift $(KIT)/Sources/LwyCore/countries/Countries.generated.swift
 	$(WIRE_GEN) daemon-swift $(KIT)/Sources/LwyDaemon/DaemonWire.generated.swift
 	$(WIRE_GEN) host-swift $(KIT)/Sources/LwyWorkspace/extensions/HostWire.generated.swift
 	$(WIRE_GEN) daemon-fixtures $(KIT)/Fixtures/daemon-wire.json

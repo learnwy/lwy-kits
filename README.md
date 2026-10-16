@@ -13,7 +13,7 @@ It is consumed by path: the composition root mounts it at `libs/apple`, next to 
 
 | Library | Contents |
 | --- | --- |
-| `LwyCore` | Value types and formatting, instance and window identity, `AppSettings` and its storage, `LwyLog` (an `os.Logger` per subsystem and category: `LwyLog.kit` for the kit, `LwyLog.app` for an app bundle, its bundle identifier; the privacy rule allows only static event names, error codes, and counts), the clock (`LwyClock` with `now` and the monotonic `uptime`; `SystemClock`, and `FixedClock` for tests), and `KeychainStore`, the one Keychain store (below) |
+| `LwyCore` | Value types and formatting, instance and window identity, `AppSettings` and its storage, `LwyLog` (an `os.Logger` per subsystem and category: `LwyLog.kit` for the kit, `LwyLog.app` for an app bundle, its bundle identifier; the privacy rule allows only static event names, error codes, and counts), the clock (`LwyClock` with `now` and the monotonic `uptime`; `SystemClock`, and `FixedClock` for tests), and `KeychainStore`, the one Keychain store (below); the generated country reference table `Country.all` with `Country.find(_:)`, `Country.of(timeZone:)`, and `localizedName(in:)` from `Locale` |
 | `LwyI18n` | `L.key` / `L.string` over a registered bundle (`L.register(bundle:)`), `AppLanguage`; no strings |
 | `LwyDesign` | `AppTheme`, `AppPalette`, `AppLayout`, `appPresentation()`, `EmbeddedPresentation`, `TokenStyle` (`.foregroundStyle(.token(.crit))`: a token role resolved against the drawing color scheme), and the generated `Tokens.swift` (`LwyTokens`, `TokenRole`) and `AppIcon.swift` |
 | `LwyUI` | `LwyPageFrame` (the page rule: a segmented section picker only for two or more `LwyPageSection`s, no title under the shell's heading, selection bound or kept per feature in `SceneStorage`), `SettingsView` (theme, palette, layout, language), error presentation (below), the status view `ConnectFirstView` (the product passes the wording), and `BundledReaderView` / `BundledReaderController` (a bundled HTML document under the `EmbeddedPresentation` hint and navigation policy, no persistent website data) |
@@ -75,9 +75,10 @@ product) that rejects the raw form it replaces:
 
 ## Generated files
 
-`LwyKit/Sources/LwyDesign/design-tokens/Tokens.swift` and
-`LwyKit/Sources/LwyDesign/design-icons/AppIcon.swift` are rendered by lwy-design's
-`lwy-design-gen` from `design/tokens.json` and `design/icons.json`. Never edit them: after
+`LwyKit/Sources/LwyDesign/design-tokens/Tokens.swift`,
+`LwyKit/Sources/LwyDesign/design-icons/AppIcon.swift`, and
+`LwyKit/Sources/LwyCore/countries/Countries.generated.swift` are rendered by lwy-design's
+`lwy-design-gen` from `design/tokens.json`, `design/icons.json`, and `design/countries.json`. Never edit them: after
 bumping `libs/design`, run `make generate` (it runs `cargo run --manifest-path
 ../design/Cargo.toml --bin lwy-design-gen`), and `GeneratedFilesTests` fails until each committed
 file equals a fresh render.
