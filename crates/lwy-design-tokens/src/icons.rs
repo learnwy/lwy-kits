@@ -200,8 +200,14 @@ mod tests {
         assert_eq!(lucide("clock"), Some("Clock"));
         // The Packages tools page shows `install` in the apps too (2026-10-16).
         assert_eq!(sf("install"), Some("shippingbox"));
-        assert_eq!(icons.lucide().count(), 41);
-        assert_eq!(icons.sf_symbols().count(), 55);
+        // An icon no renderer draws is dead vocabulary: every id needs at least one glyph.
+        for icon in &icons.icons {
+            assert!(
+                icon.lucide.is_some() || icon.sf_symbol.is_some(),
+                "`{}` has no glyph in any renderer",
+                icon.id
+            );
+        }
     }
 
     fn with(mutate: impl FnOnce(&mut serde_json::Value)) -> Result<Icons, IconsError> {

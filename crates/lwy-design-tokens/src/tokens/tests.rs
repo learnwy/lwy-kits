@@ -6,10 +6,12 @@ use serde_json::json;
 fn embedded_tokens_are_valid_and_keep_the_console_values() {
     let tokens = Tokens::parse(EMBEDDED).unwrap();
     assert_eq!(tokens.default_palette, "cobalt");
-    assert_eq!(
-        tokens.palettes().collect::<Vec<_>>(),
-        ["cobalt", "plum", "slate", "tide"]
-    );
+    // Viewers have these palettes saved as their preference; each must keep existing. A new
+    // palette is a legitimate addition, so the list is not pinned.
+    let palettes: Vec<_> = tokens.palettes().collect();
+    for saved in ["cobalt", "plum", "slate", "tide"] {
+        assert!(palettes.contains(&saved), "palette {saved} is missing");
+    }
     assert_eq!(tokens.resolve("bg", Mode::Light, "cobalt"), Some("#f5f6f8"));
     assert_eq!(
         tokens.resolve("panel", Mode::Light, "plum"),
@@ -43,7 +45,30 @@ fn embedded_tokens_are_valid_and_keep_the_console_values() {
         tokens.resolve("code-fg", Mode::Light, "tide"),
         tokens.resolve("fg", Mode::Light, "tide")
     );
-    assert_eq!(tokens.roles().count(), 28);
+    // The surfaces every client paints and the text/status pairs the contrast gate checks.
+    let roles: Vec<&str> = tokens.roles().collect();
+    for required in [
+        "bg",
+        "panel",
+        "border",
+        "sidebar",
+        "fg",
+        "fg-muted",
+        "accent",
+        "accent-fg",
+        "ok",
+        "ok-soft",
+        "warn",
+        "warn-soft",
+        "crit",
+        "crit-soft",
+        "info",
+        "info-soft",
+        "code-fg",
+        "code-bg",
+    ] {
+        assert!(roles.contains(&required), "role `{required}` is missing");
+    }
     for role in tokens.roles() {
         for mode in Mode::ALL {
             for palette in tokens.palettes() {

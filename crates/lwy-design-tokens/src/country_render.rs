@@ -278,8 +278,13 @@ mod tests {
 
     #[test]
     fn swift_lists_every_country_with_nil_for_absent_facts() {
-        let swift = render_countries_swift(crate::countries());
-        assert_eq!(swift.matches("        Country(alpha2: ").count(), 249);
+        let all = crate::countries();
+        let swift = render_countries_swift(all);
+        // One row per country in the resource: none dropped, none emitted twice.
+        assert_eq!(
+            swift.matches("        Country(alpha2: ").count(),
+            all.countries.len()
+        );
         assert!(swift.contains("dateOrder: nil, phone: nil, postal: nil),\n"));
         assert!(swift.contains("dateOrder: .mdy, phone: CountryPhone(trunkPrefix: \"1\""));
         assert!(swift.contains("mobileNationalForm: .withTrunkPrefix"));

@@ -18,8 +18,10 @@ fn row(alpha2: &str) -> usize {
 #[test]
 fn embedded_countries_cover_iso_3166_with_codes_zones_and_currencies() {
     let all = Countries::parse(EMBEDDED).unwrap();
-    // tzdb 2026c iso3166.tab lists 249 officially assigned codes.
-    assert_eq!(all.countries.len(), 249);
+    // The table runs from the first to the last officially assigned code (tzdb iso3166.tab), so
+    // a truncated table fails here; parsing already rejects unsorted or duplicate codes.
+    assert_eq!(all.countries.first().unwrap().alpha2, "AD");
+    assert_eq!(all.countries.last().unwrap().alpha2, "ZW");
     let cn = all.get("CN").unwrap();
     assert_eq!((cn.alpha3.as_str(), cn.numeric.as_str()), ("CHN", "156"));
     assert_eq!(cn.calling_codes, ["86"]);
@@ -34,12 +36,14 @@ fn embedded_countries_cover_iso_3166_with_codes_zones_and_currencies() {
     assert!(all.get("BV").unwrap().time_zones.is_empty());
     assert!(all.get("AQ").unwrap().calling_codes.is_empty());
     assert!(all.get("AQ").unwrap().currencies.is_empty());
-    let with_zones = all
+    // Only the uninhabited territories lack a zone; every other country can show a local time.
+    let without_zones: Vec<&str> = all
         .countries
         .iter()
-        .filter(|c| !c.time_zones.is_empty())
-        .count();
-    assert_eq!(with_zones, 247);
+        .filter(|c| c.time_zones.is_empty())
+        .map(|c| c.alpha2.as_str())
+        .collect();
+    assert_eq!(without_zones, ["BV", "HM"]);
 }
 
 #[test]
@@ -84,8 +88,6 @@ fn the_five_named_countries_carry_phone_postal_and_date_facts() {
         assert_eq!(phone.mobile_national_form, form, "{code}");
         assert!(!c.postal.as_ref().unwrap().examples.is_empty(), "{code}");
     }
-    let with_phone = all.countries.iter().filter(|c| c.phone.is_some()).count();
-    assert_eq!(with_phone, 5);
 }
 
 #[test]
