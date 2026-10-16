@@ -9,6 +9,7 @@ export const Icons = {
   Check: 'check',
   ChevronDown: 'chevron-down',
   ChevronRight: 'chevron-right',
+  Clock: 'clock',
   Close: 'close',
   Color: 'color',
   Command: 'command',

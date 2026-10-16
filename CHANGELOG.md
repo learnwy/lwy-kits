@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- feat(tooling): `@lwy/tooling/static-bundle` (`buildStaticBundle`, `tailwindStylesheet`, `oneReactPlugin`, `classCandidates`): a static page that renders `@lwy/ui` without Vite, its Tailwind stylesheet compiled with the caller's `compile` over the bundle's and the kit's class candidates and inlined by `bundleReader`; the build each lab bundle used to copy
+- feat(ui): `preferHostSession()`: a static extension page opts into the host's session in the console's extension frame too, so its requests carry the extension's scoped token (attached by the host) instead of the console's token from shared storage
+- feat(ui): the `clock` icon draws Lucide's `Clock` (lwy-design's `icons.json` gained the mapping)
+
 ## v0.6.0 — 2026-10-16
 
 @lwy/host, controls, dialogs, data layer, error capture, error-code wording, storage key registry, kit clock, Playwright helper

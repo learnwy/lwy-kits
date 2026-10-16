@@ -53,6 +53,7 @@ export const LUCIDE_ICONS: IconMap = {
   check: LucideCheck,
   'chevron-down': LucideChevronDown,
   'chevron-right': LucideChevronRight,
+  clock: LucideClock,
   close: LucideX,
   color: LucidePalette,
   command: LucideTerminal,

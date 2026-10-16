@@ -10,13 +10,27 @@ const TOKEN_KEY = kitStorageKeys.token;
 /** The placeholder token of a session whose host attaches the real one. */
 export const HOST_TOKEN = 'host';
 let session: ApiSession | undefined;
+let preferHost = false;
 
 /**
- * Under a native host (an lwy app's web view) the page holds no token: every request goes to
- * the host, which attaches a token scoped to this extension. Returns `undefined` elsewhere.
+ * Opts this document into the host's session wherever it has one: a native shell, or the
+ * console's extension frame (a same-origin iframe whose parent serves `lwy.host.v1`). Every
+ * request then goes through `host.call`, which attaches the extension's scoped token, so the
+ * page never reads the console's own token from the storage the frame shares with it. A static
+ * extension page calls this once at its entry, before anything renders or requests; a document
+ * without a host (opened on its own) keeps the browser session.
+ */
+export function preferHostSession(): void {
+  preferHost = true;
+}
+
+/**
+ * Under a native host (an lwy app's web view), or any host after `preferHostSession`, the page
+ * holds no token: every request goes to the host, which attaches a token scoped to this
+ * extension. Returns `undefined` elsewhere.
  */
 function hostedSession(): ApiSession | undefined {
-  if (!hasNativeHost()) return undefined;
+  if (!hasNativeHost() && !preferHost) return undefined;
   const host = pageHost();
   if (!host) return undefined;
   const send: typeof fetch = async (input, init = {}) => {
