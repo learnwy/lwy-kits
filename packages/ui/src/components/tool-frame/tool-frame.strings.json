@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "localNote": {
+      "en": "On-device · no input saved",
+      "zh-Hans": "本机处理 · 不保存输入",
+      "note": "Badge beside a developer tool's heading: the tool computes in the page and stores nothing typed into it."
+    }
+  }
+}

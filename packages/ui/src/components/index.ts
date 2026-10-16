@@ -14,6 +14,8 @@ export * from './page-header';
 export * from './tabs';
 export * from './split-page';
 export * from './page-frame';
+export * from './tool-frame';
+export * from './extension-root';
 export * from './button';
 export * from './field';
 export * from './text-input';

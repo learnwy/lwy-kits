@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat(ui): tool pages move into the kit from the lwy console, so a page moves between a boundary bundle and lwy unchanged: `ToolFrame`, `ToolPageContext` (which now also carries the router's `search`), `ToolLocalNote`, the `utility-workbench` editor/results styles, and `Outcome`/`ok`/`fail` (also `@lwy/ui/outcome`, framework-free)
+- feat(ui): `ExtensionRoot`, what a static extension page's entry mounts its page in: appearance preferences, the render boundary, and the client error report under the page's feature id (the error-reporting component each lab bundle used to copy)
 - feat(tooling): `@lwy/tooling/static-bundle` (`buildStaticBundle`, `tailwindStylesheet`, `oneReactPlugin`, `classCandidates`): a static page that renders `@lwy/ui` without Vite, its Tailwind stylesheet compiled with the caller's `compile` over the bundle's and the kit's class candidates and inlined by `bundleReader`; the build each lab bundle used to copy
 - feat(ui): `preferHostSession()`: a static extension page opts into the host's session in the console's extension frame too, so its requests carry the extension's scoped token (attached by the host) instead of the console's token from shared storage
 - feat(ui): the `clock` icon draws Lucide's `Clock` (lwy-design's `icons.json` gained the mapping)

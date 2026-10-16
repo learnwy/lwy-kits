@@ -1,0 +1,14 @@
+/* The on-device badge `ToolLocalNote` renders beside a tool's heading. */
+.lwy-tool-local {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--fg-muted);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+}
+@media (max-width: 480px) {
+  .lwy-tool-local {
+    margin-left: 0;
+  }
+}

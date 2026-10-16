@@ -5,6 +5,9 @@
    @lwy/presentation's tokens.css (`pnpm run generate` in lwy-web); change them there. */
 @import "tailwindcss";
 @import "@lwy/presentation/tokens.css";
+/* Tool pages: the on-device badge and the editor/results workbench (ToolFrame's companions). */
+@import "./components/tool-frame/tool-frame.css";
+@import "./components/workbench/workbench.css";
 
 /* Font stacks stay with the console; Apple uses system fonts. */
 :root {
