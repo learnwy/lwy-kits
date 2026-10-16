@@ -5,9 +5,9 @@ import type { TranslationDictionary } from '@lwy/presentation';
 
 export const requestFailureMessages = {
   "Invalid token. Update the daemon token to retry.": "令牌无效，请更新服务令牌后重试。",
-  "The app's access to this page was refused. Reconnect in the app's connection settings.": "应用访问此页面被拒绝，请在应用的连接设置中重新连接。",
+  "The app's access to this page was refused. Reconnect in the app's connection settings.": "应用对此页面的访问被拒绝，请在应用的连接设置中重新连接。",
   "Request failed ({status}): {reason}": "请求失败（{status}）：{reason}",
-  "The daemon refused the request as invalid.": "服务拒绝了该请求：请求无效。",
+  "The daemon refused the request as invalid.": "请求无效，已被服务拒绝。",
   "The daemon did not accept this connection’s token.": "服务不接受此连接的令牌。",
   "This connection may not perform this action.": "此连接无权执行此操作。",
   "The daemon could not find what was requested.": "服务找不到所请求的内容。",
