@@ -11,7 +11,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 
 | Path | Contents |
 | --- | --- |
-| `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16), spacing, and compact font-size (`1`–`4` = 10–13) scales; the web-only heading and display sizes above it (`font-size-display`: `heading` 15, `title` 17, `display-sm` 20, `display` 24, as `--font-size-<name>`; Apple uses system text styles); palette accents per mode; semantic roles per mode, including `backdrop`, the panel `shadow`, and the `popover` and `dialog` elevations (`--shadow-popover`, `--shadow-dialog`) |
+| `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16), spacing, and compact font-size (`1`–`4` = 10–13) scales; the web-only heading and display sizes above it (`font-size-display`: `heading` 15, `title` 17, `display-sm` 20, `display` 24, `display-lg` 40, as `--font-size-<name>`; Apple uses system text styles); palette accents per mode; semantic roles per mode, including `backdrop`, the panel `shadow`, and the `popover` and `dialog` elevations (`--shadow-popover`, `--shadow-dialog`) |
 | `design/icons.json` | The icon vocabulary: kebab-case `id`, optional `lucide` component and `sfSymbol` name, and the `fallback` id |
 | `design/countries.json` | Country reference data: one row per ISO 3166-1 code with alpha-3, numeric, calling codes, IANA zones, and currencies, plus date order, mobile number, and postal facts where cited (see [Country reference data](#country-reference-data)) |
 | `crates/lwy-design-tokens` | Parses, validates, resolves, and renders the three resources (embedded at compile time) |
