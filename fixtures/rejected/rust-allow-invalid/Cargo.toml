@@ -1,0 +1,25 @@
+# Rejected fixture: every `allow-invalid = true` entry of the shipped `rust/clippy.toml` must fire
+# here. Clippy ignores an `allow-invalid` path that names nothing, so a typo (or a rename in the
+# banned crate) would make that ban inert in every repository without a sound;
+# `rust/allow-invalid-check.sh` runs Clippy on this crate and fails unless each such path is
+# reported. `src/lib.rs` calls each banned path once; the `lwy-*` crates are stubs in `stubs/`
+# with the kits' public paths, so this repository needs no sibling checkout.
+[package]
+name = "rejected-allow-invalid"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[workspace]
+members = ["stubs/lwy-time", "stubs/lwy-diag"]
+
+[dependencies]
+libc = "0.2"
+reqwest = { version = "0.12", default-features = false, features = ["blocking"] }
+time = { version = "0.3", features = ["local-offset"] }
+tokio = { version = "1", features = ["process"] }
+lwy-time = { path = "stubs/lwy-time" }
+lwy-diag = { path = "stubs/lwy-diag" }

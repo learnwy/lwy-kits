@@ -1,0 +1,6 @@
+// Control: a nested configuration whose own plugin path resolves against this file.
+{
+  "root": false,
+  "extends": "//",
+  "plugins": ["../../../biome/no-raw-controls.grit"]
+}

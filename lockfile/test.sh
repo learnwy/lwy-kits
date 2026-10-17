@@ -64,6 +64,10 @@ expect_fail "$lock" "a git resolution" "git+ssh://git@example.invalid"
 write_lock "$lock" '{directory: ../b, type: directory}'
 expect_fail "$lock" "a directory resolution" "../b"
 
+expect_fail "$work/missing.yaml" "a missing lockfile" "examined zero packages"
+: >"$lock"
+expect_fail "$lock" "an empty lockfile" "examined zero packages"
+
 if "$here/check.sh" >/dev/null 2>&1; then
   echo "FAIL: no arguments were accepted" >&2
   exit 1

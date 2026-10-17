@@ -48,10 +48,19 @@ fi
 
 status=0
 for file in "$@"; do
+  if [ ! -f "$file" ]; then
+    echo "$file: no such file" >&2
+    exit 2
+  fi
   case "$file" in
     *.json) entries=$(manifest_entries "$file") ;;
     *) entries=$(catalog_entries "$file") ;;
   esac
+  # A file with no pins proves nothing: a moved catalog block or a misnamed file must fail.
+  if [ -z "$entries" ]; then
+    echo "$file: examined zero dependency pins; check the file and its catalog: block" >&2
+    status=1
+  fi
   while read -r name version; do
     [ -n "$name" ] || continue
     case "$version" in link:* | workspace:* | catalog:*) continue ;; esac

@@ -20,6 +20,12 @@ fi
 
 status=0
 for lockfile in "$@"; do
+  # A missing or empty lockfile examined nothing; the grep below would otherwise pass it.
+  if [ ! -f "$lockfile" ] || ! grep -q '^lockfileVersion:' "$lockfile"; then
+    echo "$lockfile: not a pnpm lockfile (missing, or no lockfileVersion); examined zero packages" >&2
+    status=1
+    continue
+  fi
   # pnpm writes each resolution as a one-line flow map: `resolution: {integrity: …, tarball: …}`.
   foreign=$(grep -E '^[[:space:]]+resolution: \{' "$lockfile" |
     grep -E 'tarball:|repo:|directory:' |

@@ -1,0 +1,36 @@
+// Colour comes from the design tokens (lwy-design's custom properties such as `--fg` and
+// `--accent`, and the Tailwind theme classes `@lwy/ui/styles.css` defines over them), so one palette serves every theme and the
+// contrast gate in lwy-design sees every pairing. In script and markup strings this rejects
+//
+// - a Tailwind palette colour class (`bg-red-500`, `text-slate-700`, `border-white`, any
+//   variant prefix) and an arbitrary colour value (`bg-[#0af]`, `text-[rgb(0_0_0)]`);
+// - the `dark:` variant: the theme switches by tokens, never per class;
+// - a raw hex colour (`#0af`, `#00aaff`, `#00aaff80`) or an `rgb()`/`rgba()`/`hsl()`/`hsla()`
+//   colour written with numbers.
+//
+// `no-raw-colour-css.grit` is the same rule for style sheets. A QR code's modules are data, not
+// theme (they must stay dark on light to scan), so an adopter leaves `**/*qr*` out of the
+// override that lists these plugins; any other exception carries
+// `// biome-ignore lint/plugin: <reason>`. The rule is opt-in: an adopting root `biome.jsonc`
+// lists this file through `overrides` (Biome resolves plugin paths against the root file).
+language js
+
+or {
+  JsStringLiteralExpression() as $text,
+  JsTemplateChunkElement() as $text,
+  JsxString() as $text
+} where {
+  or {
+    $text <: r"(?s).*(?:^|[\s:'`\x22])(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|outline|divide|from|via|to|fill|stroke|shadow|accent|caret|decoration|placeholder)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)(?:/[0-9]+)?(?:$|[\s'`\x22]).*",
+    $text <: r"(?s).*(?:^|[\s:'`\x22])(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|outline|divide|from|via|to|fill|stroke|shadow|accent|caret|decoration|placeholder)-(?:white|black)(?:/[0-9]+)?(?:$|[\s'`\x22]).*",
+    $text <: r"(?s).*-\[(?:#|rgba?\(|hsla?\().*",
+    $text <: r"(?s).*(?:^|[\s'`\x22])dark:[a-z\[].*",
+    $text <: r"(?s).*(?:^|[\s:(,'`\x22])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?:$|[\s;,)'`\x22]).*",
+    $text <: r"(?s).*\b(?:rgba?|hsla?)\(\s*[0-9.].*"
+  },
+  register_diagnostic(
+    span=$text,
+    message="Use a design token for colour: a theme class from @lwy/ui/styles.css (`bg-panel`, `text-fg-muted`, `border-border`, `text-crit`, …) or `var(--fg)`/`var(--accent)`/…; no palette class, `dark:` variant, or raw hex/rgb/hsl value.",
+    severity="error"
+  )
+}

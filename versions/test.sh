@@ -62,6 +62,11 @@ printf '%s\n' '{"devDependencies": {"@scope/a": "1.0.0", "b": "catalog:", "e": "
 expect_pass "$manifest" "a manifest equal to the shared catalog"
 printf '%s\n' '{"dependencies": {"@scope/a": "1.1.0"}}' >"$manifest"
 expect_fail "$manifest" "a manifest with a different version" "@scope/a is 1.1.0"
+printf '%s\n' '{"name": "no-pins"}' >"$manifest"
+expect_fail "$manifest" "a manifest with zero pins" "examined zero dependency pins"
+printf 'packages:\n  - packages/*\n' >"$workspace"
+expect_fail "$workspace" "a workspace file without a catalog block" "examined zero dependency pins"
+expect_fail "$work/missing.yaml" "a missing file" "no such file"
 
 if "$here/check.sh" >/dev/null 2>&1; then
   echo "FAIL: no arguments were accepted" >&2

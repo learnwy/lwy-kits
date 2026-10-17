@@ -22,12 +22,21 @@ define reject
 endef
 
 .PHONY: check
-check: lockfile-check versions-check file-length-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+check: lockfile-check versions-check file-length-check make-loop-check biome-parity-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
 
 .PHONY: file-length-check
 file-length-check: ## The 400-line checker against fixture repositories, then on this repository
 	file-length/test.sh
 	file-length/check.sh
+
+.PHONY: make-loop-check
+make-loop-check: ## The recipe-loop lint against its fixtures, then on this Makefile
+	make/test.sh
+	make/loop-check.sh $(MAKEFILE_LIST)
+
+.PHONY: biome-parity-check
+biome-parity-check: ## The Biome plugin parity check (biome/required-plugins.txt) against its fixtures
+	biome/plugins-test.sh
 
 .PHONY: lockfile-check
 lockfile-check: ## Every package in this repository's pnpm lockfile comes from registry.npmjs.org
@@ -66,6 +75,9 @@ rust-check: ## rustfmt and the Clippy preset on fixtures/rust
 	$(call reject,cd fixtures/rejected/rust-ambient && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet -- -D warnings,clippy disallowed_methods)
 	$(call reject,cd fixtures/rejected/rust-spawn && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet -- -D warnings,clippy disallowed_methods (raw subprocess))
 	$(call reject,cd fixtures/rejected/rust-exit && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet -- -D warnings,clippy disallowed_methods (process exit))
+	$(call reject,cd fixtures/rejected/rust-lock && CLIPPY_CONF_DIR=$(CURDIR)/rust cargo clippy --quiet -- -D warnings,clippy disallowed_methods (hand-rolled file lock))
+	@# Every `allow-invalid = true` path resolves and fires (a typo there is otherwise inert).
+	rust/allow-invalid-test.sh
 
 node_modules: package.json pnpm-lock.yaml
 	$(PNPM) install --frozen-lockfile
@@ -115,6 +127,21 @@ biome-check: node_modules ## Biome format and lint on fixtures/biome
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-length.test.mjs,biome no-pinned-collection-size plugin (.length))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-size-reversed.test.mjs,biome no-pinned-collection-size plugin (reversed .size))
 	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-tests/pinned-count.browser.mjs,biome no-pinned-collection-size plugin (Playwright count))
+	@# The theme fixtures (colour, font size, relative time) are clean without the plugins, so each
+	@# rejection below is the plugin's; fixtures/biome/theme-tokens.* above are their controls.
+	$(BIOME) format --config-path biome fixtures/rejected/biome-theme
+	$(BIOME) lint --error-on-warnings --config-path biome fixtures/rejected/biome-theme
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/palette-class.tsx,biome no-raw-colour plugin (palette class))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/arbitrary-colour.tsx,biome no-raw-colour plugin (arbitrary colour class))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/dark-variant.tsx,biome no-raw-colour plugin (dark: variant))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/hex-colour.ts,biome no-raw-colour plugin (hex string))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/rgb-colour.ts,biome no-raw-colour plugin (rgba string))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/hex-colour.css,biome no-raw-colour-css plugin (hex))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/rgb-colour.css,biome no-raw-colour-css plugin (rgb))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/font-size-class.tsx,biome no-raw-font-size plugin (text-[Npx]))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/font-size-style.tsx,biome no-raw-font-size plugin (inline fontSize))
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/font-size.css,biome no-raw-font-size-css plugin)
+	$(call reject,$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/rejected/biome-theme/relative-time.ts,biome no-raw-relative-time plugin)
 	@# The bundle-import fixtures are clean without the plugin, so each rejection below is the plugin's.
 	@# The plugin reads each file's place under `src/`, so the fixtures keep a bundle's layout.
 	$(BIOME) format --config-path biome fixtures/biome-bundle fixtures/rejected/biome-bundle

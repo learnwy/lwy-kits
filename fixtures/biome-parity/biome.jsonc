@@ -1,0 +1,28 @@
+// Control: a web root enabling every required plugin, at its top level and in overrides; the
+// `https://…` value checks that comment stripping leaves strings alone.
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+  "root": true,
+  "extends": ["../../biome/biome.json"],
+  "plugins": [
+    "../../biome/no-ts-import-extension.grit",
+    "../../biome/no-raw-browser-launch.grit" // trailing comment
+  ],
+  "overrides": [
+    {
+      "includes": ["**/src/**"],
+      "plugins": [
+        "../../biome/no-cjk-literal.grit",
+        "../../biome/no-handwritten-i18n.grit",
+        "../../biome/no-raw-controls.grit",
+        "../../biome/no-ambient-clock.grit",
+        "../../biome/no-raw-local-storage.grit",
+      ]
+    },
+    {
+      /* test paths */
+      "includes": ["**/*.test.*"],
+      "plugins": ["../../biome/no-pinned-collection-size.grit"]
+    }
+  ]
+}

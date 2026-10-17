@@ -13,7 +13,7 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests; `no-pinned-collection-size.grit` for test files; `no-foreign-bundle-import.grit` for movable web bundles |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests; `no-pinned-collection-size.grit` for test files; `no-foreign-bundle-import.grit` for movable web bundles; the opt-in design plugins `no-raw-colour.grit`/`no-raw-colour-css.grit`, `no-raw-font-size.grit`/`no-raw-font-size-css.grit`, and `no-raw-relative-time.grit`; `baselines/`, adoption baselines recorded for a consumer; `required-plugins.txt`, the plugins every product web root enables, and `plugins-check.mjs`, its parity check |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
@@ -22,6 +22,7 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | `lockfile/` | `check.sh`: every pnpm lockfile package comes from the public registry |
 | `versions/` | `catalog.yaml`, the one version catalog of every lwy pnpm workspace; `check.sh`: a workspace's catalog (or a `package.json`) pins only those versions |
 | `file-length/` | `check.sh`: maintained source files have at most 400 lines |
+| `make/` | `loop-check.sh`: every `for` loop in a Makefile recipe stops on its first failing iteration |
 | `fixtures/` | Inputs for the self-check; `fixtures/rejected/` must fail |
 
 ## Adopt each tool
@@ -114,7 +115,10 @@ directly (`reqwest::{Client, blocking::Client}::{new, builder}`, `ClientBuilder:
 `reqwest::{get, blocking::get}`): outbound clients come from `lwy-http` in the Rust kit, with a
 named policy and an egress hook. It also disallows `lwy_diag::NdjsonSink::new`, so one place in
 a product (lwy's `lwy_events::EventStream`) owns the event stream's path. These entries are
-`allow-invalid`, so a repository without those crates adopts the file unchanged.
+`allow-invalid`, so a repository without those crates adopts the file unchanged. Clippy ignores
+an `allow-invalid` path that resolves to nothing, so `rust/allow-invalid-check.sh` (run by
+`make check`) lints `fixtures/rejected/rust-allow-invalid`, which calls each such path once, and
+fails unless every one is reported; a new `allow-invalid` entry needs a call there.
 
 **One output writer per language.** Programs never write to the terminal with the raw calls:
 the preset denies Clippy's `print_stdout`, `print_stderr`, and `dbg_macro` (Rust code uses
@@ -209,6 +213,47 @@ exception carries `// biome-ignore lint/plugin: <reason>`:
 }
 ```
 
+**Design tokens and time.** Colour, type size, and relative time each have one owner (the
+lwy-design tokens through `@lwy/ui/styles.css`, and `@lwy/ui`'s `formatRelative`,
+`formatInstant`, and `RelativeTime`), so five opt-in plugins reject the hand-made forms in the
+folders that adopt them. A Biome plugin has one language, so the colour and size rules come as a
+script half and a style-sheet half; adopt both.
+
+| Plugin | Rejects |
+| --- | --- |
+| `no-raw-colour.grit` (JS/TS/JSX strings) | a Tailwind palette class (`bg-red-500`, `text-slate-700/50`, `border-white`, any variant prefix), an arbitrary colour class (`bg-[#0af]`), the `dark:` variant, a raw hex colour, a numeric `rgb()`/`rgba()`/`hsl()`/`hsla()` |
+| `no-raw-colour-css.grit` (CSS) | a hex colour value; a numeric `rgb()`/`rgba()`/`hsl()`/`hsla()` (`rgb(var(--x) / 50%)` and `color-mix()` over tokens pass) |
+| `no-raw-font-size.grit` (JS/TS/JSX) | an arbitrary size class (`text-[13px]`, `text-[0.8rem]`); `fontSize` as a number or a length string in an object literal |
+| `no-raw-font-size-css.grit` (CSS) | `font-size:` with a literal `px`, `rem`, or `em` length |
+| `no-raw-relative-time.grit` (JS/TS) | `new Intl.RelativeTimeFormat(…)` |
+
+The token sheet (lwy-design's generated `tokens.css`) and the kit that owns the formatter never
+adopt them. A QR code's modules are data, not theme, so the colour override leaves `**/*qr*` out;
+any other exception carries `// biome-ignore lint/plugin: <reason>`
+(`/* … */` in CSS). An adopter enables them with `overrides` entries in its own root
+`biome.jsonc`: one entry per rule for each source tree, each listing the plugin paths and, as
+`!path` includes, the files that violated the rule on adoption. Each adopter keeps its own
+shrinking baseline there and nowhere else; this library holds no copy (lwy's, in
+`lwy/code/web/biome.jsonc`, is live). The shape of one entry:
+
+```jsonc
+{
+  "overrides": [
+    {
+      // Type sizes from the scale; the `!` paths are the shrinking adoption baseline.
+      "includes": ["packages/console/src/**", "!packages/console/src/styles.css"],
+      "plugins": [
+        "../../../libs/standards/biome/no-raw-font-size.grit",
+        "../../../libs/standards/biome/no-raw-font-size-css.grit"
+      ]
+    }
+  ]
+}
+```
+
+Remove a path when its file is migrated and never add one; a path that stays on purpose says why
+in the comment above it.
+
 Add `"lint": "biome lint --error-on-warnings ."` and `"format:check": "biome format ."` to
 `package.json` and run both from `make check`. Exclude generated files and test-fixture bytes.
 Record existing violations as `overrides` entries that turn one rule off for exactly the files
@@ -299,6 +344,30 @@ needs only git and POSIX tools, no network. The rules match lwy's `lwy-codecheck
 test. Every lwy repository runs it from `make check`; Swift-only repositories may rely on
 SwiftLint's `file_length` (400 under `--strict`) instead. There is no baseline.
 
+Every check here fails when it examined nothing: `file-length/check.sh` on paths with no source
+file, `lockfile/check.sh` on a missing or empty lockfile, `versions/check.sh` on a file with no
+pins, and each check without arguments. A gate that passes on zero inputs hides a moved tree or a
+mistyped path.
+
+## Make recipe loops stop on failure
+
+A shell `for` loop's status is its last iteration's, and GNU Make 3.81 (macOS) ignores
+`.SHELLFLAGS`, so `-e` there does not stop a loop. `make/loop-check.sh <Makefile>...` fails on
+any recipe line with a `for … in …; do` loop that neither runs `set -e` nor carries `|| exit 1`;
+every lwy repository runs it over `$(MAKEFILE_LIST)` from `make check`.
+
+## Enable the shared Biome plugins in every web root
+
+`biome/required-plugins.txt` is the one list of plugins each product web root enables (at its
+top level or in any override). `node biome/plugins-check.mjs <biome.json[c]>...` fails when a root
+configuration lacks one, when any listed plugin path names no file (Biome resolves it against the
+file that lists it; a wrong path leaves the rule inert), or when no root configuration was given.
+lwy, work, self, and lab run it over `web/biome.jsonc` and each `web/*/biome.jsonc` from
+`make check`. The repository that owns what a plugin points adopters to is exempted in the list
+itself, `exempt <plugin> <package.json name> <reason>`, matched against the `package.json` beside
+the root configuration: lwy-web (the UI kit) leaves `no-raw-controls` off and runs the check over
+its `biome.jsonc`. An exemption without a reason, or for a plugin the list does not require, fails.
+
 ## Self-check
 
 ```sh
@@ -311,11 +380,14 @@ configured the way an adopter lists the plugins), and SwiftFormat and SwiftLint 
 `fixtures/swift` (SwiftLint again through `fixtures/swift-i18n-adopter`, which opts in to the i18n
 rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/`, the
 raw-control fixtures under `fixtures/rejected/biome-controls/` (one per raw form), the
-pinned-size fixtures under `fixtures/rejected/biome-tests/`, the bundle-import fixtures under
+pinned-size fixtures under `fixtures/rejected/biome-tests/`, the design-token and relative-time
+fixtures under `fixtures/rejected/biome-theme/` (controls in `fixtures/biome/theme-tokens.*`),
+the bundle-import fixtures under
 `fixtures/rejected/biome-bundle/` (accepted forms in `fixtures/biome-bundle/`, through
 `fixtures/biome-bundle-adopter`), and
 `fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh`,
-`lockfile/test.sh`, and `versions/test.sh` against throwaway fixtures, then each check on this repository. It also checks that this repository's own
+`lockfile/test.sh`, `versions/test.sh`, `make/test.sh`, `biome/plugins-test.sh`, and
+`rust/allow-invalid-test.sh` against fixtures, then each check on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under
 `fixtures/rejected/`, which proves the configuration is actually applied. Requirements: a Rust
 toolchain, Node (Biome and TypeScript are pinned in `package.json`; `make` runs `corepack pnpm install --frozen-lockfile`), and

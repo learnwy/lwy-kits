@@ -1,0 +1,20 @@
+// The style-sheet half of `no-raw-colour.grit`: a declaration's colour comes from a design token
+// (`var(--fg)`, `var(--accent)`, …), never a raw hex colour or an `rgb()`/`rgba()`/`hsl()`/`hsla()` colour
+// written with numbers. The token sheet itself (lwy-design's generated `tokens.css`) is where
+// raw values live, so an adopter never lists it; a QR code's style sheet is left out the same
+// way (`**/*qr*`), and any other exception carries `/* biome-ignore lint/plugin: <reason> */`.
+// The rule is opt-in: an adopting root `biome.jsonc` lists this file through `overrides`.
+language css
+
+or {
+  CssColor() as $value,
+  CssFunction() as $value where {
+    $value <: r"(?is)\s*(?:rgba?|hsla?)\(\s*[0-9.].*"
+  }
+} where {
+  register_diagnostic(
+    span=$value,
+    message="Use a design token for colour: `var(--fg)`, `var(--accent)`, … from lwy-design's token sheet, never a raw hex/rgb/hsl value.",
+    severity="error"
+  )
+}

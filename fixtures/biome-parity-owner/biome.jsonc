@@ -1,0 +1,22 @@
+// Control: the owner of what no-raw-controls points to (the package.json beside this file is
+// named as in the list's `exempt` line) leaves that plugin off and still passes.
+{
+  "root": true,
+  "extends": ["../../biome/biome.json"],
+  "plugins": ["../../biome/no-ts-import-extension.grit", "../../biome/no-raw-browser-launch.grit"],
+  "overrides": [
+    {
+      "includes": ["**/src/**"],
+      "plugins": [
+        "../../biome/no-cjk-literal.grit",
+        "../../biome/no-handwritten-i18n.grit",
+        "../../biome/no-ambient-clock.grit",
+        "../../biome/no-raw-local-storage.grit"
+      ]
+    },
+    {
+      "includes": ["**/*.test.*"],
+      "plugins": ["../../biome/no-pinned-collection-size.grit"]
+    }
+  ]
+}

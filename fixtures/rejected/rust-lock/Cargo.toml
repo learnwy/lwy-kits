@@ -1,0 +1,26 @@
+# Rejected fixture: Clippy must refuse a hand-rolled file lock (`File::lock`, `File::try_lock`)
+# under the shipped `rust/clippy.toml` (disallowed_methods). The Makefile points CLIPPY_CONF_DIR
+# at `rust/`.
+[package]
+name = "rejected-lock"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[workspace]
+
+[lints]
+workspace = true
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"

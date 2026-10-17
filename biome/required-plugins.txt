@@ -1,0 +1,14 @@
+# The Biome plugins every product web root enables (biome/plugins-check.mjs reads this list).
+# A root config lists each one at its top level or in an override; the adopter chooses the
+# override's paths. Opt-in plugins (the design-token ones, the bundle-import one) are not here.
+no-ts-import-extension
+no-raw-browser-launch
+no-cjk-literal
+no-handwritten-i18n
+no-pinned-collection-size
+no-raw-controls
+no-ambient-clock
+no-raw-local-storage
+
+# Owner exemptions: `exempt <plugin> <package.json name beside the root config> <reason>`.
+exempt no-raw-controls lwy-web the UI kit (@lwy/ui) is where the raw controls live; the plugin points adopters to it

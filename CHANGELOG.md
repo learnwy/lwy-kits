@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- feat(make): `make/loop-check.sh` rejects a Makefile recipe `for` loop without `set -e` or
+  `|| exit 1` (Make 3.81 ignores `.SHELLFLAGS`, so a failed iteration otherwise passes); with a
+  rejected fixture and a control; every lwy repository runs it from `make check`
+- feat(biome): `biome/required-plugins.txt` and `biome/plugins-check.mjs`: every product web root
+  enables the shared plugins, and every listed plugin path resolves; with rejected fixtures
+  (missing plugin, inert path, no root) and a control; an owner exemption
+  (`exempt <plugin> <package.json name> <reason>`, lwy-web for `no-raw-controls`) with a control
+  and rejected reasonless and unrequired exemptions
+- docs(biome): the `no-raw-font-size` messages (TSX and CSS) name the named type steps
+  (`text-fs-heading`, `-title`, `-display-sm`, `-display`) beside `text-fs-1` … `text-fs-4`
+- feat(rust): `rust/allow-invalid-check.sh` proves each `allow-invalid = true` entry of
+  `clippy.toml` resolves and fires, against `fixtures/rejected/rust-allow-invalid`
+- fix(checks): `file-length/check.sh`, `lockfile/check.sh`, and `versions/check.sh` fail when they
+  examined zero files, packages, or pins
+
+- feat(biome): opt-in design plugins `no-raw-colour.grit` and `no-raw-colour-css.grit` (palette
+  classes, `dark:`, raw hex/rgb/hsl; QR files left out by the adopter), `no-raw-font-size.grit`
+  and `no-raw-font-size-css.grit` (`text-[Npx]`, literal `fontSize`, CSS `font-size: Npx`), and
+  `no-raw-relative-time.grit` (`new Intl.RelativeTimeFormat` outside @lwy/ui); with a rejected
+  fixture per form and token controls; each adopter keeps its shrinking baseline in its own
+  `biome.jsonc`
 - feat(biome): `no-foreign-bundle-import.grit` keeps a web bundle (`web/<id>/`) movable between
   repositories: its sources import only `@lwy/*`, `react`, `react-dom` (and subpaths), and
   modules inside the bundle, with each relative climb checked against the importing file's place

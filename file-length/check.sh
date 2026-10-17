@@ -82,6 +82,12 @@ while IFS= read -r -d '' path; do
   fi
 done < <(git ls-files -z --cached --others --exclude-standard -- "$@" | sort -zu)
 
+# A gate that examined nothing proves nothing: a mistyped path or a moved tree must fail here,
+# not pass silently.
+if [ "$checked" -eq 0 ]; then
+  echo "file-length: examined zero source files under: $*; check the paths" >&2
+  exit 1
+fi
 if [ "$status" -eq 0 ]; then
   echo "file-length: $checked source files within $MAX_LINES lines"
 fi

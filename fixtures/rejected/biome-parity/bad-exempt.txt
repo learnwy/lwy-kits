@@ -1,0 +1,4 @@
+# Rejected list: an exemption without a reason, and one for a plugin the list does not require.
+no-raw-controls
+exempt no-raw-controls lwy-web
+exempt no-raw-colour lwy-web the colour plugin is opt-in, so there is nothing to exempt

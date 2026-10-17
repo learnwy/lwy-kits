@@ -1,0 +1,30 @@
+// Type sizes come from the design tokens (the `--font-size-*` scale and the Tailwind theme's
+// `text-fs-1` … `text-fs-4`, `text-fs-heading`, `text-fs-title`, `text-fs-display-sm`, and
+// `text-fs-display` over it), so the scale stays one scale and the person's text-size
+// preference reaches every page. In script and markup strings this rejects an arbitrary
+// Tailwind size class (`text-[13px]`, `text-[0.8rem]`, with any variant prefix), and in an
+// object literal a `fontSize` given as a number or a length string (an inline style).
+//
+// `no-raw-font-size-css.grit` is the same rule for style sheets. A deliberate exception carries
+// `// biome-ignore lint/plugin: <reason>`. The rule is opt-in: an adopting root `biome.jsonc`
+// lists this file through `overrides` (Biome resolves plugin paths against the root file).
+language js
+
+or {
+  or {
+    JsStringLiteralExpression() as $text,
+    JsTemplateChunkElement() as $text,
+    JsxString() as $text
+  } where {
+    $text <: r"(?s).*(?:^|[\s:'`\x22])text-\[[0-9.]+(?:px|rem|em)\].*"
+  },
+  JsPropertyObjectMember() as $text where {
+    $text <: r"(?s)\s*['\x22]?fontSize['\x22]?\s*:\s*(?:[0-9.]+|['\x22`][0-9.]+(?:px|rem|em)['\x22`])\s*"
+  }
+} where {
+  register_diagnostic(
+    span=$text,
+    message="Use the type scale: a `text-fs-1` … `text-fs-4`, `text-fs-heading`, `text-fs-title`, `text-fs-display-sm`, or `text-fs-display` class, or the matching `var(--font-size-…)` token, never a literal font size.",
+    severity="error"
+  )
+}

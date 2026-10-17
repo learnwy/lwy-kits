@@ -82,9 +82,21 @@ fi
 [ "$(printf '%s\n' "$out" | grep -c 'lines (max 400)')" = 2 ] ||
   { echo "FAIL: not every offender was named: $out" >&2; exit 1; }
 echo "ok: every offender is named"
-(cd "$work" && "$here/check.sh" data >/dev/null 2>&1) ||
+(cd "$work" && "$here/check.sh" src/at-limit.rs >/dev/null 2>&1) ||
   { echo "FAIL: a path argument did not narrow the check" >&2; exit 1; }
 echo "ok: a path argument narrows the check"
+if out=$(cd "$work" && "$here/check.sh" data 2>&1); then
+  echo "FAIL: a path with no source files was accepted" >&2
+  exit 1
+fi
+printf '%s' "$out" | grep -qF "examined zero source files" ||
+  { echo "FAIL: zero files did not say so: $out" >&2; exit 1; }
+echo "ok: a path with no source files fails"
+if (cd "$work" && "$here/check.sh" no-such-dir) >/dev/null 2>&1; then
+  echo "FAIL: a missing path was accepted" >&2
+  exit 1
+fi
+echo "ok: a missing path fails"
 
 if (cd "$outside" && "$here/check.sh") >/dev/null 2>&1; then
   echo "FAIL: a directory outside git was accepted" >&2

@@ -1,0 +1,15 @@
+// The style-sheet half of `no-raw-font-size.grit`: a `font-size` declaration takes a token
+// (`var(--font-size-…)`) or a relative keyword, never a literal `px`/`rem`/`em` length. The
+// token sheet (lwy-design's generated `tokens.css`) is where the scale is defined, so an adopter
+// never lists it. A deliberate exception carries `/* biome-ignore lint/plugin: <reason> */`.
+// The rule is opt-in: an adopting root `biome.jsonc` lists this file through `overrides`.
+language css
+
+CssDeclaration() as $declaration where {
+  $declaration <: r"(?is)\s*font-size\s*:\s*[0-9.]+(?:px|rem|em)\b.*",
+  register_diagnostic(
+    span=$declaration,
+    message="Use the type scale: `font-size: var(--font-size-1)` … `var(--font-size-4)`, `var(--font-size-heading)`, `var(--font-size-title)`, `var(--font-size-display-sm)`, or `var(--font-size-display)`, never a literal length.",
+    severity="error"
+  )
+}
