@@ -94,6 +94,7 @@
     "type": "store.changed"
   },
   "navOrder": [
+    "dashboard",
     "manage",
     "learn",
     "work",

@@ -52,6 +52,7 @@ public enum LwyKitStringKey: String, CaseIterable, Sendable {
     case themeSystem = "theme.system"
     case workspaceConfigured = "workspace.configured"
     case workspaceConnection = "workspace.connection"
+    case workspaceDashboard = "workspace.dashboard"
     case workspaceDevice = "workspace.device"
     case workspaceDialogCancel = "workspace.dialogCancel"
     case workspaceDialogOK = "workspace.dialogOK"

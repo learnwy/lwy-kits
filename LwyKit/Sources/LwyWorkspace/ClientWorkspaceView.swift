@@ -233,6 +233,7 @@ extension ClientWorkspaceView {
     private func groupTitle(_ group: ClientFeatureGroup) -> LocalizedStringResource {
         switch group {
         case .workspace: L.key(.layoutWorkspace)
+        case .dashboard: L.key(.workspaceDashboard)
         case .manage: L.key(.workspaceManage)
         case .learn: L.key(.workspaceLearn)
         case .work: L.key(.workspaceWork)
@@ -246,6 +247,7 @@ extension ClientWorkspaceView {
     private func groupIcon(_ group: ClientFeatureGroup) -> AppIcon {
         switch group {
         case .workspace: .grid
+        case .dashboard: .grid
         case .manage: .settings
         case .learn: .learn
         case .work: .document

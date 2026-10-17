@@ -198,6 +198,8 @@ public enum FeatureUi: String, Codable, CaseIterable, Sendable {
 
 /// A navigation group, in navigation order.
 public enum NavGroup: String, Codable, CaseIterable, Sendable {
+    /// At-a-glance overview pages.
+    case dashboard
     /// Configuration and installation.
     case manage
     /// Learning material and practice.

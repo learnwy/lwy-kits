@@ -48,6 +48,7 @@
     "theme.system",
     "workspace.configured",
     "workspace.connection",
+    "workspace.dashboard",
     "workspace.device",
     "workspace.dialogCancel",
     "workspace.dialogOK",
