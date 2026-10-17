@@ -22,7 +22,15 @@ siblings:
 		exit 1; }
 
 .PHONY: check
-check: editorconfig i18n-check lint test docs ## .editorconfig parity, i18n, SwiftFormat lint, SwiftLint strict, the package tests, the DocC build
+check: editorconfig file-length make-loops i18n-check lint lint-rules test docs ## .editorconfig parity, file length, i18n, SwiftFormat lint, SwiftLint strict and its rule fixtures, the package tests, the DocC build
+
+.PHONY: file-length
+file-length: siblings ## Every maintained source file has at most 400 lines (lwy-standards; generated files declare themselves)
+	"$(STANDARDS)/file-length/check.sh"
+
+.PHONY: make-loops
+make-loops: siblings ## Every recipe for loop stops on failure (lwy-standards; Make 3.81 ignores .SHELLFLAGS)
+	"$(STANDARDS)/make/loop-check.sh" $(MAKEFILE_LIST)
 
 .PHONY: i18n
 i18n: siblings ## Regenerate LwyKitStringKey.swift from the kit's key contract (LwyKit/i18n/keys.json)
@@ -70,6 +78,23 @@ editorconfig: siblings ## The repository's .editorconfig equals lwy-standards' c
 lint: siblings ## SwiftFormat (--lint) and SwiftLint (--strict) with the lwy-standards configurations
 	swiftformat --lint --cache ignore --base-config "$(STANDARDS)/swift/.swiftformat" .
 	swiftlint lint --quiet --no-cache --strict --baseline .swiftlint-baseline.json
+
+# The kit's custom rules against lint-fixtures/: every file under rejected/<rule>/ must fail with
+# that rule, and accepted/ (the control) must lint clean. The fixtures are in `excluded`, so the
+# regular lint skips them and this target names each file.
+LINT_FIXTURE := swiftlint lint --quiet --no-cache --strict --config .swiftlint.yml
+
+.PHONY: lint-rules
+lint-rules: siblings ## The kit's custom SwiftLint rules reject their fixtures and accept the control
+	$(LINT_FIXTURE) lint-fixtures/accepted/*.swift
+	@set -e; for fixture in lint-fixtures/rejected/*/*.swift; do \
+		rule=$$(basename "$$(dirname "$$fixture")"); \
+		if out=$$($(LINT_FIXTURE) "$$fixture" 2>&1); then \
+			echo "accepted a rejected fixture: $$fixture ($$rule)" >&2; exit 1; fi; \
+		printf '%s\n' "$$out" | grep -q "($$rule)" || \
+			{ echo "$$fixture failed, but not with $$rule:" >&2; printf '%s\n' "$$out" >&2; exit 1; }; \
+		echo "rejected as expected: $$fixture ($$rule)"; \
+	done
 
 .PHONY: test
 test: siblings ## Swift package tests, incl. generated-file freshness (needs cargo for lwy-design-gen)

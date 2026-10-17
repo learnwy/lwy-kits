@@ -31,6 +31,12 @@ public enum L {
     }
 
     /// Gets a plain `String` (for non-SwiftUI uses: notification text, menu items, logs).
+    ///
+    /// For a key with a plural block the result is the localized format (`%#@n@ ...`) and still
+    /// carries the catalog's compiled plural rule, so the generated accessor's
+    /// `String(format: L.string(key, locale:), locale:, ...)` picks the locale's form. Pass it to
+    /// `String(format:)` as is: a format rebuilt from its characters loses the rule
+    /// (`PluralFormatTests`).
     public static func string(_ k: String.LocalizationValue, locale: Locale = AppLanguage.load().locale) -> String {
         String(localized: key(k, locale: locale))
     }

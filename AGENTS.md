@@ -18,7 +18,8 @@ request, the kit's and a product's, goes through `LwyDaemon.DaemonClient`, and t
 `no_raw_url_session` SwiftLint rule rejects a hand-rolled `URLSession` call. The other kit
 primitives are owned the same way (README, "Foundations"): a failure reaches the screen only as a
 `UserFacingError` (`no_localized_description`), the Keychain only through `KeychainStore`, the
-time only through an injected `LwyClock` (`no_ambient_clock`), sizes and colors only through
+time only through an injected `LwyClock` (`no_ambient_clock`), a shown time only through `Fmt`
+with the app's locale (`no_relative_time_format`), sizes and colors only through
 `LwyTokens`/`.token(_:)`/`AppIcon` (`no_literal_font_size`, `no_literal_spacing`,
 `no_literal_corner_radius`, `no_raw_color`), and logs only through `LwyLog.kit`/`LwyLog.app`
 (`no_log_subsystem_literal`, `no_empty_catch`). Each product's `.swiftlint.yml` mirrors these
@@ -57,8 +58,12 @@ Commits follow `libs/standards/git/commit-convention.md`, including the active a
 Only Swift applies here: `make lint` runs SwiftFormat and SwiftLint (`.swiftlint-baseline.json`
 holds the findings carried from lwy with the moved files; remove an entry when its code is fixed,
 never add one), `make test` runs `swift test` in `LwyKit/` (the freshness test needs `cargo`), and
-`make check` runs the `.editorconfig` parity check, `make i18n-check`, both of those, and
-`make docs`. `Tokens.swift`, `AppIcon.swift`, and the `*.generated.swift` wire contracts come from
+`make check` runs the `.editorconfig` parity check, lwy-standards' 400-line file-length check
+(`make file-length`; a generated file is exempt by its "Generated ... Do not edit" header),
+`make i18n-check`, both of those, `make lint-rules`, and `make docs`. `make lint-rules` proves the
+kit's custom SwiftLint rules: each file under `lint-fixtures/rejected/<rule>/` must fail with
+`<rule>`, and `lint-fixtures/accepted/` (the control) must lint clean; a new custom rule adds
+both. `Tokens.swift`, `AppIcon.swift`, and the `*.generated.swift` wire contracts come from
 `make generate`.
 
 The kit holds no wording. `LwyKit/i18n/keys.json` lists every key the kit's views look up;

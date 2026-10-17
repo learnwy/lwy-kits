@@ -8,6 +8,41 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语言" } }
       }
     },
+    "test.files" : {
+      "comment" : "A plural in lwy-i18n's xcstrings shape: {n, plural, one {# file} other {# files}} in {dir}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%#@n@ in %2$@" },
+          "substitutions" : {
+            "n" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : { "stringUnit" : { "state" : "translated", "value" : "%arg file" } },
+                  "other" : { "stringUnit" : { "state" : "translated", "value" : "%arg files" } }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : { "state" : "translated", "value" : "%2$@ 中 %#@n@" },
+          "substitutions" : {
+            "n" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : { "stringUnit" : { "state" : "translated", "value" : "%arg 个文件" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "theme.dark" : {
       "extractionState" : "manual",
       "localizations" : {
