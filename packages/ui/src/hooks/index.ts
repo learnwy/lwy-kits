@@ -9,3 +9,5 @@ export * from './use-location-search';
 export * from './use-resource';
 export * from './use-mutation';
 export * from './request-owner';
+export * from './use-document-title';
+export * from './use-element-width';

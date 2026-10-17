@@ -9,16 +9,19 @@ export function Field({ label, hint, error, required = false, children }: FieldP
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
+  const labelId = `${id}-label`;
   const hasHint = hint != null && hint !== false;
   const hasError = error != null && error !== false;
   const describedBy = [hasHint ? hintId : '', hasError ? errorId : ''].filter(Boolean).join(' ');
   const control = useMemo<FieldControl>(
-    () => ({ id, describedBy: describedBy || undefined, invalid: hasError, required }),
-    [id, describedBy, hasError, required],
+    () => ({ id, labelId, describedBy: describedBy || undefined, invalid: hasError, required }),
+    [id, labelId, describedBy, hasError, required],
   );
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-fs-2 font-semibold uppercase tracking-wide text-fg-dim">
+      {/* The label keeps the caller's case: a transform would turn λ into Λ and ignores
+          scripts without case, so the kit never changes the case of caller text. */}
+      <label id={labelId} htmlFor={id} className="text-fs-3 font-semibold text-fg-dim">
         {label}
         {required && (
           <span aria-hidden="true" className="ml-0.5 text-crit">

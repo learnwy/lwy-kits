@@ -141,7 +141,18 @@ id the daemon accepts for its error reports and the host's monotonic clock:
 `<ExtensionRoot page="dev-tools" now={() => performance.now()}><DevToolsPage /></ExtensionRoot>`.
 It applies the appearance preferences and reports render failures, uncaught errors, and
 unhandled rejections by kind only, the concerns the console's shell provides to a page it
-renders natively.
+renders natively. It also lays the page out (`extension-root.css`): centred at the page width
+with the page gutters, one flex column, and its mount point given the full-height chain under
+the kit's `html, body { height: 100% }`. With `height="viewport"` (the default) the page is
+exactly the viewport's height from 821 px, so a workbench, `SplitPage`, or `BoardColumns` under
+the heading binds to it and each pane scrolls; `height="content"` grows with the content. A page
+component therefore renders its frame directly: no wrapper `div`, no `#root` height rule. It
+sets its tab title and `lang` with `useDocumentTitle(t('Title'))` (`<title> · lwy`).
+
+Every kit scroll container (workbench panes, `SplitPage` panes, board columns, tables, the
+drawer body) is a positioning context, so an absolutely positioned descendant such as a
+visually hidden status stays inside the pane that scrolls it; `tests/kit-source-rules.test.mjs`
+fails on a kit scroller that is not.
 
 ### Controls and feedback
 
@@ -174,7 +185,17 @@ useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider
   (`aria-describedby`), an error marks it `aria-invalid`, and `required` sets the native flag.
   `TextInput` (`type` text, search, email, url, password, tel), `TextArea`, `NumberInput`
   (`number | null`; it keeps the typed draft, so `-` or `1.` is not replaced), `Select`, and
-  `DatePicker` read that wiring; outside a `Field` they take `aria-label` and `invalid`.
+  `DatePicker` read that wiring; outside a `Field` they take `aria-label` and `invalid`. The
+  label keeps the case it is given: the kit never sets `uppercase` or another case transform on
+  caller text (it turned λ into Λ, and means nothing in a script without case);
+  `tests/kit-source-rules.test.mjs` rejects one.
+- `NumberField` is a number that is always a number (`value: number`; an emptied field stays
+  empty while typing and reports nothing), with an optional `unit` after it and, with
+  `slider` plus `min` and `max`, a range slider beside it that the field's label also names.
+  `ColorInput` is the native colour picker beside a hex `TextInput` that stays marked invalid
+  until it reads as `#rgb`/`#rrggbb` (`parseHex` from `@lwy/presentation`) and reports
+  lowercase `#rrggbb`; in a `Field` the label names the hex field and "<label> picker" the
+  picker, outside one `label` names both the same way.
 - `Notice` is an inline message with the status vocabulary `info` | `ok` | `warn` | `crit`
   (`Pill`'s tones): `crit` is an `alert`, the others a `status`. `useNotice<N>()` holds the last
   outcome and clears `ok` and `info` after `NOTICE_TIMEOUT_MS` (5 s); `warn` and `crit` stay.
@@ -193,6 +214,23 @@ useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider
   and `cellTone: 'warn'`. `Truncate` shows one line cut by CSS (`text`, `mono`); the DOM keeps
   the whole text, so it is the accessible name and the title. `BarChart` draws one column per bucket with a gap for a missing
   value; each bar's `label` is its accessible name.
+- `LineChart` without an axis is a sparkline stretched to its container. Given `xAxis` or
+  `yAxis` (`label`, `min`, `max`, `scale: 'linear' | 'log'`, `ticks`, `format`) or `markers`,
+  it is drawn to scale in real pixels at its container's width (`useElementWidth`): round or
+  decade ticks, axis captions, lines clipped at the plot's edge (an infinite value lands just
+  past it), markers with an accessible name, and with `legend` each labelled series' colour and
+  dash pattern (`Series.dash`; `SeriesSwatch` draws the same sample elsewhere). `label` names
+  the drawing; `area={false}` drops the fill under the first line. `resolveAxis`,
+  `linearTicks`, and `decadeTicks` are the pure scale math.
+- `Markdown` with `headingIds` gives each heading a GitHub-style slug id (`headingSlug`,
+  deduplicated with `-1`, `-2`), so in-document links reach it.
+
+Small framework-free formatters live in `@lwy/presentation`, with tests there: `toTsv(header,
+rows)` (spreadsheet rows for a `CopyButton`), `clockText(ms, 'down' | 'up')` (`m:ss`,
+`h:mm:ss`), `durationParts(seconds)` (the parts a page words through its catalog), the seeded
+generator (`randomFromSeed`, `mulberry32`, `hashSeed` = FNV-1a over UTF-8, `uniform`,
+`between`, `pick`, `nextSeed`), and hex colours (`parseHex`, `hexToRgb`, `rgbToHex`, `mixHex`,
+`relativeLuminance`, `readableText`, `colorText`, `trimNumber`). A page never keeps its own copy.
 
 ### Data, effects, and errors
 
@@ -234,6 +272,20 @@ grouping.
 The embedded presentation hint grammar (`embedded=1`, `mode`, `palette`, `lang`), the storage
 keys, and the token values are contracts shared with the lwy daemon and the Apple clients; a
 change here is a change for every client.
+
+## Known traps
+
+- **Commas in a Tailwind arbitrary value.** A static bundle's stylesheet holds only the classes
+  `@lwy/tooling/static-bundle` finds in the sources (`classCandidates`). It used to split
+  candidates on commas, which silently dropped a class such as
+  `[grid-template-columns:repeat(2,minmax(0,1fr))]`; it no longer does, and a test pins that.
+  A Vite build or another scanner can still differ, so prefer `_` for spaces and plain CSS in
+  the bundle's stylesheet for anything long, and check the class in the built page.
+- **`\uXXXX` in authored source.** Some authoring tools decode a `\uXXXX` escape in the text
+  they write into the character itself, so the escape of a CJK code point lands in the file as
+  the literal character (which the i18n audit then rejects), and a control escape as a control
+  character. Write code-point
+  escapes as `\u{4e2d}`, which those tools leave alone and JavaScript reads the same way.
 
 ## Generated files
 

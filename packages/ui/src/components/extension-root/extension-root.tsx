@@ -12,8 +12,13 @@ import type { ExtensionRootProps } from './types';
  * that, every uncaught error, and every unhandled rejection by kind only to the daemon's
  * `POST /api/diagnostics/client` under `page`. Nothing the reader typed or saw is in a report;
  * opened from a file or offline, the report fails and is dropped.
+ *
+ * It also lays the page out: centred with the page gutters, one flex column, and (by default)
+ * the viewport's height from 821 px, with its mount point given the full-height chain
+ * (`extension-root.css`), so a page component renders its frame directly and adds no wrapper or
+ * stylesheet of its own for this.
  */
-export function ExtensionRoot({ page, now, children }: ExtensionRootProps) {
+export function ExtensionRoot({ page, now, height = 'viewport', children }: ExtensionRootProps) {
   usePreferenceAppearance();
   const request = useApi('base');
   const hosted = useApiSession().token === HOST_TOKEN;
@@ -28,5 +33,9 @@ export function ExtensionRoot({ page, now, children }: ExtensionRootProps) {
     }),
   );
   useEffect(() => installErrorCapture(report), [report]);
-  return <ErrorBoundary onError={() => report('render')}>{children}</ErrorBoundary>;
+  return (
+    <div className="lwy-extension-page" data-height={height}>
+      <ErrorBoundary onError={() => report('render')}>{children}</ErrorBoundary>
+    </div>
+  );
 }

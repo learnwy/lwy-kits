@@ -26,6 +26,14 @@ primitive with an accessible name, Field wiring where it is a form control, desi
 catalog wording, and a jsdom behavior test (`tests/primitives-*.test.mjs`,
 `tests/accessibility.test.mjs`), rather than a raw element in the app.
 
+The same holds for helpers: when two pages carry the same helper (a formatter, a seeded
+generator, a chart, a control, a layout rule), it moves here with tests and every copy is
+migrated, rather than a third copy being written. Two layout rules are gated over the kit's
+sources (`packages/ui/tests/kit-source-rules.test.mjs`): the kit never transforms the case of
+caller text, and every kit scroll container is a positioning context. Read the README's
+"Known traps" before authoring: commas in Tailwind arbitrary values, and `\uXXXX` escapes that
+an authoring tool decodes (write `\u{…}`).
+
 ## Formatting, linting, and gates (from lwy-standards)
 
 This repository formats and lints with the shared configurations in `../standards`. Do not

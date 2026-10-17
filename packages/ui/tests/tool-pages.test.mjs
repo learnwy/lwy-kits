@@ -144,3 +144,31 @@ test('the extension root reports a render failure by kind under its page and off
   assert.equal(view.container.textContent, 'page');
   await view.unmount();
 });
+
+test('ExtensionRoot lays the page out, viewport-bound unless the page grows with its content', async () => {
+  const { useDocumentTitle } = await loader.load('/src/hooks/use-document-title/index.ts');
+  function Page() {
+    useDocumentTitle('Glob tester');
+    return createElement(ToolFrame, { title: 'Glob tester' }, 'body');
+  }
+  const bound = await mount(
+    createElement(ExtensionRoot, { page: 'glob-tester', now: () => 0 }, createElement(Page)),
+  );
+  const frame = bound.container.firstElementChild;
+  assert.equal(frame.className, 'lwy-extension-page');
+  assert.equal(frame.dataset.height, 'viewport');
+  assert.ok(frame.querySelector('h1'));
+  assert.equal(document.title, 'Glob tester · lwy');
+  assert.equal(document.documentElement.lang, 'en');
+  await bound.unmount();
+
+  const grows = await mount(
+    createElement(
+      ExtensionRoot,
+      { page: 'glob-tester', now: () => 0, height: 'content' },
+      createElement(Page),
+    ),
+  );
+  assert.equal(grows.container.firstElementChild.dataset.height, 'content');
+  await grows.unmount();
+});

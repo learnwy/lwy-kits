@@ -32,7 +32,7 @@ export function BoardColumns({
     <section
       aria-label={label}
       style={style}
-      className="lwy-board-columns grid gap-[var(--board-gap)] [grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--board-min)),1fr))] lg:min-h-0 lg:flex-1 lg:grid-flow-col lg:grid-rows-[minmax(0,1fr)] lg:overflow-x-auto lg:overscroll-x-contain lg:[grid-auto-columns:minmax(var(--board-min),1fr)] lg:[grid-template-columns:none]"
+      className="lwy-board-columns relative grid gap-[var(--board-gap)] [grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--board-min)),1fr))] lg:min-h-0 lg:flex-1 lg:grid-flow-col lg:grid-rows-[minmax(0,1fr)] lg:overflow-x-auto lg:overscroll-x-contain lg:[grid-auto-columns:minmax(var(--board-min),1fr)] lg:[grid-template-columns:none]"
     >
       {columns.map((column) => {
         const titleId = `${id}-${column.id}`;
@@ -58,7 +58,7 @@ export function BoardColumns({
               // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll region a keyboard must reach
               tabIndex={0}
               data-board-pane=""
-              className="min-h-0 flex-1 px-2.5 pb-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:overflow-y-auto lg:overscroll-contain"
+              className="relative min-h-0 flex-1 px-2.5 pb-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:overflow-y-auto lg:overscroll-contain"
             >
               {column.children}
             </section>

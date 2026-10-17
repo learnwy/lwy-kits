@@ -80,7 +80,9 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
     ' | :root | --radius-lg',
     ...Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
     ...Array.from({ length: 4 }, (_, i) => ` | :root | --font-size-${i + 1}`),
-    ...['display', 'display-sm', 'heading', 'title'].map((n) => ` | :root | --font-size-${n}`),
+    ...['display', 'display-lg', 'display-sm', 'heading', 'title'].map(
+      (n) => ` | :root | --font-size-${n}`,
+    ),
     ' | :root[data-theme="dark"] | --code-bg',
     '@media (prefers-color-scheme: dark) | :root:not([data-theme="light"]) | --code-bg',
   ]);

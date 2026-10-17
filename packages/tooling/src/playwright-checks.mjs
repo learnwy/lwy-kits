@@ -46,7 +46,8 @@ const locate = (page, target) => (typeof target === 'string' ? page.locator(targ
  * @param {any} page A Playwright `Page`.
  * @param {any} opener A Playwright `Locator` whose click opens the dialog.
  * @param {{ dialog?: any, backdrop?: any, timeout?: number }} [options] `dialog` defaults to
- *   `[role="dialog"]`; `timeout` (ms, default 2000) bounds each open, close, and focus return.
+ *   an open native `<dialog>` (the kit's Dialog and Drawer) or a `[role="dialog"]` element;
+ *   `timeout` (ms, default 2000) bounds each open, close, and focus return.
  * @returns {Promise<void>}
  */
 export async function expectDialogDismissal(
@@ -54,7 +55,7 @@ export async function expectDialogDismissal(
   opener,
   { dialog, backdrop, timeout = SETTLE_MS } = {},
 ) {
-  const box = locate(page, dialog ?? '[role="dialog"]');
+  const box = locate(page, dialog ?? 'dialog[open], [role="dialog"]');
   const open = async () => {
     await opener.click();
     assert.ok(
@@ -160,30 +161,49 @@ export async function expectNoHorizontalScroll(page, { scroller } = {}) {
 /** Schemes a page loads without a network origin. */
 const LOCAL_SCHEMES = new Set(['data:', 'blob:', 'about:']);
 
+/** A URL without its fragment: the document a `file:` page is. */
+const documentOf = (/** @type {URL} */ url) => `${url.protocol}//${url.host}${url.pathname}`;
+
 /**
- * Aborts and records every request whose origin is neither listed nor the page's own. Install it
- * before the first navigation and list the served origin (`session.origin`): before that
- * navigation the page has no origin of its own. `data:`, `blob:`, and `about:` always pass.
+ * Aborts and records every request that is not the page's own: its first navigation (the test's
+ * `goto`, made while the page is still `about:blank`), its origin once it has one (an `http:`
+ * page), or its own document (a `file:` page, whose origin is opaque, so only that exact file
+ * passes and any other file is reported). `data:`, `blob:`, and `about:` always pass. List any
+ * other origin the page may call, such as a daemon on a second port; a listed `file:` URL admits
+ * that one file.
  *
  * @param {any} page A Playwright `Page`.
- * @param {string[]} allowedOrigins Origins or URLs whose origin may be requested.
+ * @param {string[]} [allowedOrigins] Origins or URLs whose origin may be requested.
  * @returns {Promise<RequestGuard>}
  */
-export async function failOnThirdPartyRequests(page, allowedOrigins) {
-  const allowed = new Set(allowedOrigins.map((origin) => new URL(origin).origin));
+export async function failOnThirdPartyRequests(page, allowedOrigins = []) {
+  const listed = allowedOrigins.map((origin) => new URL(origin));
+  const allowedOrigin = new Set(
+    listed.filter((url) => url.protocol !== 'file:').map((url) => url.origin),
+  );
+  const allowedFile = new Set(
+    listed.filter((url) => url.protocol === 'file:').map((url) => documentOf(url)),
+  );
   /** @type {string[]} */
   const blocked = [];
-  /** @param {string} address */
-  const permitted = (address) => {
-    const url = new URL(address);
-    if (LOCAL_SCHEMES.has(url.protocol) || allowed.has(url.origin)) return true;
-    const own = new URL(page.url());
+  /** @param {any} request */
+  const permitted = (request) => {
+    const url = new URL(request.url());
+    if (LOCAL_SCHEMES.has(url.protocol)) return true;
+    if (url.protocol === 'file:') {
+      if (allowedFile.has(documentOf(url))) return true;
+    } else if (allowedOrigin.has(url.origin)) return true;
+    const current = page.url();
+    if (current === 'about:blank') return Boolean(request.isNavigationRequest?.());
+    const own = new URL(current);
+    if (own.protocol === 'file:') return documentOf(own) === documentOf(url);
     return own.protocol.startsWith('http') && own.origin === url.origin;
   };
   /** @param {any} route */
   const guard = async (route) => {
-    const address = route.request().url();
-    if (permitted(address)) return route.continue();
+    const request = route.request();
+    const address = request.url();
+    if (permitted(request)) return route.continue();
     blocked.push(address);
     return route.abort('blockedbyclient');
   };

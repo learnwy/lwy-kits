@@ -39,6 +39,19 @@ test('Markdown drops forbidden tags and event handlers but keeps the content', (
   }
 });
 
+test('Markdown gives headings GitHub-style slug ids only when asked, deduplicated', () => {
+  const source =
+    '# Getting started\n\n## Install & run!\n\n## Install & run!\n\n### Café über\n\n[x](#install--run)';
+  assert.doesNotMatch(render(source), /<h\d id=/);
+  const html = renderToStaticMarkup(createElement(Markdown, { source, headingIds: true }));
+  assert.match(html, /<h1 id="getting-started">/);
+  assert.match(html, /<h2 id="install--run">/);
+  assert.match(html, /<h2 id="install--run-1">/);
+  // Letters outside ASCII stay, as GitHub keeps them.
+  assert.match(html, /<h3 id="café-über">/);
+  assert.match(html, /<a href="#install--run">/);
+});
+
 test('Markdown keeps wrapping tables for horizontal scrolling', () => {
   const html = render('| a | b |\n| - | - |\n| 1 | 2 |');
   assert.match(html, /<div class="lwy-md-table-wrap"><table>/);

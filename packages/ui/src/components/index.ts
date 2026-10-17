@@ -22,6 +22,8 @@ export * from './field';
 export * from './text-input';
 export * from './text-area';
 export * from './number-input';
+export * from './number-field';
+export * from './color-input';
 export * from './notice';
 export * from './dialog';
 export * from './toast';

@@ -6,7 +6,7 @@ import { tableMessages } from './table.strings';
 import type { TableProps } from './types';
 
 const HEAD =
-  'border-b border-border bg-panel-2 text-left text-[11.5px] font-semibold uppercase tracking-wide text-fg-muted';
+  'border-b border-border bg-panel-2 text-left text-[11.5px] font-semibold text-fg-muted';
 
 export function Table<T extends object>({
   columns,
@@ -26,8 +26,8 @@ export function Table<T extends object>({
     <div
       className={
         boxed
-          ? 'max-w-full overflow-auto rounded-[var(--radius-sm)] border border-border bg-panel'
-          : 'overflow-x-auto'
+          ? 'relative max-w-full overflow-auto rounded-[var(--radius-sm)] border border-border bg-panel'
+          : 'relative overflow-x-auto'
       }
       style={boxed ? { maxHeight } : undefined}
     >

@@ -79,7 +79,7 @@ export function Drawer({
             ))}
           </div>
         )}
-        <div className="m-[18px] mt-3 flex-1 overflow-auto">{children}</div>
+        <div className="relative m-[18px] mt-3 flex-1 overflow-auto">{children}</div>
       </div>
     </dialog>
   );

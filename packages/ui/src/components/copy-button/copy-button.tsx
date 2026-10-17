@@ -35,7 +35,10 @@ export function CopyButton({
   }, [outcome]);
   const said = outcome === null ? null : t(OUTCOME_LABEL[outcome]);
   return (
-    <>
+    // The wrapper anchors the visually hidden status: an absolutely positioned `sr-only` element
+    // would otherwise attach to the nearest positioned ancestor and can make a scrolling pane's
+    // page scroll.
+    <span className="relative inline-flex">
       <Button
         size={size}
         variant={variant}
@@ -53,6 +56,6 @@ export function CopyButton({
       <span role="status" className="sr-only">
         {said}
       </span>
-    </>
+    </span>
   );
 }

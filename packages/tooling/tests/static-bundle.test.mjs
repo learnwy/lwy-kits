@@ -43,6 +43,16 @@ test('class candidates split source text on quotes, whitespace, and code punctua
   assert.deepEqual(classCandidates(''), []);
 });
 
+test('an arbitrary value with commas stays one class candidate', () => {
+  const grid = 'lg:[grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr))]';
+  assert.ok(classCandidates(`<div className="grid ${grid}" />`).includes(grid));
+  assert.ok(
+    classCandidates("className='shadow-[0_1px_2px_rgb(0,0,0,0.2)]'").includes(
+      'shadow-[0_1px_2px_rgb(0,0,0,0.2)]',
+    ),
+  );
+});
+
 test('the stylesheet holds the scanned utilities and the entry imports, nothing unscanned', async () => {
   const css = await tailwindStylesheet({
     compile,

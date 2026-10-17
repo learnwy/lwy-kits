@@ -16,6 +16,8 @@ export interface FieldProps {
 /** What a control inside a `Field` reads to wire its id, description, and validity. */
 export interface FieldControl {
   id: string;
+  /** The label's own id, for a second control the label also names (a slider, a picker). */
+  labelId: string;
   /** Space-separated ids of the hint and the error, when they are shown. */
   describedBy?: string;
   invalid: boolean;

@@ -8,6 +8,8 @@
 /* Tool pages: the on-device badge and the editor/results workbench (ToolFrame's companions). */
 @import "./components/tool-frame/tool-frame.css";
 @import "./components/workbench/workbench.css";
+/* The standalone page ExtensionRoot lays out, with its mount point's full-height chain. */
+@import "./components/extension-root/extension-root.css";
 
 /* Font stacks stay with the console; Apple uses system fonts. */
 :root {
@@ -43,11 +45,13 @@
   --text-fs-3: var(--font-size-3);
   --text-fs-4: var(--font-size-4);
   /* Headings and display numbers above it: text-fs-heading (15), text-fs-title (17),
-     text-fs-display-sm (20), text-fs-display (24 px). */
+     text-fs-display-sm (20), text-fs-display (24), text-fs-display-lg (40 px, a hero number
+     such as a countdown). */
   --text-fs-heading: var(--font-size-heading);
   --text-fs-title: var(--font-size-title);
   --text-fs-display-sm: var(--font-size-display-sm);
   --text-fs-display: var(--font-size-display);
+  --text-fs-display-lg: var(--font-size-display-lg);
 }
 
 html,
@@ -138,6 +142,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: var(--space-3);
+  position: relative;
   overflow-x: auto;
 }
 .lwy-md blockquote,
@@ -148,6 +153,7 @@ body {
   margin: 10px 0;
 }
 .lwy-md-table-wrap {
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   margin: var(--space-3) 0;
@@ -234,6 +240,7 @@ body {
 .lwy-sidebar-groups {
   flex: 1;
   min-height: 0;
+  position: relative;
   overflow: auto;
   padding: var(--space-1) var(--space-3) var(--space-5);
 }
@@ -285,8 +292,6 @@ body {
 .lwy-nav-disclosure > button > span {
   font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--fg-muted);
 }
 .lwy-nav-row:hover {
@@ -366,6 +371,8 @@ button:disabled {
   width: min(480px, calc(100vw - 2 * var(--space-4)));
   max-height: calc(100dvh - 2 * var(--space-6));
   padding: 0;
+  /* What a modal dialog's user-agent style already sets; stated so the scroll rule sees it. */
+  position: fixed;
   overflow: auto;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);

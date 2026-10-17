@@ -8,10 +8,13 @@
  *   </section>
  *
  * with `utility-help`, `utility-examples`, `utility-error`, `utility-empty`, `utility-select`,
- * and `utility-input-action` for the parts inside a pane. Side by side, a workbench whose
+ * `utility-input-action`, and `utility-checker` (a transparency checkerboard) for the parts
+ * inside a pane. Side by side, a workbench whose
  * ancestors up to the page are one flex column takes the height left under the heading and each
  * pane scrolls on its own; elsewhere it keeps its own height. Which ancestors form that column is
- * the host page's choice (the console's Tools page sets it).
+ * the host page's choice (the console's Tools page sets it; a standalone page gets it from
+ * `ExtensionRoot`). Each pane is a positioning context, so an absolutely positioned descendant
+ * (a visually hidden status) stays inside the pane that scrolls it.
  */
 .utility-workbench {
   display: grid;
@@ -24,6 +27,7 @@
 }
 .utility-editor,
 .utility-results {
+  position: relative;
   min-width: 0;
   padding: var(--space-6);
 }
@@ -86,6 +90,18 @@
 .utility-input-action {
   display: flex;
   gap: var(--space-2);
+}
+/* A transparency checkerboard from the theme's surfaces, behind a preview of something that may
+   be translucent (a gradient, an icon, a drawing). `--checker-size` sets the square; 16 px. */
+.utility-checker {
+  background-color: var(--panel);
+  background-image: conic-gradient(
+    var(--panel-2) 25%,
+    transparent 0 50%,
+    var(--panel-2) 0 75%,
+    transparent 0
+  );
+  background-size: var(--checker-size, 16px) var(--checker-size, 16px);
 }
 @media (min-width: 821px) {
   /* Shrinks to the space left when its content is taller; keeps its own height otherwise. */

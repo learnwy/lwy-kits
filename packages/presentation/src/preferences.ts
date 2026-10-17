@@ -8,6 +8,12 @@ export * from './translate';
 export * from './list-format';
 export * from './preference-labels';
 export * from './preference-labels.strings';
+// Small framework-free formatters pages share: clock faces and duration parts, tab-separated
+// rows, seeded randomness, and hex colours.
+export * from './durations';
+export * from './tsv';
+export * from './seeded-random';
+export * from './hex-color';
 
 export const preferenceDefaults: Readonly<Preferences> = {
   mode: 'system',

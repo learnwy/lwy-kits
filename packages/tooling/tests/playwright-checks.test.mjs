@@ -109,26 +109,34 @@ test('expectNoHorizontalScroll checks the document and the named scroller', asyn
   );
 });
 
-/** A stand-in page at `url` that replays `requests` through the installed route handler. */
+/**
+ * A stand-in page at `url` that replays requests through the installed route handler; `goto`
+ * replays a navigation and then moves the page to its address, as a real navigation does.
+ */
 function routedPage(url) {
   const outcomes = [];
   let handler;
+  let current = url;
+  const replay = (address, navigation) =>
+    handler({
+      request: () => ({ url: () => address, isNavigationRequest: () => navigation }),
+      continue: async () => outcomes.push(['continue', address]),
+      abort: async (reason) => outcomes.push(['abort', address, reason]),
+    });
   return {
     page: {
-      url: () => url,
+      url: () => current,
       route: async (pattern, guard) => {
         assert.equal(pattern, '**/*');
         handler = guard;
       },
     },
     outcomes,
-    request: async (address) => {
-      await handler({
-        request: () => ({ url: () => address }),
-        continue: async () => outcomes.push(['continue', address]),
-        abort: async (reason) => outcomes.push(['abort', address, reason]),
-      });
+    goto: async (address) => {
+      await replay(address, true);
+      current = address;
     },
+    request: (address) => replay(address, false),
   };
 }
 
@@ -146,6 +154,31 @@ test('failOnThirdPartyRequests passes the page, listed, and local origins', asyn
   assert.ok(routed.outcomes.every(([kind]) => kind === 'continue'));
   assert.deepEqual(guard.violations(), []);
   guard.assertNone();
+});
+
+test('failOnThirdPartyRequests passes a file page itself with nothing listed', async () => {
+  const routed = routedPage('about:blank');
+  const guard = await failOnThirdPartyRequests(routed.page);
+  await routed.goto('file:///work/dist/tool.html');
+  await routed.request('file:///work/dist/tool.html#section');
+  await routed.request('data:image/svg+xml,%3Csvg%3E');
+  assert.ok(
+    routed.outcomes.every(([kind]) => kind === 'continue'),
+    routed.outcomes.join(';'),
+  );
+  guard.assertNone();
+});
+
+test('failOnThirdPartyRequests reports another file and an off-origin request', async () => {
+  const routed = routedPage('about:blank');
+  const guard = await failOnThirdPartyRequests(routed.page, []);
+  await routed.goto('file:///work/dist/tool.html');
+  await routed.request('file:///work/dist/other.js');
+  await routed.request('https://cdn.example.com/lib.js');
+  assert.deepEqual(guard.violations(), [
+    'file:///work/dist/other.js',
+    'https://cdn.example.com/lib.js',
+  ]);
 });
 
 test('failOnThirdPartyRequests aborts and reports a third-party request', async () => {

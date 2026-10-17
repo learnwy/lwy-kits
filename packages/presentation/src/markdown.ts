@@ -63,11 +63,71 @@ export function sanitizerConfig(policy: MarkdownPolicy = {}): Config {
   return config;
 }
 
+/** How the rendered HTML is shaped beyond sanitizing. */
+export interface MarkdownOptions {
+  /**
+   * Gives each heading without an id a GitHub-style slug id (`## Getting started` →
+   * `getting-started`; a repeat gets `-1`, `-2`, …), so in-document links (`[x](#getting-started)`)
+   * reach it. The ids are added after sanitizing, so a policy's attribute list does not drop them.
+   */
+  readonly headingIds?: boolean;
+}
+
+/**
+ * The GitHub-style anchor slug of a heading's text: lower case, punctuation and symbols dropped
+ * (letters, marks, digits, `-`, and `_` stay, in any script), and each space a hyphen.
+ */
+export function headingSlug(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '')
+    .replace(/ /g, '-');
+}
+
+/**
+ * A slugger for one document, as GitHub's: each call returns the heading's slug, or the slug with
+ * the first free `-1`, `-2`, … suffix when that id is taken (also by an earlier suffixed one, so
+ * "A", "A", "A 1" become `a`, `a-1`, `a-1-1`). An empty slug stays empty.
+ */
+export function headingSlugger(): (text: string) => string {
+  const taken = new Set<string>();
+  return (text) => {
+    const slug = headingSlug(text);
+    if (slug === '') return slug;
+    let id = slug;
+    for (let n = 1; taken.has(id); n += 1) id = `${slug}-${n}`;
+    taken.add(id);
+    return id;
+  };
+}
+
+function withHeadingIds(html: string): string {
+  // `window.document`: the window DOMPurify sanitized with, also where only `window` is global.
+  const template = window.document.createElement('template');
+  template.innerHTML = html;
+  const slug = headingSlugger();
+  for (const heading of template.content.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+    if (heading.id) continue;
+    const id = slug(heading.textContent ?? '');
+    if (id !== '') heading.id = id;
+  }
+  return template.innerHTML;
+}
+
 /** Parse GitHub-flavoured markdown and sanitize it under `policy`. */
-export function renderMarkdown(source: string, policy: MarkdownPolicy = {}): string {
+export function renderMarkdown(
+  source: string,
+  policy: MarkdownPolicy = {},
+  options: MarkdownOptions = {},
+): string {
   if (!DOMPurify.isSupported) {
     throw new Error('renderMarkdown needs a browser DOM to sanitize its output');
   }
   const html = marked.parse(source, { gfm: true, async: false }) as string;
-  return DOMPurify.sanitize(html, { ...sanitizerConfig(policy), RETURN_TRUSTED_TYPE: false });
+  const clean = DOMPurify.sanitize(html, {
+    ...sanitizerConfig(policy),
+    RETURN_TRUSTED_TYPE: false,
+  });
+  return options.headingIds ? withHeadingIds(clean) : clean;
 }

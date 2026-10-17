@@ -9,8 +9,12 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { bundleReader } from './reader.mjs';
 
-/** Text that can name a Tailwind class: split on whitespace, quotes, and code punctuation. */
-const CANDIDATE = /[^\s"'`<>{};,=]+/g;
+/**
+ * Text that can name a Tailwind class: split on whitespace, quotes, and code punctuation. A comma
+ * does not split: an arbitrary value such as `[grid-template-columns:repeat(2,minmax(0,1fr))]`
+ * holds commas, and splitting there dropped the class from a static bundle's stylesheet.
+ */
+const CANDIDATE = /[^\s"'`<>{};=]+/g;
 
 /**
  * Every class candidate in `text`. Over-inclusive on purpose: Tailwind ignores a token that is not

@@ -16,11 +16,11 @@ export function SplitPage({ aside, children, asideWidth = '280px', asideLabel }:
     >
       <aside
         aria-label={asideLabel}
-        className="max-h-[40vh] min-h-0 overflow-y-auto rounded-[var(--radius)] border border-border bg-panel p-1.5 shadow-[var(--shadow)] lg:max-h-none"
+        className="relative max-h-[40vh] min-h-0 overflow-y-auto rounded-[var(--radius)] border border-border bg-panel p-1.5 shadow-[var(--shadow)] lg:max-h-none"
       >
         {aside}
       </aside>
-      <div className="min-h-0 min-w-0 lg:overflow-y-auto lg:pr-1">{children}</div>
+      <div className="relative min-h-0 min-w-0 lg:overflow-y-auto lg:pr-1">{children}</div>
     </div>
   );
 }

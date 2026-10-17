@@ -9,8 +9,19 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { ALWAYS_FORBIDDEN_TAGS, renderMarkdown, sanitizerConfig } =
+const { ALWAYS_FORBIDDEN_TAGS, headingSlugger, renderMarkdown, sanitizerConfig } =
   await loader.load('/src/markdown.ts');
+
+test('the heading slugger takes the first free suffix, as GitHub does', () => {
+  const slug = headingSlugger();
+  assert.deepEqual(['A', 'A', 'A 1', 'Install & run!', '???'].map(slug), [
+    'a',
+    'a-1',
+    'a-1-1',
+    'install--run',
+    '',
+  ]);
+});
 
 test('without a policy the HTML profile applies and active content is forbidden', () => {
   const config = sanitizerConfig();

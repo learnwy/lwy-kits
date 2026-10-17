@@ -48,7 +48,7 @@ export function Tabs<T extends string>({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="mb-4 flex shrink-0 gap-1 overflow-x-auto border-b border-border"
+        className="relative mb-4 flex shrink-0 gap-1 overflow-x-auto border-b border-border"
       >
         {items.map((item, index) => {
           const selected = item.id === active;
