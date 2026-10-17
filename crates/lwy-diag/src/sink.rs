@@ -14,13 +14,14 @@ mod file;
 )]
 mod tests;
 
-pub(crate) use file::{ensure_open_regular_matches_path, open_coordination_lock};
+pub(crate) use file::{ensure_open_regular_matches_path, hold, hold_coordination_lock};
 
 use crate::{Event, EventError};
 use file::{
     open_data_file, open_existing_data_file, open_reusable_temp_file,
     reject_symlink_or_non_regular, sibling_path, sync_directory,
 };
+use lwy_fs::lock::Mode;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::fs::File;
@@ -84,22 +85,19 @@ impl<S: Serialize + DeserializeOwned> EventSink<S> for NdjsonSink<S> {
         std::fs::create_dir_all(directory)?;
         reject_symlink_or_non_regular(directory, true)?;
 
-        let (lock_path, lock_file) = open_coordination_lock(&self.path)?;
-        lock_file.lock()?;
-        ensure_open_regular_matches_path(&lock_file, &lock_path)?;
+        let _coordination = hold_coordination_lock(&self.path, Mode::Exclusive)?;
 
-        let mut data_file = open_data_file(&self.path)?;
         // Stay compatible with old writers that lock only the data inode; the stable sibling lock
         // is the authoritative coordination point.
-        data_file.lock()?;
-        if append_if_fits(&mut data_file, &self.path, &record, self.max_bytes)? {
+        let mut data = hold(open_data_file(&self.path)?, Mode::Exclusive)?;
+        if append_if_fits(data.file_mut(), &self.path, &record, self.max_bytes)? {
             return Ok(());
         }
 
         replace_with_compacted_tail::<S>(
             directory,
             &self.path,
-            &mut data_file,
+            data.file_mut(),
             &record,
             self.max_bytes,
         )?;
@@ -117,15 +115,13 @@ impl<S: Serialize + DeserializeOwned> EventSink<S> for NdjsonSink<S> {
             Err(error) => return Err(error.into()),
         }
 
-        let (lock_path, lock_file) = open_coordination_lock(&self.path)?;
-        lock_file.lock_shared()?;
-        ensure_open_regular_matches_path(&lock_file, &lock_path)?;
+        let _coordination = hold_coordination_lock(&self.path, Mode::Shared)?;
 
-        let mut data_file = match open_existing_data_file(&self.path)? {
-            Some(file) => file,
+        let mut data = match open_existing_data_file(&self.path)? {
+            Some(file) => hold(file, Mode::Shared)?,
             None => return Ok(Vec::new()),
         };
-        data_file.lock_shared()?;
+        let data_file = data.file_mut();
         let declared_bytes = data_file.metadata()?.len();
         if declared_bytes > self.max_bytes {
             return Err(EventError::Invalid(format!(
@@ -134,8 +130,8 @@ impl<S: Serialize + DeserializeOwned> EventSink<S> for NdjsonSink<S> {
             )));
         }
 
-        let events = read_event_tail(&mut data_file, declared_bytes, limit, self.max_bytes)?;
-        ensure_open_regular_matches_path(&data_file, &self.path)?;
+        let events = read_event_tail(data_file, declared_bytes, limit, self.max_bytes)?;
+        ensure_open_regular_matches_path(data_file, &self.path)?;
         if data_file.metadata()?.len() != declared_bytes {
             return Err(io::Error::other(
                 "event stream changed while the stable coordination lock was held",

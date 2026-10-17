@@ -7,6 +7,8 @@
 //!   keys
 //! - `edit`        -- read, parse, edit, and atomically write back a user-owned document; malformed
 //!   input is an error and is never overwritten
+//! - `lock`        -- cross-process advisory locks (exclusive or shared; wait never, forever, or up
+//!   to a timeout) that the kernel releases when the holder dies
 
 #![deny(missing_docs)]
 
@@ -14,6 +16,7 @@ mod atomic;
 mod document;
 mod edit;
 mod frontmatter;
+pub mod lock;
 
 pub use atomic::{atomic_write, atomic_write_str, atomic_write_with};
 pub use document::{SplitDoc, SplitError, join_document, split_document};

@@ -5,7 +5,8 @@
 //! stream larger than the caller's budget. It never modifies the stream. Interpreting the bytes
 //! (which records count, how they aggregate) is the host's query.
 
-use crate::sink::{ensure_open_regular_matches_path, open_coordination_lock};
+use crate::sink::{hold, hold_coordination_lock};
+use lwy_fs::lock::Mode;
 use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -49,9 +50,7 @@ pub fn read_locked_snapshot(path: &Path, max_bytes: u64) -> Result<Option<Vec<u8
         Err(error) => return Err(error.into()),
     }
 
-    let (lock_path, lock_file) = open_coordination_lock(path)?;
-    lock_file.lock_shared()?;
-    ensure_open_regular_matches_path(&lock_file, &lock_path)?;
+    let _coordination = hold_coordination_lock(path, Mode::Shared)?;
 
     let path_before_open = match std::fs::symlink_metadata(path) {
         Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_file() => {
@@ -61,14 +60,15 @@ pub fn read_locked_snapshot(path: &Path, max_bytes: u64) -> Result<Option<Vec<u8
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
     };
-    let mut file = OpenOptions::new().read(true).open(path)?;
-    ensure_open_file_matches(path, &path_before_open, &file)?;
+    let opened = OpenOptions::new().read(true).open(path)?;
+    ensure_open_file_matches(path, &path_before_open, &opened)?;
 
     // Stay compatible with old writers that lock only the data inode; the authoritative
     // coordination point is the sibling lock above.
-    file.lock_shared()?;
+    let mut held = hold(opened, Mode::Shared)?;
+    let file = held.file_mut();
     let path_under_lock = std::fs::symlink_metadata(path)?;
-    ensure_open_file_matches(path, &path_under_lock, &file)?;
+    ensure_open_file_matches(path, &path_under_lock, file)?;
     let declared_bytes = file.metadata()?.len();
     if declared_bytes > max_bytes {
         return Err(SnapshotError::TooLarge {
@@ -79,7 +79,7 @@ pub fn read_locked_snapshot(path: &Path, max_bytes: u64) -> Result<Option<Vec<u8
 
     let mut bytes = Vec::with_capacity(declared_bytes as usize);
     {
-        let mut limited = (&mut file).take(max_bytes + 1);
+        let mut limited = file.take(max_bytes + 1);
         limited.read_to_end(&mut bytes)?;
     }
     if bytes.len() as u64 > max_bytes {
@@ -90,8 +90,8 @@ pub fn read_locked_snapshot(path: &Path, max_bytes: u64) -> Result<Option<Vec<u8
     }
 
     let path_after_read = std::fs::symlink_metadata(path)?;
-    ensure_open_file_matches(path, &path_after_read, &file)?;
-    if file.metadata()?.len() != bytes.len() as u64 {
+    ensure_open_file_matches(path, &path_after_read, held.file())?;
+    if held.file().metadata()?.len() != bytes.len() as u64 {
         return Err(SnapshotError::Changed);
     }
     Ok(Some(bytes))

@@ -1,6 +1,7 @@
 //! The stream's file mechanics: the sibling coordination lock, owner-only data and temporary
 //! files, and the checks that an open handle is still the regular file at its path.
 
+use lwy_fs::lock::{FileLock, Mode, Wait};
 use std::ffi::OsString;
 use std::fs::{File, Metadata, OpenOptions};
 use std::io;
@@ -12,7 +13,9 @@ pub(crate) fn event_lock_path(data_path: &Path) -> io::Result<PathBuf> {
     sibling_path(data_path, LOCK_SUFFIX)
 }
 
-pub(crate) fn open_coordination_lock(data_path: &Path) -> io::Result<(PathBuf, File)> {
+/// Open the stream's stable sibling lock file and hold it in `mode` (blocking), checking that the
+/// locked handle is still the regular file at the lock path.
+pub(crate) fn hold_coordination_lock(data_path: &Path, mode: Mode) -> io::Result<FileLock> {
     let lock_path = event_lock_path(data_path)?;
     reject_symlink_or_non_regular(&lock_path, false)?;
     let mut options = OpenOptions::new();
@@ -21,7 +24,14 @@ pub(crate) fn open_coordination_lock(data_path: &Path) -> io::Result<(PathBuf, F
     let file = options.open(&lock_path)?;
     ensure_open_regular_matches_path(&file, &lock_path)?;
     set_private_mode(&file)?;
-    Ok((lock_path, file))
+    let lock = hold(file, mode)?;
+    ensure_open_regular_matches_path(lock.file(), &lock_path)?;
+    Ok(lock)
+}
+
+/// Hold an advisory lock on an open file until the returned lock is dropped (blocking).
+pub(crate) fn hold(file: File, mode: Mode) -> io::Result<FileLock> {
+    Ok(FileLock::acquire(file, mode, Wait::Forever)?)
 }
 
 pub(super) fn open_data_file(path: &Path) -> io::Result<File> {

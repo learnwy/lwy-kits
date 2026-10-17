@@ -563,6 +563,7 @@ dependencies = [
 name = "lwy-diag"
 version = "0.6.0"
 dependencies = [
+ "lwy-fs",
  "serde",
  "serde_json",
  "tempfile",
@@ -618,6 +619,13 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower",
+]
+
+[[package]]
+name = "lwy-source-scan"
+version = "0.6.0"
+dependencies = [
+ "tempfile",
 ]
 
 [[package]]

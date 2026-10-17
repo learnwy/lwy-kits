@@ -1,7 +1,7 @@
 # AGENTS.md — lwy-rust
 
 This repository owns the product-neutral Rust crates `lwy-fs`, `lwy-proc`, `lwy-diag`,
-`lwy-output`, `lwy-server`, `lwy-http`, and `lwy-time` (see `README.md`). It holds mechanisms only, never product event kinds, boundary or
+`lwy-output`, `lwy-server`, `lwy-http`, `lwy-time`, and the dev-only `lwy-source-scan` (see `README.md`). It holds mechanisms only, never product event kinds, boundary or
 edition names, configuration, routes, wording, or personal or organizational content, and it
 depends on no product. A file that originated in a personal or organizational repository never
 moves here; write the generic mechanism from public sources instead.
@@ -48,5 +48,9 @@ Commits follow `libs/standards/git/commit-convention.md`, including the active a
 
 Only Rust applies here: `make check` runs the rustfmt check, Clippy with warnings denied, and
 `cargo test --workspace` (including `crates/lwy-fs/tests/standards-parity.rs`, which keeps
-`rustfmt.toml` and the Clippy preset equal to `libs/standards`). Every public item carries docs
+`rustfmt.toml` and the Clippy preset equal to `libs/standards`, and
+`crates/lwy-source-scan/tests/repository.rs`, the source scans the products also run: pinned
+collection sizes, URL-carrying request errors, fail-open parses, and temp renames or date math
+outside their owners). A new source-scan shape lands in `lwy-source-scan` with a rejected sample
+and a passing control, never as a copy in one repository. Every public item carries docs
 (`#![deny(missing_docs)]` in every crate, so an undocumented item fails the build).
