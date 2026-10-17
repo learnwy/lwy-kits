@@ -2,8 +2,10 @@
 // page under test, and tears both down. Every launch is headless; the channel comes from
 // PLAYWRIGHT_CHROMIUM_CHANNEL when it is set (e.g. `chrome` for an installed Chrome), else from the
 // caller's default, else Playwright's bundled Chromium. Dependency-free: callers pass their own
-// Playwright `chromium` and Vite `preview`.
+// Playwright `chromium` and Vite `preview`. `expectOnlyPanesScroll` is the shared assertion of
+// the pane layout rule (board columns, workbench panes) for every consumer's browser tests.
 
+import assert from 'node:assert/strict';
 import { after, before } from 'node:test';
 
 /** The environment variable that selects a Chromium channel for every browser test. */
@@ -76,6 +78,60 @@ export async function startPreview({ preview, root, configFile }) {
     origin: `http://127.0.0.1:${server.httpServer.address().port}`,
     close: () => new Promise((resolve) => server.httpServer.close(resolve)),
   };
+}
+
+/**
+ * Asserts the board/workbench layout rule at the page's current viewport: the page itself does
+ * not scroll, at least one pane is taller than its box, and a wheel over that pane scrolls the
+ * pane while the page stays put.
+ *
+ * The page's scroller is the document unless `pageSelector` names the element that scrolls a
+ * page inside a shell (the lwy console's `.console-page`). Throws an `AssertionError` naming
+ * what failed.
+ *
+ * @param {any} page A Playwright `Page`.
+ * @param {string} paneSelector Selects every pane (a board column's body, a workbench pane).
+ * @param {{ pageSelector?: string }} [options]
+ * @returns {Promise<void>}
+ */
+export async function expectOnlyPanesScroll(page, paneSelector, { pageSelector } = {}) {
+  // These callbacks run in the page; this package is type-checked without the DOM library.
+  /** @typedef {{ scroll: number, client: number, top: number }} Extent */
+  /** @param {[string, string | null]} selectors */
+  const inPage = ([panes, scroller]) => {
+    /** @type {any} */
+    const document = /** @type {any} */ (globalThis).document;
+    /** @type {(element: any) => Extent} */
+    const extent = (element) => ({
+      scroll: element.scrollHeight,
+      client: element.clientHeight,
+      top: element.scrollTop,
+    });
+    const outer = scroller ? document.querySelector(scroller) : document.scrollingElement;
+    return {
+      page: outer ? extent(outer) : null,
+      panes: [...document.querySelectorAll(panes)].map(extent),
+    };
+  };
+  /** @returns {Promise<{ page: Extent | null, panes: Extent[] }>} */
+  const measure = () => page.evaluate(inPage, [paneSelector, pageSelector ?? null]);
+  const before = await measure();
+  const outer = before.page;
+  assert.ok(outer, `no page scroller matches ${pageSelector}`);
+  assert.ok(
+    outer.scroll <= outer.client + 1,
+    `the page scrolls (${outer.scroll} > ${outer.client}); only panes should`,
+  );
+  const tall = before.panes.findIndex((pane) => pane.scroll > pane.client + 1);
+  assert.ok(tall >= 0, `no pane of ${before.panes.length} (${paneSelector}) overflows its box`);
+  await page.locator(paneSelector).nth(tall).hover();
+  await page.mouse.wheel(0, 240);
+  /** @param {[string, number]} target */
+  const paneScrolled = ([panes, index]) =>
+    /** @type {any} */ (globalThis).document.querySelectorAll(panes)[index].scrollTop > 0;
+  await page.waitForFunction(paneScrolled, [paneSelector, tall]);
+  const after = await measure();
+  assert.equal(after.page?.top, outer.top, 'the wheel scrolled the page, not only the pane');
 }
 
 /**

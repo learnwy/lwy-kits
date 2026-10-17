@@ -30,8 +30,10 @@ export function SectionCard({
   count?: ReactNode;
   children: ReactNode;
 }) {
+  // `shrink-0`: in a page frame's flex column a clipping box would otherwise shrink below its
+  // content (its automatic minimum height is 0) and cut it off instead of letting the page scroll.
   return (
-    <section className={`${PANEL} mb-4 overflow-hidden`}>
+    <section className={`${PANEL} mb-4 shrink-0 overflow-hidden`}>
       <header className="flex items-center gap-2.5 border-b border-border px-[18px] py-3.5 text-[14px] font-semibold">
         {title}
         {count != null && (

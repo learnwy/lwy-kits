@@ -13,6 +13,7 @@ export * from './sidebar';
 export * from './page-header';
 export * from './tabs';
 export * from './split-page';
+export * from './board-columns';
 export * from './page-frame';
 export * from './tool-frame';
 export * from './extension-root';

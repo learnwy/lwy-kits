@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { launchOptions, startPreview, browserForFile, withBrowser } from '@lwy/tooling/playwright';
+import {
+  browserForFile,
+  expectOnlyPanesScroll,
+  launchOptions,
+  startPreview,
+  withBrowser,
+} from '@lwy/tooling/playwright';
 
 /** A stand-in for Playwright's `chromium` that records each launch and close. */
 function fakeChromium(events) {
@@ -71,6 +77,41 @@ test('startPreview serves on an ephemeral loopback port and reports its origin',
     ],
     ['stop'],
   ]);
+});
+
+/** A stand-in page whose layout reads as `layout`; a wheel scrolls the first pane by `wheel`. */
+function fakePage(layout, wheel = 0) {
+  return {
+    evaluate: async () => structuredClone(layout),
+    locator: () => ({ nth: () => ({ hover: async () => {} }) }),
+    mouse: {
+      wheel: async () => {
+        layout.panes[0].top += wheel;
+      },
+    },
+    waitForFunction: async () => {
+      if (layout.panes[0].top === 0) throw new Error('timed out waiting for the pane to scroll');
+    },
+  };
+}
+
+test('expectOnlyPanesScroll refuses a scrolling page and a layout with no overflowing pane', async () => {
+  const fits = { scroll: 800, client: 800, top: 0 };
+  await assert.rejects(
+    expectOnlyPanesScroll(
+      fakePage({ page: { scroll: 1600, client: 800, top: 0 }, panes: [fits] }),
+      '.pane',
+    ),
+    /the page scrolls/,
+  );
+  await assert.rejects(
+    expectOnlyPanesScroll(fakePage({ page: fits, panes: [{ ...fits }] }), '.pane'),
+    /no pane of 1/,
+  );
+  await expectOnlyPanesScroll(
+    fakePage({ page: { ...fits }, panes: [{ scroll: 2000, client: 600, top: 0 }] }, 240),
+    '.pane',
+  );
 });
 
 describe('browserForFile', () => {

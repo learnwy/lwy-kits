@@ -161,6 +161,8 @@ export type FeatureUi = (typeof featureUiValues)[number];
 
 /** Every `NavGroup`, in contract order. */
 export const navGroupValues = [
+  /** At-a-glance overview pages. */
+  'dashboard',
   /** Configuration and installation. */
   'manage',
   /** Learning material and practice. */

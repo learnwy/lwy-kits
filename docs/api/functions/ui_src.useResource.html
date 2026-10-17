@@ -20,6 +20,11 @@
 for the page. <code>null</code> reads nothing. A newer path, a refetch, or unmounting aborts the read in
 flight, so only the latest answer is published. Each read reports to the nearest
 <code>ResourceTimingProvider</code>, and the read refetches when <code>invalidate</code> selects its path.</p>
+<p>Every answer is kept in the document's in-memory <code>resourceCache</code> under the session's token,
+the boundary, and the path. A read of a path the cache holds shows that answer at once
+(<code>stale: true</code>, <code>loading: true</code>) and reads again in the background; the new answer replaces
+it, and a failed read keeps it and sets <code>failure</code>. Nothing is written to browser storage: a
+reload or a token change empties the cache.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>

@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DaemonError } from '@lwy/host';
-import { useApi } from '../use-api';
+import { useApi, useApiSession } from '../use-api';
 import { asDaemonRequestError, requestJson } from './daemon-request';
 import { useRequestFailureMessage } from './request-failure';
+import { resourceCache } from './resource-cache';
 import { resourceRegistry } from './resource-registry';
 import { useResourceTiming } from './resource-timing';
 
 /** A daemon read as a page renders it. */
 export interface Resource<T> {
-  /** The last successful answer; kept while a refetch runs, cleared when the path changes. */
+  /**
+   * The last successful answer; kept while a refetch runs. A new path starts from the answer
+   * this document last had for it (see `stale`), else `null`.
+   */
   data: T | null;
+  /**
+   * `data` is not the latest read's answer: it came from the cache while the read runs, or the
+   * latest read failed and the earlier answer stays. Show it; say it may be out of date where
+   * that matters.
+   */
+  stale: boolean;
   /** The failure's sentence in the page's language, or `null`. */
   error: string | null;
   /** The failure itself, for code that branches on it (`failure.code === 'not_found'`). */
@@ -22,10 +32,29 @@ export interface Resource<T> {
 
 interface ReadState<T> {
   data: T | null;
+  stale: boolean;
   failure: DaemonError | null;
   loading: boolean;
   request: unknown;
   path: string | null;
+}
+
+/** The state a read of `path` starts from: the cached answer when there is one. */
+function initialState<T>(
+  token: string,
+  boundary: string,
+  path: string | null,
+  request: unknown,
+): ReadState<T> {
+  const cached = path === null ? undefined : resourceCache.get(token, boundary, path);
+  return {
+    data: cached === undefined ? null : (cached as T | null),
+    stale: cached !== undefined,
+    failure: null,
+    loading: path !== null,
+    request,
+    path,
+  };
 }
 
 /**
@@ -33,20 +62,23 @@ interface ReadState<T> {
  * for the page. `null` reads nothing. A newer path, a refetch, or unmounting aborts the read in
  * flight, so only the latest answer is published. Each read reports to the nearest
  * `ResourceTimingProvider`, and the read refetches when `invalidate` selects its path.
+ *
+ * Every answer is kept in the document's in-memory `resourceCache` under the session's token,
+ * the boundary, and the path. A read of a path the cache holds shows that answer at once
+ * (`stale: true`, `loading: true`) and reads again in the background; the new answer replaces
+ * it, and a failed read keeps it and sets `failure`. Nothing is written to browser storage: a
+ * reload or a token change empties the cache.
  */
 export function useResource<T>(path: string | null, boundary = 'base'): Resource<T> {
   const api = useApi(boundary);
+  const { token } = useApiSession();
   const describe = useRequestFailureMessage();
   const timing = useResourceTiming();
   const [revision, setRevision] = useState(0);
   const refetch = useCallback(() => setRevision((value) => value + 1), []);
-  const [state, setState] = useState<ReadState<T>>({
-    data: null,
-    failure: null,
-    loading: path !== null,
-    request: api,
-    path,
-  });
+  const [state, setState] = useState<ReadState<T>>(() =>
+    initialState<T>(token, boundary, path, api),
+  );
 
   useEffect(() => {
     if (path === null) return;
@@ -62,13 +94,15 @@ export function useResource<T>(path: string | null, boundary = 'base'): Resource
     setState((previous) =>
       previous.request === api && previous.path === path
         ? { ...previous, loading: true }
-        : { data: null, failure: null, loading: true, request: api, path },
+        : initialState<T>(token, boundary, path, api),
     );
     const publish = (data: T | null, failure: DaemonError | null) => {
       finish?.(failure ? 'failed' : 'ok');
       if (controller.signal.aborted) return;
+      if (!failure) resourceCache.set(token, boundary, path, data);
       setState((previous) => ({
         data: failure ? previous.data : data,
+        stale: failure ? previous.data !== null : false,
         failure,
         loading: false,
         request: api,
@@ -86,13 +120,24 @@ export function useResource<T>(path: string | null, boundary = 'base'): Resource
       controller.abort();
       finish?.('aborted');
     };
-  }, [api, path, timing, revision]);
+  }, [api, token, boundary, path, timing, revision]);
 
-  if (state.request !== api || state.path !== path)
-    return { data: null, error: null, failure: null, loading: path !== null, refetch };
+  if (state.request !== api || state.path !== path) {
+    // The first render after the path or session changed, before the effect runs.
+    const next = initialState<T>(token, boundary, path, api);
+    return {
+      data: next.data,
+      stale: next.stale,
+      error: null,
+      failure: null,
+      loading: next.loading,
+      refetch,
+    };
+  }
   const failure = state.failure;
   return {
     data: state.data,
+    stale: state.stale,
     error: failure ? describe(failure) : null,
     failure,
     loading: state.loading,

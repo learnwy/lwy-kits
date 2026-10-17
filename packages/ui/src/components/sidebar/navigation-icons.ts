@@ -12,6 +12,8 @@ export function boundaryIcon(group: Pick<NavGroup, 'boundary' | 'edition'>): Ico
 /** A catalog group's icon by its id, which no translation changes. */
 export function groupIcon(id: string): IconName {
   switch (id) {
+    case 'dashboard':
+      return Icons.Overview;
     case 'manage':
       return Icons.Settings;
     case 'learn':
