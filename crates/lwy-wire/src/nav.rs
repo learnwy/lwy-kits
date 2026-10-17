@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum NavGroup {
+    /// At-a-glance overview pages.
+    Dashboard,
     /// Configuration and installation.
     Manage,
     /// Learning material and practice.
@@ -28,7 +30,8 @@ pub enum NavGroup {
 
 impl NavGroup {
     /// Navigation order of the groups, shared by every client.
-    pub const ORDER: [NavGroup; 7] = [
+    pub const ORDER: [NavGroup; 8] = [
+        NavGroup::Dashboard,
         NavGroup::Manage,
         NavGroup::Learn,
         NavGroup::Work,
@@ -41,6 +44,7 @@ impl NavGroup {
     /// The wire spelling (`manage`).
     pub fn as_str(self) -> &'static str {
         match self {
+            NavGroup::Dashboard => "dashboard",
             NavGroup::Manage => "manage",
             NavGroup::Learn => "learn",
             NavGroup::Work => "work",
@@ -76,6 +80,8 @@ mod tests {
             assert_eq!(NavGroup::parse(group.as_str()), Some(group));
             assert_eq!(group.rank(), rank);
         }
+        assert_eq!(NavGroup::parse("dashboard"), Some(NavGroup::Dashboard));
+        assert_eq!(NavGroup::ORDER[0], NavGroup::Dashboard);
         assert_eq!(NavGroup::parse("Manage"), None);
         assert_eq!(NavGroup::parse("plugins"), None);
     }
