@@ -319,14 +319,39 @@ fn check_placeholders(
         });
         return;
     }
+    // A plural block's selector is a count: `int` unless declared, and never anything else.
+    let selectors: Vec<String> = entry
+        .texts
+        .iter()
+        .filter_map(|(_, t)| text::plural_names(t).ok())
+        .flatten()
+        .map(str::to_owned)
+        .collect();
+    let default_kind = |name: &str| {
+        if selectors.iter().any(|s| s == name) {
+            ParamKind::Int
+        } else {
+            ParamKind::String
+        }
+    };
     entry.params = used
         .into_iter()
         .map(|name| {
             let kind = declared
                 .iter()
                 .find(|(n, _)| *n == name)
-                .map_or(ParamKind::String, |(_, k)| *k);
+                .map_or_else(|| default_kind(&name), |(_, k)| *k);
             (name, kind)
         })
         .collect();
+    for (name, _) in entry
+        .params
+        .iter()
+        .filter(|(n, k)| *k != ParamKind::Int && selectors.contains(n))
+    {
+        errors.push(CatalogError::PluralKind {
+            key: entry.id.clone(),
+            name: name.clone(),
+        });
+    }
 }

@@ -227,6 +227,14 @@ fn rejects_unknown_default_palette_bad_lengths_and_names() {
     assert!(matches!(err, TokensError::InvalidLength { .. }));
     let err = with(|doc| doc["primitive"]["font-size"]["2"] = "0.7em".into()).unwrap_err();
     assert!(matches!(err, TokensError::InvalidLength { at, .. } if at == "primitive.font-size.2"));
+    let err =
+        with(|doc| doc["primitive"]["font-size-display"]["title"] = "1.1rem".into()).unwrap_err();
+    assert!(
+        matches!(err, TokensError::InvalidLength { at, .. } if at == "primitive.font-size-display.title")
+    );
+    // A display name that is a number would shadow `--font-size-<step>`.
+    let err = with(|doc| doc["primitive"]["font-size-display"]["4"] = "18px".into()).unwrap_err();
+    assert!(matches!(err, TokensError::InvalidName(n) if n == "4"));
     let err = with(|doc| doc["primitive"]["radius"]["Large"] = "12px".into()).unwrap_err();
     assert!(matches!(err, TokensError::InvalidName(n) if n == "Large"));
     let err = with(|doc| {

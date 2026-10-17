@@ -8,6 +8,9 @@
 //! Placeholders become positional format specifiers: `{name}` is `%N$@` (text and numbers, which
 //! the accessor formats for the locale) or `%N$lld` (`int`), numbered by first appearance in the
 //! source text; `{{`/`}}` become single braces, and in a text with placeholders `%` is `%%`.
+//! A plural block becomes a `substitutions` plural variation (see [`substitutions`]).
+
+mod substitutions;
 
 use crate::catalog::ParamKind;
 use crate::table::{Row, Table};
@@ -50,28 +53,47 @@ pub fn xcode_order(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// A catalog text as an Apple format string.
+/// A parameter's 1-based argument number and format specifier.
+fn argument(name: &str, params: &[(String, ParamKind)]) -> (usize, &'static str) {
+    let (n, kind) = params
+        .iter()
+        .enumerate()
+        .find(|(_, (p, _))| p == name)
+        .map_or((0, ParamKind::String), |(i, (_, k))| (i + 1, *k));
+    (n, if kind == ParamKind::Int { "lld" } else { "@" })
+}
+
+/// Segments as an Apple format string. Within a plural branch `selector` is `%arg`; a plural
+/// block is its substitution, `%#@<name>@` (named by [`substitutions::names`]).
+fn format_parts(
+    parts: &[Segment<'_>],
+    params: &[(String, ParamKind)],
+    selector: Option<&str>,
+    names: &mut substitutions::Names,
+) -> String {
+    let mut out = String::new();
+    for part in parts {
+        match part {
+            Segment::Literal(s) if params.is_empty() => out.push_str(s),
+            Segment::Literal(s) => out.push_str(&s.replace('%', "%%")),
+            Segment::Placeholder(name) if Some(*name) == selector => out.push_str("%arg"),
+            Segment::Placeholder(name) => {
+                let (n, spec) = argument(name, params);
+                out.push_str(&format!("%{n}${spec}"));
+            }
+            Segment::Plural(block) => out.push_str(&format!("%#@{}@", names.next(block.name))),
+        }
+    }
+    out
+}
+
+/// A catalog text as an Apple format string; a plural block becomes `%#@<name>@`, whose forms
+/// [`substitutions::render`] writes.
 pub fn apple_format(text: &str, params: &[(String, ParamKind)]) -> String {
     let Ok(parts) = segments(text) else {
         return text.to_owned();
     };
-    let mut out = String::new();
-    for part in parts {
-        match part {
-            Segment::Literal(s) if params.is_empty() => out.push_str(&s),
-            Segment::Literal(s) => out.push_str(&s.replace('%', "%%")),
-            Segment::Placeholder(name) => {
-                let (n, kind) = params
-                    .iter()
-                    .enumerate()
-                    .find(|(_, (p, _))| p == name)
-                    .map_or((0, ParamKind::String), |(i, (_, k))| (i + 1, *k));
-                let spec = if kind == ParamKind::Int { "lld" } else { "@" };
-                out.push_str(&format!("%{n}${spec}"));
-            }
-        }
-    }
-    out
+    format_parts(&parts, params, None, &mut substitutions::Names::default())
 }
 
 fn render_row(row: &Row, languages: &[String]) -> String {
@@ -80,10 +102,12 @@ fn render_row(row: &Row, languages: &[String]) -> String {
     let localizations: Vec<String> = langs
         .iter()
         .map(|lang| {
+            let text = row.text(lang);
             format!(
-                "        {} : {{\n          \"stringUnit\" : {{\n            \"state\" : \"translated\",\n            \"value\" : {}\n          }}\n        }}",
+                "        {} : {{\n          \"stringUnit\" : {{\n            \"state\" : \"translated\",\n            \"value\" : {}\n          }}{}\n        }}",
                 json_string(lang),
-                json_string(&apple_format(row.text(lang), &row.params))
+                json_string(&apple_format(text, &row.params)),
+                substitutions::render(text, &row.params)
             )
         })
         .collect();

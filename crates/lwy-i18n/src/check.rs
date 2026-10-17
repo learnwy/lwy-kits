@@ -2,7 +2,8 @@
 //! unused. A web key is used when a source names its English text as a string literal; an Apple
 //! key when a source names its accessor (`.<memberName>`) or the key itself, or a kit contract of
 //! its catalog lists it; a kit contract key when a kit source names its case (`.<memberName>`).
-//! `keep: true` exempts a key built at run time.
+//! `keep: true` exempts a key built at run time. An English source text that writes a plural as
+//! `(s)` fails unless the baseline lists it ([`crate::plural_suffix`]).
 
 use crate::audit::{Finding, audit};
 use crate::project::{Plan, Project};
@@ -135,11 +136,12 @@ pub fn unused(project: &Project, plan: &Plan) -> Vec<Finding> {
     findings
 }
 
-/// Every check: stale outputs, the audit, and unused keys.
+/// Every check: stale outputs, the audit, unused keys, and the plural-suffix rule.
 pub fn check(project: &Project, plan: &Plan) -> Vec<Finding> {
     let mut findings = stale(project, plan);
     findings.extend(audit(project, plan));
     findings.extend(unused(project, plan));
+    findings.extend(crate::plural_suffix::check(project, plan));
     findings
 }
 

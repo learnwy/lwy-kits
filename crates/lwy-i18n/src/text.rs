@@ -1,7 +1,9 @@
 //! Text-level rules shared by every catalog check and renderer: the `{name}` placeholder grammar
 //! (with `{{` and `}}` as literal braces), the key format, the CJK ranges the audit looks for, and
-//! identifier casing for generated code.
+//! identifier casing for generated code. A `{name, plural, ...}` block is parsed by
+//! [`crate::plural`].
 
+use crate::plural::{self, Plural};
 use thiserror::Error;
 
 /// One piece of a catalog text.
@@ -11,6 +13,8 @@ pub enum Segment<'a> {
     Literal(String),
     /// A `{name}` placeholder.
     Placeholder(&'a str),
+    /// A `{name, plural, ...}` block.
+    Plural(Plural<'a>),
 }
 
 /// Why a text does not follow the placeholder grammar.
@@ -25,6 +29,9 @@ pub enum PlaceholderError {
     /// `{...}` whose name is not an identifier.
     #[error("`{{{0}}}` is not a placeholder: a name is a letter or `_` then letters, digits, `_`")]
     BadName(String),
+    /// A `{name, plural, ...}` block that does not follow the plural grammar.
+    #[error("{0}")]
+    Plural(String),
 }
 
 /// Whether `name` is a placeholder name: `[A-Za-z_][A-Za-z0-9_]*`.
@@ -57,6 +64,17 @@ pub fn segments(text: &str) -> Result<Vec<Segment<'_>>, PlaceholderError> {
                 i += 2;
                 run = i;
             }
+            b'{' if plural::header(text, i).is_some() => {
+                let (name, rest) = plural::header(text, i).unwrap_or_default();
+                let (block, end) = plural::parse(text, name, rest)?;
+                literal.push_str(&text[run..i]);
+                if !literal.is_empty() {
+                    out.push(Segment::Literal(std::mem::take(&mut literal)));
+                }
+                out.push(Segment::Plural(block));
+                i = end;
+                run = i;
+            }
             b'{' => {
                 let close = text[i + 1..]
                     .find(['{', '}'])
@@ -86,12 +104,36 @@ pub fn segments(text: &str) -> Result<Vec<Segment<'_>>, PlaceholderError> {
     Ok(out)
 }
 
-/// The placeholder names of `text` in order of first appearance.
+/// The placeholder names of `text` in order of first appearance; a plural block's selector comes
+/// before the placeholders of its branches.
 pub fn placeholders(text: &str) -> Result<Vec<&str>, PlaceholderError> {
+    fn collect<'a>(parts: &[Segment<'a>], names: &mut Vec<&'a str>) {
+        for segment in parts {
+            match segment {
+                Segment::Placeholder(name) if !names.contains(name) => names.push(name),
+                Segment::Plural(block) => {
+                    if !names.contains(&block.name) {
+                        names.push(block.name);
+                    }
+                    for (_, form) in &block.forms {
+                        collect(form, names);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut names = Vec::new();
+    collect(&segments(text)?, &mut names);
+    Ok(names)
+}
+
+/// The selectors of `text`'s plural blocks, in order of first appearance.
+pub fn plural_names(text: &str) -> Result<Vec<&str>, PlaceholderError> {
     let mut names: Vec<&str> = Vec::new();
     for segment in segments(text)? {
         match segment {
-            Segment::Placeholder(name) if !names.contains(&name) => names.push(name),
+            Segment::Plural(block) if !names.contains(&block.name) => names.push(block.name),
             _ => {}
         }
     }

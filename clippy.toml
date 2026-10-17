@@ -49,6 +49,15 @@ disallowed-methods = [
     { path = "reqwest::blocking::Client::builder", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
     { path = "reqwest::blocking::ClientBuilder::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
     { path = "reqwest::blocking::get", reason = "send requests through an lwy-http client (named policy, egress hook; code rule 4)", allow-invalid = true },
+    # Code rule 6: every lock has one owner. Cross-process locks go through `lwy_fs::lock`
+    # (libs/rust): a kernel advisory lock released when its holder dies, exclusive or shared,
+    # waiting never, forever, or up to a timeout. Only that module carries the `#[expect]`.
+    { path = "std::fs::File::lock", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::lock_shared", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::try_lock", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::try_lock_shared", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::unlock", reason = "a lwy_fs::lock::FileLock releases when dropped (code rule 6)" },
+    { path = "libc::flock", reason = "take cross-process locks through lwy_fs::lock (code rule 6)", allow-invalid = true },
     # Diagnostics have one owned sink: lwy opens its event stream only through
     # `lwy_events::EventStream` (lwy arch 15), so no caller joins a stream path by hand. The kit's
     # own tests and that one constructor carry the narrowest `#[expect]`.

@@ -8,6 +8,8 @@
 //!
 //! lib.rs is a facade; logic lives in modules:
 //! - `text`             — placeholder grammar, key format, CJK ranges, identifier casing
+//! - `plural`           — `{count, plural, one {...} other {...}}` blocks
+//! - `plural_suffix`    — the check rejecting `(s)`/`(es)` in source texts, and its baseline
 //! - `catalog`          — catalog parsing and validation (v1 and v2)
 //! - `manifest`         — `i18n.toml`
 //! - `glob`             — manifest path globs
@@ -30,6 +32,8 @@ pub mod check;
 pub mod files;
 pub mod glob;
 pub mod manifest;
+pub mod plural;
+pub mod plural_suffix;
 pub mod project;
 pub mod render_single;
 pub mod render_swift;

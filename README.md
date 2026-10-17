@@ -11,7 +11,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 
 | Path | Contents |
 | --- | --- |
-| `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16), spacing, and compact font-size (`1`–`4` = 10–13) scales; palette accents per mode; semantic roles per mode, including `backdrop`, the panel `shadow`, and the `popover` and `dialog` elevations (`--shadow-popover`, `--shadow-dialog`) |
+| `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16), spacing, and compact font-size (`1`–`4` = 10–13) scales; the web-only heading and display sizes above it (`font-size-display`: `heading` 15, `title` 17, `display-sm` 20, `display` 24, as `--font-size-<name>`; Apple uses system text styles); palette accents per mode; semantic roles per mode, including `backdrop`, the panel `shadow`, and the `popover` and `dialog` elevations (`--shadow-popover`, `--shadow-dialog`) |
 | `design/icons.json` | The icon vocabulary: kebab-case `id`, optional `lucide` component and `sfSymbol` name, and the `fallback` id |
 | `design/countries.json` | Country reference data: one row per ISO 3166-1 code with alpha-3, numeric, calling codes, IANA zones, and currencies, plus date order, mobile number, and postal facts where cited (see [Country reference data](#country-reference-data)) |
 | `crates/lwy-design-tokens` | Parses, validates, resolves, and renders the three resources (embedded at compile time) |
@@ -119,7 +119,8 @@ optional fields.
 | `strings` key | `^[a-z][A-Za-z0-9]*([./-][A-Za-z0-9]+)*$` (`/` because feature ids contain it); one owner per output |
 | `<lang>` | Every listed language, non-empty; no fallback to the source text |
 | `{name}` | A placeholder; every language uses the same set. `{{` and `}}` are literal braces |
-| `params` | Optional types: `string` (default), `int`, `number`; must name exactly the placeholders |
+| `{n, plural, one {# file} other {# files}}` | A plural block: CLDR categories (`zero`, `one`, `two`, `few`, `many`, `other`), `other` required, `#` is the count, `{name}` allowed in a branch; no nesting, and braces inside a block are structural. Each language picks its own categories (`zh-Hans` uses `other` alone). The selector is an `int` |
+| `params` | Optional types: `string` (default; `int` for a plural selector), `int`, `number`; must name exactly the placeholders |
 | `note` | For translators; the xcstrings `comment` |
 | `apple` | The Apple key(s) or Info.plist key the entry is published under instead of `<namespace>.<id>` |
 | `keep` | Exempt from the unused-key check (text chosen at run time) |
@@ -138,7 +139,11 @@ includes. `[[web.single]]` renders one catalog as a keyed module (lwy's `shell-s
 targets, so a key no Apple source shows is not published, and keys its `contracts` list count
 as used. `[[titles]]` adds titles owned by keyed TOML files (`[[features]].title` in
 `package.toml`) as `feature.<id>`. `[[kit]]` renders a kit's key contract (`{"keys": [...]}`)
-as a Swift enum in a file named `*StringKey.swift` and fails on a key no kit source names. Every generated file says "Generated" and "Do not edit"
+as a Swift enum in a file named `*StringKey.swift` and fails on a key no kit source names.
+A plural block stays as written in a TypeScript dictionary (`translate` in `@lwy/presentation`
+picks the branch with `Intl.PluralRules`) and becomes a `substitutions` plural variation in
+xcstrings (`%#@n@`, the selector as `%arg`), which the Swift accessor formats with its `Int`
+argument. A `[[web.single]]` module does not interpret plural blocks. Every generated file says "Generated" and "Do not edit"
 in its first lines; exclude it from formatters and linters (`!**/*.strings.ts` in Biome).
 
 **Manifest.** `i18n.toml` at the repository root; every path is relative to it. The field
@@ -164,7 +169,11 @@ audit finds CJK text (U+3400–4DBF, U+4E00–9FFF, U+F900–FAFF, U+20000–2FA
 U+FF00–FFEF) in any file of `[audit] include` other than catalogs, title sources, and outputs,
 a hand-written `*messages*.ts` or `*.words.ts`, or a `*.fixture.*`/`*.content.*` file without an
 `[[allow]]`, when an `[[allow]]` matches no file, when a kit contract key is missing, or when a
-key is unused (no source spells its English text as a string literal, or its Swift accessor).
+key is unused (no source spells its English text as a string literal, or its Swift accessor),
+or when an English source text writes a plural as a letter then `(s)` or `(es)` (`{count}
+file(s)`) and `i18n-plural-baseline.txt` beside `i18n.toml` does not list it as
+`<catalog>\t<key>`. A baseline line that is no longer a hit fails too, so the baseline only
+shrinks; no command writes it, and a missing file is an empty baseline.
 
 **Wire it into a repository.** Every repository runs the generator from this workspace with the
 same Makefile pattern, and `make check` runs `i18n-check`:

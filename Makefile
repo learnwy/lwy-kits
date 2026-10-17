@@ -15,7 +15,7 @@ standards:
 		exit 1; }
 
 .PHONY: check
-check: standards file-length ## rustfmt check, Clippy with warnings denied, then the crate tests
+check: standards file-length make-loops ## rustfmt check, Clippy with warnings denied, then the crate tests
 	$(CARGO) fmt --all -- --check
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 	$(CARGO) test --workspace
@@ -23,6 +23,10 @@ check: standards file-length ## rustfmt check, Clippy with warnings denied, then
 .PHONY: file-length
 file-length: standards ## Every maintained source file has at most 400 lines (lwy-standards)
 	"$(STANDARDS)/file-length/check.sh"
+
+.PHONY: make-loops
+make-loops: standards ## Every recipe for loop stops on failure (lwy-standards; Make 3.81 ignores .SHELLFLAGS)
+	"$(STANDARDS)/make/loop-check.sh" $(MAKEFILE_LIST)
 
 .PHONY: test
 test: standards ## Crate tests (resources, renderers, standards parity)

@@ -14,3 +14,8 @@ workspace = true
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+# The shared source-scan gates (`tests/source-scan.rs`), from lwy-rust mounted at ../rust. A
+# dev-only tool dependency: the crate depends on nothing, so no kit code reaches lwy-design.
+lwy-source-scan = { path = "../../../rust/crates/lwy-source-scan" }

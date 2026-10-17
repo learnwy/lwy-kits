@@ -50,6 +50,7 @@ dependencies = [
 name = "lwy-design-tokens"
 version = "0.7.0"
 dependencies = [
+ "lwy-source-scan",
  "serde",
  "serde_json",
  "thiserror",
@@ -64,6 +65,10 @@ dependencies = [
  "thiserror",
  "toml",
 ]
+
+[[package]]
+name = "lwy-source-scan"
+version = "0.6.0"
 
 [[package]]
 name = "lwy-wire"

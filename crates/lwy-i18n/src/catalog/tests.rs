@@ -194,6 +194,31 @@ fn metadata_field_types() {
 }
 
 #[test]
+fn a_plural_selector_is_an_int_and_a_translation_may_use_other_alone() {
+    let c = Catalog::parse(&doc(
+        r#""files":{"en":"{n, plural, one {# file} other {# files}} in {dir}",
+                    "zh-Hans":"{dir} 中有 {n, plural, other {# 个文件}}"}"#,
+    ))
+    .unwrap();
+    assert_eq!(
+        c.entries[0].params,
+        [
+            ("n".into(), ParamKind::Int),
+            ("dir".into(), ParamKind::String)
+        ]
+    );
+    let e = one_error(&doc(
+        r#""k":{"en":"{n, plural, other {#}}","zh-Hans":"{n, plural, other {#}}",
+               "params":{"n":"string"}}"#,
+    ));
+    assert!(e.contains("`n` selects a plural form"), "{e}");
+    let e = one_error(&doc(
+        r#""k":{"en":"{n, plural, one {#}}","zh-Hans":"{n, plural, other {#}}"}"#,
+    ));
+    assert!(e.contains("has no `other` branch"), "{e}");
+}
+
+#[test]
 fn reports_every_problem_not_the_first() {
     let all = errors(&doc(r#""a":{"en":"x"},"b":{"en":"y","zh-Hans":""}"#));
     assert_eq!(all.len(), 2, "{all:#?}");

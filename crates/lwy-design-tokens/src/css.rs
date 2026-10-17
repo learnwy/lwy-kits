@@ -186,6 +186,9 @@ pub fn render_tokens_css(tokens: &Tokens) -> String {
     for (step, value) in &tokens.primitive.font_size {
         out.push_str(&format!("  --font-size-{step}: {value};\n"));
     }
+    for (name, value) in &tokens.primitive.font_size_display {
+        out.push_str(&format!("  --font-size-{name}: {value};\n"));
+    }
     out.push_str("}\n");
 
     for palette in tokens.palettes().filter(|p| *p != tokens.default_palette) {
@@ -235,6 +238,7 @@ mod tests {
             "  --radius-sm: 6px;\n",
             "  --font-size-1: 10px;\n",
             "  --font-size-4: 13px;\n",
+            "  --font-size-title: 17px;\n",
             "  --shadow: 0 1px 2px rgba(16,32,46,.06), 0 1px 3px rgba(16,32,46,.05);\n",
             ":root[data-palette=\"tide\"] { --palette-light: #087e80; --palette-dark: #56cccc; \
              --palette-soft-light: #e3f5f3; --palette-soft-dark: #153738; }\n",

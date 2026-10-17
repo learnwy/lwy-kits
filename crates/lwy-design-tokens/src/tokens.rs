@@ -98,6 +98,10 @@ pub struct Primitive {
     /// The compact font-size scale for dense UI text, step → CSS pixels (`1` → `10px`).
     #[serde(rename = "font-size")]
     pub font_size: BTreeMap<u32, String>,
+    /// Headings and display numbers above the compact scale, name → CSS pixels (`title` →
+    /// `17px`). Web only: the Apple clients take these sizes from the system text styles.
+    #[serde(rename = "font-size-display")]
+    pub font_size_display: BTreeMap<String, String>,
 }
 
 /// One layer of a box shadow. Offsets and blur are CSS pixels.

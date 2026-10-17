@@ -94,6 +94,14 @@ pub enum CatalogError {
         /// The unknown type.
         kind: String,
     },
+    /// A plural block's selector is declared as something other than `int`.
+    #[error("key `{key}`: `{name}` selects a plural form, so its type is `int`")]
+    PluralKind {
+        /// The key.
+        key: String,
+        /// The selector.
+        name: String,
+    },
     /// A metadata field has the wrong JSON type.
     #[error("key `{key}`: `{field}` must be {expected}")]
     BadField {

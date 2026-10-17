@@ -26,6 +26,15 @@ impl Tokens {
         for (step, value) in &self.primitive.font_size {
             check_length(&format!("primitive.font-size.{step}"), value)?;
         }
+        for (name, value) in &self.primitive.font_size_display {
+            check_name(name)?;
+            // `--font-size-<name>` shares the numeric scale's prefix, so a name starts with a
+            // letter and can never shadow a step.
+            if !name.starts_with(|c: char| c.is_ascii_lowercase()) {
+                return Err(TokensError::InvalidName(name.clone()));
+            }
+            check_length(&format!("primitive.font-size-display.{name}"), value)?;
+        }
 
         if !self.palette.contains_key(&self.default_palette) {
             return Err(TokensError::UnknownDefaultPalette(
