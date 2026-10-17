@@ -173,6 +173,39 @@ test('Drawer is a dialog named by its title with a named close button', () => {
   assert.ok(close.getAttribute('aria-label').length > 0);
 });
 
+test('a start-side Drawer is a side sheet an opener can target, with its own close name', () => {
+  const markup = renderToStaticMarkup(
+    createElement(
+      Drawer,
+      {
+        open: false,
+        onClose: () => {},
+        title: 'Navigation',
+        side: 'start',
+        id: 'nav-sheet',
+        className: 'shell-sheet',
+        closeLabel: 'Close navigation',
+      },
+      'body',
+    ),
+  );
+  const fragment = JSDOM.fragment(markup);
+  // `aria-controls="nav-sheet"` on the opener resolves to this dialog.
+  const dialog = fragment.getElementById('nav-sheet');
+  assert.equal(dialog.tagName, 'DIALOG');
+  assert.equal(dialog.dataset.side, 'start');
+  assert.ok(
+    dialog.classList.contains('shell-sheet') && dialog.classList.contains('lwy-detail-dialog'),
+  );
+  assert.equal(fragment.querySelector('button').getAttribute('aria-label'), 'Close navigation');
+  // The default stays the right-hand detail panel.
+  const detail = JSDOM.fragment(
+    renderToStaticMarkup(createElement(Drawer, { open: false, onClose: () => {} }, 'body')),
+  ).querySelector('dialog');
+  assert.equal(detail.dataset.side, 'end');
+  assert.equal(detail.id, '');
+});
+
 test('a clickable ItemCard is a native button named by its content', async () => {
   let clicks = 0;
   const view = await mount(

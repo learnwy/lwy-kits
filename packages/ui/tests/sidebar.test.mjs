@@ -69,9 +69,9 @@ const served = [
     ],
   },
   {
-    boundary: 'work',
+    boundary: 'work/team',
     edition: 'internal',
-    label: 'Work',
+    label: 'Team',
     items: [
       {
         id: 'notes-work',
@@ -107,15 +107,15 @@ test('menu groups merge every boundary into its catalog group, in catalog order'
     ],
   );
   const learn = menus[1];
-  assert.deepEqual(learn.boundaryLabels, ['lwy', 'Self', 'Work']);
+  assert.deepEqual(learn.boundaryLabels, ['lwy', 'Self', 'Team']);
   assert.deepEqual(
     learn.items.map((item) => item.boundary),
-    ['self', 'base', 'work'],
+    ['self', 'base', 'work/team'],
   );
   // A badge only where two items of one group share a title.
   assert.deepEqual(
     menus[2].items.map((item) => item.badge),
-    ['Self', 'Work'],
+    ['Self', 'Team'],
   );
   assert.ok(
     menus.flatMap((menu) => menu.items).every((item) => item.menu === 'Notes' || !item.badge),
@@ -216,7 +216,7 @@ test('the sidebar renders groups then items, opening only the group of the activ
     /<section class="lwy-nav-group" aria-label="Learn">[\s\S]*?Course[\s\S]*?Learning Library[\s\S]*?Performance/,
   );
   assert.match(markup, /Notes<\/span><small class="lwy-nav-badge">Self<\/small>/);
-  assert.match(markup, /Notes<\/span><small class="lwy-nav-badge">Work<\/small>/);
+  assert.match(markup, /Notes<\/span><small class="lwy-nav-badge">Team<\/small>/);
   assert.equal([...markup.matchAll(/lwy-nav-badge/g)].length, 2);
 });
 

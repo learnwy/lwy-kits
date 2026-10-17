@@ -50,7 +50,7 @@ export function Dialog({
       }}
     >
       <div className="flex flex-col gap-3 p-5">
-        <h2 id={titleId} className="m-0 text-[15px] font-semibold text-fg">
+        <h2 id={titleId} className="m-0 text-fs-heading font-semibold text-fg">
           {title}
         </h2>
         {description != null && (

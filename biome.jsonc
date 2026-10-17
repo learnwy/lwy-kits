@@ -113,7 +113,10 @@
     },
     {
       // `Object.hasOwn` needs the ES2022 library; the packages target ES2020 today.
-      "includes": ["packages/presentation/src/translate.ts"],
+      "includes": [
+        "packages/presentation/src/translate.ts",
+        "packages/presentation/src/message-format.ts"
+      ],
       "linter": { "rules": { "suspicious": { "noPrototypeBuiltins": "off" } } }
     }
   ]

@@ -59,6 +59,10 @@
   --font-size-2: 11px;
   --font-size-3: 12px;
   --font-size-4: 13px;
+  --font-size-display: 24px;
+  --font-size-display-sm: 20px;
+  --font-size-heading: 15px;
+  --font-size-title: 17px;
 }
 :root[data-palette="plum"] { --palette-light: #8054bc; --palette-dark: #c6a2f4; --palette-soft-light: #f1eafa; --palette-soft-dark: #332541; }
 :root[data-palette="slate"] { --palette-light: #4b627d; --palette-dark: #a7bbd3; --palette-soft-light: #eaf0f6; --palette-soft-dark: #293444; }

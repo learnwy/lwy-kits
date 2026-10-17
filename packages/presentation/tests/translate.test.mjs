@@ -36,6 +36,30 @@ test('translate formats numbers for the locale and reads doubled braces as liter
   assert.equal(formatNumber('en', 1000000), '1,000,000');
 });
 
+test('a plural block takes the branch of the count’s category, with # as the count', () => {
+  const files = '{count, plural, one {# file} other {# files}} in {dir}';
+  const plurals = { [files]: '{dir} 中有 {count, plural, other {# 个文件}}' };
+  assert.equal(translate('en', plurals, files, { count: 1, dir: 'src' }), '1 file in src');
+  assert.equal(translate('en', plurals, files, { count: 0, dir: 'src' }), '0 files in src');
+  assert.equal(translate('en', plurals, files, { count: 1200, dir: 'a' }), '1,200 files in a');
+  assert.equal(translate('zh-CN', plurals, files, { count: 1, dir: 'src' }), 'src 中有 1 个文件');
+  // A count that is not a number reads the `other` branch as written.
+  assert.equal(translate('en', plurals, files, { count: 'many', dir: 'x' }), 'many files in x');
+  // Braces around a block keep their meaning, and a block's own closing braces are structural.
+  assert.equal(
+    translate('en', {}, '{{x}} {n, plural, one {# {kind}} other {# {kind}s}}}}', {
+      n: 2,
+      kind: 'run',
+    }),
+    '{x} 2 runs}',
+  );
+});
+
+test('a text that only looks like a block stays as written', () => {
+  assert.equal(translate('en', {}, '{n, plural, one {# x}', { n: 1 }), '{n, plural, one {# x}');
+  assert.equal(translate('en', {}, '{n, select, a {x}}', { n: 1 }), '{n, select, a {x}}');
+});
+
 test('the zh-CN locale reads the zh-Hans catalog language', () => {
   assert.equal(catalogLanguage('zh-CN'), 'zh-Hans');
   assert.equal(catalogLanguage('en'), 'en');

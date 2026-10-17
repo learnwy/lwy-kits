@@ -4,7 +4,19 @@ import { Icon, Icons } from '../icon';
 import { drawerMessages } from './drawer.strings';
 import type { DrawerProps } from './types';
 
-export function Drawer({ open, onClose, title, path, files, children }: DrawerProps) {
+export function Drawer({
+  open,
+  onClose,
+  confirmClose,
+  title,
+  path,
+  files,
+  side = 'end',
+  id,
+  className,
+  closeLabel,
+  children,
+}: DrawerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const { t } = useI18n(drawerMessages);
@@ -12,18 +24,26 @@ export function Drawer({ open, onClose, title, path, files, children }: DrawerPr
     if (open) dialog.current?.showModal();
     else dialog.current?.close();
   }, [open]);
+  /** Runs `leave` once `confirmClose` allows it (at once without one). */
+  const guarded = async (leave: (() => void) | undefined) => {
+    if (confirmClose && !(await confirmClose())) return;
+    leave?.();
+  };
+  const requestClose = () => void guarded(onClose);
   return (
     <dialog
       ref={dialog}
-      className="lwy-detail-dialog"
+      id={id}
+      className={className ? `lwy-detail-dialog ${className}` : 'lwy-detail-dialog'}
+      data-side={side}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        requestClose();
       }}
       onClose={onClose}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
       <div className="lwy-detail-panel">
@@ -37,8 +57,8 @@ export function Drawer({ open, onClose, title, path, files, children }: DrawerPr
           <button
             type="button"
             autoFocus
-            onClick={onClose}
-            aria-label={t('Close (Esc)')}
+            onClick={requestClose}
+            aria-label={closeLabel ?? t('Close (Esc)')}
             className="ml-auto shrink-0 rounded-md p-1.5 text-fg-muted hover:bg-panel-2 hover:text-fg"
           >
             <Icon name={Icons.Close} size={18} />
@@ -50,7 +70,7 @@ export function Drawer({ open, onClose, title, path, files, children }: DrawerPr
               <button
                 type="button"
                 key={file.label}
-                onClick={file.onSelect}
+                onClick={file.active ? file.onSelect : () => void guarded(file.onSelect)}
                 aria-pressed={file.active}
                 className={`cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[11.5px] ${file.active ? 'border-accent bg-accent-soft text-accent' : 'border-border bg-panel-2 text-fg-muted'}`}
               >

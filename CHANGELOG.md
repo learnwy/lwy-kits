@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- chore(check): `make check` runs lwy-standards' Biome plugin parity (`make biome-plugins`) over `biome.jsonc`; the kit is the list's exempted owner of `no-raw-controls`
+- feat(ui): `ResourceStatus`, the one view of a `useResource` read's states (loading, a failure `alert` with Retry, empty, data kept and marked "May be out of date" while stale)
+- feat(ui): `formatRelative`, `formatInstant` (names its zone), and `RelativeTime`, the kit's one owner of time wording over `Intl` with the clock and locale injected; also framework-free at `@lwy/ui/time`
+- feat(ui): `CopyButton` (lifted from lwy's dev-tools) reports `copied`/`unsupported`/`denied` in its label, a polite status, and `onOutcome`; `Truncate` cuts one line by CSS and keeps the full text as the name and title
+- feat(ui): `useBoundaryChoice(storageKey, { edition, preferred })` and `chooseBoundary`: `null` until the boundary list settles, and a stored choice only while it is still a listed boundary of the edition; `useBoundaries()` is for listing
+- feat(ui): `useUnsavedGuard(dirty)` and the Drawer's `confirmClose`: Escape, the backdrop, the close button, and switching files ask before unsaved changes are discarded; the browser's leave prompt while dirty
+- feat(ui): `ResourceStatus` `fill` keeps the data in a flex height chain (a `SplitPage` or board inside still scrolls on its own pane), so a page wraps its panes in it and a failed refetch shows its alert with Retry above the kept data
+- feat(ui): the Drawer as a side sheet: `side: 'start' | 'end'` (logical edges), `id` for an opener's `aria-controls`, `className` for the sheet's width and surface, and `closeLabel`
+- feat(presentation): `formatList(items, locale, { type, style })` over `Intl.ListFormat` (`conjunction`, `disjunction`, `unit`), the one owner of a list in a sentence; `useI18n` returns `list(items, options)` in the page's locale
+- feat(ui): the heading and display type steps `text-fs-heading` (15), `text-fs-title` (17), `text-fs-display-sm` (20), and `text-fs-display` (24 px) over lwy-design's `--font-size-<name>`; the Dialog title uses `text-fs-heading`
 - feat(ui): tool pages move into the kit from the lwy console, so a page moves between a boundary bundle and lwy unchanged: `ToolFrame`, `ToolPageContext` (which now also carries the router's `search`), `ToolLocalNote`, the `utility-workbench` editor/results styles, and `Outcome`/`ok`/`fail` (also `@lwy/ui/outcome`, framework-free)
 - feat(ui): `ExtensionRoot`, what a static extension page's entry mounts its page in: appearance preferences, the render boundary, and the client error report under the page's feature id (the error-reporting component each lab bundle used to copy)
 - feat(tooling): `@lwy/tooling/static-bundle` (`buildStaticBundle`, `tailwindStylesheet`, `oneReactPlugin`, `classCandidates`): a static page that renders `@lwy/ui` without Vite, its Tailwind stylesheet compiled with the caller's `compile` over the bundle's and the kit's class candidates and inlined by `bundleReader`; the build each lab bundle used to copy

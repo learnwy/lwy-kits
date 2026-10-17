@@ -42,6 +42,12 @@
   --text-fs-2: var(--font-size-2);
   --text-fs-3: var(--font-size-3);
   --text-fs-4: var(--font-size-4);
+  /* Headings and display numbers above it: text-fs-heading (15), text-fs-title (17),
+     text-fs-display-sm (20), text-fs-display (24 px). */
+  --text-fs-heading: var(--font-size-heading);
+  --text-fs-title: var(--font-size-title);
+  --text-fs-display-sm: var(--font-size-display-sm);
+  --text-fs-display: var(--font-size-display);
 }
 
 html,
@@ -340,6 +346,12 @@ button:disabled {
   background: var(--panel);
   color: var(--fg);
   box-shadow: var(--shadow-dialog);
+}
+/* The side sheet from the start edge (navigation): the same panel, mirrored. */
+.lwy-detail-dialog[data-side="start"] {
+  inset-inline: 0 auto;
+  border-left: 0;
+  border-inline-end: 1px solid var(--border-strong);
 }
 .lwy-detail-dialog::backdrop {
   background: var(--backdrop);

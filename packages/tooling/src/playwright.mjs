@@ -3,10 +3,13 @@
 // PLAYWRIGHT_CHROMIUM_CHANNEL when it is set (e.g. `chrome` for an installed Chrome), else from the
 // caller's default, else Playwright's bundled Chromium. Dependency-free: callers pass their own
 // Playwright `chromium` and Vite `preview`. `expectOnlyPanesScroll` is the shared assertion of
-// the pane layout rule (board columns, workbench panes) for every consumer's browser tests.
+// the pane layout rule (board columns, workbench panes) for every consumer's browser tests; the
+// dialog, horizontal-scroll, and third-party-request assertions live in `playwright-checks.mjs`.
 
 import assert from 'node:assert/strict';
 import { after, before } from 'node:test';
+
+export * from './playwright-checks.mjs';
 
 /** The environment variable that selects a Chromium channel for every browser test. */
 export const CHANNEL_VARIABLE = 'PLAYWRIGHT_CHROMIUM_CHANNEL';

@@ -36,7 +36,11 @@ export function useBoundaryList(): BoundaryList {
   return list;
 }
 
-/** The boundary list alone, for pickers; it starts as the base-only placeholder. */
+/**
+ * The boundary list alone, for listing; it starts as the base-only placeholder. To choose which
+ * boundary a page shows, use `useBoundaryChoice`: a choice made from this list before it settles
+ * starts on the placeholder.
+ */
 export function useBoundaries(): BoundaryRef[] {
   return useBoundaryList().boundaries;
 }

@@ -3,7 +3,10 @@ export * from './use-i18n';
 export {
   type CatalogLanguage,
   catalogLanguage,
+  formatList,
   formatNumber,
+  type ListFormatOptions,
+  type ListType,
   type TranslationDictionary,
   type TranslationParameters,
   translate,

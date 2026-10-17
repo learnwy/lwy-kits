@@ -26,7 +26,7 @@ node_modules: package.json pnpm-workspace.yaml pnpm-lock.yaml $(wildcard package
 	@touch node_modules
 
 .PHONY: check
-check: siblings lockfile-check file-length i18n-check node_modules ## Lockfile registry, file length, i18n, Biome lint and format check, type-check every package, the tests, docs currency
+check: siblings lockfile-check file-length make-loops biome-plugins i18n-check node_modules ## Lockfile registry, file length, Biome plugin parity, i18n, Biome lint and format check, type-check every package, the tests, docs currency
 	$(PNPM) run lint
 	$(PNPM) run format:check
 	$(PNPM) -r run build
@@ -41,6 +41,14 @@ lockfile-check: siblings ## Every lockfile package comes from registry.npmjs.org
 .PHONY: file-length
 file-length: siblings ## Every maintained source file has at most 400 lines (lwy-standards)
 	"$(STANDARDS)/file-length/check.sh"
+
+.PHONY: biome-plugins
+biome-plugins: siblings ## The root biome.jsonc enables every required shared plugin (lwy-standards; this kit is the exempted owner of no-raw-controls)
+	node "$(STANDARDS)/biome/plugins-check.mjs" biome.jsonc
+
+.PHONY: make-loops
+make-loops: siblings ## Every recipe for loop stops on failure (lwy-standards; Make 3.81 ignores .SHELLFLAGS)
+	"$(STANDARDS)/make/loop-check.sh" $(MAKEFILE_LIST)
 
 .PHONY: docs
 docs: siblings node_modules ## Regenerate the API reference in docs/api with TypeDoc

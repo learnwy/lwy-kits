@@ -69,7 +69,7 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
   // Added since the former blocks: the per-palette swatches (each palette's light accent, for
   // the palette picker), the backdrop and the popover and dialog elevations, the code-block
   // roles (the background per mode), the large card radius, the spacing scale shared with Apple,
-  // and the compact font-size scale; nothing else is new.
+  // the compact font-size scale, and the display sizes above it; nothing else is new.
   assert.deepEqual(added, [
     ...['cobalt', 'plum', 'slate', 'tide'].map((p) => ` | :root | --palette-swatch-${p}`),
     ' | :root | --backdrop',
@@ -80,6 +80,7 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
     ' | :root | --radius-lg',
     ...Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
     ...Array.from({ length: 4 }, (_, i) => ` | :root | --font-size-${i + 1}`),
+    ...['display', 'display-sm', 'heading', 'title'].map((n) => ` | :root | --font-size-${n}`),
     ' | :root[data-theme="dark"] | --code-bg',
     '@media (prefers-color-scheme: dark) | :root:not([data-theme="light"]) | --code-bg',
   ]);
@@ -128,6 +129,19 @@ test('text-fs-1 … text-fs-4 resolve to the former arbitrary sizes 10, 11, 12, 
     assert.equal(tokens.get(` | :root | --font-size-${step}`), px, `step ${step}`);
     assert.ok(theme.includes(`--text-fs-${step}: var(--font-size-${step});`), `text-fs-${step}`);
   }
+});
+
+test('every generated font size is a text-fs-* class, and the display sizes sit above the scale', () => {
+  const tokens = declarations(generated);
+  const theme = styles.slice(styles.indexOf('@theme inline'));
+  const sizes = [...tokens].filter(([key]) => key.startsWith(' | :root | --font-size-'));
+  const top = Number.parseFloat(tokens.get(' | :root | --font-size-4'));
+  for (const [key, value] of sizes) {
+    const name = key.slice(' | :root | --font-size-'.length);
+    assert.ok(theme.includes(`--text-fs-${name}: var(--font-size-${name});`), `text-fs-${name}`);
+    if (!/^\d+$/.test(name)) assert.ok(Number.parseFloat(value) > top, `${name} above the scale`);
+  }
+  assert.equal(tokens.get(' | :root | --font-size-title'), '17px');
 });
 
 test('the generated stylesheet stands alone without Tailwind', () => {
