@@ -210,6 +210,10 @@ public enum NavGroup: String, Codable, CaseIterable, Sendable {
     case runtime
     /// Developer tools.
     case tools
+    /// Visual design tools: colour, CSS, images.
+    case design
+    /// Personal productivity: timers, habits, decisions.
+    case productivity
     /// Controls of the local device.
     case device
     /// Experimental pages and tools under review before promotion into another group.

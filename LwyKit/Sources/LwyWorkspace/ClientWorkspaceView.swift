@@ -1,3 +1,4 @@
+import LwyDaemon
 import LwyDesign
 import LwyI18n
 import SwiftUI
@@ -230,29 +231,41 @@ public struct ClientWorkspaceView: View {
 
 /// Each navigation group's heading and icon.
 extension ClientWorkspaceView {
+    /// The fallback group `workspace` has no contract group; every other group's wording and icon
+    /// come from its contract group.
     private func groupTitle(_ group: ClientFeatureGroup) -> LocalizedStringResource {
-        switch group {
-        case .workspace: L.key(.layoutWorkspace)
-        case .dashboard: L.key(.workspaceDashboard)
-        case .manage: L.key(.workspaceManage)
-        case .learn: L.key(.workspaceLearn)
-        case .work: L.key(.workspaceWork)
-        case .runtime: L.key(.workspaceRuntime)
-        case .tools: L.key(.workspaceTools)
-        case .device: L.key(.workspaceDevice)
-        case .research: L.key(.workspaceResearch)
-        }
+        L.key(group.navGroup.map(Self.titleKey) ?? .layoutWorkspace)
     }
 
     private func groupIcon(_ group: ClientFeatureGroup) -> AppIcon {
+        group.navGroup.map(Self.icon) ?? .grid
+    }
+
+    private static func titleKey(_ group: NavGroup) -> LwyKitStringKey {
         switch group {
-        case .workspace: .grid
+        case .dashboard: .workspaceDashboard
+        case .manage: .workspaceManage
+        case .learn: .workspaceLearn
+        case .work: .workspaceWork
+        case .runtime: .workspaceRuntime
+        case .tools: .workspaceTools
+        case .design: .workspaceDesign
+        case .productivity: .workspaceProductivity
+        case .device: .workspaceDevice
+        case .research: .workspaceResearch
+        }
+    }
+
+    private static func icon(_ group: NavGroup) -> AppIcon {
+        switch group {
         case .dashboard: .grid
         case .manage: .settings
         case .learn: .learn
         case .work: .document
         case .runtime: .events
         case .tools: .tools
+        case .design: .palette
+        case .productivity: .clock
         case .device: .computer
         case .research: .search
         }

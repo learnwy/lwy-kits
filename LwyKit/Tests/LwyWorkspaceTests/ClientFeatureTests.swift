@@ -39,8 +39,6 @@ struct ClientFeatureTests {
                                   refreshesWithConnection: false) { _ in AnyView(EmptyView()) }
         let registry = try ClientFeatureRegistry(features: [unknown, learn, tool("utilities/color")])
 
-        #expect(ClientFeatureGroup.allCases == [.dashboard, .manage, .learn, .work, .runtime, .tools, .device,
-                                                .research, .workspace])
         #expect(registry.features(in: .workspace).map(\.id) == ["fixture-unknown"])
         #expect(registry.features(in: .learn).map(\.id) == ["performance-course"])
         #expect(registry.features(in: .tools).map(\.id) == ["utilities/color"])
@@ -130,12 +128,14 @@ struct ClientFeatureTests {
 
     @Test("Navigation groups follow the catalog before the fallback workspace group")
     func catalogGroups() throws {
-        #expect(ClientFeatureGroup.allCases == [.dashboard, .manage, .learn, .work, .runtime, .tools, .device,
-                                                .research, .workspace])
+        // The catalog groups are the contract's, in its order, and the fallback comes last.
+        #expect(ClientFeatureGroup.allCases.dropLast().map(\.rawValue) == NavGroup.allCases.map(\.rawValue))
+        #expect(ClientFeatureGroup.allCases.last == .workspace)
         // A manifest naming the newest catalog group lands in it, not in `workspace`.
         #expect(ClientFeatureGroup(rawValue: "dashboard") == .dashboard)
         #expect(ClientFeatureGroup(NavGroup.dashboard) == .dashboard)
         #expect(ClientFeatureGroup(rawValue: "research") == .research)
+        #expect(ClientFeatureGroup(NavGroup.productivity) == .productivity)
         let manage = ClientFeature(id: "fixture-manage", title: "Manage", icon: .settings,
                                    group: .manage) { _ in AnyView(EmptyView()) }
         let device = ClientFeature(id: "fixture-device", title: "Device", icon: .computer,
