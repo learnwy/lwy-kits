@@ -39,6 +39,27 @@ pub fn parse_secs(raw: &str) -> Option<i64> {
     if secs >= 1.0 { Some(secs as i64) } else { None }
 }
 
+/// Compact whole-second duration text: every non-zero unit from days down to seconds (`d`, `h`,
+/// `m`, `s`; weeks are not used), so `5s`, `3m4s`, `1h`, `1h2m`, `2d3h`, and 86 401 s is `1d1s`;
+/// zero is `0s`. Sub-second parts are dropped. The text is exact: a caller that wants fewer
+/// units truncates the duration first (for example to whole minutes) and formats the result.
+pub fn format_compact(duration: std::time::Duration) -> String {
+    let mut rest = duration.as_secs();
+    if rest == 0 {
+        return "0s".to_string();
+    }
+    let mut out = String::new();
+    for (unit, secs) in UNIT_SECS[..4].iter().rev() {
+        let secs = *secs as u64;
+        let count = rest / secs;
+        rest %= secs;
+        if count > 0 {
+            out.push_str(&format!("{count}{unit}"));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,6 +95,35 @@ mod tests {
         // Calendar units are not fixed durations; the scheduling calendar layer owns them.
         assert_eq!(parse_secs("1M"), None);
         assert_eq!(parse_secs("1y"), None);
+    }
+
+    #[test]
+    fn formats_every_non_zero_unit() {
+        let text = |secs| format_compact(std::time::Duration::from_secs(secs));
+        assert_eq!(text(0), "0s");
+        assert_eq!(text(5), "5s");
+        assert_eq!(text(184), "3m4s");
+        assert_eq!(text(3_600), "1h");
+        assert_eq!(text(3_720), "1h2m");
+        assert_eq!(text(3_605), "1h5s");
+        assert_eq!(text(2 * 86_400 + 3 * 3_600), "2d3h");
+        assert_eq!(text(86_401), "1d1s");
+        assert_eq!(text(14 * 86_400), "14d");
+        assert_eq!(
+            format_compact(std::time::Duration::from_millis(1_999)),
+            "1s"
+        );
+    }
+
+    #[test]
+    fn formatted_text_parses_back_for_one_unit() {
+        for raw in ["45s", "30m", "2h", "3d"] {
+            let secs = parse_secs(raw).unwrap();
+            assert_eq!(
+                format_compact(std::time::Duration::from_secs(secs as u64)),
+                raw
+            );
+        }
     }
 
     #[test]

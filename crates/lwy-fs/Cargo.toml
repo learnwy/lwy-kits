@@ -10,6 +10,8 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+# The contended-lock retry waits through lwy_time::poll_until on a sleep-counted budget.
+lwy-time = { path = "../lwy-time" }
 serde_yaml = { workspace = true }
 thiserror = { workspace = true }
 # Unique same-directory temp files for `atomic_write` (exclusive create, removed on drop).

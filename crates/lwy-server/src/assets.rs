@@ -76,7 +76,7 @@ mod tests {
     const TABLE: &[Asset] = &[
         Asset {
             path: "index.js",
-            content_type: "application/javascript; charset=utf-8",
+            content_type: "text/javascript; charset=utf-8",
             body: "console.log(1)",
         },
         Asset {

@@ -1,35 +1,6 @@
 //! Wall-clock components of an instant at a fixed UTC offset.
 
-use crate::{CivilDate, SECONDS_PER_DAY, TimeError};
-
-/// A fixed offset from UTC, east positive, below 26 hours in magnitude.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct UtcOffset {
-    seconds: i32,
-}
-
-impl UtcOffset {
-    /// UTC itself.
-    pub const UTC: Self = Self { seconds: 0 };
-
-    /// An offset of `minutes` minutes east of UTC.
-    pub fn from_minutes(minutes: i32) -> Result<Self, TimeError> {
-        Self::from_seconds(minutes.saturating_mul(60))
-    }
-
-    /// An offset of `seconds` seconds east of UTC.
-    pub fn from_seconds(seconds: i32) -> Result<Self, TimeError> {
-        if seconds.unsigned_abs() >= 26 * 3_600 {
-            return Err(TimeError::out_of_range("UTC offset"));
-        }
-        Ok(Self { seconds })
-    }
-
-    /// The offset in seconds, east positive.
-    pub const fn seconds(self) -> i32 {
-        self.seconds
-    }
-}
+use crate::{CivilDate, SECONDS_PER_DAY, UtcOffset};
 
 /// The calendar date and time of day an instant shows on a clock at some offset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -47,7 +18,7 @@ impl DateTime {
 
     /// The wall clock at `offset` for Unix millisecond `millis`.
     pub fn from_unix_millis(millis: i64, offset: UtcOffset) -> Self {
-        let local = millis.saturating_add(i64::from(offset.seconds) * 1_000);
+        let local = millis.saturating_add(i64::from(offset.seconds()) * 1_000);
         let seconds = local.div_euclid(1_000);
         Self {
             date: CivilDate::from_unix_seconds(seconds),

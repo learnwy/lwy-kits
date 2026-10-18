@@ -53,7 +53,7 @@ impl Eq for ServiceToken {}
 
 /// Byte equality whose running time depends only on the lengths. Token lengths are not secret
 /// (every generated token has the same length), so a length mismatch returns early.
-pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }

@@ -36,5 +36,5 @@ pub use error::ApiError;
 pub use lwy_wire::{ErrorBody, ErrorCode};
 pub use proxy::{Upstream, proxy_router};
 pub use routes::{Access, Admission, RouteClass, RouteTable, Routes};
-pub use service_token::{SERVICE_TOKEN_HEADER, ServiceToken};
+pub use service_token::{SERVICE_TOKEN_HEADER, ServiceToken, constant_time_eq};
 pub use spa::spa_fallback_response;

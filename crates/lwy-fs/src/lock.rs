@@ -17,6 +17,8 @@ use std::fs::{File, OpenOptions, TryLockError};
 use std::path::Path;
 use std::time::Duration;
 
+use lwy_time::{SleepBudget, poll_until};
+
 /// How often a [`Wait::Timeout`] retries a contended lock.
 const RETRY_INTERVAL: Duration = Duration::from_millis(10);
 
@@ -143,17 +145,17 @@ fn try_once(file: &File, mode: Mode) -> Result<(), LockError> {
 /// Retry every [`RETRY_INTERVAL`] until `limit` has been slept. The time is counted in sleeps
 /// rather than read from a clock, so this crate never reads ambient time.
 fn retry(file: &File, mode: Mode, limit: Duration) -> Result<(), LockError> {
-    let mut slept = Duration::ZERO;
-    loop {
-        match try_once(file, mode) {
-            Err(LockError::Contended) if slept < limit => {
-                let pause = RETRY_INTERVAL.min(limit - slept);
-                std::thread::sleep(pause);
-                slept += pause;
-            }
-            outcome => return outcome,
-        }
-    }
+    let mut outcome = Err(LockError::Contended);
+    poll_until(
+        RETRY_INTERVAL,
+        limit,
+        &mut SleepBudget::new(std::thread::sleep),
+        || {
+            outcome = try_once(file, mode);
+            !matches!(outcome, Err(LockError::Contended))
+        },
+    );
+    outcome
 }
 
 #[cfg(unix)]
