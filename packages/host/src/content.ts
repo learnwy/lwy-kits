@@ -1,20 +1,14 @@
+import { base64FromBytes, bytesFromBase64 as decodeBase64 } from '@lwy/presentation';
 import type { HostContent } from './host-wire.generated';
 import { HOST_CONTENT_MAX_BYTES } from './types';
 
-/** Bytes as standard base64. */
-export function base64FromBytes(bytes: Uint8Array): string {
-  let binary = '';
-  // Chunked so a large image does not overflow the argument list.
-  for (let index = 0; index < bytes.length; index += 0x8000)
-    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-  return btoa(binary);
-}
+// The encoding is `@lwy/presentation`'s; the host keeps exporting it for its pages.
+export { base64FromBytes };
 
 /** Standard base64 as bytes; throws on text that is not base64. */
 export function bytesFromBase64(text: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(text);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const bytes = decodeBase64(text);
+  if (bytes === undefined) throw new Error('content is not base64');
   return bytes;
 }
 

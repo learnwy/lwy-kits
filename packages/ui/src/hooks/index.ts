@@ -11,3 +11,5 @@ export * from './use-mutation';
 export * from './request-owner';
 export * from './use-document-title';
 export * from './use-element-width';
+export * from './use-duration-text';
+export * from './use-object-url';

@@ -24,6 +24,10 @@ export function groupIcon(id: string): IconName {
       return Icons.Events;
     case 'tools':
       return Icons.Utilities;
+    case 'design':
+      return Icons.Color;
+    case 'productivity':
+      return Icons.Clock;
     case 'research':
       return Icons.Search;
     default:

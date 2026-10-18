@@ -8,12 +8,26 @@ export * from './translate';
 export * from './list-format';
 export * from './preference-labels';
 export * from './preference-labels.strings';
-// Small framework-free formatters pages share: clock faces and duration parts, tab-separated
-// rows, seeded randomness, and hex colours.
+// Small framework-free helpers pages share: clock faces, duration parts and their wording, numbers
+// and byte sizes, tab-separated rows, seeded randomness, colours (hex, CSS text, HSL, OKLab, mixing),
+// calendar dates and time zones, bytes as base64/base64url/hex, shell words, Markdown table cells,
+// and text sizes.
 export * from './durations';
+export * from './duration-text';
+export * from './number-format';
 export * from './tsv';
 export * from './seeded-random';
 export * from './hex-color';
+export * from './color-space';
+export * from './color-mix';
+export * from './css-color';
+export * from './civil-date';
+export * from './civil-day';
+export * from './zone-time';
+export * from './bytes';
+export * from './shell-words';
+export * from './markdown-table';
+export * from './text-measure';
 
 export const preferenceDefaults: Readonly<Preferences> = {
   mode: 'system',

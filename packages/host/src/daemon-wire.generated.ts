@@ -173,6 +173,10 @@ export const navGroupValues = [
   'runtime',
   /** Developer tools. */
   'tools',
+  /** Visual design tools: colour, CSS, images. */
+  'design',
+  /** Personal productivity: timers, habits, decisions. */
+  'productivity',
   /** Controls of the local device. */
   'device',
   /** Experimental pages and tools under review before promotion into another group. */

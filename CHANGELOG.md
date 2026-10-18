@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- feat(presentation): time zones and calendar dates in one owner: `wallClock` (seconds and weekday), `offsetMinutes`, `zonedInstant` (`exact`/`ambiguous`/`gap`), `zoneDay`, `hasTransition`, `formatOffset(minutes, { prefix })`, `isTimeZone`, `knownTimeZones`, `hostTimeZone` (a process-edge read); `CivilDay` text (`addDays`, `weekday`, `civilDayIn`, …) and `CivilDate` fields (`shiftDate`, `dayDifference`, `parseCivilDate`, `parseClockTime`, …), from lwy's time-zones, habit-grid, and console cron copies
+- feat(presentation): bytes as text: `base64FromBytes`/`bytesFromBase64`, base64url with or without padding, hex in either case with an optional separator; decoders return `undefined` instead of throwing. `@lwy/host` now takes its base64 from here (its `bytesFromBase64` still throws) and depends on `@lwy/presentation`
+- feat(presentation): `durationText`/`durationPartText`/`durationPartsText` word durations from one unit catalog (`{value} d` … `{value} ms`); `useDurationText()` in `@lwy/ui`
+- feat(presentation): `numberFormat` (cached `Intl.NumberFormat`), `formatShare` (never a false 0% or 100%), `significant`, and `formatBytes(locale, bytes, { base })` with `kB` for powers of 1000 and `KiB` for powers of 1024
+- feat(presentation): colour grows beyond hex: `parseCssColor` (hex, `rgb()`, `hsl()` in both syntaxes, refusals as codes), `rgbaToHex`, HSL (`rgbToHsl`, `hslToRgb`, `displayHsl`), the sRGB transfer function, OKLab/OKLCh, and `mixColors` (premultiplied, in `srgb`, `srgb-linear`, `oklab`, or `oklch` the shorter or longer way); `Rgb` now lives in `color-space.ts`, the hex exports are unchanged
+- feat(presentation): `quoteShellWord`/`shellCommandLine` (a leading `=` or `~` is quoted) and `splitShellWords` (`$'…'` aware; an escape beyond U+10FFFF stays literal instead of throwing)
+- feat(presentation): Markdown table cells and layout: `markdownCell`, `splitTableRow`, `delimiterAligns`, `renderMarkdownTable`; and text sizes: `textSizes`, `utf8Length`, `graphemes`, `displayWidth`, `textPosition`
+- feat(ui): `useObjectUrl(blob)`, a `blob:` URL revoked when the blob changes or the component unmounts
+- feat(tooling): `@lwy/tooling/unit-tests` (`runUnitTests({ project, esbuild })`, `unitTestFiles`): the unit-test runner each static bundle copied, resolving to the exit status and refusing a project with no unit test
+
 - chore(check): `make check` runs lwy-standards' Biome plugin parity (`make biome-plugins`) over `biome.jsonc`; the kit is the list's exempted owner of `no-raw-controls`
 - feat(ui): `ResourceStatus`, the one view of a `useResource` read's states (loading, a failure `alert` with Retry, empty, data kept and marked "May be out of date" while stale)
 - feat(ui): `formatRelative`, `formatInstant` (names its zone), and `RelativeTime`, the kit's one owner of time wording over `Intl` with the clock and locale injected; also framework-free at `@lwy/ui/time`

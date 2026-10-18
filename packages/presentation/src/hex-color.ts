@@ -1,13 +1,7 @@
 // Hex colours as a page reads and writes them: parsing what a person types, channels, mixing,
 // WCAG luminance, and the CSS text for a colour at an opacity. The kit's `ColorInput` validates
-// with `parseHex`.
-
-/** A colour's sRGB channels, each 0–255. */
-export interface Rgb {
-  r: number;
-  g: number;
-  b: number;
-}
+// with `parseHex`. Other colour forms and spaces: `css-color.ts`, `color-space.ts`, `color-mix.ts`.
+import { type Rgb, srgbToLinear } from './color-space';
 
 const SHORT = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i;
 const LONG = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
@@ -49,10 +43,7 @@ export function mixHex(from: string, to: string, amount: number): string {
   return rgbToHex({ r: at(a.r, b.r), g: at(a.g, b.g), b: at(a.b, b.b) });
 }
 
-const linear = (value: number) => {
-  const c = value / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
+const linear = (value: number) => srgbToLinear(value / 255);
 
 /** WCAG 2 relative luminance of a `#rrggbb` colour, 0 (black) to 1 (white). */
 export function relativeLuminance(hex: string): number {
