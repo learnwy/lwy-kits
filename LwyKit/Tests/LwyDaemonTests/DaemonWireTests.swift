@@ -47,6 +47,8 @@ struct DaemonWireFixtureTests {
         // The count is the behavior: a scoped token is 32 bytes, 64 hex characters.
         // swiftlint:disable:next no_pinned_collection_size
         #expect(token.expiresIn == 3600 && token.token.count == 64)
+        let ticket = try DaemonWireFixtures.roundTrip("streamTicket", as: StreamTicket.self)
+        #expect(ticket.expiresIn == 30 && !ticket.ticket.isEmpty)
         let event = try DaemonWireFixtures.roundTrip("storeChanged", as: ExtensionEvent.self)
         #expect(event == ExtensionEvent(extension: "lab", type: .storeChanged, key: "draft"))
         let order = try DaemonWireFixtures.roundTrip("navOrder", as: [NavGroup].self)
@@ -144,12 +146,12 @@ struct DaemonEventStreamTests {
         let seen = RequestBox()
         let client = streaming(200, ["event: a\nda", "ta: 1\n\n: ping\n\nevent: b\ndata: 2\n\n"], seen: seen)
         var messages: [ServerSentEvent] = []
-        for try await message in try await client.events("/api/ext/lab/events?token=x", auth: .none) {
+        for try await message in try await client.events("/api/ext/lab/events?ticket=x", auth: .none) {
             messages.append(message)
         }
         #expect(messages == [ServerSentEvent(event: "a", data: "1"), ServerSentEvent(event: "b", data: "2")])
         let request = try #require(seen.value)
-        #expect(request.url?.query == "token=x")
+        #expect(request.url?.query == "ticket=x")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         #expect(request.value(forHTTPHeaderField: "Accept") == "text/event-stream")
         #expect(request.timeoutInterval == DaemonClient.streamIdleTimeout)

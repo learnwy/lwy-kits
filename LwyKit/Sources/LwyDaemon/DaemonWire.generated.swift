@@ -240,3 +240,23 @@ public struct ScopedToken: Codable, Equatable, Sendable {
         case expiresIn = "expires_in"
     }
 }
+
+/// A one-use ticket for one extension's event stream (`POST /api/ext/<id>/events/ticket` with the
+/// primary or that extension's scoped token as the bearer). The host passes it once as `?ticket=`
+/// on `GET /api/ext/<id>/events`, so no token ever rides in a URL; every reconnect mints another.
+public struct StreamTicket: Codable, Equatable, Sendable {
+    /// The ticket, valid for one stream request to the extension it was minted for.
+    public let ticket: String
+    /// Seconds until the ticket expires unused.
+    public let expiresIn: UInt64
+
+    public init(ticket: String, expiresIn: UInt64) {
+        self.ticket = ticket
+        self.expiresIn = expiresIn
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case ticket
+        case expiresIn = "expires_in"
+    }
+}

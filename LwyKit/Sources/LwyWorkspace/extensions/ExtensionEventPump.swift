@@ -22,13 +22,16 @@ enum ExtensionEventRetry {
 
 public extension ExtensionHostAttachment {
     /// The daemon's events for `extensionID`'s pages (`GET /api/ext/<id>/events`, server-sent
-    /// events with the extension's scoped token in `?token=`, as the console's EventSource does).
+    /// events). No token rides in that URL: each attempt first mints a one-use `StreamTicket`
+    /// (`POST /api/ext/<id>/events/ticket`, the extension's scoped token as the bearer) and opens
+    /// the stream with `?ticket=`, as the console does (lwy arch/21).
     ///
     /// The returned stream owns one pump task: it ends when the consumer stops iterating, when
-    /// the session's connection changes or drops, or after eight consecutive failed attempts
-    /// (reconnects back off from 1 to 30 seconds; a healthy stream resets the count).
-    /// A refused scoped token (the daemon restarted) is minted once more on the next attempt.
-    /// Without a connection the stream ends at once: offline pages get no events.
+    /// the session's connection changes or drops, when the daemon no longer knows the extension
+    /// (404), or after eight consecutive failed attempts (reconnects back off from 1 to 30
+    /// seconds; a healthy stream resets the count). Every reconnect mints a fresh ticket; a
+    /// refused scoped token (the daemon restarted) is minted once more before the ticket mint is
+    /// reported as failed. Without a connection the stream ends at once: offline pages get no events.
     func events(for extensionID: String) -> AsyncStream<ExtensionEvent> {
         let (stream, continuation) = AsyncStream<ExtensionEvent>.makeStream(bufferingPolicy: .bufferingNewest(64))
         guard let connection else {
@@ -56,18 +59,19 @@ extension ExtensionHostAttachment {
             let opened = now()
             var delivered = false
             do {
-                let token = try await scopedToken(for: extensionID)
-                let query = token.addingPercentEncoding(withAllowedCharacters: Self.unreserved) ?? token
+                let ticket = try await streamTicket(for: extensionID, connection: connection)
+                let query = ticket.addingPercentEncoding(withAllowedCharacters: Self.unreserved) ?? ticket
                 let messages = try await client(connection)
-                    .events("/api/ext/\(encode(extensionID))/events?token=\(query)", auth: .none)
+                    .events("/api/ext/\(encode(extensionID))/events?ticket=\(query)", auth: .none)
                 for try await message in messages {
                     guard let event = Self.extensionEvent(message, for: extensionID) else { continue }
                     delivered = true
                     continuation.yield(event)
                 }
-            } catch DaemonClientError.unauthorized {
-                // Scoped tokens live in the daemon's memory: a restart forgets them.
-                tokens[extensionID] = nil
+            } catch let error as DaemonClientError where error.status == 404 {
+                // The daemon no longer serves this extension: no retry can open its stream.
+                log.error("event stream refused: unknown extension")
+                return
             } catch {
                 if !Task.isCancelled {
                     log.notice("event stream dropped: \(LwyLog.code(of: error), privacy: .public)")
@@ -86,6 +90,24 @@ extension ExtensionHostAttachment {
                 return
             }
         }
+    }
+
+    /// A one-use ticket for `extensionID`'s event stream, minted with its scoped token in the
+    /// `Authorization` header. A 401 means the daemon forgot the cached scoped token (a restart),
+    /// so a fresh one is minted and the ticket asked for once more; a second refusal throws.
+    private func streamTicket(for extensionID: String, connection: ClientConnection) async throws -> String {
+        let client = client(connection)
+        let path = "/api/ext/\(encode(extensionID))/events/ticket"
+        var response = try await client.send("POST", path, auth: .bearer(scopedToken(for: extensionID)))
+        if response.status == 401 {
+            log.notice("scoped token refused for a stream ticket; minting once more")
+            tokens[extensionID] = nil
+            response = try await client.send("POST", path, auth: .bearer(scopedToken(for: extensionID)))
+        }
+        try DaemonClient.check(response)
+        guard let minted = try? JSONDecoder().decode(StreamTicket.self, from: response.body),
+              !minted.ticket.isEmpty else { throw DaemonClientError.invalidResponse }
+        return minted.ticket
     }
 
     /// RFC 3986 unreserved characters: what a query value keeps unencoded.

@@ -3,8 +3,8 @@ import LwyDaemon
 @testable import LwyWorkspace
 import Testing
 
-/// A fake daemon for the event stream: mints scoped tokens and answers each stream request with
-/// the next scripted answer.
+/// A fake daemon for the event stream: mints scoped tokens, mints one-use stream tickets for a
+/// scoped bearer it accepts, and answers each stream request with the next scripted answer.
 @MainActor
 private final class EventDaemon {
     enum Answer {
@@ -20,18 +20,47 @@ private final class EventDaemon {
 
     var answers: [Answer] = []
     var streamRequests: [URLRequest] = []
+    /// Every non-stream request (token and ticket mints), in order.
+    var requests: [URLRequest] = []
     var minted = 0
+    var tickets = 0
+    /// Scoped tokens the daemon has forgotten (a restart); a ticket mint with one is 401.
+    var forgotten: Set<String> = []
+    /// Refuse every ticket mint with 401, whatever the bearer.
+    var refuseAllTickets = false
+    /// Answer every ticket mint 404 (the daemon no longer serves the extension).
+    var unknownExtension = false
     var pauses: [Duration] = []
     /// The open answer's continuation, kept so the stream stays open.
     var held: AsyncThrowingStream<Data, any Error>.Continuation?
     var heldEnded = false
 
+    /// The bearers of the ticket mints, in order.
+    var ticketBearers: [String?] {
+        requests.filter { $0.url?.path == "/api/ext/lab/events/ticket" }
+            .map { $0.value(forHTTPHeaderField: "Authorization") }
+    }
+
     func transport(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        guard request.url?.path == "/api/ext/lab/token", request.httpMethod == "POST" else {
+        requests.append(request)
+        switch (request.httpMethod, request.url?.path) {
+        case ("POST", "/api/ext/lab/token"):
+            minted += 1
+            return (Data(#"{"token":"scoped-\#(minted)","expires_in":3600}"#.utf8), response(request, 200))
+        case ("POST", "/api/ext/lab/events/ticket"):
+            if unknownExtension {
+                return (Data(#"{"code":"not_found","message":"unknown extension"}"#.utf8), response(request, 404))
+            }
+            let bearer = request.value(forHTTPHeaderField: "Authorization") ?? ""
+            guard bearer.hasPrefix("Bearer scoped-"), !refuseAllTickets,
+                  !forgotten.contains(String(bearer.dropFirst("Bearer ".count))) else {
+                return (Data(#"{"code":"unauthorized","message":"unknown token"}"#.utf8), response(request, 401))
+            }
+            tickets += 1
+            return (Data(#"{"ticket":"ticket-\#(tickets)","expires_in":30}"#.utf8), response(request, 200))
+        default:
             return (Data(), response(request, 404, type: "text/plain"))
         }
-        minted += 1
-        return (Data(#"{"token":"scoped-\#(minted)","expires_in":3600}"#.utf8), response(request, 200))
     }
 
     func stream(_ request: URLRequest) async throws -> (URLResponse, AsyncThrowingStream<Data, any Error>) {
@@ -123,25 +152,66 @@ struct ExtensionEventsTests {
                            ExtensionEvent(extension: "lab", type: .storeChanged, key: "second")])
         let request = try #require(daemon.streamRequests.first)
         #expect(request.url?.path == "/api/ext/lab/events")
-        #expect(request.url?.query == "token=scoped-1")
-        #expect(request.value(forHTTPHeaderField: "Authorization") == nil, "the scoped token rides in the query only")
+        #expect(request.url?.query == "ticket=ticket-1")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == nil, "the stream carries only the ticket")
         #expect(request.value(forHTTPHeaderField: "Accept") == "text/event-stream")
+        #expect(daemon.ticketBearers.prefix(2) == ["Bearer scoped-1", "Bearer scoped-1"],
+                "each ticket is minted with the scoped token in the header")
+        #expect(daemon.streamRequests.prefix(2).map { $0.url?.query } == ["ticket=ticket-1", "ticket=ticket-2"],
+                "every connection spends a fresh ticket")
         #expect(daemon.minted == 1, "the second connection reuses the live scoped token")
+        let urls = (daemon.requests + daemon.streamRequests).compactMap(\.url?.absoluteString)
+        #expect(!urls.contains { $0.contains("token=") || $0.contains("scoped-") || $0.contains("primary") },
+                "no URL carries a token")
         // The first stream delivered an event, so the reconnect waits the shortest delay.
         #expect(daemon.pauses.first == .seconds(1))
     }
 
-    @Test("A refused scoped token is minted once more and the stream reconnects")
+    @Test("A scoped token refused at the ticket mint is minted once more, then the stream opens")
     func remintsOn401() async {
         let daemon = EventDaemon()
+        daemon.forgotten = ["scoped-1"]
+        daemon.answers = [.events([EventDaemon.changed("lab", key: "draft")])]
+        let events = await collect(host(daemon), count: 1)
+        #expect(events.map(\.key) == ["draft"])
+        #expect(daemon.minted == 2)
+        #expect(daemon.ticketBearers.prefix(2) == ["Bearer scoped-1", "Bearer scoped-2"])
+        #expect(daemon.streamRequests.first?.url?.query == "ticket=ticket-1")
+    }
+
+    @Test("A refused stream (a spent ticket) reconnects with a fresh ticket and the same scoped token")
+    func freshTicketOnStream401() async {
+        let daemon = EventDaemon()
         daemon.answers = [
-            .status(401, #"{"code":"unauthorized","message":"unknown token"}"#),
+            .status(401, #"{"code":"unauthorized","message":"unknown ticket"}"#),
             .events([EventDaemon.changed("lab", key: "draft")]),
         ]
         let events = await collect(host(daemon), count: 1)
         #expect(events.map(\.key) == ["draft"])
-        #expect(daemon.minted == 2)
-        #expect(daemon.streamRequests.prefix(2).map { $0.url?.query } == ["token=scoped-1", "token=scoped-2"])
+        #expect(daemon.minted == 1)
+        #expect(daemon.streamRequests.prefix(2).map { $0.url?.query } == ["ticket=ticket-1", "ticket=ticket-2"])
+    }
+
+    @Test("A ticket mint still refused after one fresh scoped token opens no stream and stays bounded")
+    func refusedTicketIsReported() async {
+        let daemon = EventDaemon()
+        daemon.refuseAllTickets = true
+        let events = await collect(host(daemon), count: 1)
+        #expect(events.isEmpty)
+        #expect(daemon.streamRequests.isEmpty)
+        #expect(daemon.ticketBearers.count == 2 * ExtensionEventRetry.maxConsecutiveFailures,
+                "each attempt asks once, refreshes the scoped token once, and asks again")
+    }
+
+    @Test("An unknown extension (404 on the ticket mint) ends the stream without retrying")
+    func unknownExtensionEnds() async {
+        let daemon = EventDaemon()
+        daemon.unknownExtension = true
+        let events = await collect(host(daemon), count: 1)
+        #expect(events.isEmpty)
+        #expect(daemon.streamRequests.isEmpty)
+        #expect(daemon.ticketBearers.count == 1)
+        #expect(daemon.pauses.isEmpty)
     }
 
     @Test("Reconnects back off and stop after a bounded run of failures, ending the stream")

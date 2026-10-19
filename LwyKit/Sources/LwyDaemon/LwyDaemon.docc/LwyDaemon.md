@@ -12,7 +12,7 @@ one). Its transports never follow a redirect to another origin (``RedirectPolicy
 server-sent event stream through the same guards (``ServerSentEventParser``).
 
 The daemon's wire types (``ErrorBody``, ``ExtensionEntry``, ``ExtensionSnapshot``,
-``ScopedToken``, ``ExtensionEvent``, ``NavGroup``) are generated from the Rust contract in
+``ScopedToken``, ``StreamTicket``, ``ExtensionEvent``, ``NavGroup``) are generated from the Rust contract in
 lwy-design's `lwy-wire` crate; never edit `DaemonWire.generated.swift`.
 
 The workspace session's credential check, the extension host (registry, snapshots, bundle
