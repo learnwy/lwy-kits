@@ -7,7 +7,7 @@
 //!
 //! Failures are coalesced per component and class: the first failure after a quiet window is
 //! written at once, later ones inside the window only increase the count carried by the next
-//! event. A console polling with a stale token therefore adds at most one event per window
+//! event. A web app polling with a stale token therefore adds at most one event per window
 //! instead of filling the bounded stream. Counts still pending when traffic stops are not
 //! written, so a count is a lower bound and a missing event does not prove success.
 //!
