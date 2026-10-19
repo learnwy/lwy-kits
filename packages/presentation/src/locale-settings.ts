@@ -95,6 +95,16 @@ function regionWeek(region: string): RegionWeek {
   return info && Array.isArray(info.weekend) ? info : { firstDay: 1, weekend: [6, 7] };
 }
 
+/**
+ * A country's weekend days as `Date#getDay` numbers them (0 Sunday … 6 Saturday), from CLDR
+ * through `Intl.Locale`; Saturday and Sunday where the runtime has no week data. For a page that
+ * compares several countries' days (a meeting planner); the person's own weekend is
+ * `LocaleSettings.weekendDays`.
+ */
+export function regionWeekend(region: string): readonly number[] {
+  return regionWeek(region).weekend.map(fromIsoDay);
+}
+
 function regionHourCycle(region: string): HourCycle {
   const locale = regionLocale(region);
   const read = locale?.getHourCycles;

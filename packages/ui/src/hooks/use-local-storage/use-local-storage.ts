@@ -19,13 +19,15 @@ interface Slot<T> {
  * A top-level document keeps it in `localStorage`. A framed one (an extension page in the
  * console's sandboxed frame, which has no `localStorage`) keeps it in its host's per-extension
  * store under the same key: the value is `initial` until the store answers, and is written back
- * only once the page sets it.
+ * only once the page sets it. The third element says whether the stored value has been read
+ * (always true for `localStorage`): a page that derives or prunes data from the stored value
+ * waits for it, so it never acts on `initial` and then loses what the host held.
  */
 export function useLocalStorageValue<T>(
   key: StorageKey,
   initial: T,
   validate?: StorageValidator<T>,
-): [T, (v: T | ((p: T) => T)) => void] {
+): [T, (v: T | ((p: T) => T)) => void, boolean] {
   // Fixed for the document's lifetime, so the hooks below run in the same order every render.
   const [store] = useState(hostStore);
   const read = (k: StorageKey): Slot<T> =>
@@ -100,5 +102,5 @@ export function useLocalStorageValue<T>(
     },
     [key, initial, validate, store],
   );
-  return [state.value, set];
+  return [state.value, set, state.key === key && state.loaded];
 }

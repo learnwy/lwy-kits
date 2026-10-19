@@ -18,6 +18,16 @@ const { Markdown } = await loader.load('/src/components/markdown/markdown.tsx');
 
 const render = (source) => renderToStaticMarkup(createElement(Markdown, { source }));
 
+test('a heading offset nests embedded headings under the page’s, capped at h6', () => {
+  const html = renderToStaticMarkup(
+    createElement(Markdown, { source: '# One\n\n###### Six\n\n## Two', headingOffset: 1 }),
+  );
+  assert.match(html, /<h2[^>]*>One<\/h2>/);
+  assert.match(html, /<h3[^>]*>Two<\/h3>/);
+  assert.match(html, /<h6[^>]*>Six<\/h6>/);
+  assert.doesNotMatch(html, /<h1/);
+});
+
 test('Markdown drops forbidden tags and event handlers but keeps the content', () => {
   const html = render(
     [

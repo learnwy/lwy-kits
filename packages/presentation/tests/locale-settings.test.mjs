@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { preferenceDefaults, resolveLocaleSettings, systemRegion } from '@lwy/presentation';
+import {
+  preferenceDefaults,
+  regionWeekend,
+  resolveLocaleSettings,
+  systemRegion,
+} from '@lwy/presentation';
+
+test('each country has its own weekend days', () => {
+  assert.deepEqual([...regionWeekend('DE')].sort(), [0, 6]);
+  // Friday–Saturday where CLDR has it.
+  assert.deepEqual([...regionWeekend('SA')].sort(), [5, 6]);
+});
 
 const china = { language: 'en-US', timeZone: 'Asia/Shanghai' };
 

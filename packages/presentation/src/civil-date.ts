@@ -62,6 +62,34 @@ export function formatClockTime({ hour, minute }: ClockTime): string {
   return `${pad(hour)}:${pad(minute)}`;
 }
 
+const timeOfDayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * A wall-clock time in `locale` on the person's clock (`hourCycle` from the global settings):
+ * `9:30 PM` / `21:30` in English, the locale's own day period in other languages. A time of day
+ * has no zone: it is formatted at a fixed
+ * UTC date, so no zone or daylight-saving change can move it.
+ */
+export function formatTimeOfDay(
+  { hour, minute }: ClockTime,
+  locale: string,
+  hourCycle: 'h12' | 'h23',
+): string {
+  const key = `${locale}|${hourCycle}`;
+  let format = timeOfDayFormats.get(key);
+  if (format === undefined) {
+    // A 24-hour clock pads the hour (`00:05`); a 12-hour one does not (`12:05 AM`).
+    format = new Intl.DateTimeFormat(locale, {
+      hour: hourCycle === 'h23' ? '2-digit' : 'numeric',
+      minute: '2-digit',
+      hourCycle,
+      timeZone: 'UTC',
+    });
+    timeOfDayFormats.set(key, format);
+  }
+  return format.format(Date.UTC(2000, 0, 1, hour, minute));
+}
+
 /** `H:MM` or `HH:MM` (24-hour) as a time of day; `undefined` for anything else. */
 export function parseClockTime(text: string): ClockTime | undefined {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text.trim());

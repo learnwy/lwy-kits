@@ -7,6 +7,9 @@
  *     <div class="utility-results"><h3>…</h3>…</div>
  *   </section>
  *
+ * A tool nested under its own tab heading keeps its heading levels in order and names the title
+ * style instead: `utility-editor-title`, `utility-results-title`.
+ *
  * with `utility-help`, `utility-examples`, `utility-error`, `utility-empty`, `utility-select`,
  * `utility-input-action`, and `utility-checker` (a transparency checkerboard) for the parts
  * inside a pane. Side by side, a workbench whose
@@ -35,7 +38,10 @@
   border-left: 1px solid var(--border);
   background: var(--panel);
 }
-.utility-editor h2 {
+/* A pane title is styled by class wherever the heading level differs (a tool under a tab's own
+   heading uses `<h3 class="utility-editor-title">`); the bare `h2`/`h3` forms are the default. */
+.utility-editor h2,
+.utility-editor-title {
   font-size: 18px;
   line-height: 1.3;
   font-weight: 600;
@@ -73,7 +79,8 @@
 .utility-error:empty {
   display: none;
 }
-.utility-results h3 {
+.utility-results h3,
+.utility-results-title {
   color: var(--fg-muted);
   font-size: 12px;
   font-weight: 600;

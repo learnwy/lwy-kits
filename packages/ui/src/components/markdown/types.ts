@@ -6,4 +6,9 @@ export interface MarkdownProps {
    * `[Install](#install)` reach it. Off by default.
    */
   headingIds?: boolean;
+  /**
+   * Levels added to every heading, so embedded content sits under the page's own headings
+   * (`1` turns `#` into an `h2`); capped at `h6`. Default 0.
+   */
+  headingOffset?: number;
 }

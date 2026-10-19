@@ -41,9 +41,20 @@ export class BoundaryDirectory {
     };
   };
 
-  /** Starts the read unless one is in flight or has succeeded; a failed read is retried. */
+  /**
+   * Starts the first read unless one is in flight or has settled. A failed read is NOT retried
+   * here: a consumer that mounts while the list is in `error` (a page the shell holds until the
+   * list settles) would otherwise start a read, see `loading`, unmount, and mount again on the
+   * failure, a request loop. `retry()` reads again on a person's request.
+   */
   ensure(): void {
-    if (this.inFlight || this.state.status === 'ready') return;
+    if (this.inFlight || this.state.status !== 'loading') return;
+    this.read();
+  }
+
+  /** Reads again after a failure (a Retry button); does nothing while a read is in flight. */
+  retry(): void {
+    if (this.inFlight) return;
     this.read();
   }
 

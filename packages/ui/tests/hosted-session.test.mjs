@@ -136,17 +136,18 @@ test('a framed page keeps its values in the host store under the same keys', asy
   const seen = [];
   let setOrder;
   function Probe() {
-    const [prefs] = useLocalStorageValue(keys.prefs, { zones: [] });
+    const [prefs, , loaded] = useLocalStorageValue(keys.prefs, { zones: [] });
     const [order, set] = useLocalStorageValue(keys.order, 'newest');
     setOrder = set;
-    seen.push({ prefs, order });
+    seen.push({ prefs, order, loaded });
     return null;
   }
   const root = await render(Probe);
-  // The stored document replaces the initial value once the host answers; an absent key keeps
-  // its initial value, and nothing is written back until the page sets a value.
-  assert.deepEqual(seen[0], { prefs: { zones: [] }, order: 'newest' });
-  assert.deepEqual(seen.at(-1), { prefs: { zones: ['UTC'] }, order: 'newest' });
+  // The stored document replaces the initial value once the host answers, and `loaded` says
+  // so; an absent key keeps its initial value, and nothing is written back until the page sets
+  // a value.
+  assert.deepEqual(seen[0], { prefs: { zones: [] }, order: 'newest', loaded: false });
+  assert.deepEqual(seen.at(-1), { prefs: { zones: ['UTC'] }, order: 'newest', loaded: true });
   assert.deepEqual(storeWrites, []);
   await act(async () => setOrder('oldest'));
   await settle();

@@ -57,7 +57,7 @@ test('one read serves every consumer and moves from loading to ready', async () 
   });
 });
 
-test('a failed read reports error with the fallback list and is retried by the next consumer', async () => {
+test('a failed read reports error with the fallback list and reads again only on retry', async () => {
   const responses = [new Response(null, { status: 503 }), Response.json(ROWS.slice(0, 2))];
   let reads = 0;
   const directory = new BoundaryDirectory(async () => responses[reads++]);
@@ -69,7 +69,12 @@ test('a failed read reports error with the fallback list and is retried by the n
     status: 'error',
     boundaries: [{ boundary: 'base', edition: 'oss' }],
   });
+  // Consumers mounting after the failure do not read again (that was a request loop).
   directory.ensure();
+  directory.ensure();
+  await new Promise((done) => setTimeout(done));
+  assert.equal(reads, 1);
+  directory.retry();
   await new Promise((done) => setTimeout(done));
   assert.equal(reads, 2);
   assert.deepEqual(seen, ['error', 'loading', 'ready']);

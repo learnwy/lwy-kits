@@ -8,6 +8,7 @@ import {
   formatCivilDate,
   formatClockTime,
   formatOffset,
+  formatTimeOfDay,
   hasTransition,
   hostTimeZone,
   isCivilDay,
@@ -128,6 +129,15 @@ test('dates and clock times parse only when real, and print zero-padded', () => 
   assert.equal(parseClockTime('24:00'), undefined);
   assert.equal(parseClockTime('12:60'), undefined);
   assert.equal(formatClockTime({ hour: 7, minute: 3 }), '07:03');
+  // A time of day on the person's clock, in their language; midnight and noon included.
+  assert.equal(formatTimeOfDay({ hour: 21, minute: 30 }, 'en', 'h23'), '21:30');
+  assert.match(formatTimeOfDay({ hour: 21, minute: 30 }, 'en', 'h12'), /^9:30\sPM$/);
+  assert.match(formatTimeOfDay({ hour: 0, minute: 5 }, 'en', 'h12'), /^12:05\sAM$/);
+  assert.equal(formatTimeOfDay({ hour: 0, minute: 5 }, 'zh-CN', 'h23'), '00:05');
+  assert.notEqual(
+    formatTimeOfDay({ hour: 21, minute: 30 }, 'zh-CN', 'h12'),
+    formatTimeOfDay({ hour: 21, minute: 30 }, 'zh-CN', 'h23'),
+  );
   assert.deepEqual(shiftDate({ year: 2026, month: 12, day: 31 }, 1), {
     year: 2027,
     month: 1,

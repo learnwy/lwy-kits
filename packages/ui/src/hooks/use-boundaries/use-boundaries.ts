@@ -5,7 +5,7 @@
 // Every consumer in a document shares one read per API session token: the request goes through
 // the session adapter (so under a native host it travels through the host), and a token change
 // starts a fresh read that shows the previous list until it settles.
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useApi, useApiSession } from '#ui/hooks/use-api';
 import { BoundaryDirectory } from './boundary-directory';
 import type { BoundaryList, BoundaryRef } from './types';
@@ -34,6 +34,17 @@ export function useBoundaryList(): BoundaryList {
   const list = useSyncExternalStore(directory.subscribe, directory.snapshot, directory.snapshot);
   useEffect(() => directory.ensure(), [directory]);
   return list;
+}
+
+/**
+ * Reads the boundary list again after a failure, for a Retry control beside an `error` list.
+ * Every consumer of the document's list sees the new read.
+ */
+export function useBoundaryRetry(): () => void {
+  const { token } = useApiSession();
+  const request = useApi('base');
+  const directory = directoryFor(token, request);
+  return useCallback(() => directory.retry(), [directory]);
 }
 
 /**

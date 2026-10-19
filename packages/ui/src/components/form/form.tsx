@@ -150,16 +150,20 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
   );
 }
 
+// The calendar widget works in local calendar dates, so these three convert between its Dates and
+// the picker's YYYY-MM-DD value through local components. They are the DatePicker's own: a page's
+// "today" comes from `civilDayIn(clock.now(), useLocaleSettings().timeZone)` (@lwy/presentation),
+// never from `new Date(now)` in the machine's zone.
+
 /** Parse YYYY-MM-DD to a local Date (midnight local; no UTC shift). */
-export function parseLocal(ymd: string): Date {
+function parseLocal(ymd: string): Date {
   const [y, m, d] = ymd.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
 
-/** If date (YYYY-MM-DD) is Sat/Sun, move back to Friday; else unchanged. Pure/testable.
- * Timezone-safe: parses + formats via local Y/M/D components, never toISOString (which
- * would shift the date across the UTC boundary in non-UTC zones). */
-export function snapToWorkday(ymd: string): string {
+/** If date (YYYY-MM-DD) is Sat/Sun, move back to Friday; else unchanged. Never toISOString
+ * (which would shift the date across the UTC boundary in non-UTC zones). */
+function snapToWorkday(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number);
   const date = new Date(y, m - 1, d); // local midnight
   const day = date.getDay(); // 0 Sun … 6 Sat
@@ -169,6 +173,6 @@ export function snapToWorkday(ymd: string): string {
 }
 
 /** YYYY-MM-DD from local date components (no UTC shift). */
-export function fmtLocal(d: Date): string {
+function fmtLocal(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
