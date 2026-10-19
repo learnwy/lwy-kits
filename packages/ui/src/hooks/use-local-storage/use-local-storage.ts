@@ -68,9 +68,11 @@ export function useLocalStorageValue<T>(
     };
   }, [key, store]);
   useEffect(() => {
-    if (state.key !== key) return;
+    // Only a value the page set is written: reading must never replace what is stored (a stored
+    // value that does not parse would otherwise be overwritten by `initial` on mount).
+    if (state.key !== key || !state.dirty) return;
     if (store) {
-      if (state.dirty) store.set(key, state.value).catch(() => undefined);
+      store.set(key, state.value).catch(() => undefined);
       return;
     }
     try {

@@ -88,6 +88,10 @@
     "expires_in": 3600,
     "token": "abababababababababababababababababababababababababababababababab"
   },
+  "streamTicket": {
+    "expires_in": 30,
+    "ticket": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+  },
   "storeChanged": {
     "extension": "lab",
     "key": "draft",

@@ -197,3 +197,15 @@ export interface ScopedToken {
    */
   expires_in: number;
 }
+
+/**
+ * A one-use ticket for one extension's event stream (`POST /api/ext/<id>/events/ticket` with the
+ * primary or that extension's scoped token as the bearer). The host passes it once as `?ticket=`
+ * on `GET /api/ext/<id>/events`, so no token ever rides in a URL; every reconnect mints another.
+ */
+export interface StreamTicket {
+  /** The ticket, valid for one stream request to the extension it was minted for. */
+  ticket: string;
+  /** Seconds until the ticket expires unused. */
+  expires_in: number;
+}
