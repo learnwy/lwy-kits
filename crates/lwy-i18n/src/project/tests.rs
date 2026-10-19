@@ -86,7 +86,7 @@ fn web_dictionaries_import_their_includes_and_check_clean_after_generate() {
     );
     let feature = &plan.outputs[0].text;
     assert!(
-        feature.contains("import { pageMessages } from '../i18n/page.strings';\n"),
+        feature.contains("import { pageMessages } from '@/i18n/page.strings';\n"),
         "{feature}"
     );
     assert!(

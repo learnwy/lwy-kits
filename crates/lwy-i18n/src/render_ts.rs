@@ -7,7 +7,7 @@
 //! // Do not edit: change the catalog and run `make i18n`.
 //!
 //! import type { TranslationDictionary } from '@lwy/presentation';
-//! import { pageMessages } from '../../features/i18n/page.strings';
+//! import { pageMessages } from '@/features/i18n/page.strings';
 //!
 //! export const featureMessages = {
 //!   ...pageMessages,
@@ -35,12 +35,12 @@ pub fn export_name(catalog: &Catalog, file_name: &str) -> String {
         .unwrap_or_else(|| default_export(file_name))
 }
 
-/// An included dictionary: its export and the relative module specifier that provides it.
+/// An included dictionary: its export and the module specifier that provides it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Import {
     /// The included module's export.
     pub export: String,
-    /// The module specifier, relative and without an extension (`./page.strings`).
+    /// The module specifier without an extension (`./page.strings`, `@/features/x/x.strings`).
     pub module: String,
 }
 
@@ -107,24 +107,31 @@ pub fn render_dictionary(d: &Dictionary<'_>) -> String {
     out
 }
 
-/// The relative module specifier from the directory `from_dir` to the module `to` (both
-/// relative to the same root, `/`-separated), without its `.ts` extension.
-pub fn module_specifier(from_dir: &str, to: &str) -> String {
+/// The module specifier from the directory `from_dir` to the module `to` (both relative to the
+/// same root, `/`-separated), without its `.ts` extension. A module in the same directory is
+/// `./name`; any other is named through the app alias, `@/<path below src/>`, against the nearest
+/// `src/` above `from_dir` (lwy-standards `no-parent-import`: no specifier contains `..`). A
+/// module outside that `src/` has no such name, which is an error.
+pub fn module_specifier(from_dir: &str, to: &str) -> Result<String, String> {
     let from: Vec<&str> = from_dir.split('/').filter(|s| !s.is_empty()).collect();
+    let to = to.strip_suffix(".ts").unwrap_or(to);
     let to_parts: Vec<&str> = to.split('/').collect();
-    let common = from
-        .iter()
-        .zip(&to_parts)
-        .take_while(|(a, b)| a == b)
-        .count();
-    let ups = from.len() - common;
-    let rest = to_parts[common..].join("/");
-    let rest = rest.strip_suffix(".ts").unwrap_or(&rest);
-    if ups == 0 {
-        format!("./{rest}")
-    } else {
-        format!("{}{rest}", "../".repeat(ups))
+    if to_parts.len() == from.len() + 1 && to_parts[..from.len()] == from[..] {
+        return Ok(format!("./{}", to_parts[from.len()]));
     }
+    let Some(src) = from.iter().rposition(|segment| *segment == "src") else {
+        return Err(format!(
+            "`{to}` is outside the importing catalog's folder, and no `src/` above it gives an `@/` name"
+        ));
+    };
+    let root = &from[..=src];
+    if to_parts.len() <= root.len() || to_parts[..root.len()] != *root {
+        return Err(format!(
+            "`{to}` is outside `{}`, so `@/` cannot name it",
+            root.join("/")
+        ));
+    }
+    Ok(format!("@/{}", to_parts[root.len()..].join("/")))
 }
 
 #[cfg(test)]
@@ -141,17 +148,35 @@ mod tests {
     }
 
     #[test]
-    fn module_specifiers_are_relative_and_extensionless() {
-        assert_eq!(module_specifier("a/b", "a/b/c.strings.ts"), "./c.strings");
+    fn module_specifiers_are_same_folder_or_the_app_alias_and_extensionless() {
+        let spec = |from: &str, to: &str| module_specifier(from, to).unwrap();
+        assert_eq!(spec("a/b", "a/b/c.strings.ts"), "./c.strings");
+        assert_eq!(spec("", "d.strings.ts"), "./d.strings");
+        // Another folder: named from the nearest src/ above the importer, never with `..`.
         assert_eq!(
-            module_specifier("a/b", "a/x/c.strings.ts"),
-            "../x/c.strings"
+            spec(
+                "web/app/src/features/x",
+                "web/app/src/features/y/y.strings.ts"
+            ),
+            "@/features/y/y.strings"
         );
         assert_eq!(
-            module_specifier("a/b/c", "d.strings.ts"),
-            "../../../d.strings"
+            spec(
+                "web/app/src/lessons/sort",
+                "web/app/src/lessons/input.strings.ts"
+            ),
+            "@/lessons/input.strings"
         );
-        assert_eq!(module_specifier("", "d.strings.ts"), "./d.strings");
+        assert_eq!(
+            spec("web/app/src/a", "web/app/src/b.strings.ts"),
+            "@/b.strings"
+        );
+    }
+
+    #[test]
+    fn a_module_outside_the_importers_src_has_no_name() {
+        assert!(module_specifier("a/b", "a/x/c.strings.ts").is_err());
+        assert!(module_specifier("web/app/src/x", "web/other/src/y.strings.ts").is_err());
     }
 
     #[test]

@@ -101,10 +101,13 @@ fn dictionary(
     let mut includes = Vec::new();
     for inc in &catalog.include {
         match join(dir_of(path), inc).filter(|p| catalogs.contains_key(p)) {
-            Some(target) => includes.push(Import {
-                export: export_name(&catalogs[&target].0, file_name(&target)),
-                module: module_specifier(dir_of(path), &dictionary_path(&target)),
-            }),
+            Some(target) => match module_specifier(dir_of(path), &dictionary_path(&target)) {
+                Ok(module) => includes.push(Import {
+                    export: export_name(&catalogs[&target].0, file_name(&target)),
+                    module,
+                }),
+                Err(e) => errors.push(format!("{path}: include `{inc}`: {e}")),
+            },
             None => errors.push(format!(
                 "{path}: include `{inc}` is not a web catalog of this manifest"
             )),
