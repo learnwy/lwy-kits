@@ -35,7 +35,24 @@ currencies for every country, plus the date order, mobile number format, and pos
 pattern where a cited source gives them. Names are not stored;
 ``Country/localizedName(in:)`` asks `Locale`.
 
+## Regional settings
+
+``RegionalSettings`` holds the person-wide regional preferences beside the language: country,
+time zone, currency, units, temperature, clock, and first day of the week, each a choice of the
+web vocabulary with `system` included. The choices come from the country table (codes, zones
+plus `UTC`, legal tenders); ``RegionalSettings/load(_:)`` reads them from `UserDefaults` under
+each ``RegionalField/storageKey``, and a stored value outside the vocabulary reads as `system`.
+
 ## Topics
+
+### Regional settings
+
+- ``RegionalSettings``
+- ``RegionalField``
+- ``MeasurementPreference``
+- ``TemperaturePreference``
+- ``HourCyclePreference``
+- ``WeekStartPreference``
 
 ### Countries
 

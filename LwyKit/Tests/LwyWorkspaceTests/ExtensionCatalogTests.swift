@@ -6,6 +6,10 @@ import Testing
 
 @Suite("Extension registry decoding and page URLs")
 struct ExtensionCatalogTests {
+    /// The regional hint parameters, in order, and their values when every choice is `system`.
+    private static let regionalNames = ["region", "tz", "currency", "units", "temp", "hour", "week"]
+    private static let regionalSystem = Array(repeating: "system", count: regionalNames.count)
+
     private let registry = """
     [{"id":"canteen","boundary":"work","edition":"internal",
       "service":{"host":"127.0.0.1","port":7801,"serve":"canteen","listening":true},
@@ -55,13 +59,30 @@ struct ExtensionCatalogTests {
         #expect(parts.path == "/canteen-app/")
         #expect(url.fragment == "today")
         let items = try #require(parts.queryItems)
-        #expect(items.map(\.name) == ["view", "embedded", "mode", "palette", "lang"])
-        #expect(items.map(\.value) == ["week", "1", "dark", "tide", "en"])
+        #expect(items.map(\.name) == ["view", "embedded", "mode", "palette", "lang"] + Self.regionalNames)
+        #expect(items.map(\.value) == ["week", "1", "dark", "tide", "en"] + Self.regionalSystem)
         // Only absolute paths on the origin: a scheme-relative or foreign location is refused.
         let foreign = ExtensionFeatureEntry.fixture(id: "x", menu: "x", path: "//evil.example/", group: "work")
         #expect(ExtensionCatalog.url(for: foreign, baseURL: base, presentation: hint) == nil)
         let relative = ExtensionFeatureEntry.fixture(id: "x", menu: "x", path: "canteen", group: "work")
         #expect(ExtensionCatalog.url(for: relative, baseURL: base, presentation: hint) == nil)
+    }
+
+    @Test("A hint name the feature path already carries appears once, with the hint's value")
+    func hintReplacesSameName() throws {
+        let base = try #require(URL(string: "http://127.0.0.1:3456"))
+        let hint = EmbeddedPresentation(theme: .dark, palette: .tide, language: .english)
+        let feature = ExtensionFeatureEntry.fixture(id: "x", menu: "x", path: "/ext/x/x.html?lang=zh-CN&tool=a&mode=light",
+                                                    group: "tools")
+        let url = try #require(ExtensionCatalog.url(for: feature, baseURL: base, presentation: hint))
+        let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        #expect(items.filter { $0.name == "lang" }.map(\.value) == ["en"])
+        #expect(items.filter { $0.name == "mode" }.map(\.value) == ["dark"])
+        #expect(items.first?.name == "tool")
+        let offline = ExtensionCatalog.offlineURL(for: feature, document: URL(fileURLWithPath: "/tmp/x.html"),
+                                                  presentation: hint)
+        let offlineItems = try #require(URLComponents(url: offline, resolvingAgainstBaseURL: false)?.queryItems)
+        #expect(offlineItems.filter { $0.name == "lang" }.map(\.value) == ["en"])
     }
 
     @Test("Offline, the cached document keeps the feature path's query and fragment ahead of the hint")
@@ -75,14 +96,14 @@ struct ExtensionCatalogTests {
             return try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
         }
         let json = try page("/ext/tool-json/utilities.html?tool=json#tree")
-        #expect(json.queryItems?.map(\.name) == ["tool", "embedded", "mode", "palette", "lang"])
-        #expect(json.queryItems?.map(\.value) == ["json", "1", "light", "cobalt", "zh-CN"])
+        #expect(json.queryItems?.map(\.name) == ["tool", "embedded", "mode", "palette", "lang"] + Self.regionalNames)
+        #expect(json.queryItems?.map(\.value) == ["json", "1", "light", "cobalt", "zh-CN"] + Self.regionalSystem)
         #expect(json.fragment == "tree")
         // Two features sharing the bundle open different pages.
         #expect(try page("/ext/tool-diff/utilities.html?tool=diff").queryItems?.first?.value == "diff")
         // Without a query the hint is the whole query, as before.
         let bare = try page("/ext/lab/algorithm-lab.html")
-        #expect(bare.queryItems?.map(\.name) == ["embedded", "mode", "palette", "lang"])
+        #expect(bare.queryItems?.map(\.name) == ["embedded", "mode", "palette", "lang"] + Self.regionalNames)
         #expect(bare.fragment == nil)
     }
 

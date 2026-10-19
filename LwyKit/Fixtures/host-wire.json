@@ -12,9 +12,16 @@
     "download"
   ],
   "presentation": {
+    "currency": "system",
+    "hourCycle": "h23",
     "language": "zh-CN",
+    "measurement": "metric",
     "mode": "dark",
-    "palette": "tide"
+    "palette": "tide",
+    "region": "CN",
+    "temperature": "system",
+    "timeZone": "Asia/Shanghai",
+    "weekStart": "monday"
   },
   "callRequest": {
     "args": [

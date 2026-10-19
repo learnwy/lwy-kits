@@ -3,13 +3,19 @@ import LwyDaemon
 @testable import LwyWorkspace
 import Testing
 
+/// The presentation of the Rust fixture (`Fixtures/host-wire.json`).
+private let fixturePresentation = HostPresentation(
+    currency: "system", hourCycle: "h23", language: "zh-CN", measurement: "metric", mode: .dark, palette: "tide",
+    region: "CN", temperature: "system", timeZone: "Asia/Shanghai", weekStart: "monday"
+)
+
 /// Records what a page asked for; answers with fixed values.
 @MainActor
 private final class RecordingServices: ExtensionHostServices {
     var log: [String] = []
     var stored: [String: JSONValue] = [:]
 
-    func presentation() -> HostPresentation { HostPresentation(language: "zh-CN", mode: .dark, palette: "tide") }
+    func presentation() -> HostPresentation { fixturePresentation }
 
     func call(path: String, init callInit: HostCallInit) async throws -> HostCallResult {
         let headers = (callInit.headers ?? [:]).map { "\($0.key)=\($0.value)" }.sorted().joined(separator: ",")
@@ -80,8 +86,12 @@ struct ExtensionHostProtocolTests {
         let services = RecordingServices()
         let presentation = await ExtensionHostProtocol.dispatch(request(1, "presentation", []), services: services)
         #expect(presentation?.ok == true)
-        #expect(presentation?.result == .object(["language": .string("zh-CN"), "mode": .string("dark"),
-                                                 "palette": .string("tide")]))
+        #expect(presentation?.result == .object([
+            "currency": .string("system"), "hourCycle": .string("h23"), "language": .string("zh-CN"),
+            "measurement": .string("metric"), "mode": .string("dark"), "palette": .string("tide"),
+            "region": .string("CN"), "temperature": .string("system"), "timeZone": .string("Asia/Shanghai"),
+            "weekStart": .string("monday"),
+        ]))
 
         let call = await ExtensionHostProtocol.dispatch(
             request(2, "call", ["/api/canteen/menu", ["method": "POST", "body": "{}"]]), services: services
@@ -148,7 +158,7 @@ struct HostWireParityTests {
         let fixtures = try HostWireFixtures.load()
         #expect(fixtures["methods"] == .array(HostMethod.allCases.map { .string($0.rawValue) }))
         let presentation = try JSONDecoder().decode(HostPresentation.self, from: HostWireFixtures.data("presentation"))
-        #expect(presentation == HostPresentation(language: "zh-CN", mode: .dark, palette: "tide"))
+        #expect(presentation == fixturePresentation)
         let call = try JSONDecoder().decode(HostRequest.self, from: HostWireFixtures.data("callRequest"))
         #expect(call.lwyHost == HostWire.hostProtocol && call.kind == .request && call.method == .call && call.id == 7)
         let callInit: HostCallInit = try #require(call.args.last).decode()

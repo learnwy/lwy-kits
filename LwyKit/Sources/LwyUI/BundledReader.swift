@@ -141,6 +141,7 @@ public struct BundledReaderView: View {
     @AppStorage(ThemeStorage.key) private var theme = AppTheme.system.rawValue
     @AppStorage(AppPalette.storageKey) private var palette = AppPalette.cobalt.rawValue
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
+    private var regional = RegionalSettingsStorage()
 
     /// - Parameters:
     ///   - document: The bundled HTML file, or `nil` when the bundle does not contain it.
@@ -158,7 +159,8 @@ public struct BundledReaderView: View {
         if let document, !failed {
             BundledReaderWebView(document: document, failed: $failed,
                                  presentation: EmbeddedPresentation(themeValue: theme, paletteValue: palette,
-                                                                    languageValue: language))
+                                                                    languageValue: language,
+                                                                    regional: regional.settings))
         } else {
             ContentUnavailableView {
                 Label { unavailableTitle } icon: { icon.image }

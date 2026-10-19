@@ -6,7 +6,8 @@
 //   LwyCore       Pure value types, formatting, settings storage, `LwyLog` (per-subsystem
 //                 `os.Logger` under a codes-and-counts privacy rule), the injected clock
 //                 (`LwyClock`), the one Keychain store (`KeychainStore`), and the generated
-//                 country reference table (`Country.all`, from lwy-design). Zero dependencies.
+//                 country reference table (`Country.all`, from lwy-design), and the person-wide
+//                 regional preferences validated against it (`RegionalSettings`). Zero dependencies.
 //   LwyI18n       Localization mechanics: `L.key` / `L.string`, `AppLanguage`, locale application.
 //                 It holds no strings; a product registers the bundle of its own catalog with
 //                 `L.register(bundle:)` at startup.
@@ -43,7 +44,7 @@ let package = Package(
     targets: [
         .target(name: "LwyCore"),
         .target(name: "LwyI18n"),
-        .target(name: "LwyDesign", dependencies: ["LwyI18n"]),
+        .target(name: "LwyDesign", dependencies: ["LwyCore", "LwyI18n"]),
         .target(name: "LwyUI", dependencies: ["LwyCore", "LwyI18n", "LwyDesign"]),
         .target(name: "LwyDaemon", dependencies: ["LwyCore"]),
         .target(name: "LwyWorkspace", dependencies: ["LwyCore", "LwyI18n", "LwyDesign", "LwyUI", "LwyDaemon"]),
@@ -51,9 +52,9 @@ let package = Package(
         .target(name: "LwyTestStrings", dependencies: ["LwyI18n"], resources: [.process("Resources")]),
         .testTarget(name: "LwyCoreTests", dependencies: ["LwyCore"]),
         .testTarget(name: "LwyI18nTests", dependencies: ["LwyI18n", "LwyTestStrings"]),
-        .testTarget(name: "LwyDesignTests", dependencies: ["LwyDesign", "LwyTestStrings"]),
+        .testTarget(name: "LwyDesignTests", dependencies: ["LwyCore", "LwyDesign", "LwyTestStrings"]),
         .testTarget(name: "LwyUITests", dependencies: ["LwyUI", "LwyDesign"]),
         .testTarget(name: "LwyDaemonTests", dependencies: ["LwyDaemon"]),
-        .testTarget(name: "LwyWorkspaceTests", dependencies: ["LwyWorkspace", "LwyUI", "LwyDaemon", "LwyTestStrings"]),
+        .testTarget(name: "LwyWorkspaceTests", dependencies: ["LwyCore", "LwyWorkspace", "LwyUI", "LwyDaemon", "LwyTestStrings"]),
     ]
 )

@@ -1,28 +1,40 @@
 import Foundation
+import LwyCore
 import LwyI18n
 
 /// The presentation hint a native host passes to an embedded web document, in the same grammar
 /// the console uses for its iframes (docs/arch/05-web-base.md): `embedded=1` plus
-/// `mode=system|light|dark`, `palette=cobalt|tide|slate|plum`, and `lang=system|en|zh-CN`.
-/// It carries presentation only, never credentials, tokens, or identity.
+/// `mode=system|light|dark`, `palette=cobalt|tide|slate|plum`, `lang=system|en|zh-CN`, and the
+/// regional preferences (``regionalParameters``: `region`, `tz`, `currency`, `units`, `temp`,
+/// `hour`, `week`). It carries presentation only, never credentials, tokens, or identity.
 public struct EmbeddedPresentation: Equatable, Sendable {
     public var theme: AppTheme
     public var palette: AppPalette
     public var language: AppLanguage
+    public var regional: RegionalSettings
 
-    public init(theme: AppTheme, palette: AppPalette, language: AppLanguage) {
+    public init(theme: AppTheme, palette: AppPalette, language: AppLanguage, regional: RegionalSettings = .system) {
         self.theme = theme
         self.palette = palette
         self.language = language
+        self.regional = regional
     }
 
     /// Accepts the raw `@AppStorage` strings of the settings keys; an unknown value falls back to
     /// the same default the settings use.
-    public init(themeValue: String, paletteValue: String, languageValue: String) {
+    public init(themeValue: String, paletteValue: String, languageValue: String,
+                regional: RegionalSettings = .system) {
         self.init(theme: AppTheme(rawValue: themeValue) ?? .system,
                   palette: AppPalette(rawValue: paletteValue) ?? .cobalt,
-                  language: AppLanguage(rawValue: languageValue) ?? .system)
+                  language: AppLanguage(rawValue: languageValue) ?? .system,
+                  regional: regional)
     }
+
+    /// The query parameter of each regional preference (the web `presentationHintParameters`).
+    public static let regionalParameters: [(field: RegionalField, name: String)] = [
+        (.region, "region"), (.timeZone, "tz"), (.currency, "currency"), (.measurement, "units"),
+        (.temperature, "temp"), (.hourCycle, "hour"), (.weekStart, "week"),
+    ]
 
     /// The web vocabulary names Simplified Chinese `zh-CN`; Apple stores `zh-Hans`.
     public var webLanguage: String { Self.webLanguage(language) }
@@ -40,6 +52,7 @@ public struct EmbeddedPresentation: Equatable, Sendable {
     public var queryItems: [URLQueryItem] {
         [URLQueryItem(name: "embedded", value: "1"), URLQueryItem(name: "mode", value: theme.rawValue),
          URLQueryItem(name: "palette", value: palette.rawValue), URLQueryItem(name: "lang", value: webLanguage)]
+            + Self.regionalParameters.map { URLQueryItem(name: $0.name, value: regional[$0.field]) }
     }
 
     /// The document URL with this hint as its whole query, keeping an optional fragment (the
@@ -60,15 +73,23 @@ public struct EmbeddedPresentation: Equatable, Sendable {
         guard let items = probe.queryItems, !items.isEmpty else { return false }
         var seen = Set<String>()
         for item in items {
-            guard seen.insert(item.name).inserted, let value = item.value else { return false }
-            switch item.name {
-            case "embedded": if value != "1" { return false }
-            case "mode": if AppTheme(rawValue: value) == nil { return false }
-            case "palette": if AppPalette(rawValue: value) == nil { return false }
-            case "lang": if !AppLanguage.allCases.map(webLanguage).contains(value) { return false }
-            default: return false
-            }
+            guard seen.insert(item.name).inserted, let value = item.value,
+                  let accepts = hintValues[item.name], accepts(value) else { return false }
         }
         return seen.contains("embedded")
     }
+
+    /// The validator of each hint parameter's value; a name absent here is not part of the hint.
+    private static let hintValues: [String: @Sendable (String) -> Bool] = {
+        var values: [String: @Sendable (String) -> Bool] = [
+            "embedded": { $0 == "1" },
+            "mode": { AppTheme(rawValue: $0) != nil },
+            "palette": { AppPalette(rawValue: $0) != nil },
+            "lang": { AppLanguage.allCases.map(webLanguage).contains($0) },
+        ]
+        for (field, name) in regionalParameters {
+            values[name] = { field.accepts($0) }
+        }
+        return values
+    }()
 }

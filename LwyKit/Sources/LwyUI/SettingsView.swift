@@ -45,6 +45,7 @@ public struct SettingsView: View {
                     ForEach(AppLanguage.allCases, id: \.self) { Text($0.label).tag($0) }
                 } label: { Text(L.key(.settingsLanguage)) }
             }
+            RegionalSettingsSection()
             if let accessory {
                 Section { accessory }
             }

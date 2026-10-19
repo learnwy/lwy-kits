@@ -137,19 +137,42 @@ public enum HostMode: String, Codable, CaseIterable, Sendable {
     case dark
 }
 
-/// Presentation the host asks the page to follow; the vocabulary of `@lwy/presentation`.
+/// Presentation the host asks the page to follow; the vocabulary of `@lwy/presentation`. The
+/// regional preferences are the person's choices, `system` included: a page resolves `system`
+/// against its own platform, the same machine as the host's.
 public struct HostPresentation: Codable, Equatable, Sendable {
+    /// The currency, an ISO 4217 code, or `system`.
+    public let currency: String?
+    /// `h12`, `h23`, or `system`.
+    public let hourCycle: String?
     /// The web language tag (`en`, `zh-CN`).
     public let language: String?
+    /// `metric`, `us`, `imperial`, or `system`.
+    public let measurement: String?
     /// The color mode.
     public let mode: HostMode?
     /// The palette id.
     public let palette: String?
+    /// The country, an ISO 3166-1 alpha-2 code, or `system`.
+    public let region: String?
+    /// `celsius`, `fahrenheit`, or `system`.
+    public let temperature: String?
+    /// The time zone, an IANA id, or `system`.
+    public let timeZone: String?
+    /// `monday`, `sunday`, `saturday`, or `system`.
+    public let weekStart: String?
 
-    public init(language: String? = nil, mode: HostMode? = nil, palette: String? = nil) {
+    public init(currency: String? = nil, hourCycle: String? = nil, language: String? = nil, measurement: String? = nil, mode: HostMode? = nil, palette: String? = nil, region: String? = nil, temperature: String? = nil, timeZone: String? = nil, weekStart: String? = nil) {
+        self.currency = currency
+        self.hourCycle = hourCycle
         self.language = language
+        self.measurement = measurement
         self.mode = mode
         self.palette = palette
+        self.region = region
+        self.temperature = temperature
+        self.timeZone = timeZone
+        self.weekStart = weekStart
     }
 }
 

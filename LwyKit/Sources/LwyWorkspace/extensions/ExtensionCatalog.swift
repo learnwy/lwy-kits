@@ -69,8 +69,16 @@ public enum ExtensionCatalog {
         try JSONDecoder().decode([TolerantEntry].self, from: data).map(\.entry)
     }
 
+    /// The manifest path's own query with the presentation hint: a name the hint sets replaces the
+    /// path's item of that name instead of appearing twice (as the web `embeddedPath` does).
+    static func query(_ own: [URLQueryItem]?, with presentation: EmbeddedPresentation) -> [URLQueryItem] {
+        let hint = presentation.queryItems
+        let hinted = Set(hint.map(\.name))
+        return (own ?? []).filter { !hinted.contains($0.name) } + hint
+    }
+
     /// The page the shell loads for `feature`: its path on the daemon origin, keeping the
-    /// manifest's own query and fragment, with the presentation hint appended. `nil` for a path
+    /// manifest's own query and fragment, with the presentation hint merged in. `nil` for a path
     /// that is not an absolute path on that origin.
     public static func url(for feature: ExtensionFeatureEntry, baseURL: URL,
                            presentation: EmbeddedPresentation) -> URL? {
@@ -78,7 +86,7 @@ public enum ExtensionCatalog {
               var parts = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
               let page = URLComponents(string: feature.path) else { return nil }
         parts.path = page.path
-        parts.queryItems = (page.queryItems ?? []) + presentation.queryItems
+        parts.queryItems = query(page.queryItems, with: presentation)
         parts.fragment = page.fragment
         return parts.url
     }
@@ -90,7 +98,7 @@ public enum ExtensionCatalog {
                                   presentation: EmbeddedPresentation) -> URL {
         guard var parts = URLComponents(url: document, resolvingAgainstBaseURL: false) else { return document }
         let page = URLComponents(string: feature.path)
-        parts.queryItems = (page?.queryItems ?? []) + presentation.queryItems
+        parts.queryItems = query(page?.queryItems, with: presentation)
         parts.fragment = page?.fragment
         return parts.url ?? document
     }

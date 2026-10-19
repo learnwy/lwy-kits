@@ -1,4 +1,5 @@
 import Foundation
+import LwyCore
 import LwyDaemon
 import LwyDesign
 @testable import LwyWorkspace
@@ -325,7 +326,18 @@ extension ExtensionHostAttachmentTests {
         let host = attachment(daemon)
         host.presentation = { EmbeddedPresentation(theme: .dark, palette: .tide, language: .simplifiedChinese) }
         let services = host.services(for: "canteen")
-        #expect(services.presentation() == HostPresentation(language: "zh-CN", mode: .dark, palette: "tide"))
+        #expect(services.presentation() == HostPresentation(
+            currency: "system", hourCycle: "system", language: "zh-CN", measurement: "system", mode: .dark,
+            palette: "tide", region: "system", temperature: "system", timeZone: "system", weekStart: "system"
+        ))
+        let regional = RegionalSettings(region: "GB", timeZone: "Europe/London", currency: "GBP",
+                                        measurement: "imperial", temperature: "celsius", hourCycle: "h23",
+                                        weekStart: "monday")
+        host.presentation = { EmbeddedPresentation(theme: .light, palette: .plum, language: .english, regional: regional) }
+        #expect(services.presentation() == HostPresentation(
+            currency: "GBP", hourCycle: "h23", language: "en", measurement: "imperial", mode: .light,
+            palette: "plum", region: "GB", temperature: "celsius", timeZone: "Europe/London", weekStart: "monday"
+        ))
         let stored = try await services.storeGet(key: "prefs")
         #expect(stored == .object(["menu": .array([])]))
         #expect(try await services.storeGet(key: "missing") == nil)

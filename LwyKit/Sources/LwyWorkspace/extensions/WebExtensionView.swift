@@ -260,6 +260,7 @@ public struct WebExtensionView: View {
     @AppStorage(ThemeStorage.key) private var theme = AppTheme.system.rawValue
     @AppStorage(AppPalette.storageKey) private var palette = AppPalette.cobalt.rawValue
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
+    private var regional = RegionalSettingsStorage()
 
     public init(extensionID: String, feature: ExtensionFeatureEntry, host: ExtensionHostAttachment) {
         self.extensionID = extensionID
@@ -268,7 +269,8 @@ public struct WebExtensionView: View {
     }
 
     private var presentation: EmbeddedPresentation {
-        EmbeddedPresentation(themeValue: theme, paletteValue: palette, languageValue: language)
+        EmbeddedPresentation(themeValue: theme, paletteValue: palette, languageValue: language,
+                             regional: regional.settings)
     }
 
     /// Online: the page on the daemon. Otherwise the cached bundle document, when the feature

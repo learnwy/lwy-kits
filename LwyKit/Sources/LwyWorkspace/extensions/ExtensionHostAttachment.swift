@@ -41,7 +41,8 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         let defaults = UserDefaults.standard
         return EmbeddedPresentation(themeValue: defaults.string(forKey: ThemeStorage.key) ?? "",
                                     paletteValue: defaults.string(forKey: AppPalette.storageKey) ?? "",
-                                    languageValue: defaults.string(forKey: AppLanguage.storageKey) ?? "")
+                                    languageValue: defaults.string(forKey: AppLanguage.storageKey) ?? "",
+                                    regional: RegionalSettings.load(defaults))
     }
 
     /// Offline copies of static bundles, kept across connections.
@@ -316,8 +317,12 @@ final class AttachmentHostServices: ExtensionHostServices {
 
     func presentation() -> HostPresentation {
         let hint = host.presentation()
-        return HostPresentation(language: hint.webLanguage, mode: HostMode(rawValue: hint.theme.rawValue),
-                                palette: hint.palette.rawValue)
+        let regional = hint.regional
+        return HostPresentation(currency: regional.currency, hourCycle: regional.hourCycle.rawValue,
+                                language: hint.webLanguage, measurement: regional.measurement.rawValue,
+                                mode: HostMode(rawValue: hint.theme.rawValue), palette: hint.palette.rawValue,
+                                region: regional.region, temperature: regional.temperature.rawValue,
+                                timeZone: regional.timeZone, weekStart: regional.weekStart.rawValue)
     }
 
     func call(path: String, init callInit: HostCallInit) async throws -> HostCallResult {
