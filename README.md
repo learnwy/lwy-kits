@@ -47,7 +47,7 @@ consumer's formatters and linters; the test owns their bytes.
 
 Edit the JSON, run `make check` here, then regenerate every consumer and run its tests. Today
 that is three steps after the consumers bump their `libs/design` pointer: `pnpm run generate` in
-`libs/web` (`tokens.css`, the console icon tables, `countries.generated.ts`), `make generate` in
+`libs/web` (`tokens.css`, the web app's icon tables, `countries.generated.ts`), `make generate` in
 `libs/apple` (`Tokens.swift`, `AppIcon`, `Countries.generated.swift`), and
 `lwy handbook icons --apply` in lwy (the Rust `Icon` enum).
 Each consumer's committed-equals-fresh test fails until its step is done. Never
@@ -151,12 +151,12 @@ reference is the module documentation of `crates/lwy-i18n/src/manifest.rs`.
 
 ```toml
 [audit]
-include = ["packages/console/src/features/utilities/**"]  # while migrating; default everything
+include = ["apps/lwy/src/features/utilities/**"]  # while migrating; default everything
 
 [[web]]
-catalogs = ["packages/console/src/**/*.strings.json"]
+catalogs = ["apps/lwy/src/**/*.strings.json"]
 runtime = "@lwy/presentation"   # where TranslationDictionary is imported from
-sources = ["packages/console/src/**/*.ts", "packages/console/src/**/*.tsx"]
+sources = ["apps/lwy/src/**/*.ts", "apps/lwy/src/**/*.tsx"]
 
 [[allow]]
 paths = ["docs/learn/**"]

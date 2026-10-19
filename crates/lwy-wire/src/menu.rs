@@ -60,7 +60,7 @@ pub struct MenuItem {
     /// The extension (package) that declares the feature; hosts mint scoped tokens for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extension: Option<String>,
-    /// `true` for a page the console compiles itself (a local route); `false` for a page opened
+    /// `true` for a page the web app compiles itself (a local route); `false` for a page opened
     /// in the embedded host.
     pub route: bool,
     /// The boundary's label, present only when another boundary's item in the same group has

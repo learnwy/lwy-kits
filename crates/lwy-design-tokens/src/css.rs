@@ -1,6 +1,6 @@
 //! Render the tokens as standalone CSS custom properties (`lwy-design-gen css`).
 //!
-//! The output keeps the variable names, values, and cascade of the console's former hand-written
+//! The output keeps the variable names, values, and cascade of the web app's former hand-written
 //! blocks: the bare `:root` (light, default palette), one `[data-palette]` block per other
 //! palette, the explicit dark choice, and system dark when no explicit choice is made, plus the
 //! radius and spacing scales. It contains no Tailwind directive, so any page can load it.
@@ -18,7 +18,7 @@ fn palette_css_var(key: &str, mode: Mode) -> String {
     }
 }
 
-/// The CSS custom property of a radius: `md` is the console's plain `--radius`.
+/// The CSS custom property of a radius: `md` is the web app's plain `--radius`.
 fn radius_css_var(name: &str) -> String {
     if name == "md" {
         "--radius".into()
@@ -213,7 +213,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tokens_css_keeps_the_console_variable_names_and_cascade() {
+    fn tokens_css_keeps_the_web_app_variable_names_and_cascade() {
         let tokens = crate::tokens();
         let css = render_tokens_css(tokens);
         assert_eq!(css, render_tokens_css(tokens), "deterministic");

@@ -191,7 +191,7 @@ mod tests {
         assert_eq!(sf("utilities"), Some("wrench.and.screwdriver"));
         assert_eq!(sf("feature"), Some("square.grid.2x2"));
         // The algorithm lab shows `learn` on every client (user decision 2026-10-11): the
-        // console's Lucide counterpart of books.vertical.
+        // web app's Lucide counterpart of books.vertical.
         assert_eq!(lucide("learn"), Some("Library"));
         // The iPhone's Mac status draws the display-awake state with these (2026-10-16).
         assert_eq!(sf("sun"), Some("sun.max.fill"));

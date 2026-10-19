@@ -3,7 +3,7 @@ use super::*;
 use serde_json::json;
 
 #[test]
-fn embedded_tokens_are_valid_and_keep_the_console_values() {
+fn embedded_tokens_are_valid_and_keep_the_web_app_values() {
     let tokens = Tokens::parse(EMBEDDED).unwrap();
     assert_eq!(tokens.default_palette, "cobalt");
     // Viewers have these palettes saved as their preference; each must keep existing. A new

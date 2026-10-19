@@ -1,4 +1,4 @@
-//! Design tokens: the colors, radii, and spacing that the console and the Apple apps share.
+//! Design tokens: the colors, radii, and spacing that the web app and the Apple apps share.
 //!
 //! Three tiers, read from `design/tokens.json`:
 //! - `primitive` — named hex colors, plus the radius and spacing scales;

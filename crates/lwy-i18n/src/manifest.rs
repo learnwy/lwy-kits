@@ -4,16 +4,16 @@
 //!
 //! ```toml
 //! [audit]                        # optional; the audit's scope while a repository migrates
-//! include = ["packages/console/src/features/utilities/**"]
+//! include = ["apps/lwy/src/features/utilities/**"]
 //!
 //! [[web]]                        # catalogs → sibling `<name>.strings.ts` dictionaries
-//! catalogs = ["packages/console/src/**/*.strings.json"]
+//! catalogs = ["apps/lwy/src/**/*.strings.json"]
 //! runtime = "@lwy/presentation"  # where `TranslationDictionary` is imported from
-//! sources = ["packages/console/src/**/*.ts", "packages/console/src/**/*.tsx"]
+//! sources = ["apps/lwy/src/**/*.ts", "apps/lwy/src/**/*.tsx"]
 //!
 //! [[web.single]]                 # one catalog → one keyed module
 //! catalog = "design/strings.json"
-//! output = "web/packages/console/src/shell-strings/shell-strings.ts"
+//! output = "web/apps/lwy/src/shell-strings/shell-strings.ts"
 //! prefix = "shell"
 //! summary = "Shell wording shared with the daemon and the Apple apps"
 //! command = "lwy handbook shell-strings --apply"

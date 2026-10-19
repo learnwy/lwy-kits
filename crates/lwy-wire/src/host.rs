@@ -1,5 +1,5 @@
 //! The host bridge `lwy.host.v1` (lwy arch/21): what an extension page and its host (the
-//! console shell around an iframe, or a native web view) exchange over a message channel.
+//! web app's shell around an iframe, or a native web view) exchange over a message channel.
 //!
 //! A page sends [`HostRequest`]s; the host answers each with a [`HostReply`] carrying the same
 //! `id`, and pushes [`HostEventMessage`]s (`store.changed` when the extension's store changes).
