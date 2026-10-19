@@ -35,7 +35,7 @@ test('each request outcome leaves a typed status that the catalog words', async 
   assert.notEqual(connectionStatusMessages['Invalid token'], 'Invalid token');
 });
 
-// Moved from lwy's web/tests/client-behavior.test.mjs with the session adapter; the console keeps
+// Moved from lwy's web/tests/client-behavior.test.mjs with the session adapter; the web app keeps
 // the entity-editor cases that combine both.
 function deferred() {
   let resolve;

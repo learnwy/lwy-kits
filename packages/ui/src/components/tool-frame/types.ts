@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { HistoryMode, SearchParamsAdapter } from '#ui/hooks/use-location-search';
 import type { PageSection } from '#ui/components/page-frame';
 
-/** The tool page a `ToolFrame` heads, set by a host that mounts several tools (the console). */
+/** The tool page a `ToolFrame` heads, set by a host that mounts several tools (the web app). */
 export interface ToolPage {
   title: string;
   description: string;

@@ -17,7 +17,7 @@ interface Slot<T> {
  * `initial`.
  *
  * A top-level document keeps it in `localStorage`. A framed one (an extension page in the
- * console's sandboxed frame, which has no `localStorage`) keeps it in its host's per-extension
+ * web app's sandboxed frame, which has no `localStorage`) keeps it in its host's per-extension
  * store under the same key: the value is `initial` until the store answers, and is written back
  * only once the page sets it. The third element says whether the stored value has been read
  * (always true for `localStorage`): a page that derives or prunes data from the stored value

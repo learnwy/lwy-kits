@@ -43,13 +43,13 @@ export function startReaderPresentation(
   return { hint, locale: hintedLocale(hint, systemLanguage) };
 }
 
-/** The key the console stores the global language under (`@lwy/ui`'s `kitStorageKeys.language`). */
+/** The key the web app stores the global language under (`@lwy/ui`'s `kitStorageKeys.language`). */
 export const GLOBAL_LANGUAGE_KEY = 'lwy-language';
 
 /**
  * The reader's locale. Language is a person-wide setting, never a reader's own: embedded, the
  * host's hint decides (`system` when it names none); opened on its own, the global language the
- * console stored on this origin decides (`system` when unset, invalid, or unreadable). `system`
+ * web app stored on this origin decides (`system` when unset, invalid, or unreadable). `system`
  * resolves against the platform language the page's entry read once.
  */
 export function readerLocale(

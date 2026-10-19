@@ -40,7 +40,7 @@ function useWindow(win) {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('a framed page posts to its parent with target * and accepts replies only from the parent', async () => {
-  const parent = fakeWindow('console');
+  const parent = fakeWindow('app');
   const page = fakeWindow('page');
   page.parent = parent;
   useWindow(page);
@@ -49,7 +49,7 @@ test('a framed page posts to its parent with target * and accepts replies only f
   const reply = host.presentation();
   assert.equal(parent.posted.length, 1);
   const { data: request, target } = parent.posted[0];
-  assert.equal(target, '*', 'an opaque-origin page cannot name the console origin');
+  assert.equal(target, '*', 'an opaque-origin page cannot name the web app origin');
   assert.equal(request.method, 'presentation');
   const answer = (result) => ({
     lwyHost: HOST_PROTOCOL,
@@ -74,7 +74,7 @@ test('a top-level page has no host', () => {
 });
 
 test('the shell answers only its sandboxed frame, at the opaque origin, with target *', async () => {
-  const shell = fakeWindow('console');
+  const shell = fakeWindow('app');
   const frameWindow = fakeWindow('frame');
   useWindow(shell);
   const calls = [];
@@ -112,7 +112,7 @@ test('the shell answers only its sandboxed frame, at the opaque origin, with tar
 });
 
 test('a same-origin frame is still served at its named origin', async () => {
-  const shell = fakeWindow('console');
+  const shell = fakeWindow('app');
   const frameWindow = fakeWindow('frame');
   useWindow(shell);
   serveHostInIframe(

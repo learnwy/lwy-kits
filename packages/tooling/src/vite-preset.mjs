@@ -1,4 +1,4 @@
-// Vite settings shared by the React apps that a Rust host embeds (the lwy console through
+// Vite settings shared by the React apps that a Rust host embeds (the lwy web app through
 // `web-base`, boundary services through their own crates). The host walks `dist/` and serves
 // `/assets/*`, so filenames are predictable (no content hashes), one stylesheet, under `assets/`.
 import { fileURLToPath, pathToFileURL } from 'node:url';

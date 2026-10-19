@@ -15,7 +15,7 @@
  * inside a pane. Side by side, a workbench whose
  * ancestors up to the page are one flex column takes the height left under the heading and each
  * pane scrolls on its own; elsewhere it keeps its own height. Which ancestors form that column is
- * the host page's choice (the console's Tools page sets it; a standalone page gets it from
+ * the host page's choice (the web app's Tools page sets it; a standalone page gets it from
  * `ExtensionRoot`). Each pane is a positioning context, so an absolutely positioned descendant
  * (a visually hidden status) stays inside the pane that scrolls it.
  */

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 export interface PageHeaderProps {
   /**
    * The page heading. The kit owns no wording: a product passes the same title its navigation
-   * shows for the page (the console resolves it from the feature's registry id).
+   * shows for the page (the web app resolves it from the feature's registry id).
    */
   title: ReactNode;
   /** One line under the heading. */

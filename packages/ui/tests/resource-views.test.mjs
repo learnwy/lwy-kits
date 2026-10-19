@@ -142,7 +142,7 @@ test('CopyButton reports copied, denied, and unsupported, in its label and a sta
 });
 
 test('Truncate keeps the whole text in the DOM and the title, named once', async () => {
-  const text = 'web/packages/console/src/features/a-very-long-path/with-many-segments.tsx';
+  const text = 'web/apps/lwy/src/features/a-very-long-path/with-many-segments.tsx';
   const view = await mount(h(Truncate, { text, mono: true }));
   const span = view.container.querySelector('span');
   assert.equal(span.textContent, text);

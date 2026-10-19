@@ -7,7 +7,7 @@ import type { ExtensionRootProps } from './types';
 
 /**
  * What a static extension page's entry mounts its page component in: the host concerns the
- * console's shell provides when it renders a page natively. It applies the reader's appearance
+ * web app's shell provides when it renders a page natively. It applies the reader's appearance
  * preferences, catches a render failure below it (the kit's notice with a retry), and reports
  * that, every uncaught error, and every unhandled rejection by kind only to the daemon's
  * `POST /api/diagnostics/client` under `page`. Nothing the reader typed or saw is in a report;

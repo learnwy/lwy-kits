@@ -73,7 +73,7 @@ test('expectDialogDismissal names each broken part of the contract', async () =>
   );
 });
 
-/** A stand-in page whose document and `.console-page` have the given widths. */
+/** A stand-in page whose document and `.app-page` have the given widths. */
 function widthPage(documentWidth, scrollerWidth) {
   const scroller = {
     count: async () => (scrollerWidth ? 1 : 0),
@@ -89,7 +89,7 @@ test('expectNoHorizontalScroll checks the document and the named scroller', asyn
   const fits = { scrollWidth: 390, clientWidth: 390 };
   const wide = { scrollWidth: 520, clientWidth: 390 };
   await expectNoHorizontalScroll(widthPage({ scroll: 390, client: 390 }, fits), {
-    scroller: '.console-page',
+    scroller: '.app-page',
   });
   await assert.rejects(
     expectNoHorizontalScroll(widthPage({ scroll: 520, client: 390 })),
@@ -97,9 +97,9 @@ test('expectNoHorizontalScroll checks the document and the named scroller', asyn
   );
   await assert.rejects(
     expectNoHorizontalScroll(widthPage({ scroll: 390, client: 390 }, wide), {
-      scroller: '.console-page',
+      scroller: '.app-page',
     }),
-    /the scroller \.console-page scrolls sideways \(scrollWidth 520 > clientWidth 390\)/,
+    /the scroller \.app-page scrolls sideways \(scrollWidth 520 > clientWidth 390\)/,
   );
   await assert.rejects(
     expectNoHorizontalScroll(widthPage({ scroll: 390, client: 390 }, null), {

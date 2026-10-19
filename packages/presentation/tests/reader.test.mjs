@@ -87,7 +87,7 @@ test('a reader takes its language from the host hint, else the stored global lan
   // Embedded: the hint decides, and storage is not consulted.
   assert.equal(readerLocale({ language: 'en' }, zh, 'zh-CN'), 'en');
   assert.equal(readerLocale({}, zh, 'en-US'), 'en');
-  // Standalone: the console's stored global language on this origin.
+  // Standalone: the web app's stored global language on this origin.
   assert.equal(readerLocale(null, zh, 'en-US'), 'zh-CN');
   // Nothing valid stored, unreadable storage, or none: the platform language.
   for (const store of [

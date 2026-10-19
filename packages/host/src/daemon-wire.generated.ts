@@ -194,7 +194,7 @@ export interface MenuItem {
   /** The wire-language title, used when `titles` has no entry for the client's locale. */
   menu: string;
   /**
-   * `true` for a page the console compiles itself (a local route); `false` for a page opened
+   * `true` for a page the web app compiles itself (a local route); `false` for a page opened
    * in the embedded host.
    */
   route: boolean;

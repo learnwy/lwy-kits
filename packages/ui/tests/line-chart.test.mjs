@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createElement as h } from 'react';
 import { load, mount } from './support/dom.mjs';
 
-// LineChart: the stretched sparkline the console draws, and the to-scale chart with axes, a log
+// LineChart: the stretched sparkline the web app draws, and the to-scale chart with axes, a log
 // value axis, markers, and a legend that repeats each line's dash pattern.
 const { LineChart } = await load('/src/components/chart/line-chart.tsx');
 const { decadeTicks, linearTicks, niceCeiling, resolveAxis } = await load(

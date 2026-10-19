@@ -1,6 +1,6 @@
 // Writing the clipboard from a page: the browser's Clipboard API first, then the page's host
 // (`clipboard.write` of lwy.host.v1), which a native shell answers with the system pasteboard
-// and the console with its own document's clipboard. Each call returns what happened; none throws.
+// and the web app with its own document's clipboard. Each call returns what happened; none throws.
 import { type Host, type HostContent, hostContentFromBlob, pageHost } from '@lwy/host';
 
 /** What became of a copy: on the clipboard, no way to write it here, or refused. */

@@ -22,7 +22,7 @@ export function preferHostSession(): void {
 }
 
 /**
- * Under a native host (an lwy app's web view) or inside a frame (the console's sandboxed
+ * Under a native host (an lwy app's web view) or inside a frame (the web app's sandboxed
  * extension frame, whose parent serves `lwy.host.v1`), the page holds no token and never reads
  * the token key: every request goes to the host, which attaches a token scoped to this
  * extension. Returns `undefined` for a top-level document, which keeps the browser session.
@@ -67,7 +67,7 @@ function browserSession(): ApiSession {
       },
       (...args) => fetch(...args),
     );
-    // One listener for this document's session; the console's other tabs share the token.
+    // One listener for this document's session; the web app's other tabs share the token.
     window.addEventListener('storage', (event) => {
       if (event.key === TOKEN_KEY || event.key === null) session?.setToken(event.newValue || '');
     });

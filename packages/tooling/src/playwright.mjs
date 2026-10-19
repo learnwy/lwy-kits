@@ -89,7 +89,7 @@ export async function startPreview({ preview, root, configFile }) {
  * pane while the page stays put.
  *
  * The page's scroller is the document unless `pageSelector` names the element that scrolls a
- * page inside a shell (the lwy console's `.console-page`). Throws an `AssertionError` naming
+ * page inside a shell (the lwy web app's `.app-page`). Throws an `AssertionError` naming
  * what failed.
  *
  * @param {any} page A Playwright `Page`.

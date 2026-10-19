@@ -5,7 +5,7 @@ export type ResourceOutcome = 'ok' | 'failed' | 'aborted';
 
 /**
  * A page-load measurement that reads report to: `begin()` when a read starts, then the returned
- * function once with its outcome. The console's page timing (lwy arch/15) is one.
+ * function once with its outcome. The web app's page timing (lwy arch/15) is one.
  */
 export interface ResourceTiming {
   begin(): (outcome: ResourceOutcome) => void;

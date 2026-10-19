@@ -12,8 +12,8 @@ interface WebKitBridge {
 
 /**
  * The origin of a document framed sandboxed without `allow-same-origin`, as `MessageEvent.origin`
- * reports it. The console frames every extension page this way, so the page cannot read the
- * console's storage or call the daemon with the console's token.
+ * reports it. The web app frames every extension page this way, so the page cannot read the
+ * web app's storage or call the daemon with the web app's token.
  */
 export const OPAQUE_ORIGIN = 'null';
 
@@ -31,7 +31,7 @@ export function isFramed(): boolean {
 /**
  * Browser adapter for the page: the host is `window.parent`. Requests are posted to it with
  * target origin `'*'`, because a sandboxed page has an opaque origin and cannot name the
- * console's; a request carries no secret (the host attaches the scoped token). Only messages
+ * web app's; a request carries no secret (the host attaches the scoped token). Only messages
  * whose source is that parent window are accepted. Throws when the page is not embedded, so a
  * standalone open fails loudly instead of waiting on a host that is not there.
  */

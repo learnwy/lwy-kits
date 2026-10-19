@@ -1,5 +1,5 @@
 /**
- * The lwy host API, version 1 (arch/21). An extension page talks to "the host" — the console
+ * The lwy host API, version 1 (arch/21). An extension page talks to "the host" — the web app's
  * shell around its iframe today, a native web view tomorrow — through one small, versioned
  * surface, and never holds a daemon token: every daemon call is made by the host with a token
  * scoped to that one extension.

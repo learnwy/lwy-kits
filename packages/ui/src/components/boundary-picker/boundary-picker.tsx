@@ -1,4 +1,4 @@
-// BoundaryPicker — a labeled boundary dropdown for the console's boundary-scoped pages
+// BoundaryPicker — a labeled boundary dropdown for the web app's boundary-scoped pages
 // (Skills&Rules / Models&Keys / Req). Wraps @lwy/ui Select (no third-party). Hidden when only one
 // boundary is mounted (nothing to switch). Pair with useBoundaries() + useLocalStorageValue for a
 // persisted selection.

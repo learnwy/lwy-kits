@@ -7,7 +7,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
 
-// What a tool page shares, in the kit so a page moves between a boundary bundle and the console
+// What a tool page shares, in the kit so a page moves between a boundary bundle and the web app
 // unchanged: `ToolFrame` (its wording and query from a host's `ToolPageContext`, or from props on
 // a standalone page), the `Outcome` result type, and `ExtensionRoot`, the entry's host concerns.
 const dom = new JSDOM('<!doctype html><body></body>', {

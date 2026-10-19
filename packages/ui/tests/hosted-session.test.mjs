@@ -7,7 +7,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createServer } from 'vite';
 
-// A static extension page inside the console's extension frame: a sandboxed iframe whose parent
+// A static extension page inside the web app's extension frame: a sandboxed iframe whose parent
 // serves `lwy.host.v1`. The page's window is a stand-in with just what the host bridge reads (its
 // parent, its storage, and message listeners), because jsdom cannot carry messages between an
 // opaque-origin frame and its parent.
@@ -49,7 +49,7 @@ const server = (() => {
   );
   return { host, receive: (message) => deliver(message) };
 })();
-// The console's own token sits in the storage the frame would share if it were same-origin. A
+// The web app's own token sits in the storage the frame would share if it were same-origin. A
 // framed page must never ask for it, nor keep its own values there. (In a real sandboxed frame
 // every access throws; the kit's presentation defaults still try it once and fall back.)
 const storageReads = [];

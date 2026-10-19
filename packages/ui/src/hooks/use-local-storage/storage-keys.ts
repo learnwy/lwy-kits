@@ -37,7 +37,7 @@ export const kitStorageKeys = defineStorageKeys({
 });
 
 /**
- * The host's per-extension store when this document is framed by a host (the console frames
+ * The host's per-extension store when this document is framed by a host (the web app frames
  * extension pages sandboxed, where `localStorage` throws), else `undefined`. Keys are the same
  * strings a top-level open keeps in `localStorage`; the store admits `[A-Za-z0-9._-]{1,64}`.
  */

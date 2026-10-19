@@ -6,7 +6,7 @@ import { toolFrameMessages } from './tool-frame.strings';
 import type { ToolFrameProps, ToolPage } from './types';
 
 /**
- * Set by a host that mounts several tools around each one (the console's Tools page): its
+ * Set by a host that mounts several tools around each one (the web app's Tools page): its
  * wording, whether it is the routed tool, and the router's query. A standalone tool page has
  * none and passes its title and description to `ToolFrame` directly.
  */

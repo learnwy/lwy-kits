@@ -5,8 +5,8 @@ import { usePreferences } from '#ui/hooks/use-preferences';
 
 /**
  * The person's regional settings — country, time zone, currency, units, temperature scale,
- * clock, and first day of the week — resolved from the global preferences (the console's or
- * the app's Preferences; a framed page receives them in its hint). Pages format and compute with
+ * clock, and first day of the week — resolved from the global preferences (the web app's or
+ * the Apple app's Preferences; a framed page receives them in its hint). Pages format and compute with
  * these and offer no control of their own for any of them.
  */
 export function useLocaleSettings(): LocaleSettings {

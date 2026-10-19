@@ -11,7 +11,7 @@
 /* The standalone page ExtensionRoot lays out, with its mount point's full-height chain. */
 @import "./components/extension-root/extension-root.css";
 
-/* Font stacks stay with the console; Apple uses system fonts. */
+/* Font stacks stay with the web app; Apple uses system fonts. */
 :root {
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --sans:

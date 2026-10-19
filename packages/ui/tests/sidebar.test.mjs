@@ -75,7 +75,7 @@ test('item titles follow the locale through `titles`, else the wire-language tit
   const zh = sidebarMenu(menu, { locale: 'zh-CN' });
   assert.equal(zh[0].items[0].title, menu.groups[0].items[0].titles['zh-CN']);
   assert.equal(sidebarMenu(menu, { locale: 'en' })[0].items[0].title, 'Clock');
-  // A manifest's script tag stands in for the console locale's region tag.
+  // A manifest's script tag stands in for the web app locale's region tag.
   assert.equal(
     menuItemTitle({ menu: 'Notes', titles: { 'zh-Hans': 'Notes (zh-Hans)' } }, 'zh-CN'),
     'Notes (zh-Hans)',
