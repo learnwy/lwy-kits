@@ -177,6 +177,8 @@ export const navGroupValues = [
   'design',
   /** Personal productivity: timers, habits, decisions. */
   'productivity',
+  /** Everyday life: money, home, rest, and time. */
+  'life',
   /** Controls of the local device. */
   'device',
   /** Experimental pages and tools under review before promotion into another group. */

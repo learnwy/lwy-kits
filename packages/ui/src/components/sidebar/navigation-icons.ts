@@ -28,6 +28,8 @@ export function groupIcon(id: string): IconName {
       return Icons.Color;
     case 'productivity':
       return Icons.Clock;
+    case 'life':
+      return Icons.Sun;
     case 'research':
       return Icons.Search;
     default:
