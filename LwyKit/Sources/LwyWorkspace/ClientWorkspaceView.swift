@@ -241,34 +241,42 @@ extension ClientWorkspaceView {
         group.navGroup.map(Self.icon) ?? .grid
     }
 
-    private static func titleKey(_ group: NavGroup) -> LwyKitStringKey {
+    /// `workspace.<group>` (`groupWording` in the tests holds every contract group to its own key).
+    /// Two switches, since the complexity lint caps one below the group count; the keys stay
+    /// literal so the i18n check sees each one used.
+    static func titleKey(_ group: NavGroup) -> LwyKitStringKey {
         switch group {
         case .dashboard: .workspaceDashboard
         case .manage: .workspaceManage
         case .learn: .workspaceLearn
         case .work: .workspaceWork
         case .runtime: .workspaceRuntime
-        case .tools: .workspaceTools
-        case .design: .workspaceDesign
-        case .productivity: .workspaceProductivity
-        case .device: .workspaceDevice
-        case .research: .workspaceResearch
+        default: laterTitleKey(group)
         }
     }
 
-    private static func icon(_ group: NavGroup) -> AppIcon {
+    private static func laterTitleKey(_ group: NavGroup) -> LwyKitStringKey {
         switch group {
-        case .dashboard: .grid
-        case .manage: .settings
-        case .learn: .learn
-        case .work: .document
-        case .runtime: .events
-        case .tools: .tools
-        case .design: .palette
-        case .productivity: .clock
-        case .device: .computer
-        case .research: .search
+        case .tools: .workspaceTools
+        case .design: .workspaceDesign
+        case .productivity: .workspaceProductivity
+        case .life: .workspaceLife
+        case .device: .workspaceDevice
+        case .research: .workspaceResearch
+        default: .layoutWorkspace
         }
+    }
+
+    /// One icon per contract group (`groupWording` in the tests); a table rather than a switch,
+    /// which the complexity lint caps below the group count.
+    static let icons: [NavGroup: AppIcon] = [
+        .dashboard: .grid, .manage: .settings, .learn: .learn, .work: .document, .runtime: .events,
+        .tools: .tools, .design: .palette, .productivity: .clock, .life: .sun, .device: .computer,
+        .research: .search,
+    ]
+
+    private static func icon(_ group: NavGroup) -> AppIcon {
+        icons[group] ?? .grid
     }
 }
 

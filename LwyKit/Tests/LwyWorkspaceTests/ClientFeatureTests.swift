@@ -136,6 +136,12 @@ struct ClientFeatureTests {
         #expect(ClientFeatureGroup(NavGroup.dashboard) == .dashboard)
         #expect(ClientFeatureGroup(rawValue: "research") == .research)
         #expect(ClientFeatureGroup(NavGroup.productivity) == .productivity)
+        for group in NavGroup.allCases {
+            #expect(ClientFeatureGroup(group).rawValue == group.rawValue)
+            // groupWording: every contract group has its own heading key and icon.
+            #expect(ClientWorkspaceView.titleKey(group).rawValue == "workspace.\(group.rawValue)")
+            #expect(ClientWorkspaceView.icons[group] != nil)
+        }
         let manage = ClientFeature(id: "fixture-manage", title: "Manage", icon: .settings,
                                    group: .manage) { _ in AnyView(EmptyView()) }
         let device = ClientFeature(id: "fixture-device", title: "Device", icon: .computer,

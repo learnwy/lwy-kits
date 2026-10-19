@@ -7,22 +7,12 @@ import SwiftUI
 /// contract) in its order, which is navigation order; `workspace` is last, the group of a hosted
 /// feature whose manifest names a group this client does not know.
 public enum ClientFeatureGroup: String, CaseIterable, Sendable {
-    case dashboard, manage, learn, work, runtime, tools, design, productivity, device, research, workspace
+    case dashboard, manage, learn, work, runtime, tools, design, productivity, life, device, research, workspace
 
-    /// The shell group of a contract group.
+    /// The shell group of a contract group: the case of the same spelling (`catalogGroups` in the
+    /// tests holds every contract group to one).
     public init(_ group: NavGroup) {
-        self = switch group {
-        case .dashboard: .dashboard
-        case .manage: .manage
-        case .learn: .learn
-        case .work: .work
-        case .runtime: .runtime
-        case .tools: .tools
-        case .design: .design
-        case .productivity: .productivity
-        case .device: .device
-        case .research: .research
-        }
+        self = Self(rawValue: group.rawValue) ?? .workspace
     }
 
     /// The contract group, or `nil` for the fallback group `workspace`.

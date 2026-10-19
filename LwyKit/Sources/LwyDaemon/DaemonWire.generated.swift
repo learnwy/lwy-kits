@@ -214,6 +214,8 @@ public enum NavGroup: String, Codable, CaseIterable, Sendable {
     case design
     /// Personal productivity: timers, habits, decisions.
     case productivity
+    /// Everyday life: money, home, rest, and time.
+    case life
     /// Controls of the local device.
     case device
     /// Experimental pages and tools under review before promotion into another group.

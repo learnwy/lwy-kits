@@ -73,6 +73,7 @@ public enum LwyKitStringKey: String, CaseIterable, Sendable {
     case workspaceInvalidToken = "workspace.invalidToken"
     case workspaceKeepEditing = "workspace.keepEditing"
     case workspaceLearn = "workspace.learn"
+    case workspaceLife = "workspace.life"
     case workspaceLocalOnly = "workspace.localOnly"
     case workspaceManage = "workspace.manage"
     case workspaceNeedsConnection = "workspace.needsConnection"
