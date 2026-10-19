@@ -50,11 +50,6 @@ fn app() -> Router {
             get(echo),
         )
         .route(
-            "/api/ext/demo/events",
-            RouteClass::PrimaryOrScopedQuery,
-            get(echo),
-        )
-        .route(
             "/api/control",
             Access::new(RouteClass::Primary).method(Method::GET, RouteClass::PrimaryOrScoped),
             get(echo).put(echo),
@@ -171,24 +166,15 @@ async fn a_scoped_token_stays_inside_its_scope() {
 }
 
 #[tokio::test]
-async fn only_a_scoped_token_may_ride_in_the_query_and_only_where_the_class_allows() {
+async fn no_class_reads_a_token_from_the_query() {
     let app = app();
-    let events = "/api/ext/demo/events";
-    assert_eq!(
-        status(&app, &format!("{events}?token={SCOPED}"), None).await,
-        StatusCode::OK
-    );
-    assert_eq!(
-        status(&app, &format!("{events}?token={PRIMARY}"), None).await,
-        StatusCode::UNAUTHORIZED,
-        "the primary token never rides in a URL"
-    );
-    assert_eq!(
-        status(&app, &format!("/api/ext/demo/data?token={SCOPED}"), None).await,
-        StatusCode::UNAUTHORIZED,
-        "a class without the query allowance ignores it"
-    );
-    assert_eq!(status(&app, events, Some(PRIMARY)).await, StatusCode::OK);
+    for token in [SCOPED, PRIMARY] {
+        assert_eq!(
+            status(&app, &format!("/api/ext/demo/data?token={token}"), None).await,
+            StatusCode::UNAUTHORIZED,
+            "a token in a URL is ignored"
+        );
+    }
 }
 
 #[tokio::test]

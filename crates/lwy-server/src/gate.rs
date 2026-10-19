@@ -59,37 +59,19 @@ pub(crate) async fn gate(State(gate): State<Gate>, mut request: Request, next: N
     next.run(request).await
 }
 
-/// Admission for a non-public class: the header credential, and for the query class also a
-/// scoped token from `?token=`. The first admitted credential wins; otherwise a recognized but
-/// unadmitted credential is `403`, anything else `401`.
+/// Admission for a non-public class, from the `Authorization` header only: no token is ever
+/// read from a URL. An unadmitted but recognized credential is `403`, anything else `401`.
 fn decide(auth: &Auth, class: RouteClass, request: &Request) -> Decision {
-    let path = request.uri().path();
-    let mut candidates = vec![auth.credential(request.headers(), path)];
-    if class == RouteClass::PrimaryOrScopedQuery
-        && let Some(token) = query_token(request.uri().query())
-    {
-        // Only a scoped token may ride in a URL; anything else there counts as unrecognized.
-        candidates.push(match auth.credential_of(token, path) {
-            scoped @ Credential::Scoped { .. } => scoped,
-            _ => Credential::Unrecognized,
-        });
-    }
-    if let Some(credential) = candidates
-        .iter()
-        .find(|c| class.admits(**c) == Admission::Allowed)
-    {
-        return Decision::Admit(Some(*credential));
-    }
-    if candidates
-        .iter()
-        .any(|c| class.admits(*c) == Admission::Forbidden)
-    {
-        Decision::Refuse(
+    let credential = auth.credential(request.headers(), request.uri().path());
+    match class.admits(credential) {
+        Admission::Allowed => Decision::Admit(Some(credential)),
+        Admission::Forbidden => Decision::Refuse(
             ErrorCode::Forbidden,
             "this credential may not reach this route",
-        )
-    } else {
-        Decision::Refuse(ErrorCode::Unauthorized, "missing or invalid bearer token")
+        ),
+        Admission::Unauthorized => {
+            Decision::Refuse(ErrorCode::Unauthorized, "missing or invalid bearer token")
+        }
     }
 }
 
@@ -110,26 +92,4 @@ pub(crate) async fn enforce(mut request: Request, next: Next) -> Response {
 /// A refusal (the shared error body) that no cache keeps.
 fn refuse(code: ErrorCode, reason: &'static str) -> Response {
     uncacheable(ApiError::new(code, reason))
-}
-
-/// The raw value of the `token` query parameter. Tokens are hex, so no percent-decoding is
-/// done: an encoded token simply does not match.
-fn query_token(query: Option<&str>) -> Option<&str> {
-    query?
-        .split('&')
-        .find_map(|pair| pair.strip_prefix("token="))
-        .filter(|token| !token.is_empty())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn query_token_reads_only_the_token_parameter() {
-        assert_eq!(query_token(Some("a=1&token=abc")), Some("abc"));
-        assert_eq!(query_token(Some("token=")), None);
-        assert_eq!(query_token(Some("xtoken=abc")), None);
-        assert_eq!(query_token(None), None);
-    }
 }

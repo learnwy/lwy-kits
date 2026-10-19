@@ -38,10 +38,6 @@ pub enum RouteClass {
     PrimaryOrDevice,
     /// The primary token, or a scoped token whose scope admits the request path.
     PrimaryOrScoped,
-    /// As [`RouteClass::PrimaryOrScoped`], and a scoped token may also ride in the `token`
-    /// query parameter, for clients that cannot set headers (`EventSource`). The primary token
-    /// is never accepted from the query.
-    PrimaryOrScopedQuery,
 }
 
 /// The outcome of checking one credential against one class.
@@ -62,10 +58,7 @@ impl RouteClass {
             (Self::Public, _) | (_, Credential::Primary) => Admission::Allowed,
             (_, Credential::Absent | Credential::Unrecognized) => Admission::Unauthorized,
             (Self::PrimaryOrDevice, Credential::Device) => Admission::Allowed,
-            (
-                Self::PrimaryOrScoped | Self::PrimaryOrScopedQuery,
-                Credential::Scoped { in_scope: true },
-            ) => Admission::Allowed,
+            (Self::PrimaryOrScoped, Credential::Scoped { in_scope: true }) => Admission::Allowed,
             _ => Admission::Forbidden,
         }
     }

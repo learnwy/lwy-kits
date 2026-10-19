@@ -21,7 +21,6 @@ fn every_class_against_every_credential() {
         (RouteClass::Primary, "UUAFFF"),
         (RouteClass::PrimaryOrDevice, "UUAAFF"),
         (RouteClass::PrimaryOrScoped, "UUAFAF"),
-        (RouteClass::PrimaryOrScopedQuery, "UUAFAF"),
     ];
     for (class, expected) in rows {
         for (credential, letter) in credentials.iter().zip(expected.chars()) {
