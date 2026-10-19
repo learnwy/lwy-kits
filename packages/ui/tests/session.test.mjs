@@ -22,7 +22,7 @@ test('each request outcome leaves a typed status that the catalog words', async 
   );
   const seen = [session.snapshot().connection.status];
   for (let i = 0; i < 4; i += 1) {
-    await session.request('base', '/api/nav').catch(() => {});
+    await session.request('base', '/api/menu').catch(() => {});
     seen.push(session.snapshot().connection.status);
   }
   assert.deepEqual(seen, ['connecting', 'invalid-token', 'connected', 'offline', 'service-error']);
@@ -84,9 +84,9 @@ test('old authentication responses cannot overwrite the new session status', asy
     async (_url, options) =>
       options.headers.get('Authorization') === 'Bearer old' ? old.promise : Response.json([]),
   );
-  const pending = session.request('base', '/api/nav');
+  const pending = session.request('base', '/api/menu');
   session.setToken('new');
-  await session.request('base', '/api/nav');
+  await session.request('base', '/api/menu');
   old.resolve(new Response(null, { status: 401 }));
   await pending;
   assert.equal(session.snapshot().connection.ok, true);

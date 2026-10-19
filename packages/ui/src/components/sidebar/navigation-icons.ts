@@ -1,11 +1,10 @@
 import { Icons, type IconName } from '#ui/components/icon';
-import type { NavGroup } from './types';
 
 /** Boundary identity and edition are stable even when its display label changes. */
-export function boundaryIcon(group: Pick<NavGroup, 'boundary' | 'edition'>): IconName {
-  if (group.boundary === 'base') return Icons.Command;
-  if (group.edition === 'personal') return Icons.Star;
-  if (group.edition === 'internal') return Icons.Reports;
+export function boundaryIcon(source: { boundary: string; edition: string }): IconName {
+  if (source.boundary === 'base') return Icons.Command;
+  if (source.edition === 'personal') return Icons.Star;
+  if (source.edition === 'internal') return Icons.Reports;
   return Icons.Feature;
 }
 
@@ -35,9 +34,4 @@ export function groupIcon(id: string): IconName {
     default:
       return Icons.Feature;
   }
-}
-
-/** Section titles come from navigation metadata; labels may be translated for display. */
-export function sectionIcon(title: string): IconName {
-  return groupIcon(title.toLowerCase());
 }

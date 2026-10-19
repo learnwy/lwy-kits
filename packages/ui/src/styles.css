@@ -303,23 +303,6 @@ body {
   color: var(--sidebar-active-fg);
   font-weight: 600;
 }
-.lwy-nav-row.has-active-child {
-  color: var(--fg);
-}
-.lwy-nav-row > .lwy-nav-expander {
-  flex: 0 0 28px;
-  padding: var(--space-2);
-}
-.lwy-nav-children {
-  margin-left: 18px;
-  padding-left: var(--space-2);
-  border-left: 1px solid var(--border);
-}
-.lwy-nav-children .lwy-nav-row > button {
-  font-size: 12px;
-  padding-top: 7px;
-  padding-bottom: 7px;
-}
 .lwy-sidebar-footer {
   flex-shrink: 0;
   border-top: 1px solid var(--border);

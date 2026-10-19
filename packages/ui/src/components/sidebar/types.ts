@@ -1,64 +1,46 @@
 import type { ReactNode } from 'react';
+import type { Menu, MenuItem, NavGroup } from '@lwy/host';
 import type { IconName } from '#ui/components/icon';
 
-export interface NavItem {
-  id: string;
-  menu: string;
-  path: string;
-  section?: string;
-  /**
-   * The catalog group the item belongs to (`manage`, `tools`, …). Items of every boundary that
-   * name the same group share one menu group; `section` is that group's label.
-   */
-  group?: string;
-  /** Position within the menu group; items of several boundaries merge by it. */
-  order?: number;
-  proxied?: boolean;
-  boundary?: string;
-  icon?: IconName;
-  /** Title per language tag for an extension item; `menu` is the wire-language title. */
-  titles?: Record<string, string>;
-  /** The extension (package) that declared this item; set for hosted items only. */
-  extension?: string;
-  children?: NavItem[];
-}
-
-export interface NavGroup {
-  boundary: string;
-  edition: string;
-  label: string;
-  items: NavItem[];
-}
-
-/** An item placed in a menu group, with the boundary that declared it. */
-export interface MenuItem extends NavItem {
-  boundary: string;
-  /**
-   * The declaring boundary's label, set only where it disambiguates: another item of the same
-   * menu group carries the same title.
-   */
-  badge?: string;
-}
-
-/** One menu group: the catalog group (or a boundary's own unsectioned items) and its items. */
-export interface MenuGroup {
-  /** The catalog group id, or `<boundary>:` for a boundary's items that name no group. */
-  id: string;
+/**
+ * One entry as a shell draws it: the served menu item, unchanged, with its title in the reader's
+ * language and its drawable icon.
+ */
+export interface SidebarItem {
+  /** The item as served; selecting the entry hands this back. */
+  item: MenuItem;
   title: string;
   icon: IconName;
-  /** Labels of the boundaries contributing items, in boundary order. */
-  boundaryLabels: string[];
-  items: MenuItem[];
 }
 
-export interface SidebarProps {
-  /** The navigation as served, one entry per boundary; the sidebar regroups it by menu group. */
-  groups: NavGroup[];
-  /** Catalog group ids in menu order; groups outside it follow in first-seen order. */
-  groupOrder?: readonly string[];
+/** One menu group as a shell draws it, its items in the served order. */
+export interface SidebarGroup {
+  /** A key stable for one served menu: the catalog group, else the group's position. */
+  key: string;
+  /** The catalog group; absent for a boundary's items that name no known group. */
+  group?: NavGroup;
+  title: string;
+  icon: IconName;
+  items: SidebarItem[];
+}
+
+/** How a shell titles what the daemon serves. */
+export interface SidebarMenuOptions {
+  /** The reader's locale (`en`, `zh-CN`); picks each item's title from its `titles`. */
+  locale?: string;
+  /**
+   * A catalog group's title from the shell's own catalog (`group.<id>`); the served `label` is
+   * used when this is absent or returns nothing.
+   */
+  groupTitle?: (group: NavGroup) => string | undefined;
+}
+
+export interface SidebarProps extends SidebarMenuOptions {
+  /** The menu as the daemon serves it (`GET /api/menu`): drawn in the order given, never sorted. */
+  menu: Menu;
   activeId: string | null;
   activeBoundary?: string;
-  onSelect: (item: NavItem) => void;
+  onSelect: (item: MenuItem) => void;
   footer?: ReactNode;
   label?: (text: string) => string;
 }

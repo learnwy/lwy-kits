@@ -159,6 +159,58 @@ export const featureUiValues = [
 /** How a hosted feature's page is served. */
 export type FeatureUi = (typeof featureUiValues)[number];
 
+/** The menu: its groups in final order. */
+export interface Menu {
+  /** The groups, in the order a client shows them. */
+  groups: MenuGroup[];
+}
+
+/** One menu group: a catalog group, or the items of one boundary that name no known group. */
+export interface MenuGroup {
+  /**
+   * The wire-language title: the catalog group's label, or the boundary's label when `group`
+   * is absent.
+   */
+  label: string;
+  /** The items, in the order a client shows them. */
+  items: MenuItem[];
+  /**
+   * The catalog group; a client titles and draws it from its own catalog (`group.<id>`).
+   * Absent only for a boundary's items whose manifest names no known group.
+   */
+  group?: NavGroup;
+}
+
+/** One menu entry: a feature some boundary declares. */
+export interface MenuItem {
+  /** The feature id, unique across boundaries. */
+  id: string;
+  /** The boundary that declares the feature (`base` for the public tool's own). */
+  boundary: string;
+  /** The boundary's edition (`oss`, `internal`, `personal`). */
+  edition: string;
+  /** The page's absolute path on the daemon origin, with any query and fragment. */
+  path: string;
+  /** The wire-language title, used when `titles` has no entry for the client's locale. */
+  menu: string;
+  /**
+   * `true` for a page the console compiles itself (a local route); `false` for a page opened
+   * in the embedded host.
+   */
+  route: boolean;
+  /**
+   * The boundary's label, present only when another boundary's item in the same group has
+   * the same title.
+   */
+  badge?: string;
+  /** The extension (package) that declares the feature; hosts mint scoped tokens for it. */
+  extension?: string;
+  /** The semantic icon id; absent when the manifest names none the vocabulary knows. */
+  icon?: string;
+  /** Titles by language tag. */
+  titles?: Record<string, string>;
+}
+
 /** Every `NavGroup`, in contract order. */
 export const navGroupValues = [
   /** At-a-glance overview pages. */

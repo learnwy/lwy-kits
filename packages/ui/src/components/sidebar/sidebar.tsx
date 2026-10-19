@@ -1,26 +1,28 @@
+import type { MenuItem } from '@lwy/host';
 import { useEffect, useId, useState } from 'react';
 import { Icon, Icons, type IconName } from '#ui/components/icon';
-import { activeMenuItem, asMenuItem, menuGroups } from './menu-groups';
-import type { MenuGroup, MenuItem, NavItem, SidebarProps } from './types';
+import { activeSidebarItem, sidebarMenu } from './menu-groups';
+import type { SidebarGroup, SidebarItem, SidebarProps } from './types';
 
 const identity = (text: string) => text;
 
 /**
- * The workspace sidebar: menu group → item, the same two levels the Apple shell shows. Items of
- * every boundary join the catalog group they declare (see `menuGroups`); the group holding the
- * active route opens, the others start collapsed.
+ * The workspace sidebar: menu group → item, the same two levels the Apple shell shows, drawn
+ * from the served menu in its order (see `sidebarMenu`); the group holding the active route
+ * opens, the others start collapsed.
  */
 export function Sidebar({
-  groups,
-  groupOrder,
+  menu,
+  locale,
+  groupTitle,
   activeId,
   activeBoundary,
   onSelect,
   footer,
   label = identity,
 }: SidebarProps) {
-  const menus = menuGroups(groups, groupOrder);
-  const active = activeMenuItem(menus, activeId, activeBoundary);
+  const groups = sidebarMenu(menu, { locale, groupTitle });
+  const active = activeSidebarItem(groups, activeId, activeBoundary);
   return (
     <aside className="lwy-sidebar">
       <div className="lwy-brand">
@@ -31,10 +33,10 @@ export function Sidebar({
         <small>{label('Your everyday workspace')}</small>
       </div>
       <div className="lwy-sidebar-groups">
-        {menus.map((menu) => (
+        {groups.map((group) => (
           <NavigationSection
-            key={menu.id}
-            menu={menu}
+            key={group.key}
+            group={group}
             active={active}
             label={label}
             onSelect={onSelect}
@@ -47,17 +49,17 @@ export function Sidebar({
 }
 
 function NavigationSection({
-  menu,
+  group,
   active,
   onSelect,
   label,
 }: {
-  menu: MenuGroup;
-  active: MenuItem | undefined;
-  onSelect: (item: NavItem) => void;
+  group: SidebarGroup;
+  active: SidebarItem | undefined;
+  onSelect: (item: MenuItem) => void;
   label: (text: string) => string;
 }) {
-  const containsActive = menu.items.some((item) => contains(item, active));
+  const containsActive = group.items.some((entry) => entry === active);
   const [expanded, setExpanded] = useState(containsActive);
   const panelId = useId();
   useEffect(() => {
@@ -65,21 +67,21 @@ function NavigationSection({
   }, [containsActive]);
 
   return (
-    <section className="lwy-nav-group" aria-label={label(menu.title)}>
+    <section className="lwy-nav-group" aria-label={label(group.title)}>
       <Disclosure
-        title={menu.title}
-        icon={menu.icon}
+        title={group.title}
+        icon={group.icon}
         expanded={expanded}
         panelId={panelId}
         onToggle={() => setExpanded(!expanded)}
         label={label}
       />
       <div id={panelId} className="lwy-nav-section-items" hidden={!expanded}>
-        {menu.items.map((item) => (
+        {group.items.map((entry) => (
           <NavigationItem
-            key={`${item.boundary}:${item.id}`}
-            item={item}
-            active={active}
+            key={`${entry.item.boundary}:${entry.item.id}`}
+            entry={entry}
+            isActive={entry === active}
             onSelect={onSelect}
             label={label}
           />
@@ -122,77 +124,31 @@ function Disclosure({
 }
 
 function NavigationItem({
-  item,
-  active,
+  entry,
+  isActive,
   onSelect,
   label,
 }: {
-  item: MenuItem;
-  active: MenuItem | undefined;
-  onSelect: (item: NavItem) => void;
+  entry: SidebarItem;
+  isActive: boolean;
+  onSelect: (item: MenuItem) => void;
   label: (text: string) => string;
 }) {
-  const children = (item.children ?? []).map((child) => asMenuItem(child, item.boundary));
-  const isActive = same(item, active);
-  const activeChild = children.some((child) => contains(child, active));
-  const shouldOpen = isActive || activeChild;
-  const [expanded, setExpanded] = useState(shouldOpen);
-  const panelId = useId();
-  useEffect(() => {
-    setExpanded(shouldOpen);
-  }, [shouldOpen]);
+  const { item } = entry;
   return (
     <div className="lwy-nav-item-group">
-      <div
-        className={`lwy-nav-row ${isActive ? 'is-active' : ''} ${activeChild ? 'has-active-child' : ''}`}
-      >
+      <div className={`lwy-nav-row ${isActive ? 'is-active' : ''}`}>
         <button
           type="button"
           aria-current={isActive ? 'page' : undefined}
           onClick={() => onSelect(item)}
         >
-          <Icon name={item.icon ?? Icons.Feature} size={17} />
-          <span>{label(item.menu)}</span>
+          <Icon name={entry.icon} size={17} />
+          <span>{label(entry.title)}</span>
           {item.badge && <small className="lwy-nav-badge">{label(item.badge)}</small>}
-          {item.proxied && <Icon name={Icons.External} size={12} />}
+          {!item.route && <Icon name={Icons.External} size={12} />}
         </button>
-        {children.length ? (
-          <button
-            className="lwy-nav-expander"
-            type="button"
-            aria-label={`${label('Toggle')} ${label(item.menu)}`}
-            aria-expanded={expanded}
-            aria-controls={panelId}
-            onClick={() => setExpanded(!expanded)}
-          >
-            <Icon name={expanded ? Icons.ChevronDown : Icons.ChevronRight} size={13} />
-          </button>
-        ) : null}
       </div>
-      {children.length ? (
-        <div id={panelId} className="lwy-nav-children" hidden={!expanded}>
-          {children.map((child) => (
-            <NavigationItem
-              key={child.id}
-              item={child}
-              active={active}
-              onSelect={onSelect}
-              label={label}
-            />
-          ))}
-        </div>
-      ) : null}
     </div>
-  );
-}
-
-function same(item: MenuItem, active: MenuItem | undefined): boolean {
-  return !!active && item.id === active.id && item.boundary === active.boundary;
-}
-
-function contains(item: MenuItem, active: MenuItem | undefined): boolean {
-  return (
-    same(item, active) ||
-    (item.children ?? []).some((child) => contains(asMenuItem(child, item.boundary), active))
   );
 }

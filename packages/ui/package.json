@@ -14,7 +14,6 @@
   },
   "imports": {
     "#ui/components/field/field-control": "./src/components/field/field-control.ts",
-    "#ui/components/sidebar/navigation-sections": "./src/components/sidebar/navigation-sections.ts",
     "#ui/errors/error-boundary": "./src/errors/error-boundary.tsx",
     "#ui/errors/error-capture": "./src/errors/error-capture.ts",
     "#ui/hooks/use-api/connection-status": "./src/hooks/use-api/connection-status.ts",
