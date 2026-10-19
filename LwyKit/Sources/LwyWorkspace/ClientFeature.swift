@@ -69,6 +69,9 @@ public struct ClientFeature: Identifiable {
     /// The registered group. `ClientFeatureRegistry` replaces it with the catalog's group for a
     /// feature whose id the catalog names, so a registry's features carry their effective group.
     public fileprivate(set) var group: ClientFeatureGroup
+    /// Position within its group, the manifest's `order` for a hosted feature; `nil` for a
+    /// compiled one. Pages sort by it as the web sidebar does.
+    public let order: Int?
     public let refreshesWithConnection: Bool
     private let localizedTitle: LocalizedStringResource?
     /// Wording from a locale-keyed runtime source (a hosted feature's manifest titles) rather
@@ -92,14 +95,15 @@ public struct ClientFeature: Identifiable {
         titleResolver = nil
         self.icon = icon
         self.group = group
+        order = nil
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content
     }
 
     /// A feature registered at runtime whose title comes from `title(locale)`, so the shell shows
-    /// it in the app's language like a catalog-titled feature.
+    /// it in the app's language like a catalog-titled feature; `order` is its manifest order.
     init(id: String, title: @escaping (Locale) -> String, icon: AppIcon,
-         group: ClientFeatureGroup, refreshesWithConnection: Bool,
+         group: ClientFeatureGroup, order: Int? = nil, refreshesWithConnection: Bool,
          content: @escaping @MainActor (ClientSession) -> AnyView) {
         self.id = id
         aliases = []
@@ -108,6 +112,7 @@ public struct ClientFeature: Identifiable {
         titleResolver = title
         self.icon = icon
         self.group = group
+        self.order = order
         self.refreshesWithConnection = refreshesWithConnection
         self.content = content
     }
@@ -191,11 +196,17 @@ public struct ClientFeatureRegistry {
     /// A group's features in navigation order, owned here rather than by `features`, which keeps
     /// registration order: catalog ids in catalog (depth-first) order, then the other features
     /// (built-ins and hosted features) in registration order.
+    /// A group's features: those the catalog names, in catalog order, then the rest by their
+    /// `order` (the manifest's, as the web sidebar sorts them) with registration order for ties
+    /// and for features without one (they come last).
     public func features(in group: ClientFeatureGroup) -> [ClientFeature] {
         let members = features.filter { $0.group == group }
         let named = members.compactMap { feature in catalog.position(of: feature.id).map { ($0, feature) } }
             .sorted { $0.0 < $1.0 }.map(\.1)
-        return named + members.filter { catalog.position(of: $0.id) == nil }
+        let rest = members.filter { catalog.position(of: $0.id) == nil }.enumerated()
+            .sorted { ($0.element.order ?? .max, $0.offset) < ($1.element.order ?? .max, $1.offset) }
+            .map(\.element)
+        return named + rest
     }
 
     private static func isBlank(_ id: String) -> Bool {
