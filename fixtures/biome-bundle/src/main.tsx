@@ -1,9 +1,11 @@
-// A bundle entry: the kit, React, its own folders, and one climb to the bundle root.
+// A bundle entry: the kit, React, a module in its own folder, and its own sources through `@/`.
+import { entity } from '@/entity';
+import { part } from '@/entity/part';
+
 export { StrictMode } from 'react';
 export { createRoot } from 'react-dom/client';
 export { jsx } from 'react/jsx-runtime';
 export { PageFrame } from '@lwy/ui';
 export { countries } from '@lwy/presentation/countries';
-export { entity } from './entity';
-export { part } from './entity/part';
-export { version } from '../package.json';
+export { main } from './main-entry';
+export const parts = [entity, part];

@@ -6,7 +6,8 @@
   "extends": ["../../biome/biome.json"],
   "plugins": [
     "../../biome/no-ts-import-extension.grit",
-    "../../biome/no-raw-browser-launch.grit" // trailing comment
+    "../../biome/no-raw-browser-launch.grit", // trailing comment
+    "../../biome/no-parent-import.grit"
   ],
   "overrides": [
     {

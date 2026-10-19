@@ -1,5 +1,5 @@
-// One folder below src/: a sibling entity, the bundle's own src/ file, and the bundle root.
-export { other } from '../other';
-export { main } from '../main';
-export { shell } from '../../shell.html';
-export const entity = 'entity';
+// One folder below src/: another folder's module through `@/`, and a module beside it.
+import { main } from '@/main-entry';
+import { part } from './part';
+
+export const entity = [main, part];

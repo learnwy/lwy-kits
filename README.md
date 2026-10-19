@@ -13,7 +13,7 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
 | `rust/` | `rustfmt.toml`; `workspace-lints.toml`, the Clippy `[workspace.lints]` preset |
-| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests; `no-pinned-collection-size.grit` for test files; `no-foreign-bundle-import.grit` for movable web bundles; the opt-in design plugins `no-raw-colour.grit`/`no-raw-colour-css.grit`, `no-raw-font-size.grit`/`no-raw-font-size-css.grit`, and `no-raw-relative-time.grit`; `baselines/`, adoption baselines recorded for a consumer; `required-plugins.txt`, the plugins every product web root enables, and `plugins-check.mjs`, its parity check |
+| `biome/` | `biome.json`: Biome formatter and linter for TypeScript, JavaScript, JSON, and CSS; `no-ts-import-extension.grit`, the plugin every adopter lists; the i18n plugins `no-cjk-literal.grit` and `no-handwritten-i18n.grit`; `no-raw-controls.grit`, the opt-in UI-kit plugin; the opt-in host plugins `no-ambient-clock.grit` and `no-raw-local-storage.grit`; `no-raw-browser-launch.grit` for browser tests; `no-pinned-collection-size.grit` for test files; `no-parent-import.grit`, which every web root lists (no `..` in a specifier, re-exports of the same folder or a package only), and `no-app-alias.grit` for the kit; `no-foreign-bundle-import.grit` for movable web bundles; the opt-in design plugins `no-raw-colour.grit`/`no-raw-colour-css.grit`, `no-raw-font-size.grit`/`no-raw-font-size-css.grit`, and `no-raw-relative-time.grit`; `baselines/`, adoption baselines recorded for a consumer; `required-plugins.txt`, the plugins every product web root enables, and `plugins-check.mjs`, its parity check |
 | `tsconfig/` | `tsconfig.json`: the base compiler options for browser TypeScript |
 | `swift/` | `.swiftformat` (layout) and `.swiftlint.yml` (what formatting cannot express, plus the opt-in i18n rules) |
 | `git/` | `commit-convention.md`: types, scopes, trailer, branch names |
@@ -83,14 +83,27 @@ The SwiftLint rule `no_pinned_collection_size` rejects the same shape in Swift t
 (`XCTAssertEqual(x.count, 249)`, `#expect(x.count == 249)`); its escape is a reason comment and
 `// swiftlint:disable:next no_pinned_collection_size`.
 
+**No climbing imports.** `biome/no-parent-import.grit` rejects `..` anywhere in an import or
+export specifier, static or dynamic, in sources, tests, and scripts alike: a module outside the
+importer's folder is named from its package's root. An app (the console, a page bundle) uses
+`@/<path>` for its `src/` (tsconfig `"paths": {"@/*": ["${configDir}/src/*"]}` in the
+workspace's shared tsconfig base; `@lwy/tooling`'s Vite preset and `ts-resolve` hook resolve it
+per importing package); a source-shipped kit package and a test or script outside `src/` use the
+package's own `package.json` `imports` (`#ui/<folder>` → `./src/<folder>/index.ts`). Only a module
+in the same folder stays relative (`./name`). The plugin also rejects a re-export
+(`export … from`) of anything but the same folder or a package: a folder that re-exports its
+parent's or a sibling's content hands out what it does not own, so the consumer imports it from
+the owner. Every web root lists it in its top-level `plugins`. `biome/no-app-alias.grit` keeps `@/`
+out of a kit package (its `src/` compiles inside each consumer, whose `paths` and bundler would
+map `@/` to the consumer's own `src/`); the kit adopts it for `packages/*/src/**`.
+
 **Movable bundles.** A web bundle (`web/<id>/` with its own `package.json`, the shape the lab
 and lwy share) moves between repositories as a folder, so `biome/no-foreign-bundle-import.grit`
 holds its sources to imports that resolve the same in both: `@lwy/*`, `react`, `react-dom`, their
-subpaths, and relative paths that stay inside the bundle. A relative climb is checked against the
-importing file's place under the bundle's `src/` (one `../` from `src/`, two from
-`src/<entity>/`, three from `src/<entity>/<part>/`); a `..` after a name, a deeper climb, and any
-other bare specifier (`node:*`, a package the kit does not wrap) are rejected. A web root adopts it
-through `overrides` on `*/src/**`, excluding its Node unit tests (`!*/src/**/*.test.ts`).
+subpaths, its own sources through `@/`, and `./` modules of the same folder. A climb, a `..` after
+a name, and any other bare specifier (`node:*`, a package the kit does not wrap) are rejected. A
+web root adopts it through `overrides` on `*/src/**`, excluding its Node unit tests
+(`!*/src/**/*.test.ts`).
 
 **Bounded subprocesses.** `rust/clippy.toml` also disallows running a subprocess directly:
 `std::process::Command::{output, status, spawn}`, `std::os::unix::process::CommandExt::exec`,
@@ -378,14 +391,15 @@ It runs rustfmt and Clippy on `fixtures/rust` (and checks the fixture carries th
 verbatim), Biome and `tsc` on `fixtures/biome` (Biome again through `fixtures/biome-adopter`,
 configured the way an adopter lists the plugins), and SwiftFormat and SwiftLint on
 `fixtures/swift` (SwiftLint again through `fixtures/swift-i18n-adopter`, which opts in to the i18n
-rules); each must pass unchanged. The i18n fixtures under `fixtures/rejected/biome-i18n/`, the
-raw-control fixtures under `fixtures/rejected/biome-controls/` (one per raw form), the
-pinned-size fixtures under `fixtures/rejected/biome-tests/`, the design-token and relative-time
-fixtures under `fixtures/rejected/biome-theme/` (controls in `fixtures/biome/theme-tokens.*`),
-the bundle-import fixtures under
-`fixtures/rejected/biome-bundle/` (accepted forms in `fixtures/biome-bundle/`, through
-`fixtures/biome-bundle-adopter`), and
-`fixtures/rejected/swift-*` pass without the plugins or rules, so each rejection is the rule's own. It runs `file-length/test.sh`,
+rules); each must pass unchanged. Every rejected Biome fixture (`fixtures/rejected/biome*/`)
+names what must reject it in a `rejects:` line among its first five lines (`format`, a rule's
+category such as `lint/suspicious/noConsole`, or `plugin <name>`), and `biome/fixtures-test.mjs`
+lints each one and holds it to exactly that: it fails on an accepted fixture, a plugin that does
+not compile, any other diagnostic, or a fixture that names nothing. A plugin fixture runs through
+its tree's adopter (`fixtures/<tree>-adopter/`, else `fixtures/biome-adopter/`), so a new fixture
+needs no Makefile line. The `fixtures/rejected/swift-*` fixtures pass without their rules, so
+each rejection is the rule's own. Each tool's checks live in `make/<tool>.mk`, which the
+Makefile includes. It runs `file-length/test.sh`,
 `lockfile/test.sh`, `versions/test.sh`, `make/test.sh`, `biome/plugins-test.sh`, and
 `rust/allow-invalid-test.sh` against fixtures, then each check on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under

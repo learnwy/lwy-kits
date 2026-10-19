@@ -1,6 +1,5 @@
-// Two folders below src/: three climbs still end at the bundle root.
-export { entity } from '..';
-export { other } from '../../other';
-export { shell } from '../../../shell.html';
-export const part = 'part';
-export const loadOther = () => import('../../other');
+// Two folders below src/: `@/` reaches anywhere in the bundle's sources, statically or lazily.
+import { main } from '@/main-entry';
+
+export const part = main;
+export const loadEntity = () => import('@/entity');
