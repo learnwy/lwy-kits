@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A semantic token color as a SwiftUI shape style: it resolves the role against the view's
 /// color scheme when it is drawn, so `.foregroundStyle(.token(.crit))` follows light and dark
-/// exactly like the console's `var(--crit)`.
+/// exactly like the web app's `var(--crit)`.
 ///
 /// The status roles (`ok`, `warn`, `crit`, `info` and their `-soft` variants) and the neutral
 /// roles are the same for every palette. For a palette-dependent role (`accent`, `accentSoft`,

@@ -24,7 +24,7 @@ public extension ExtensionHostAttachment {
     /// The daemon's events for `extensionID`'s pages (`GET /api/ext/<id>/events`, server-sent
     /// events). No token rides in that URL: each attempt first mints a one-use `StreamTicket`
     /// (`POST /api/ext/<id>/events/ticket`, the extension's scoped token as the bearer) and opens
-    /// the stream with `?ticket=`, as the console does (lwy arch/21).
+    /// the stream with `?ticket=`, as the web app does (lwy arch/21).
     ///
     /// The returned stream owns one pump task: it ends when the consumer stops iterating, when
     /// the session's connection changes or drops, when the daemon no longer knows the extension

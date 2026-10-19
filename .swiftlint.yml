@@ -103,7 +103,7 @@ custom_rules:
     message: "Handle the error, log LwyLog.code(of:), or rethrow; an empty catch hides the failure."
     severity: error
   # Tokens: sizes and colors come from the generated `LwyTokens` / `TokenStyle` (lwy-design), so
-  # the apps match the console. Text sizes use a text style or `LwyTokens.FontSize`. Frame sizes
+  # the apps match the web app. Text sizes use a text style or `LwyTokens.FontSize`. Frame sizes
   # are layout, not tokens; tests' synthetic views are exempt.
   no_literal_font_size:
     name: "No literal font size"

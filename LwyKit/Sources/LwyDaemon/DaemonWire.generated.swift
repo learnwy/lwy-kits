@@ -236,7 +236,7 @@ public struct MenuItem: Codable, Equatable, Sendable {
     public let path: String
     /// The wire-language title, used when `titles` has no entry for the client's locale.
     public let menu: String
-    /// `true` for a page the console compiles itself (a local route); `false` for a page opened
+    /// `true` for a page the web app compiles itself (a local route); `false` for a page opened
     /// in the embedded host.
     public let route: Bool
     /// The boundary's label, present only when another boundary's item in the same group has

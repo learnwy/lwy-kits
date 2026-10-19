@@ -10,4 +10,4 @@ product; the features, catalog, strings, and session attachments all come from t
 
 A daemon failure (`DaemonClientError`) and a connection-form failure (``ClientSessionError``)
 read through LwyUI's `UserFacingError`: "request failed" with the refusal's `ErrorCode` wording,
-the same as the console's, or the form's own message.
+the same as the web app's, or the form's own message.

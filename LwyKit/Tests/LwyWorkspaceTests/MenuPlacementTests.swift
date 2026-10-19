@@ -55,7 +55,7 @@ struct MenuPlacementTests {
         let registry = try ClientFeatureRegistry(features: hosted(MenuFixtures.registry(), host: host("parity")),
                                                  catalog: .empty, menu: menu)
         let groups = registry.groups
-        // The same sequence the daemon assembles and the web console renders.
+        // The same sequence the daemon assembles and the web app renders.
         #expect(groups == [.dashboard, .learn, .tools, .life, .workspace])
         #expect(groups.map { registry.features(in: $0).map(\.id) }
             == [["clock"], ["vocab", "cards", "reader", "history", "study-history"], ["json"], ["budget"], ["notes"]])

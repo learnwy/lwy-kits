@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-/// Semantic color roles; the console renders each as the CSS variable `--<raw value>`.
+/// Semantic color roles; the web app renders each as the CSS variable `--<raw value>`.
 public enum TokenRole: String, CaseIterable, Sendable {
     case accent
     case accentFg = "accent-fg"
@@ -35,7 +35,7 @@ public enum TokenRole: String, CaseIterable, Sendable {
     case warnSoft = "warn-soft"
 }
 
-/// Design tokens shared with the console, resolved from `design/tokens.json`.
+/// Design tokens shared with the web app, resolved from `design/tokens.json`.
 public enum LwyTokens {
     /// Corner radii in points.
     public enum Radius {

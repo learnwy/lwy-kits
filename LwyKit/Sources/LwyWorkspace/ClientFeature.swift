@@ -219,7 +219,7 @@ public struct ClientFeatureRegistry {
             for menuGroup in menu?.groups ?? [] {
                 let group = menuGroup.group.map(ClientFeatureGroup.init) ?? .workspace
                 if !groups.contains(group) { groups.append(group) }
-                // A menu item without a hosted feature (a console-only route, an id a compiled
+                // A menu item without a hosted feature (a web-app-only route, an id a compiled
                 // feature owns, a feature this client cannot read) is skipped.
                 for item in menuGroup.items where hosted.contains(item.id) && placements[item.id] == nil {
                     placements[item.id] = (item, group)

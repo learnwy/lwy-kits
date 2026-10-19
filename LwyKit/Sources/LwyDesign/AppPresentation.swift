@@ -19,7 +19,7 @@ public enum AppPalette: String, CaseIterable, Sendable, Codable {
     }
 
     // Values come from design/tokens.json through the generated `LwyTokens`, so they equal the
-    // console's CSS variables for the same palette and mode.
+    // web app's CSS variables for the same palette and mode.
 
     /// The light-mode accent.
     public var accent: Color {

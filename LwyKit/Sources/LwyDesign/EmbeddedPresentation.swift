@@ -3,7 +3,7 @@ import LwyCore
 import LwyI18n
 
 /// The presentation hint a native host passes to an embedded web document, in the same grammar
-/// the console uses for its iframes (docs/arch/05-web-base.md): `embedded=1` plus
+/// the web app uses for its iframes (docs/arch/05-web-base.md): `embedded=1` plus
 /// `mode=system|light|dark`, `palette=cobalt|tide|slate|plum`, `lang=system|en|zh-CN`, and the
 /// regional preferences (``regionalParameters``: `region`, `tz`, `currency`, `units`, `temp`,
 /// `hour`, `week`). It carries presentation only, never credentials, tokens, or identity.

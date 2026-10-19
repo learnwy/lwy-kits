@@ -3,7 +3,7 @@ import LwyI18n
 import LwyUI
 
 /// A daemon request that produced no usable answer reads as "request failed" with the reason:
-/// the daemon's refusal class (its `ErrorCode`, the same wording the console shows) or what
+/// the daemon's refusal class (its `ErrorCode`, the same wording the web app shows) or what
 /// went wrong before an answer arrived.
 extension DaemonClientError: UserFacingErrorConvertible {
     public var userFacingError: UserFacingError {

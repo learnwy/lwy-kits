@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 import Testing
 
-@Suite("Design tokens shared with the console")
+@Suite("Design tokens shared with the web app")
 struct TokensTests {
     /// `design/tokens.json` of the shared lwy-design library, mounted next to this repository.
     private func resource() throws -> [String: Any] {
@@ -34,8 +34,8 @@ struct TokensTests {
         #expect(tokens["defaultPalette"] as? String == AppPalette.cobalt.rawValue)
     }
 
-    @Test("Roles resolve to the console's values")
-    func consoleValues() {
+    @Test("Roles resolve to the web app's values")
+    func webAppValues() {
         // Cobalt's light accent and the light status colors were darkened for WCAG AA (2026-10-11).
         #expect(LwyTokens.rgba(.accent, palette: .cobalt, scheme: .light) == 0x046D_FFFF)
         #expect(LwyTokens.rgba(.crit, palette: .cobalt, scheme: .light) == 0xCB2D_2DFF)
