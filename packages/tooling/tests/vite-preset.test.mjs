@@ -10,6 +10,11 @@ test('an embedded app emits predictable asset names under the host base, in one 
   // The app alias resolver first, then the app's own plugins as given.
   assert.equal(config.plugins[0].name, 'lwy-app-alias');
   assert.deepEqual(config.plugins.slice(1), plugins);
+  // A web worker is bundled with its own plugins, which resolve the alias as well.
+  assert.deepEqual(
+    config.worker.plugins().map((plugin) => plugin.name),
+    ['lwy-app-alias'],
+  );
   assert.deepEqual(config.build, {
     outDir: 'dist',
     emptyOutDir: true,

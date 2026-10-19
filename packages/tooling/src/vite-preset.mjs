@@ -43,6 +43,8 @@ export function embeddedAppConfig({ base, plugins }) {
   return {
     base,
     plugins: [appAlias(), ...plugins],
+    // Vite bundles each web worker with its own plugin list, which needs the alias too.
+    worker: { plugins: () => [appAlias()] },
     build: {
       outDir: 'dist',
       emptyOutDir: true,
