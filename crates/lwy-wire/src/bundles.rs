@@ -158,6 +158,13 @@ pub fn host() -> Bundle {
                 mode: Some(HostMode::Dark),
                 palette: Some("tide".into()),
                 language: Some("zh-CN".into()),
+                region: Some("CN".into()),
+                time_zone: Some("Asia/Shanghai".into()),
+                currency: Some("system".into()),
+                measurement: Some("metric".into()),
+                temperature: Some("system".into()),
+                hour_cycle: Some("h23".into()),
+                week_start: Some("monday".into()),
             },
         )
         .fixture(

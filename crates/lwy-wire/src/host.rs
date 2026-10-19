@@ -119,8 +119,11 @@ pub enum HostMode {
     Dark,
 }
 
-/// Presentation the host asks the page to follow; the vocabulary of `@lwy/presentation`.
+/// Presentation the host asks the page to follow; the vocabulary of `@lwy/presentation`. The
+/// regional preferences are the person's choices, `system` included: a page resolves `system`
+/// against its own platform, the same machine as the host's.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct HostPresentation {
     /// The color mode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -131,6 +134,27 @@ pub struct HostPresentation {
     /// The web language tag (`en`, `zh-CN`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// The country, an ISO 3166-1 alpha-2 code, or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+    /// The time zone, an IANA id, or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_zone: Option<String>,
+    /// The currency, an ISO 4217 code, or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    /// `metric`, `us`, `imperial`, or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measurement: Option<String>,
+    /// `celsius`, `fahrenheit`, or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<String>,
+    /// `h12`, `h23`, or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hour_cycle: Option<String>,
+    /// `monday`, `sunday`, `saturday`, or `system`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub week_start: Option<String>,
 }
 
 /// A daemon call from a page; the host attaches the extension's scoped token.
