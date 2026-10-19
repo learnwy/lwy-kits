@@ -13,7 +13,6 @@ public enum WebClientFeature {
                       title: { feature.title(for: $0) },
                       icon: AppIcon(wireName: feature.icon),
                       group: feature.navigationGroup,
-                      order: feature.order,
                       refreshesWithConnection: true,
                       content: { _ in
                           AnyView(WebExtensionView(extensionID: extensionID, feature: feature, host: host))

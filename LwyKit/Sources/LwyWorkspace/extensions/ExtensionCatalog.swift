@@ -22,13 +22,52 @@ public extension ExtensionFeatureEntry {
     /// The title in `locale`: the manifest's map by language tag (Apple's `zh-Hans` and the
     /// web's `zh-CN` both resolve Simplified Chinese), else the wire-language `menu`.
     func title(for locale: Locale) -> String {
-        let tags: [String] = switch locale.language.languageCode?.identifier {
-        case "zh": ["zh-Hans", "zh-CN", "zh"]
-        case let code?: [code]
-        default: []
-        }
-        return tags.lazy.compactMap { titles?[$0] }.first ?? menu
+        localizedTitle(titles, fallback: menu, locale: locale)
     }
+}
+
+public extension MenuItem {
+    /// The title in `locale`, read as a hosted feature's manifest title is: `titles` by language
+    /// tag, else the wire-language `menu`.
+    func title(for locale: Locale) -> String {
+        localizedTitle(titles, fallback: menu, locale: locale)
+    }
+}
+
+/// `titles` by `locale`'s language tag (Apple's `zh-Hans` and the web's `zh-CN` both resolve
+/// Simplified Chinese), else `fallback`.
+private func localizedTitle(_ titles: [String: String]?, fallback: String, locale: Locale) -> String {
+    let tags: [String] = switch locale.language.languageCode?.identifier {
+    case "zh": ["zh-Hans", "zh-CN", "zh"]
+    case let code?: [code]
+    default: []
+    }
+    return tags.lazy.compactMap { titles?[$0] }.first ?? fallback
+}
+
+/// A menu group whose catalog group this client may not know: an unknown one reads as absent,
+/// so its items land in the fallback group rather than failing the whole menu.
+private struct TolerantMenuGroup: Decodable {
+    let group: MenuGroup
+
+    private enum CodingKeys: String, CodingKey {
+        case group, items, label
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let catalogGroup = try? container.decodeIfPresent(NavGroup.self, forKey: .group)
+        if catalogGroup == nil, container.contains(.group) {
+            log.notice("menu group unknown to this client; using the fallback group")
+        }
+        group = try MenuGroup(label: container.decode(String.self, forKey: .label),
+                              items: container.decode([MenuItem].self, forKey: .items),
+                              group: catalogGroup)
+    }
+}
+
+private struct TolerantMenu: Decodable {
+    let groups: [TolerantMenuGroup]
 }
 
 /// A registry entry whose features decode one by one (``ExtensionCatalog/decode(_:)``).
@@ -67,6 +106,12 @@ public enum ExtensionCatalog {
     /// than its contract) is left out rather than failing the whole registry.
     public static func decode(_ data: Data) throws -> [ExtensionEntry] {
         try JSONDecoder().decode([TolerantEntry].self, from: data).map(\.entry)
+    }
+
+    /// Decode the `/api/menu` body. A group naming a catalog group newer than this client's
+    /// contract keeps its items under the fallback group rather than failing the whole menu.
+    public static func decodeMenu(_ data: Data) throws -> LwyDaemon.Menu {
+        try LwyDaemon.Menu(groups: JSONDecoder().decode(TolerantMenu.self, from: data).groups.map(\.group))
     }
 
     /// The manifest path's own query with the presentation hint: a name the hint sets replaces the

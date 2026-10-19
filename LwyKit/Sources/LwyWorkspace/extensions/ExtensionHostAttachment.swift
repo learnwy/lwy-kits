@@ -22,6 +22,9 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
 
     public private(set) var entries: [ExtensionEntry] = []
     public private(set) var features: [ClientFeature] = []
+    /// The daemon's menu (`/api/menu`), fetched with the registry and saved beside it, which
+    /// places and orders the hosted features; `nil` when the daemon served none.
+    public private(set) var menu: LwyDaemon.Menu?
     /// Why the last refresh produced no registry, as the user may see it (catalog wording and a
     /// diagnostic code, never the error's own text); `nil` when it succeeded.
     public private(set) var failure: UserFacingError?
@@ -81,6 +84,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         tokens = [:]
         entries = []
         features = []
+        menu = nil
         failure = nil
         credentialRefused = false
         if connection == nil { loadOffline() }
@@ -111,11 +115,16 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
                 throw ExtensionHostError.transport("extension registry answered \(response.status)")
             }
             let decoded = try ExtensionCatalog.decode(response.body)
+            let served = await fetchMenu(connection)
+            guard self.connection == connection else { return }
             entries = decoded
             features = hosted(decoded)
+            menu = served?.menu
             failure = nil
+            logUnlisted()
             do {
                 try cache.saveRegistry(response.body)
+                try cache.saveMenu(served?.body)
             } catch {
                 // The online registry stands; only the next offline launch lacks it.
                 log.error("registry cache write failed: \(LwyLog.code(of: error), privacy: .public)")
@@ -149,9 +158,11 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         }
     }
 
-    /// Without a daemon, the last registry's offline features whose bundles are cached.
+    /// Without a daemon, the last registry's offline features whose bundles are cached, placed by
+    /// the last menu, so an offline start keeps the online order.
     private func loadOffline() {
         guard let saved = cache.loadRegistry() else { return }
+        menu = cache.loadMenu()
         let available = saved.map { entry in
             ExtensionEntry(id: entry.id, boundary: entry.boundary, edition: entry.edition,
                            features: entry.features.filter { offlineDocument(for: $0) != nil },
@@ -159,6 +170,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         }.filter { !$0.features.isEmpty }
         entries = available
         features = hosted(available)
+        logUnlisted()
     }
 
     /// Fetch each distinct offline bundle the registry names and not yet cached, through the

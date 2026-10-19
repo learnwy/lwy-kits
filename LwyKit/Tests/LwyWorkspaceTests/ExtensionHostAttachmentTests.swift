@@ -101,7 +101,7 @@ struct ExtensionHostAttachmentTests {
         // A second refresh finds the bundle cached and fetches nothing again.
         let before = daemon.requests.count
         await online.refresh()
-        #expect(daemon.requests.count == before + 1)
+        #expect(daemon.requests.count == before + 2, "the registry and the menu")
         // Without a daemon, only the cached offline feature registers, from the saved registry.
         let offline = attachment(daemon, cache: cache, connected: false)
         #expect(offline.features.map(\.id) == ["lab"])
@@ -143,7 +143,7 @@ struct ExtensionHostAttachmentTests {
             }, now: Date.init
         )
         await host.refresh()
-        #expect(await requests.paths == ["/api/extensions", "/api/extensions/tool-json/snapshot",
+        #expect(await requests.paths == ["/api/extensions", "/api/menu", "/api/extensions/tool-json/snapshot",
                                          "/ext/tool-json/utilities.html"])
         let names = (try? FileManager.default.contentsOfDirectory(atPath: cache.root.path))?.sorted()
         #expect(names == ["bundles", "registry.json"], "legacy per-feature directories are pruned")

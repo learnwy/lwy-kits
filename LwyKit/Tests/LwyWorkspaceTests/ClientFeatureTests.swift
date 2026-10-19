@@ -126,21 +126,6 @@ struct ClientFeatureTests {
         #expect(registry.features(in: .work).map(\.id) == ["reports", "canteen", "zz-boundary"])
     }
 
-    @Test("Hosted features sort by their manifest order within a group, as the web sidebar does")
-    func hostedFeaturesFollowManifestOrder() throws {
-        func hosted(_ id: String, _ order: Int?) -> ClientFeature {
-            ClientFeature(id: id, title: { _ in id }, icon: .feature, group: .life, order: order,
-                          refreshesWithConnection: true, content: { _ in AnyView(EmptyView()) })
-        }
-        // Registered in the daemon's answer order, not menu order (the Life pages are 300–311).
-        let registry = try ClientFeatureRegistry(features: [
-            hosted("unit-price", 304), hosted("bill-split", 302), hosted("loan-calc", 300),
-            hosted("unordered", nil), hosted("income-tax", 301), hosted("tie-b", 305), hosted("tie-a", 305),
-        ])
-        #expect(registry.features(in: .life).map(\.id)
-            == ["loan-calc", "income-tax", "bill-split", "unit-price", "tie-b", "tie-a", "unordered"])
-    }
-
     @Test("Navigation groups follow the catalog before the fallback workspace group")
     func catalogGroups() throws {
         // The catalog groups are the contract's, in its order, and the fallback comes last.

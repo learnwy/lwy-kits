@@ -81,10 +81,45 @@ public final class ExtensionCache {
 
     /// Keep the daemon's registry body for the next offline start.
     public func saveRegistry(_ data: Data) throws {
+        try replace(registryURL, with: data)
+    }
+
+    /// The saved menu file: the kit's own, beside the registry (`lwy install app` seeds only the
+    /// generated layout, so a seeded cache has no menu until the first online refresh).
+    var menuURL: URL {
+        root.appendingPathComponent(Self.menuFile)
+    }
+
+    private static let menuFile = OfflineCacheWire.menuFile
+
+    /// The menu the daemon last served, when one was saved, so an offline start keeps its order.
+    public func loadMenu() -> LwyDaemon.Menu? {
+        let file = menuURL
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        do {
+            return try ExtensionCatalog.decodeMenu(Data(contentsOf: file))
+        } catch {
+            log.error("saved menu unreadable: \(LwyLog.code(of: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// Keep the daemon's menu body for the next offline start; `nil` (the daemon served no menu)
+    /// removes the saved one, so an offline start orders as the last online one did.
+    public func saveMenu(_ data: Data?) throws {
+        guard let data else {
+            if FileManager.default.fileExists(atPath: menuURL.path) { try FileManager.default.removeItem(at: menuURL) }
+            return
+        }
+        try replace(menuURL, with: data)
+    }
+
+    /// Write `data` beside `file` and rename it over `file`, so a reader never sees a partial copy.
+    private func replace(_ file: URL, with data: Data) throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let staging = root.appendingPathComponent(".registry.json.tmp")
+        let staging = root.appendingPathComponent(".\(file.lastPathComponent).tmp")
         try data.write(to: staging, options: .atomic)
-        _ = try FileManager.default.replaceItemAt(registryURL, withItemAt: staging)
+        _ = try FileManager.default.replaceItemAt(file, withItemAt: staging)
     }
 
     /// Fetch every file of `snapshot` through `fetch` (a path relative to the bundle, e.g.

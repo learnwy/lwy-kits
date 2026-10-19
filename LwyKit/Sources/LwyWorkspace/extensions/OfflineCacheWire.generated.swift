@@ -14,6 +14,9 @@ public enum OfflineCacheWire {
     /// The saved registry under the root: the `/api/extensions` body as served.
     public static let registryFile = "registry.json"
 
+    /// The saved menu under the root: the `/api/menu` body as served.
+    public static let menuFile = "menu.json"
+
     /// The name prefix of a bundle being written, inside the bundles directory.
     public static let stagingPrefix = ".staging-"
 }

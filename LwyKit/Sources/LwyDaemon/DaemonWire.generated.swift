@@ -196,6 +196,73 @@ public enum FeatureUi: String, Codable, CaseIterable, Sendable {
     case route
 }
 
+/// The menu: its groups in final order.
+public struct Menu: Codable, Equatable, Sendable {
+    /// The groups, in the order a client shows them.
+    public let groups: [MenuGroup]
+
+    public init(groups: [MenuGroup]) {
+        self.groups = groups
+    }
+}
+
+/// One menu group: a catalog group, or the items of one boundary that name no known group.
+public struct MenuGroup: Codable, Equatable, Sendable {
+    /// The wire-language title: the catalog group's label, or the boundary's label when `group`
+    /// is absent.
+    public let label: String
+    /// The items, in the order a client shows them.
+    public let items: [MenuItem]
+    /// The catalog group; a client titles and draws it from its own catalog (`group.<id>`).
+    /// Absent only for a boundary's items whose manifest names no known group.
+    public let group: NavGroup?
+
+    public init(label: String, items: [MenuItem], group: NavGroup? = nil) {
+        self.label = label
+        self.items = items
+        self.group = group
+    }
+}
+
+/// One menu entry: a feature some boundary declares.
+public struct MenuItem: Codable, Equatable, Sendable {
+    /// The feature id, unique across boundaries.
+    public let id: String
+    /// The boundary that declares the feature (`base` for the public tool's own).
+    public let boundary: String
+    /// The boundary's edition (`oss`, `internal`, `personal`).
+    public let edition: String
+    /// The page's absolute path on the daemon origin, with any query and fragment.
+    public let path: String
+    /// The wire-language title, used when `titles` has no entry for the client's locale.
+    public let menu: String
+    /// `true` for a page the console compiles itself (a local route); `false` for a page opened
+    /// in the embedded host.
+    public let route: Bool
+    /// The boundary's label, present only when another boundary's item in the same group has
+    /// the same title.
+    public let badge: String?
+    /// The extension (package) that declares the feature; hosts mint scoped tokens for it.
+    public let `extension`: String?
+    /// The semantic icon id; absent when the manifest names none the vocabulary knows.
+    public let icon: String?
+    /// Titles by language tag.
+    public let titles: [String: String]?
+
+    public init(id: String, boundary: String, edition: String, path: String, menu: String, route: Bool, badge: String? = nil, extension: String? = nil, icon: String? = nil, titles: [String: String]? = nil) {
+        self.id = id
+        self.boundary = boundary
+        self.edition = edition
+        self.path = path
+        self.menu = menu
+        self.route = route
+        self.badge = badge
+        self.extension = `extension`
+        self.icon = icon
+        self.titles = titles
+    }
+}
+
 /// A navigation group, in navigation order.
 public enum NavGroup: String, Codable, CaseIterable, Sendable {
     /// At-a-glance overview pages.

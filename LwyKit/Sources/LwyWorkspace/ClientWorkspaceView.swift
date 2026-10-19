@@ -55,9 +55,11 @@ public struct ClientWorkspaceView: View {
         layout == .focus ? .detailOnly : .all
     }
 
-    /// The compiled features plus the hosted ones the daemon listed, validated together.
+    /// The compiled features plus the hosted ones the daemon listed, validated together and
+    /// placed by the daemon's menu.
     private var registry: ClientFeatureRegistry? {
-        try? ClientFeatureRegistry(features: baseFeatures + hostedFeatures, catalog: catalog)
+        let menu = hostsExtensions ? session.attachment(ExtensionHostAttachment.self).menu : nil
+        return try? ClientFeatureRegistry(features: baseFeatures + hostedFeatures, catalog: catalog, menu: menu)
     }
 
     /// The daemon's features minus the ids the compiled ones own, former ids included, so a
@@ -130,7 +132,7 @@ public struct ClientWorkspaceView: View {
         List(selection: Binding(get: { navigation.selection },
                                 set: { navigation.select($0, session: session) })) {
             ForEach(shownGroup.flatMap { registry?.features(in: $0) } ?? []) { feature in
-                Label { Text(verbatim: feature.title(locale: locale)) } icon: { feature.icon.image }
+                Label { featureTitle(feature) } icon: { feature.icon.image }
                     .tag(feature.id as String?)
                     .accessibilityIdentifier("workspace.feature.\(feature.id)")
             }
@@ -146,6 +148,20 @@ public struct ClientWorkspaceView: View {
             }
         }
         .navigationTitle(shownGroup.map { Text(groupTitle($0)) } ?? Text(verbatim: "lwy"))
+    }
+
+    /// A feature's title in the app's language, with the menu's boundary badge beside it when
+    /// two items of the group share that title.
+    private func featureTitle(_ feature: ClientFeature) -> some View {
+        HStack(spacing: LwyTokens.Space.step2) {
+            Text(verbatim: feature.title(locale: locale))
+            if let badge = feature.badge {
+                Text(verbatim: badge)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("workspace.feature.\(feature.id).badge")
+            }
+        }
     }
 
     /// Column 3: the selected feature's page, with the connection notice above it.

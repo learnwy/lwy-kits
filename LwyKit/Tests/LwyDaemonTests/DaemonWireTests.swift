@@ -51,6 +51,9 @@ struct DaemonWireFixtureTests {
         #expect(ticket.expiresIn == 30 && !ticket.ticket.isEmpty)
         let event = try DaemonWireFixtures.roundTrip("storeChanged", as: ExtensionEvent.self)
         #expect(event == ExtensionEvent(extension: "lab", type: .storeChanged, key: "draft"))
+        let menu = try DaemonWireFixtures.roundTrip("menu", as: Menu.self)
+        #expect(menu.groups.last?.group == nil)
+        _ = try DaemonWireFixtures.roundTrip("menuInput", as: [ExtensionEntry].self)
         let order = try DaemonWireFixtures.roundTrip("navOrder", as: [NavGroup].self)
         #expect(order == NavGroup.allCases)
     }
