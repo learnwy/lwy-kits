@@ -17,8 +17,8 @@
 <div class="tsd-signature tsd-anchor-link" id="embeddedpath"><span class="tsd-kind-call-signature">embeddedPath</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">path</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">presentation</span><span class="tsd-signature-symbol">?:</span> <a href="../types/presentation_src_preferences.PresentationHint.html" class="tsd-signature-type tsd-kind-type-alias">PresentationHint</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><a href="#embeddedpath" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Builds an embedded document's source with the host's presentation hint, the inverse of
-<code>parsePresentationHint</code>: <code>embedded=1</code> plus <code>mode</code>, <code>palette</code>, and <code>lang</code>, each only when set to
-a value of the vocabulary. The document's own query and fragment are preserved; an existing
+<code>parsePresentationHint</code>: <code>embedded=1</code> plus <code>mode</code>, <code>palette</code>, <code>lang</code>, and the regional
+preferences (<code>presentationHintParameters</code>), each only when set to a value of the vocabulary. The document's own query and fragment are preserved; an existing
 <code>embedded</code> parameter, or a hint parameter the hint sets, is replaced rather than duplicated.</p>
 <p>The hint carries presentation only, never credentials, tokens, or identity.</p>
 </div>

@@ -16,6 +16,11 @@ import { usePreferences } from '#ui/hooks/use-preferences';
  */
 export function useLocale(): Locale {
   const { language } = usePreferences();
+  return resolveLocale(language, useSystemLanguage());
+}
+
+/** The platform language tag, following its `languagechange`. */
+export function useSystemLanguage(): string {
   const [systemLanguage, setSystemLanguage] = useState(() =>
     typeof navigator === 'undefined' ? 'en' : navigator.language,
   );
@@ -24,7 +29,7 @@ export function useLocale(): Locale {
     window.addEventListener('languagechange', changed);
     return () => window.removeEventListener('languagechange', changed);
   }, []);
-  return resolveLocale(language, systemLanguage);
+  return systemLanguage;
 }
 
 export function useI18n<D extends TranslationDictionary>(dictionary: D) {

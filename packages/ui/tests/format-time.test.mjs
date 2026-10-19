@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
+import { hostTimeZone, preferenceDefaults, resolveLocaleSettings } from '@lwy/presentation';
 import { load, mount } from './support/dom.mjs';
 
 // The kit's time wording: relative phrases and zoned instants from an injected clock and locale,
@@ -49,7 +50,16 @@ test('RelativeTime shows the phrase from the injected clock with the zoned insta
   const time = view.container.querySelector('time');
   assert.equal(time.textContent, '3 minutes ago');
   assert.equal(time.getAttribute('dateTime'), new Date(NOW - 3 * MINUTE).toISOString());
-  assert.equal(time.title, 'Oct 17, 2026, 9:02 AM UTC');
+  // The title follows the global clock preference; under `system` that is this platform's
+  // country's clock, so the expectation resolves it the same way.
+  const { hourCycle } = resolveLocaleSettings(preferenceDefaults, 'en', {
+    language: navigator.language,
+    timeZone: hostTimeZone(),
+  });
+  assert.equal(
+    time.title,
+    hourCycle === 'h12' ? 'Oct 17, 2026, 9:02 AM UTC' : 'Oct 17, 2026, 09:02 UTC',
+  );
   await view.unmount();
 
   const raw = await mount(h(RelativeTime, { value: 'someday' }));

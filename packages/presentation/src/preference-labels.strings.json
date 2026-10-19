@@ -19,6 +19,59 @@
       "zh-Hans": "简体中文",
       "note": "Endonym: each language is named in itself, whatever the interface language.",
       "keep": true
-    }
+    },
+    "region.system": {
+      "en": "Automatic (from time zone)",
+      "zh-Hans": "自动（按时区）",
+      "keep": true
+    },
+    "timeZone.system": { "en": "System time zone", "zh-Hans": "跟随系统时区", "keep": true },
+    "currency.system": { "en": "Country's currency", "zh-Hans": "所在国家的货币", "keep": true },
+    "measurement.system": {
+      "en": "Country's usual units",
+      "zh-Hans": "所在国家的常用单位",
+      "keep": true
+    },
+    "measurement.metric": {
+      "en": "Metric (g, ml, km)",
+      "zh-Hans": "公制（克、毫升、千米）",
+      "keep": true
+    },
+    "measurement.us": {
+      "en": "US customary (oz, cup, mi)",
+      "zh-Hans": "美制（盎司、杯、英里）",
+      "keep": true
+    },
+    "measurement.imperial": {
+      "en": "Imperial (oz, pint, mi)",
+      "zh-Hans": "英制（盎司、品脱、英里）",
+      "keep": true
+    },
+    "temperature.system": {
+      "en": "Country's usual scale",
+      "zh-Hans": "所在国家的常用温标",
+      "keep": true
+    },
+    "temperature.celsius": { "en": "Celsius (°C)", "zh-Hans": "摄氏度（°C）", "keep": true },
+    "temperature.fahrenheit": { "en": "Fahrenheit (°F)", "zh-Hans": "华氏度（°F）", "keep": true },
+    "hourCycle.system": {
+      "en": "Country's usual clock",
+      "zh-Hans": "所在国家的常用时制",
+      "keep": true
+    },
+    "hourCycle.h12": {
+      "en": "12-hour (9:30 PM)",
+      "zh-Hans": "12 小时制（下午 9:30）",
+      "keep": true
+    },
+    "hourCycle.h23": { "en": "24-hour (21:30)", "zh-Hans": "24 小时制（21:30）", "keep": true },
+    "weekStart.system": {
+      "en": "Country's usual first day",
+      "zh-Hans": "所在国家的习惯",
+      "keep": true
+    },
+    "weekStart.monday": { "en": "Monday", "zh-Hans": "星期一", "keep": true },
+    "weekStart.sunday": { "en": "Sunday", "zh-Hans": "星期日", "keep": true },
+    "weekStart.saturday": { "en": "Saturday", "zh-Hans": "星期六", "keep": true }
   }
 }

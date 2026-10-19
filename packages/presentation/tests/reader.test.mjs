@@ -10,8 +10,13 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { applyPresentationHint, hintedLocale, startReaderPresentation, startStandaloneTheme } =
-  await loader.load('/src/reader.ts');
+const {
+  applyPresentationHint,
+  hintedLocale,
+  readerLocale,
+  startReaderPresentation,
+  startStandaloneTheme,
+} = await loader.load('/src/reader.ts');
 
 /** An in-memory `Storage`; `failing` makes every access throw like a blocked origin. */
 function storage(entries = {}, failing = false) {
@@ -75,6 +80,25 @@ test('starting a reader parses, applies, and reports the hint in one step', () =
     locale: undefined,
   });
   assert.deepEqual(plain.dataset, {});
+});
+
+test('a reader takes its language from the host hint, else the stored global language', () => {
+  const zh = storage({ 'lwy-language': '"zh-CN"' });
+  // Embedded: the hint decides, and storage is not consulted.
+  assert.equal(readerLocale({ language: 'en' }, zh, 'zh-CN'), 'en');
+  assert.equal(readerLocale({}, zh, 'en-US'), 'en');
+  // Standalone: the console's stored global language on this origin.
+  assert.equal(readerLocale(null, zh, 'en-US'), 'zh-CN');
+  // Nothing valid stored, unreadable storage, or none: the platform language.
+  for (const store of [
+    storage(),
+    storage({ 'lwy-language': 'not json' }),
+    storage({ 'lwy-language': '"fr"' }),
+    storage({}, true),
+    undefined,
+  ]) {
+    assert.equal(readerLocale(null, store, 'zh-Hans-CN'), 'zh-CN');
+  }
 });
 
 test('a standalone reader applies its stored choice and keeps each change', () => {

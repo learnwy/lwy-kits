@@ -10,6 +10,13 @@ const keys: Record<keyof Preferences, StorageKey> = {
   palette: kitStorageKeys.palette,
   layout: kitStorageKeys.layout,
   language: kitStorageKeys.language,
+  region: kitStorageKeys.region,
+  timeZone: kitStorageKeys.timeZone,
+  currency: kitStorageKeys.currency,
+  measurement: kitStorageKeys.measurement,
+  temperature: kitStorageKeys.temperature,
+  hourCycle: kitStorageKeys.hourCycle,
+  weekStart: kitStorageKeys.weekStart,
 };
 
 /**

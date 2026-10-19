@@ -5,6 +5,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { enUS, zhCN } from 'date-fns/locale';
 import { type CatalogLanguage, catalogLanguage, useI18n } from '#ui/hooks/use-i18n';
+import { useLocaleSettings } from '#ui/hooks/use-locale-settings';
 import { controlClass, useFieldControl } from '#ui/components/field/field-control';
 import 'react-day-picker/style.css';
 import { formMessages } from './form.strings';
@@ -64,6 +65,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
 
 export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: DatePickerProps) {
   const { locale, t } = useI18n(formMessages);
+  const { weekStartDay } = useLocaleSettings();
   // A button has no `required`; the Field's marker still shows it.
   const { required: _required, ...wiring } = useFieldControl({});
   const [open, setOpen] = useState(false);
@@ -139,7 +141,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
             defaultMonth={selected}
             onSelect={pick}
             disabled={workdayOnly ? { dayOfWeek: [0, 6] } : undefined}
-            weekStartsOn={1}
+            weekStartsOn={weekStartDay}
             autoFocus
           />
         </div>

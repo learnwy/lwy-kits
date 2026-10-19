@@ -43,6 +43,31 @@ export function startReaderPresentation(
   return { hint, locale: hintedLocale(hint, systemLanguage) };
 }
 
+/** The key the console stores the global language under (`@lwy/ui`'s `kitStorageKeys.language`). */
+export const GLOBAL_LANGUAGE_KEY = 'lwy-language';
+
+/**
+ * The reader's locale. Language is a person-wide setting, never a reader's own: embedded, the
+ * host's hint decides (`system` when it names none); opened on its own, the global language the
+ * console stored on this origin decides (`system` when unset, invalid, or unreadable). `system`
+ * resolves against the platform language the page's entry read once.
+ */
+export function readerLocale(
+  hint: PresentationHint | null,
+  storage: Pick<ReaderThemeStorage, 'getItem'> | undefined,
+  systemLanguage: string,
+): Locale {
+  if (hint) return resolveLocale(hint.language ?? 'system', systemLanguage);
+  let stored: unknown;
+  try {
+    const raw = storage?.getItem(GLOBAL_LANGUAGE_KEY);
+    stored = raw ? JSON.parse(raw) : undefined;
+  } catch {
+    // Unreadable storage or malformed JSON leaves the system language.
+  }
+  return resolveLocale(isPreferenceValue('language', stored) ? stored : 'system', systemLanguage);
+}
+
 /** The part of `Storage` a standalone reader needs; reads and writes may throw. */
 export interface ReaderThemeStorage {
   getItem(key: string): string | null;

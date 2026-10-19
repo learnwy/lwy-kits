@@ -6,4 +6,6 @@ export interface InstantOptions {
   zone?: string;
   /** Whether to show seconds. Default false. */
   seconds?: boolean;
+  /** 12- or 24-hour clock; the locale's own when absent (pass `useLocaleSettings().hourCycle`). */
+  hourCycle?: 'h12' | 'h23';
 }

@@ -66,11 +66,11 @@ export function formatRelative(then: Instant, now: number, locale: Locale): stri
 export function formatInstant(
   then: Instant,
   locale: Locale,
-  { zone, seconds = false }: InstantOptions = {},
+  { zone, seconds = false, hourCycle }: InstantOptions = {},
 ): string {
   const at = instantMs(then);
   if (!Number.isFinite(at)) return '';
-  const key = `${locale}|${zone ?? ''}|${seconds}`;
+  const key = `${locale}|${zone ?? ''}|${seconds}|${hourCycle ?? ''}`;
   let format = instantFormats.get(key);
   if (format === undefined) {
     format = new Intl.DateTimeFormat(locale, {
@@ -82,6 +82,7 @@ export function formatInstant(
       second: seconds ? '2-digit' : undefined,
       timeZone: zone,
       timeZoneName: 'short',
+      hourCycle,
     });
     instantFormats.set(key, format);
   }

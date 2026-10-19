@@ -1,6 +1,15 @@
 // The presentation vocabulary shared by every lwy web surface: the closed preference choices,
 // the embedded presentation hint grammar, and locale resolution. Framework-free, so React apps
 // (through `@lwy/ui`) and vanilla pages validate against the same lists.
+import {
+  currencyCodes,
+  hourCycles,
+  measurementSystems,
+  regionCodes,
+  temperatureUnits,
+  timeZoneIds,
+  weekStarts,
+} from './locale-settings';
 import type { Locale, PresentationHint, Preferences } from './types';
 
 export type * from './types';
@@ -15,6 +24,7 @@ export * from './preference-labels.strings';
 export * from './durations';
 export * from './duration-text';
 export * from './number-format';
+export * from './money-format';
 export * from './tsv';
 export * from './seeded-random';
 export * from './hex-color';
@@ -28,25 +38,47 @@ export * from './bytes';
 export * from './shell-words';
 export * from './markdown-table';
 export * from './text-measure';
+export * from './locale-settings';
 
 export const preferenceDefaults: Readonly<Preferences> = {
   mode: 'system',
   palette: 'cobalt',
   layout: 'workspace',
   language: 'system',
+  region: 'system',
+  timeZone: 'system',
+  currency: 'system',
+  measurement: 'system',
+  temperature: 'system',
+  hourCycle: 'system',
+  weekStart: 'system',
 };
 /** The closed vocabulary of every preference; storage and embedded hints are validated against it. */
 export const preferenceChoices = {
-  mode: ['system', 'light', 'dark'],
-  palette: ['cobalt', 'tide', 'slate', 'plum'],
-  layout: ['workspace', 'focus'],
-  language: ['system', 'en', 'zh-CN'],
-} as const;
+  mode: ['system', 'light', 'dark'] as const,
+  palette: ['cobalt', 'tide', 'slate', 'plum'] as const,
+  layout: ['workspace', 'focus'] as const,
+  language: ['system', 'en', 'zh-CN'] as const,
+  region: ['system', ...regionCodes] as readonly string[],
+  timeZone: ['system', ...timeZoneIds] as readonly string[],
+  currency: ['system', ...currencyCodes] as readonly string[],
+  measurement: ['system', ...measurementSystems] as const,
+  temperature: ['system', ...temperatureUnits] as const,
+  hourCycle: ['system', ...hourCycles] as const,
+  weekStart: ['system', ...weekStarts] as const,
+};
 /** Query parameter names of the embedded presentation hint. */
 export const presentationHintParameters: Readonly<Record<keyof PresentationHint, string>> = {
   mode: 'mode',
   palette: 'palette',
   language: 'lang',
+  region: 'region',
+  timeZone: 'tz',
+  currency: 'currency',
+  measurement: 'units',
+  temperature: 'temp',
+  hourCycle: 'hour',
+  weekStart: 'week',
 };
 
 export function isPreferenceValue<K extends keyof Preferences>(
@@ -76,8 +108,8 @@ export function parsePresentationHint(search: string): PresentationHint | null {
 
 /**
  * Builds an embedded document's source with the host's presentation hint, the inverse of
- * `parsePresentationHint`: `embedded=1` plus `mode`, `palette`, and `lang`, each only when set to
- * a value of the vocabulary. The document's own query and fragment are preserved; an existing
+ * `parsePresentationHint`: `embedded=1` plus `mode`, `palette`, `lang`, and the regional
+ * preferences (`presentationHintParameters`), each only when set to a value of the vocabulary. The document's own query and fragment are preserved; an existing
  * `embedded` parameter, or a hint parameter the hint sets, is replaced rather than duplicated.
  *
  * The hint carries presentation only, never credentials, tokens, or identity.

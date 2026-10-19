@@ -13,6 +13,13 @@ test('the kit stores under the key strings people already have saved', () => {
     palette: 'lwy-palette',
     layout: 'lwy-layout',
     language: 'lwy-language',
+    region: 'lwy-region',
+    timeZone: 'lwy-time-zone',
+    currency: 'lwy-currency',
+    measurement: 'lwy-measurement',
+    temperature: 'lwy-temperature',
+    hourCycle: 'lwy-hour-cycle',
+    weekStart: 'lwy-week-start',
   });
 });
 
@@ -88,6 +95,7 @@ test('an embedded hint overrides stored preferences without ever writing storage
     parsePresentationHint('?embedded=1&mode=dark&palette=tide&lang=zh-CN'),
   );
   assert.deepEqual(store.getSnapshot(), {
+    ...preferenceDefaults,
     mode: 'dark',
     palette: 'tide',
     layout: 'focus',
@@ -104,6 +112,7 @@ test('an embedded hint overrides stored preferences without ever writing storage
   values.set('lwy-language', '"en"');
   store.refresh();
   assert.deepEqual(store.getSnapshot(), {
+    ...preferenceDefaults,
     mode: 'dark',
     palette: 'plum',
     layout: 'workspace',
@@ -111,6 +120,7 @@ test('an embedded hint overrides stored preferences without ever writing storage
   });
   // A later document without the hint still sees the user's stored choices.
   assert.deepEqual(createPreferenceStore(disk).getSnapshot(), {
+    ...preferenceDefaults,
     mode: 'light',
     palette: 'slate',
     layout: 'focus',

@@ -113,14 +113,32 @@ export const hostModeValues = [
 /** The color mode a host asks a page to follow. */
 export type HostMode = (typeof hostModeValues)[number];
 
-/** Presentation the host asks the page to follow; the vocabulary of `@lwy/presentation`. */
+/**
+ * Presentation the host asks the page to follow; the vocabulary of `@lwy/presentation`. The
+ * regional preferences are the person's choices, `system` included: a page resolves `system`
+ * against its own platform, the same machine as the host's.
+ */
 export interface HostPresentation {
+  /** The currency, an ISO 4217 code, or `system`. */
+  currency?: string;
+  /** `h12`, `h23`, or `system`. */
+  hourCycle?: string;
   /** The web language tag (`en`, `zh-CN`). */
   language?: string;
+  /** `metric`, `us`, `imperial`, or `system`. */
+  measurement?: string;
   /** The color mode. */
   mode?: HostMode;
   /** The palette id. */
   palette?: string;
+  /** The country, an ISO 3166-1 alpha-2 code, or `system`. */
+  region?: string;
+  /** `celsius`, `fahrenheit`, or `system`. */
+  temperature?: string;
+  /** The time zone, an IANA id, or `system`. */
+  timeZone?: string;
+  /** `monday`, `sunday`, `saturday`, or `system`. */
+  weekStart?: string;
 }
 
 /** Host → page: the outcome of one request. */

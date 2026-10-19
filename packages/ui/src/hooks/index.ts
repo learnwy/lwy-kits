@@ -5,6 +5,7 @@ export * from './use-boundaries';
 export * from './use-clock';
 export * from './use-preferences';
 export * from './use-i18n';
+export * from './use-locale-settings';
 export * from './use-location-search';
 export * from './use-resource';
 export * from './use-mutation';

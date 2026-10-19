@@ -27,6 +27,13 @@ export const kitStorageKeys = defineStorageKeys({
   palette: 'lwy-palette',
   layout: 'lwy-layout',
   language: 'lwy-language',
+  region: 'lwy-region',
+  timeZone: 'lwy-time-zone',
+  currency: 'lwy-currency',
+  measurement: 'lwy-measurement',
+  temperature: 'lwy-temperature',
+  hourCycle: 'lwy-hour-cycle',
+  weekStart: 'lwy-week-start',
 });
 
 /**
