@@ -5,7 +5,7 @@ import { createSsrLoader } from '@lwy/tooling/ssr-loader';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { navigationSections } from '../src/components/sidebar/navigation-sections';
+import { navigationSections } from '#ui/components/sidebar/navigation-sections';
 
 // Moved from lwy's web/tests/navigation.test.mjs with the sidebar; the console keeps its route
 // construction cases. The sidebar is TSX with extensionless imports, so it loads through Vite.

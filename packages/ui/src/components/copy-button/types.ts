@@ -1,5 +1,5 @@
-import type { ClipboardOutcome, EffectOptions } from '../../effects';
-import type { ButtonSize, ButtonVariant } from '../button';
+import type { ClipboardOutcome, EffectOptions } from '#ui/effects';
+import type { ButtonSize, ButtonVariant } from '#ui/components/button';
 
 export interface CopyButtonProps {
   /** The text to copy, or a function that produces it at click time. */

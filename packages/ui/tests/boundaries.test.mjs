@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
-import { BoundaryDirectory, parseBoundaries } from '../src/hooks/use-boundaries/boundary-directory';
+import { BoundaryDirectory, parseBoundaries } from '#ui/hooks/use-boundaries/boundary-directory';
 
 function deferred() {
   let resolve;

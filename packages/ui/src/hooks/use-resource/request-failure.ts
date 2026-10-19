@@ -3,8 +3,8 @@
 import { useCallback } from 'react';
 import type { DaemonError, ErrorCode } from '@lwy/host';
 import { type Locale, translate } from '@lwy/presentation';
-import { HOST_TOKEN, useApiSession } from '../use-api';
-import { useI18n } from '../use-i18n';
+import { HOST_TOKEN, useApiSession } from '#ui/hooks/use-api';
+import { useI18n } from '#ui/hooks/use-i18n';
 import { requestFailureMessages } from './request-failure.strings';
 
 /**

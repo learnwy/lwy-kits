@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes } from 'react';
-import type { ControlWiring } from '../field';
+import type { ControlWiring } from '#ui/components/field';
 
 /** The text-like input types; numbers use `NumberInput`, dates `DatePicker`, choices `Select`. */
 export type TextInputType = 'text' | 'search' | 'email' | 'url' | 'password' | 'tel';

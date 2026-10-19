@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
-import { Icon, Icons } from '../icon';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { Icon, Icons } from '#ui/components/icon';
 import { drawerMessages } from './drawer.strings';
 import type { DrawerProps } from './types';
 

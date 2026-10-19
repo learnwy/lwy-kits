@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes } from 'react';
-import type { ControlWiring } from '../field';
+import type { ControlWiring } from '#ui/components/field';
 
 type NativeNumberInput = Omit<
   InputHTMLAttributes<HTMLInputElement>,

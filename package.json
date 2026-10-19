@@ -4,6 +4,9 @@
   "type": "module",
   "description": "Shared lwy web kit: @lwy/ui (React), @lwy/presentation (framework-free), @lwy/tooling (build and test helpers).",
   "packageManager": "pnpm@12.11.2",
+  "imports": {
+    "#scripts/*": "./scripts/*"
+  },
   "scripts": {
     "build": "pnpm -r run build",
     "test": "node --import @lwy/tooling/ts-resolve --test packages/*/tests/*.test.mjs tests/*.test.mjs",

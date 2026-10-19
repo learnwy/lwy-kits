@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePresentationHint, preferenceDefaults, resolveLocale } from '@lwy/presentation';
-import { createPreferenceStore } from '../src/hooks/use-preferences/preferences';
-import { readStorageValue, stringList } from '../src/hooks/use-local-storage/storage-value';
-import { kitStorageKeys } from '../src/hooks/use-local-storage/storage-keys';
+import { createPreferenceStore } from '#ui/hooks/use-preferences/preferences';
+import { readStorageValue, stringList } from '#ui/hooks/use-local-storage/storage-value';
+import { kitStorageKeys } from '#ui/hooks/use-local-storage/storage-keys';
 
 test('the kit stores under the key strings people already have saved', () => {
   // Renaming one orphans every saved token or preference, so each string is pinned here.

@@ -6,7 +6,7 @@
 // the session adapter (so under a native host it travels through the host), and a token change
 // starts a fresh read that shows the previous list until it settles.
 import { useEffect, useSyncExternalStore } from 'react';
-import { useApi, useApiSession } from '../use-api';
+import { useApi, useApiSession } from '#ui/hooks/use-api';
 import { BoundaryDirectory } from './boundary-directory';
 import type { BoundaryList, BoundaryRef } from './types';
 

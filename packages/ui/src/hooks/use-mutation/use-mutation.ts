@@ -1,14 +1,14 @@
 import { useCallback, useState } from 'react';
 import type { DaemonRequestError } from '@lwy/host';
-import { useApi } from '../use-api';
-import { useRequestOwner } from '../request-owner';
+import { useApi } from '#ui/hooks/use-api';
+import { useRequestOwner } from '#ui/hooks/request-owner';
 import {
   type ApiRequest,
   asDaemonRequestError,
   invalidate,
   type ResourceMatch,
   useRequestFailureMessage,
-} from '../use-resource';
+} from '#ui/hooks/use-resource';
 import type { Mutation, MutationOptions, MutationOutcome } from './types';
 
 type Settled<R> = { result: R; error: null } | { result: undefined; error: DaemonRequestError };

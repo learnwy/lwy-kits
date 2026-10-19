@@ -10,9 +10,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
-import { Icon, Icons } from '../icon';
-import { noticeTimeout, noticeToneClass } from '../notice';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { Icon, Icons } from '#ui/components/icon';
+import { noticeTimeout, noticeToneClass } from '#ui/components/notice';
 import { toastMessages } from './toast.strings';
 import type { ToastApi, ToastId, ToastOptions, ToastProviderProps } from './types';
 

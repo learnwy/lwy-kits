@@ -2,8 +2,8 @@
 // (Skills&Rules / Models&Keys / Req). Wraps @lwy/ui Select (no third-party). Hidden when only one
 // boundary is mounted (nothing to switch). Pair with useBoundaries() + useLocalStorageValue for a
 // persisted selection.
-import { Select } from '../form';
-import { useI18n } from '../../hooks/use-i18n';
+import { Select } from '#ui/components/form';
+import { useI18n } from '#ui/hooks/use-i18n';
 import { boundaryPickerMessages } from './boundary-picker.strings';
 import type { BoundaryPickerProps } from './types';
 

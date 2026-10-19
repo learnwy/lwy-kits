@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PillTone } from '../pill';
+import type { PillTone } from '#ui/components/pill';
 
 /**
  * The status vocabulary shared with `Pill` and the design tokens: `info`, `ok` (success),

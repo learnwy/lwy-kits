@@ -1,7 +1,7 @@
 // Table — generic typed data table. columns describe how to render each cell; the options add
 // a row-number column, a scroll box with a sticky header, and a compact density for wide data.
 import type { ReactNode } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
+import { useI18n } from '#ui/hooks/use-i18n';
 import { tableMessages } from './table.strings';
 import type { TableProps } from './types';
 

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { parsePresentationHint, preferenceDefaults } from '@lwy/presentation';
-import { browserStorage } from '../use-local-storage';
+import { browserStorage } from '#ui/hooks/use-local-storage';
 import { createPreferenceStore } from './preferences';
 import type { PresentationHint } from './types';
 /** An embedded document's hint is read once: it holds for the document's lifetime. */

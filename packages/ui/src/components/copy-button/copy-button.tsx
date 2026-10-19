@@ -2,9 +2,9 @@
 // and says what happened: the label reads the outcome for a moment, a polite status repeats it
 // for assistive technology, and `onOutcome` reports it to the page.
 import { useEffect, useState } from 'react';
-import { type ClipboardOutcome, copyText } from '../../effects';
-import { useI18n } from '../../hooks/use-i18n';
-import { Button } from '../button';
+import { type ClipboardOutcome, copyText } from '#ui/effects';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { Button } from '#ui/components/button';
 import { copyButtonMessages } from './copy-button.strings';
 import type { CopyButtonProps } from './types';
 

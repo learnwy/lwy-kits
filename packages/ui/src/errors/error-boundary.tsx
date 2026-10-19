@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { useI18n } from '../hooks/use-i18n';
+import { useI18n } from '#ui/hooks/use-i18n';
 import { errorBoundaryMessages } from './error-boundary.strings';
 
 export interface ErrorBoundaryProps {

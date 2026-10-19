@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { HistoryMode, SearchParamsAdapter } from '../../hooks/use-location-search';
+import type { HistoryMode, SearchParamsAdapter } from '#ui/hooks/use-location-search';
 
 /** One sub-feature of a page: a tab when the page has two or more. */
 export interface PageSection<T extends string = string> {

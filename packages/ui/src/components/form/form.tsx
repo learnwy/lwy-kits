@@ -4,8 +4,8 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { enUS, zhCN } from 'date-fns/locale';
-import { type CatalogLanguage, catalogLanguage, useI18n } from '../../hooks/use-i18n';
-import { controlClass, useFieldControl } from '../field/field-control';
+import { type CatalogLanguage, catalogLanguage, useI18n } from '#ui/hooks/use-i18n';
+import { controlClass, useFieldControl } from '#ui/components/field/field-control';
 import 'react-day-picker/style.css';
 import { formMessages } from './form.strings';
 import type { DatePickerProps, SelectProps, SwitchProps } from './types';

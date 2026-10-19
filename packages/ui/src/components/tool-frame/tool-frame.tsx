@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
-import type { SearchParamsAdapter } from '../../hooks/use-location-search';
-import { PageFrame } from '../page-frame';
+import { useI18n } from '#ui/hooks/use-i18n';
+import type { SearchParamsAdapter } from '#ui/hooks/use-location-search';
+import { PageFrame } from '#ui/components/page-frame';
 import { toolFrameMessages } from './tool-frame.strings';
 import type { ToolFrameProps, ToolPage } from './types';
 

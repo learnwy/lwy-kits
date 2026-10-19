@@ -3,8 +3,8 @@
 // and only numbers reach `onChange`; a new value from outside (a preset, a clamp, the slider)
 // replaces what the field shows.
 import { useContext, useState } from 'react';
-import { FieldContext } from '../field/field-control';
-import { NumberInput } from '../number-input';
+import { FieldContext } from '#ui/components/field/field-control';
+import { NumberInput } from '#ui/components/number-input';
 import type { NumberFieldProps } from './types';
 
 export function NumberField({

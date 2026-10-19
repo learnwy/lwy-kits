@@ -3,7 +3,7 @@
 // then jump), keeps the person's choice under the page's storage key, and ignores a stored choice
 // that is no longer a listed boundary of the wanted edition.
 import { useCallback } from 'react';
-import { type StorageKey, useLocalStorageValue } from '../use-local-storage';
+import { type StorageKey, useLocalStorageValue } from '#ui/hooks/use-local-storage';
 import { type BoundaryChoiceOptions, boundaryCandidates, chooseBoundary } from './boundary-choice';
 import type { BoundaryListStatus, BoundaryRef } from './types';
 import { useBoundaryList } from './use-boundaries';

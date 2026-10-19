@@ -5,7 +5,7 @@ import {
   durationPartText,
   durationText,
 } from '@lwy/presentation';
-import { useLocale } from '../use-i18n';
+import { useLocale } from '#ui/hooks/use-i18n';
 
 /** Duration wording in the page's locale, from `@lwy/presentation`'s one unit catalog. */
 export interface DurationWords {

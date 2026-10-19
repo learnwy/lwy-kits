@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { IconName } from '../icon';
+import type { IconName } from '#ui/components/icon';
 
 export interface NavItem {
   id: string;

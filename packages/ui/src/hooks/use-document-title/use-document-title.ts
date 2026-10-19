@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocale } from '../use-i18n';
+import { useLocale } from '#ui/hooks/use-i18n';
 
 /**
  * A standalone page's document wording: the tab title `<title> · lwy` and the root element's

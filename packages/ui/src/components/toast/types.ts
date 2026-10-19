@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { NoticeTone } from '../notice';
+import type { NoticeTone } from '#ui/components/notice';
 
 export interface ToastOptions {
   /** `info` by default. */

@@ -1,5 +1,5 @@
 import type { DaemonRequestError } from '@lwy/host';
-import type { ResourceMatch } from '../use-resource';
+import type { ResourceMatch } from '#ui/hooks/use-resource';
 
 /** What became of one `run`. `cancelled` means a newer run or unmounting superseded it. */
 export type MutationOutcome<R> =

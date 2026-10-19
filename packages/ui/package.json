@@ -12,6 +12,20 @@
     "./time": "./src/time/index.ts",
     "./styles.css": "./src/styles.css"
   },
+  "imports": {
+    "#ui/components/field/field-control": "./src/components/field/field-control.ts",
+    "#ui/components/sidebar/navigation-sections": "./src/components/sidebar/navigation-sections.ts",
+    "#ui/errors/error-boundary": "./src/errors/error-boundary.tsx",
+    "#ui/errors/error-capture": "./src/errors/error-capture.ts",
+    "#ui/hooks/use-api/connection-status": "./src/hooks/use-api/connection-status.ts",
+    "#ui/hooks/use-api/connection-status.strings": "./src/hooks/use-api/connection-status.strings.ts",
+    "#ui/hooks/use-api/session": "./src/hooks/use-api/session.ts",
+    "#ui/hooks/use-boundaries/boundary-directory": "./src/hooks/use-boundaries/boundary-directory.ts",
+    "#ui/hooks/use-local-storage/storage-keys": "./src/hooks/use-local-storage/storage-keys.ts",
+    "#ui/hooks/use-local-storage/storage-value": "./src/hooks/use-local-storage/storage-value.ts",
+    "#ui/hooks/use-preferences/preferences": "./src/hooks/use-preferences/preferences.ts",
+    "#ui/*": "./src/*/index.ts"
+  },
   "scripts": {
     "build": "tsc --noEmit"
   },

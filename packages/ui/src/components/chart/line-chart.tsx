@@ -2,8 +2,8 @@
 // or, with an axis or a marker, a chart drawn to scale in real pixels with ticks, captions, a
 // linear or logarithmic value axis, markers, and a legend that repeats each line's dash pattern.
 import { useId } from 'react';
-import { useElementWidth } from '../../hooks/use-element-width';
-import { formatNumber, useLocale } from '../../hooks/use-i18n';
+import { useElementWidth } from '#ui/hooks/use-element-width';
+import { formatNumber, useLocale } from '#ui/hooks/use-i18n';
 import { resolveAxis } from './chart.scale';
 import type { LineChartProps, Series, SeriesSwatchProps } from './types';
 

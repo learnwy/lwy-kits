@@ -1,7 +1,7 @@
 // Button — the kit's one native button: variants and sizes read the semantic tokens, `loading`
 // keeps the label (so the accessible name never changes) and marks the button busy.
 import { forwardRef } from 'react';
-import { Icon } from '../icon';
+import { Icon } from '#ui/components/icon';
 import type { ButtonProps, ButtonSize, ButtonVariant } from './types';
 
 const VARIANT: Record<ButtonVariant, string> = {

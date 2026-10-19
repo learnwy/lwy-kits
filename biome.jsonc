@@ -6,7 +6,9 @@
   // Biome resolves plugin paths against this root file, so the shared plugin is listed here.
   "plugins": [
     "../standards/biome/no-ts-import-extension.grit",
-    "../standards/biome/no-raw-browser-launch.grit"
+    "../standards/biome/no-raw-browser-launch.grit",
+    // No `..` in any specifier; re-export only this folder or a package.
+    "../standards/biome/no-parent-import.grit"
   ],
   "files": {
     "includes": [
@@ -62,7 +64,10 @@
       "includes": ["packages/*/src/**"],
       "plugins": [
         "../standards/biome/no-ambient-clock.grit",
-        "../standards/biome/no-raw-local-storage.grit"
+        "../standards/biome/no-raw-local-storage.grit",
+        // The kit compiles inside every consumer: its own modules go through package.json
+        // `imports` (`#ui/…`), never the app alias `@/`.
+        "../standards/biome/no-app-alias.grit"
       ]
     },
     {

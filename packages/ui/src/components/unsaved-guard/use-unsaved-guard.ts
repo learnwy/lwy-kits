@@ -2,8 +2,8 @@
 // own leave-page prompt (`beforeunload`) while `dirty`, and `confirmDiscard()`, the kit's dialog
 // question, for the page's own ways out (closing a drawer, switching to another item).
 import { useCallback, useEffect, useRef } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
-import { useConfirm } from '../dialog';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { useConfirm } from '#ui/components/dialog';
 import type { UnsavedGuard, UnsavedGuardOptions } from './types';
 import { unsavedGuardMessages } from './unsaved-guard.strings';
 

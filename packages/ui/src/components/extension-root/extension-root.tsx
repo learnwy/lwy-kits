@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ErrorBoundary } from '../../errors/error-boundary';
-import { createClientErrorReporter, installErrorCapture } from '../../errors/error-capture';
-import { HOST_TOKEN, useApi, useApiSession } from '../../hooks/use-api';
-import { usePreferenceAppearance } from '../../hooks/use-preferences';
+import { ErrorBoundary } from '#ui/errors/error-boundary';
+import { createClientErrorReporter, installErrorCapture } from '#ui/errors/error-capture';
+import { HOST_TOKEN, useApi, useApiSession } from '#ui/hooks/use-api';
+import { usePreferenceAppearance } from '#ui/hooks/use-preferences';
 import type { ExtensionRootProps } from './types';
 
 /**

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ControlWiring } from '../field';
+import type { ControlWiring } from '#ui/components/field';
 
 interface NumberFieldCommonProps extends ControlWiring {
   /** The number shown; always a number (an emptied field stays empty only while typing). */

@@ -3,9 +3,9 @@
 // pick, or a new value from outside, replaces it.
 import { parseHex } from '@lwy/presentation';
 import { useContext, useId, useState } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
-import { FieldContext } from '../field/field-control';
-import { TextInput } from '../text-input';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { FieldContext } from '#ui/components/field/field-control';
+import { TextInput } from '#ui/components/text-input';
 import { colorInputMessages } from './color-input.strings';
 import type { ColorInputProps } from './types';
 

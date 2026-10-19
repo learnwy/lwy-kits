@@ -1,4 +1,4 @@
-import type { Instant } from '../../time';
+import type { Instant } from '#ui/time';
 
 export interface RelativeTimeProps {
   /** The moment to describe. */

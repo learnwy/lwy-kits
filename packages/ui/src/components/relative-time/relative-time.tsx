@@ -1,9 +1,9 @@
 // RelativeTime — "3 minutes ago" from the kit clock and the page language, inside a `<time>`
 // whose `dateTime` is the machine-readable instant and whose title is the absolute time with its
 // zone, so the exact moment is one hover away.
-import { useClock } from '../../hooks/use-clock';
-import { useLocale } from '../../hooks/use-i18n';
-import { formatInstant, formatRelative, instantMs } from '../../time';
+import { useClock } from '#ui/hooks/use-clock';
+import { useLocale } from '#ui/hooks/use-i18n';
+import { formatInstant, formatRelative, instantMs } from '#ui/time';
 import type { RelativeTimeProps } from './types';
 
 export function RelativeTime({ value, zone, className }: RelativeTimeProps) {

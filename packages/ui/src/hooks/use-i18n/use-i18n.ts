@@ -8,7 +8,7 @@ import {
   type TranslationParameters,
   translate,
 } from '@lwy/presentation';
-import { usePreferences } from '../use-preferences';
+import { usePreferences } from '#ui/hooks/use-preferences';
 
 /**
  * The page's locale (the language preference, or the system language under `system`), for

@@ -1,6 +1,6 @@
 // TextInput — a native single-line input that reports its text, wired by an enclosing Field.
 import { forwardRef } from 'react';
-import { controlClass, useFieldControl } from '../field/field-control';
+import { controlClass, useFieldControl } from '#ui/components/field/field-control';
 import type { TextInputProps } from './types';
 
 export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInput(

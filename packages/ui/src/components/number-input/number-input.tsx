@@ -1,7 +1,7 @@
 // NumberInput — a native number input that reports a number or null. The text being typed is
 // kept as a draft, so an intermediate form ("-", "1.") is not replaced by the parsed value.
 import { forwardRef, useState } from 'react';
-import { controlClass, useFieldControl } from '../field/field-control';
+import { controlClass, useFieldControl } from '#ui/components/field/field-control';
 import type { NumberInputProps } from './types';
 
 /** The number a field's text denotes, or `null` for an empty or unparsable text. */

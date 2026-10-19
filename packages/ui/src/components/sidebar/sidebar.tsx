@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Icon, Icons, type IconName } from '../icon';
+import { Icon, Icons, type IconName } from '#ui/components/icon';
 import { activeMenuItem, asMenuItem, menuGroups } from './menu-groups';
 import type { MenuGroup, MenuItem, NavItem, SidebarProps } from './types';
 

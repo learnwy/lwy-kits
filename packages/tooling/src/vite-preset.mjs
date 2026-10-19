@@ -1,6 +1,8 @@
 // Vite settings shared by the React apps that a Rust host embeds (the lwy console through
 // `web-base`, boundary services through their own crates). The host walks `dist/` and serves
 // `/assets/*`, so filenames are predictable (no content hashes), one stylesheet, under `assets/`.
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { appAliasTarget } from './ts-resolve.mjs';
 
 /**
  * @typedef {object} EmbeddedAppOptions
@@ -10,13 +12,37 @@
  */
 
 /**
+ * The app alias for Vite: `@/<path>` names `<path>` under the `src/` of the importing file's
+ * package (the nearest package.json above it), the rule each app's tsconfig `paths` and
+ * `@lwy/tooling/ts-resolve` follow. Resolving per importer rather than with a fixed alias keeps
+ * a kit file that a consumer bundles from ever reaching the consumer's `src/`.
+ */
+export function appAlias() {
+  return {
+    name: 'lwy-app-alias',
+    enforce: 'pre',
+    /**
+     * @this {{ resolve: (id: string, importer?: string, options?: object) => Promise<unknown> }}
+     * @param {string} source
+     * @param {string | undefined} importer
+     */
+    async resolveId(source, importer) {
+      if (!source.startsWith('@/') || !importer) return null;
+      const target = appAliasTarget(source, pathToFileURL(importer).href);
+      if (target === source) return null;
+      return this.resolve(fileURLToPath(target), importer, { skipSelf: true });
+    },
+  };
+}
+
+/**
  * Returns a Vite user config for an embedded app; pass it to `defineConfig`.
  * @param {EmbeddedAppOptions} options
  */
 export function embeddedAppConfig({ base, plugins }) {
   return {
     base,
-    plugins,
+    plugins: [appAlias(), ...plugins],
     build: {
       outDir: 'dist',
       emptyOutDir: true,

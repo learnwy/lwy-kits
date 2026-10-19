@@ -1,9 +1,9 @@
 // The two question dialogs behind `useConfirm`: a yes/no confirmation and a one-field prompt.
 import { type FormEvent, useId, useRef, useState } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
-import { Button } from '../button';
-import { Field } from '../field';
-import { TextInput } from '../text-input';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { Button } from '#ui/components/button';
+import { Field } from '#ui/components/field';
+import { TextInput } from '#ui/components/text-input';
 import { Dialog } from './dialog';
 import { dialogMessages } from './dialog.strings';
 import type { ConfirmOptions, PromptOptions } from './types';

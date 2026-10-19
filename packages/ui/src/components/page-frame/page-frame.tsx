@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect } from 'react';
-import { useI18n } from '../../hooks/use-i18n';
-import { useLocationSearch } from '../../hooks/use-location-search';
-import { PageHeader } from '../page-header';
-import { Tabs } from '../tabs';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { useLocationSearch } from '#ui/hooks/use-location-search';
+import { PageHeader } from '#ui/components/page-header';
+import { Tabs } from '#ui/components/tabs';
 import {
   isEmbeddedSearch,
   namesUnknownSection,

@@ -1,8 +1,8 @@
 // Notice — an inline message about the last outcome (info, success, warning, error). An error is
 // an `alert`; the other tones are a polite `status`. The owner decides how long it stays
 // (`useNotice` dismisses success and information by itself); the close button removes it at once.
-import { useI18n } from '../../hooks/use-i18n';
-import { Icon, Icons } from '../icon';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { Icon, Icons } from '#ui/components/icon';
 import { noticeRole, noticeToneClass } from './notice.helpers';
 import { noticeMessages } from './notice.strings';
 import type { NoticeProps } from './types';

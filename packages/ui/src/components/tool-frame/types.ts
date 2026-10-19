@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { HistoryMode, SearchParamsAdapter } from '../../hooks/use-location-search';
-import type { PageSection } from '../page-frame';
+import type { HistoryMode, SearchParamsAdapter } from '#ui/hooks/use-location-search';
+import type { PageSection } from '#ui/components/page-frame';
 
 /** The tool page a `ToolFrame` heads, set by a host that mounts several tools (the console). */
 export interface ToolPage {

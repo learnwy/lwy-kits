@@ -1,6 +1,8 @@
 // Node test helper: load TypeScript and TSX modules through Vite's SSR transform. Node's own
 // type stripping cannot resolve extensionless relative imports, barrels, JSX, or a package whose
-// entry is TypeScript, so behavior tests of such modules load them here instead.
+// entry is TypeScript, so behavior tests of such modules load them here instead. The app alias
+// (`@/`, the importing package's `src/`) resolves as in the Vite preset.
+import { appAlias } from './vite-preset.mjs';
 
 /**
  * @typedef {object} SsrLoader
@@ -22,6 +24,7 @@ export async function createSsrLoader({ createServer, root, dedupe = ['react', '
   const server = await createServer({
     configFile: false,
     root,
+    plugins: [appAlias()],
     resolve: { dedupe },
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: 'custom',

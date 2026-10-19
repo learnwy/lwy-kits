@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { hasNativeHost, isFramed, pageHost } from '@lwy/host';
 import type { ConnectionStatus } from './connection-status';
-import { browserStorage, kitStorageKeys } from '../use-local-storage';
+import { browserStorage, kitStorageKeys } from '#ui/hooks/use-local-storage';
 import { ApiSession } from './session';
 
 export type ApiOptions = RequestInit;

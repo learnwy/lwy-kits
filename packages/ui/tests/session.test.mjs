@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { connectionStatusLabel } from '../src/hooks/use-api/connection-status';
-import { connectionStatusMessages } from '../src/hooks/use-api/connection-status.strings';
-import { ApiSession } from '../src/hooks/use-api/session';
+import { connectionStatusLabel } from '#ui/hooks/use-api/connection-status';
+import { connectionStatusMessages } from '#ui/hooks/use-api/connection-status.strings';
+import { ApiSession } from '#ui/hooks/use-api/session';
 
 test('each request outcome leaves a typed status that the catalog words', async () => {
   const answers = [

@@ -1,4 +1,4 @@
-import type { ControlWiring } from '../field';
+import type { ControlWiring } from '#ui/components/field';
 
 /**
  * One colour as the browser's picker beside a hex text field. Inside a `Field` the label names

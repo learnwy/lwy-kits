@@ -1,4 +1,4 @@
-import type { BoundaryRef } from '../../hooks/use-boundaries';
+import type { BoundaryRef } from '#ui/hooks/use-boundaries';
 
 export interface BoundaryPickerProps {
   /** available boundaries (from `useBoundaries()`). */

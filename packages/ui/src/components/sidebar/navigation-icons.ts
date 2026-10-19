@@ -1,4 +1,4 @@
-import { Icons, type IconName } from '../icon';
+import { Icons, type IconName } from '#ui/components/icon';
 import type { NavGroup } from './types';
 
 /** Boundary identity and edition are stable even when its display label changes. */

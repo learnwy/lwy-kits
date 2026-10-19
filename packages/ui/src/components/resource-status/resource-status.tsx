@@ -4,9 +4,9 @@
 // and the data, marked "May be out of date" while it is an earlier answer. A failed refetch over
 // data keeps the data and adds the alert above it. `fill` lets the data sit in a flex height chain
 // (a SplitPage or a scrolling pane), so a pane inside it still scrolls on its own.
-import { useI18n } from '../../hooks/use-i18n';
-import { Button } from '../button';
-import { Notice } from '../notice';
+import { useI18n } from '#ui/hooks/use-i18n';
+import { Button } from '#ui/components/button';
+import { Notice } from '#ui/components/notice';
 import { resourceStatusMessages } from './resource-status.strings';
 import type { ResourceStatusProps } from './types';
 

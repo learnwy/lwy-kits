@@ -1,5 +1,5 @@
 import type { TextareaHTMLAttributes } from 'react';
-import type { ControlWiring } from '../field';
+import type { ControlWiring } from '#ui/components/field';
 
 type NativeTextArea = Omit<
   TextareaHTMLAttributes<HTMLTextAreaElement>,

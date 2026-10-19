@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Resource } from '../../hooks/use-resource';
+import type { Resource } from '#ui/hooks/use-resource';
 
 export interface ResourceStatusProps<T> {
   /** The read to show, as `useResource` returns it. */

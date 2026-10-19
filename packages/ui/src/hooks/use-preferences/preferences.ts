@@ -1,5 +1,5 @@
 import { isPreferenceValue, preferenceDefaults } from '@lwy/presentation';
-import { kitStorageKeys, type StorageKey } from '../use-local-storage';
+import { kitStorageKeys, type StorageKey } from '#ui/hooks/use-local-storage';
 import type { PresentationHint, Preferences, PreferenceStorage } from './types';
 
 // The vocabulary (choices, defaults, hint grammar, locale resolution) lives in

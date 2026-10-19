@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import type { IconName } from '../icon';
+import type { IconName } from '#ui/components/icon';
 
 /**
  * `primary` for the one main action of a view, `secondary` for the others, `ghost` for
