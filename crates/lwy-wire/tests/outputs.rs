@@ -4,7 +4,7 @@
 use lwy_codegen::Decl;
 use lwy_wire::{
     ErrorBody, ExtensionEntry, ExtensionEvent, ExtensionSnapshot, HostEventMessage, HostMethod,
-    HostReply, HostRequest, NavGroup, OfflineCachePaths, Output, ScopedToken, StreamTicket,
+    HostReply, HostRequest, Menu, NavGroup, OfflineCachePaths, Output, ScopedToken, StreamTicket,
     bundles,
 };
 use serde::de::DeserializeOwned;
@@ -41,6 +41,8 @@ fn fixtures_decode_as_their_contract_types() {
     round_trip::<StreamTicket>(&daemon, "streamTicket");
     round_trip::<ExtensionEvent>(&daemon, "storeChanged");
     round_trip::<Vec<NavGroup>>(&daemon, "navOrder");
+    round_trip::<Vec<ExtensionEntry>>(&daemon, "menuInput");
+    round_trip::<Menu>(&daemon, "menu");
     let host: Value = serde_json::from_str(&Output::HostFixtures.render()).unwrap();
     round_trip::<Vec<HostMethod>>(&host, "methods");
     round_trip::<HostRequest>(&host, "callRequest");
@@ -88,4 +90,31 @@ fn generated_enums_keep_contract_order() {
         .map(|c| c.as_str().to_owned())
         .collect();
     assert_eq!(variants(&bundles::daemon(), "ErrorCode"), codes);
+}
+
+/// The parity case's menu places every input feature exactly once, and its catalog groups keep
+/// the contract order (the unknown group last).
+#[test]
+fn menu_case_places_every_input_feature_once() {
+    use bundles::menu_case::{menu, menu_input};
+    let mut declared: Vec<String> = menu_input()
+        .into_iter()
+        .flat_map(|e| e.features)
+        .map(|f| f.id)
+        .collect();
+    let menu = menu();
+    let mut placed: Vec<String> = menu
+        .groups
+        .iter()
+        .flat_map(|g| g.items.iter().map(|i| i.id.clone()))
+        .collect();
+    declared.sort();
+    placed.sort();
+    assert_eq!(placed, declared);
+    let ranks: Vec<usize> = menu
+        .groups
+        .iter()
+        .map(|g| g.group.map_or(usize::MAX, NavGroup::rank))
+        .collect();
+    assert!(ranks.is_sorted(), "groups out of contract order: {ranks:?}");
 }

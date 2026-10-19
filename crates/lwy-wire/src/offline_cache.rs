@@ -8,6 +8,7 @@
 //!
 //! - [`OFFLINE_CACHE_REGISTRY`] — the `/api/extensions` body as the daemon served it: a JSON
 //!   array of [`crate::ExtensionEntry`].
+//! - [`OFFLINE_CACHE_MENU`] — the `/api/menu` body as the daemon served it: a [`crate::Menu`].
 //! - [`OFFLINE_CACHE_BUNDLES`]`/<hash>/` — one bundle per snapshot hash, shared by every feature
 //!   that serves it; its files keep their snapshot paths.
 //! - [`OFFLINE_CACHE_BUNDLES`]`/`[`OFFLINE_CACHE_STAGING_PREFIX`]`<hash>/` — a bundle being
@@ -25,6 +26,9 @@ pub const OFFLINE_CACHE_ROOT: &str = "lwy/extensions";
 pub const OFFLINE_CACHE_BUNDLES: &str = "bundles";
 /// The saved registry under the root.
 pub const OFFLINE_CACHE_REGISTRY: &str = "registry.json";
+/// The saved menu under the root: the `/api/menu` body as served, so an offline client shows
+/// the same groups and order as the last online one.
+pub const OFFLINE_CACHE_MENU: &str = "menu.json";
 /// The name prefix of a bundle being written, inside the bundles directory.
 pub const OFFLINE_CACHE_STAGING_PREFIX: &str = ".staging-";
 

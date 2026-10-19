@@ -14,6 +14,7 @@
 //! - `error`      — `ErrorBody` and `ErrorCode`
 //! - `extensions` — the extension host's HTTP shapes
 //! - `host`       — `lwy.host.v1`
+//! - `menu`          — `Menu`, the assembled menu every client renders
 //! - `nav`           — `NavGroup`
 //! - `offline_cache` — the offline extension cache layout
 //! - `output`        — the named outputs of `lwy-wire-gen`
@@ -24,6 +25,7 @@ pub mod bundles;
 pub mod error;
 pub mod extensions;
 pub mod host;
+pub mod menu;
 pub mod nav;
 pub mod offline_cache;
 pub mod output;
@@ -38,9 +40,10 @@ pub use host::{
     HostDownloadOutcome, HostEvent, HostEventMessage, HostMessageKind, HostMethod, HostMode,
     HostPresentation, HostReply, HostRequest,
 };
+pub use menu::{Menu, MenuGroup, MenuItem};
 pub use nav::NavGroup;
 pub use offline_cache::{
-    OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_REGISTRY, OFFLINE_CACHE_ROOT,
+    OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_MENU, OFFLINE_CACHE_REGISTRY, OFFLINE_CACHE_ROOT,
     OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths,
 };
 pub use output::Output;

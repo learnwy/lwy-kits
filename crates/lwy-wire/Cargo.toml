@@ -1,6 +1,6 @@
 [package]
 name = "lwy-wire"
-description = "The lwy kits' wire contracts (error body, extension registry, host bridge lwy.host.v1, navigation groups) and their TypeScript/Swift generator"
+description = "The lwy kits' wire contracts (error body, extension registry, host bridge lwy.host.v1, navigation groups, the assembled menu) and their TypeScript/Swift generator"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

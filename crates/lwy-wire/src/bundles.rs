@@ -2,7 +2,7 @@
 //!
 //! - `daemon`: what a daemon built on the kits answers over HTTP — the error body, the
 //!   extension registry, snapshots, scoped tokens, event-stream tickets, extension events, and
-//!   the navigation groups.
+//!   the navigation groups, and the menu (with the parity case `menuInput` → `menu`).
 //!   TypeScript in `@lwy/host`, Swift in `LwyDaemon`.
 //! - `host`: the host bridge `lwy.host.v1`. TypeScript in `@lwy/host`, Swift in `LwyWorkspace`.
 //! - `offline_cache`: the offline extension cache layout. Swift in `LwyWorkspace`; lwy's
@@ -13,12 +13,14 @@ use crate::{
     ExtensionFeatureEntry, ExtensionService, ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi,
     HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent, HostDownloadOutcome, HostEvent,
     HostEventMessage, HostMessageKind, HostMethod, HostMode, HostPresentation, HostReply,
-    HostRequest, NavGroup, OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_REGISTRY, OFFLINE_CACHE_ROOT,
-    OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths, ScopedToken, StreamTicket,
+    HostRequest, Menu, NavGroup, OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_MENU, OFFLINE_CACHE_REGISTRY,
+    OFFLINE_CACHE_ROOT, OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths, ScopedToken, StreamTicket,
 };
 use lwy_codegen::Bundle;
 use serde_json::json;
 use std::collections::BTreeMap;
+
+pub mod menu_case;
 
 fn feature(id: &str, ui: FeatureUi, offline: bool) -> ExtensionFeatureEntry {
     ExtensionFeatureEntry {
@@ -81,6 +83,7 @@ pub fn daemon() -> Bundle {
         .add::<StreamTicket>()
         .add::<ExtensionEvent>()
         .add::<NavGroup>()
+        .add::<Menu>()
         .fixture(
             "errorBody",
             &ErrorBody::new(ErrorCode::Conflict, "the feature workspace is not ready")
@@ -132,6 +135,8 @@ pub fn daemon() -> Bundle {
             },
         )
         .fixture("navOrder", &NavGroup::ORDER)
+        .fixture("menuInput", &menu_case::menu_input())
+        .fixture("menu", &menu_case::menu())
 }
 
 /// The host bridge bundle.
@@ -313,6 +318,12 @@ pub fn offline_cache() -> Bundle {
             "registryFile",
             OFFLINE_CACHE_REGISTRY,
             "The saved registry under the root: the `/api/extensions` body as served.",
+        )
+        .constant(
+            "OFFLINE_CACHE_MENU",
+            "menuFile",
+            OFFLINE_CACHE_MENU,
+            "The saved menu under the root: the `/api/menu` body as served.",
         )
         .constant(
             "OFFLINE_CACHE_STAGING_PREFIX",
