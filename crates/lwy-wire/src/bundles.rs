@@ -1,7 +1,8 @@
 //! The contract bundles the kits generate, and the fixtures their decode tests read.
 //!
 //! - `daemon`: what a daemon built on the kits answers over HTTP — the error body, the
-//!   extension registry, snapshots, scoped tokens, extension events, and the navigation groups.
+//!   extension registry, snapshots, scoped tokens, event-stream tickets, extension events, and
+//!   the navigation groups.
 //!   TypeScript in `@lwy/host`, Swift in `LwyDaemon`.
 //! - `host`: the host bridge `lwy.host.v1`. TypeScript in `@lwy/host`, Swift in `LwyWorkspace`.
 //! - `offline_cache`: the offline extension cache layout. Swift in `LwyWorkspace`; lwy's
@@ -13,7 +14,7 @@ use crate::{
     HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent, HostDownloadOutcome, HostEvent,
     HostEventMessage, HostMessageKind, HostMethod, HostMode, HostPresentation, HostReply,
     HostRequest, NavGroup, OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_REGISTRY, OFFLINE_CACHE_ROOT,
-    OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths, ScopedToken,
+    OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths, ScopedToken, StreamTicket,
 };
 use lwy_codegen::Bundle;
 use serde_json::json;
@@ -77,6 +78,7 @@ pub fn daemon() -> Bundle {
         .add::<ExtensionEntry>()
         .add::<ExtensionSnapshot>()
         .add::<ScopedToken>()
+        .add::<StreamTicket>()
         .add::<ExtensionEvent>()
         .add::<NavGroup>()
         .fixture(
@@ -112,6 +114,13 @@ pub fn daemon() -> Bundle {
             &ScopedToken {
                 token: "ab".repeat(32),
                 expires_in: 3600,
+            },
+        )
+        .fixture(
+            "streamTicket",
+            &StreamTicket {
+                ticket: "cd".repeat(16),
+                expires_in: 30,
             },
         )
         .fixture(

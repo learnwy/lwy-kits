@@ -115,6 +115,17 @@ pub struct ScopedToken {
     pub expires_in: u64,
 }
 
+/// A one-use ticket for one extension's event stream (`POST /api/ext/<id>/events/ticket` with the
+/// primary or that extension's scoped token as the bearer). The host passes it once as `?ticket=`
+/// on `GET /api/ext/<id>/events`, so no token ever rides in a URL; every reconnect mints another.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct StreamTicket {
+    /// The ticket, valid for one stream request to the extension it was minted for.
+    pub ticket: String,
+    /// Seconds until the ticket expires unused.
+    pub expires_in: u64,
+}
+
 /// The kind of an extension event; also the server-sent event's `event:` name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 pub enum ExtensionEventType {

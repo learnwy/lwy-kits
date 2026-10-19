@@ -31,7 +31,7 @@ pub mod output;
 pub use error::{ErrorBody, ErrorCode};
 pub use extensions::{
     ExtensionEntry, ExtensionEvent, ExtensionEventType, ExtensionFeatureEntry, ExtensionService,
-    ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi, ScopedToken,
+    ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi, ScopedToken, StreamTicket,
 };
 pub use host::{
     HOST_CONTENT_MAX_BYTES, HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent,
