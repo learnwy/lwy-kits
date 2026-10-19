@@ -85,7 +85,7 @@ The SwiftLint rule `no_pinned_collection_size` rejects the same shape in Swift t
 
 **No climbing imports.** `biome/no-parent-import.grit` rejects `..` anywhere in an import or
 export specifier, static or dynamic, in sources, tests, and scripts alike: a module outside the
-importer's folder is named from its package's root. An app (the console, a page bundle) uses
+importer's folder is named from its package's root. An app (the lwy web app, a page bundle) uses
 `@/<path>` for its `src/` (tsconfig `"paths": {"@/*": ["${configDir}/src/*"]}` in the
 workspace's shared tsconfig base; `@lwy/tooling`'s Vite preset and `ts-resolve` hook resolve it
 per importing package); a source-shipped kit package and a test or script outside `src/` use the
@@ -183,7 +183,7 @@ folder is migrated, the plugins move up beside `no-ts-import-extension.grit`. Th
   "overrides": [
     {
       // Migrated to catalogs (i18n work package N); widen as folders follow.
-      "includes": ["packages/console/src/features/utilities/**"],
+      "includes": ["apps/lwy/src/features/utilities/**"],
       "plugins": [
         "../../libs/standards/biome/no-cjk-literal.grit",
         "../../libs/standards/biome/no-handwritten-i18n.grit"
@@ -219,7 +219,7 @@ exception carries `// biome-ignore lint/plugin: <reason>`:
   "overrides": [
     {
       // Migrated to the UI kit primitives; widen as folders follow.
-      "includes": ["packages/console/src/features/feature-registry/**"],
+      "includes": ["apps/lwy/src/features/feature-registry/**"],
       "plugins": ["../../libs/standards/biome/no-raw-controls.grit"]
     }
   ]
@@ -254,7 +254,7 @@ shrinking baseline there and nowhere else; this library holds no copy (lwy's, in
   "overrides": [
     {
       // Type sizes from the scale; the `!` paths are the shrinking adoption baseline.
-      "includes": ["packages/console/src/**", "!packages/console/src/styles.css"],
+      "includes": ["apps/lwy/src/**", "!apps/lwy/src/styles.css"],
       "plugins": [
         "../../../libs/standards/biome/no-raw-font-size.grit",
         "../../../libs/standards/biome/no-raw-font-size-css.grit"
@@ -335,7 +335,7 @@ lwy-web do).
 ## Pin each JavaScript dependency once
 
 `versions/catalog.yaml` is the one version catalog for every lwy pnpm workspace (lwy-web, the
-lwy console, and each boundary's web workspace). pnpm cannot import a catalog from another
+lwy web app, and each boundary's web workspace). pnpm cannot import a catalog from another
 workspace, so each `pnpm-workspace.yaml` keeps a `catalog:` that lists only what it uses, and
 `versions/check.sh <pnpm-workspace.yaml | package.json>...` fails when a versioned entry is
 missing from the shared catalog or pins a different version; `link:`, `workspace:`, and
