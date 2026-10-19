@@ -1,0 +1,20 @@
+// A source-shipped kit package (its `src/` compiles inside every consumer's program) never
+// imports through the application alias `@/`: the consumer's tsconfig `paths` and bundler map
+// `@/` to the consumer's own `src/`, so the kit file would load the wrong module. A kit package
+// names its own modules through its package.json `imports` (`#ui/<path>`), which resolve against
+// the importing file's package wherever it is compiled.
+//
+// Opt-in: the kit repository adopts it for its packages' sources.
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $source <: r"^['\"]@/.*['\"]$",
+  register_diagnostic(
+    span=$source,
+    message="A kit package does not use the app alias `@/`: a consumer resolves it to its own src. Use this package's `#<name>/<path>` (package.json `imports`).",
+    severity="error"
+  )
+}

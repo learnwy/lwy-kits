@@ -1,0 +1,40 @@
+// No module specifier climbs: an import or export names its target from the package's source
+// root, never with `..`. An app uses `@/<path>` (its `src/`); a source-shipped kit package uses
+// its package.json `imports` (`#ui/<path>`); a test or script outside `src/` uses its package's
+// `imports` alias too. Only a module in the importer's own folder stays relative (`./name`). A
+// climb couples the file to where it sits in the tree, and moving it silently changes what it
+// imports.
+//
+// A re-export (`export … from`) names only a module in its own folder or a package. A folder
+// that re-exports its parent's or a sibling's content hands out what it does not own, so the
+// consumer imports from the owner instead; an alias does not make such a re-export acceptable.
+//
+// Adopt it at the root configuration's top level. Biome resolves plugin paths against the root
+// configuration, not the extended one.
+language js
+
+or {
+  or {
+    JsModuleSource() as $source,
+    `import($source)`
+  } where {
+    $source <: r"^['\"](?:\.\.|.*/\.\.)(?:/.*)?['\"]$",
+    register_diagnostic(
+      span=$source,
+      message="No `..` in a module specifier: import from the package's source root (`@/<path>` in an app, the package's `#<name>/<path>` in a kit package or outside `src/`). Only a module in this folder stays relative (`./name`).",
+      severity="error"
+    )
+  },
+  // `export * [as name] from` and `export [type] { … } from`.
+  or {
+    JsExportFromClause(source=$source),
+    JsExportNamedFromClause(source=$source)
+  } where {
+    $source <: r"^['\"](?:@/|#).*['\"]$",
+    register_diagnostic(
+      span=$source,
+      message="Re-export only a module in this folder (`./name`) or a package: a folder that re-exports its parent's or a sibling's content hands out what it does not own. Import it from its owner where it is used.",
+      severity="error"
+    )
+  }
+}

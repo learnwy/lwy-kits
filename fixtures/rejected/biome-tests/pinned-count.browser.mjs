@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+// rejects: plugin no-pinned-collection-size
 import { test } from 'node:test';
 
 const page = { locator: () => ({ count: async () => 22 }) };
