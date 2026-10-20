@@ -383,7 +383,8 @@ exists, no TypeScript source or `#ui/` import is left, and `@learnwy/ui/standalo
 ```sh
 make pack      # dist/ for each package, packed into pack/ for review; nothing is published
 ../standards/release/release.sh 0.7.0 "…"   # the lockstep release commit and tag
-make publish   # from that clean, tagged commit: npm publish each dist/ (asks for your npm login)
+make publish   # from that clean, tagged commit: npm publish each dist/ (your npm login and
+               # one-time password), then push the release commit and its tag; rerun to finish
 ```
 
 Every npm entry point pins the public registry, so a machine whose npm config names a mirror
@@ -392,5 +393,8 @@ still publishes to npmjs: the root `.npmrc` (pnpm and the workspace), each packa
 `.npmrc` (npm leaves it out of the tarball); `make pack` and `make publish` also pass
 `--registry`. The build fails if a `dist/` loses either pin.
 
-Publish in dependency order (presentation, host, ui), which `make publish` does. There is no CI
+Publish in dependency order (presentation, host, ui), which `make publish` does; it pushes the
+`v<version>` tag only after every package is on npm, so a pushed tag always names a published
+version, and the release script never pushes. The JavaScript in `dist/` has no source maps and
+none of esbuild's `// src/…` module path comments; the dist check rejects either. There is no CI
 publish: the gate needs the private sibling checkouts (`../standards`, `../design`).

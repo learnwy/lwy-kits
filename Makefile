@@ -51,9 +51,11 @@ pack: dist ## Pack each published dist/ into pack/ for review (npm pack); nothin
 	done
 
 # A version npm already has is skipped (npm never takes a version twice), so a run that stopped
-# part-way, for example on an expired one-time password, is finished by running it again.
+# part-way, for example on an expired one-time password, is finished by running it again. Only
+# once every package is on npm does it push the release commit and its tag (exact refs, after a
+# fast-forward check): a pushed release tag always names a published version.
 .PHONY: publish
-publish: dist ## Publish each dist/ to public npm (needs your npm login); only from the clean, tagged v<version> release
+publish: dist ## Publish each dist/ to public npm (needs your npm login), then push the release commit and tag; only from the clean, tagged v<version> release
 	@test -z "$$(git status --porcelain)" || { echo "publish: the working tree is not clean" >&2; exit 1; }
 	@version=$$(jq -r .version package.json); \
 		git describe --exact-match --tags HEAD 2>/dev/null | grep -qx "v$$version" || { \
@@ -65,6 +67,11 @@ publish: dist ## Publish each dist/ to public npm (needs your npm login); only f
 		fi; \
 		npm publish "packages/$$p/dist" --access public --registry $(NPM_REGISTRY) || exit 1; \
 	done
+	@oid=$$(git rev-parse HEAD); tag="v$$(jq -r .version package.json)"; \
+		git fetch -q origin main && git merge-base --is-ancestor origin/main "$$oid" || { \
+		echo "publish: published, but origin/main is not an ancestor of $$oid; push the commit and $$tag yourself" >&2; exit 1; }; \
+		git push origin "$$oid:refs/heads/main" && git push origin "refs/tags/$$tag" && \
+		echo "publish: pushed $$oid and $$tag"
 
 .PHONY: lockfile-check
 lockfile-check: siblings ## Every lockfile package comes from registry.npmjs.org; the catalog equals the shared version catalog (lwy-standards)
