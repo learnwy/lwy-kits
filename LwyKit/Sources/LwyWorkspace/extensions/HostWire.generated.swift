@@ -137,7 +137,7 @@ public enum HostMode: String, Codable, CaseIterable, Sendable {
     case dark
 }
 
-/// Presentation the host asks the page to follow; the vocabulary of `@lwy/presentation`. The
+/// Presentation the host asks the page to follow; the vocabulary of `@learnwy/presentation`. The
 /// regional preferences are the person's choices, `system` included: a page resolves `system`
 /// against its own platform, the same machine as the host's.
 public struct HostPresentation: Codable, Equatable, Sendable {

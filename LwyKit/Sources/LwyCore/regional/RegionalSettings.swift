@@ -1,6 +1,6 @@
 import Foundation
 
-/// The units a person measures in (`@lwy/presentation`'s `measurement`).
+/// The units a person measures in (`@learnwy/presentation`'s `measurement`).
 public enum MeasurementPreference: String, CaseIterable, Sendable {
     case system, metric, us, imperial
 }
@@ -53,7 +53,7 @@ public enum RegionalField: String, CaseIterable, Sendable {
 
 /// The person-wide regional preferences beside the language: country, time zone, currency,
 /// units, temperature, clock, and first day of the week. Each holds a choice of the web
-/// vocabulary (`@lwy/presentation`'s `preferenceChoices`), `system` included; a page resolves
+/// vocabulary (`@learnwy/presentation`'s `preferenceChoices`), `system` included; a page resolves
 /// `system` against its own platform. A value outside the vocabulary becomes `system`, so a
 /// hand-edited or older stored value never reaches a page.
 public struct RegionalSettings: Equatable, Sendable {

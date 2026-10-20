@@ -15,7 +15,7 @@ private let log = LwyLog.kit.logger("extension-web-view")
 /// frames only.
 @MainActor
 public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScriptMessageHandler, WKUIDelegate {
-    /// The name the page's `@lwy/host` looks for under `window.webkit.messageHandlers`.
+    /// The name the page's `@learnwy/host` looks for under `window.webkit.messageHandlers`.
     public static let handlerName = "lwyHost"
     /// The DOM event the host dispatches to deliver replies and events to the page.
     public static let eventName = "lwy-host-message"

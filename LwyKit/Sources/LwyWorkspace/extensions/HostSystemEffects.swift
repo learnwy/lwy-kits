@@ -13,7 +13,7 @@ public let hostContentMaxBytes = 16 * 1024 * 1024
 public extension HostContent {
     /// This content as the contract allows it: a media type, exactly one of `text` or `base64`,
     /// at most ``hostContentMaxBytes``. Throws a fixed refusal otherwise (the same wording as
-    /// `@lwy/host`).
+    /// `@learnwy/host`).
     func checked() throws -> HostContent {
         guard mime.contains("/") else { throw ExtensionHostError.refused("content mime must be a media type") }
         guard (text == nil) != (base64 == nil) else {
