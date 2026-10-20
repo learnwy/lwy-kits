@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.3 — 2026-10-20
+
+No source path comments in the published JavaScript; publish pushes the release tag
+
+- build(npm): publish pushes the release commit and tag after the last package (691eee9)
+- fix(npm): no source path comments in the published JavaScript (0e3ca57)
+
 ## v0.7.2 — 2026-10-20
 
 compiled.css: the kit's styles for an app without Tailwind; tailwindcss is an optional peer

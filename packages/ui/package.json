@@ -1,7 +1,7 @@
 {
   "name": "@learnwy/ui",
   "private": true,
-  "version": "0.7.2",
+  "version": "0.7.3",
   "type": "module",
   "description": "React 19 components and hooks of the lwy apps (learnwy's personal tools): page frame, controls, dialogs, data fetching, our own icons, and Tailwind v4 styles. Built for lwy; 0.x, any release may break.",
   "main": "src/index.ts",

@@ -1,7 +1,7 @@
 {
   "name": "@learnwy/presentation",
   "private": true,
-  "version": "0.7.2",
+  "version": "0.7.3",
   "type": "module",
   "description": "Framework-free presentation helpers of the lwy apps (learnwy's personal tools): design tokens, preferences, sanitized Markdown, time, number, and text formatting, country data. Built for lwy; 0.x, any release may break.",
   "main": "src/preferences.ts",
