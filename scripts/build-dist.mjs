@@ -149,6 +149,20 @@ GPL-3.0-compatible.
 `;
 }
 
+/**
+ * An unminified esbuild bundle names each source module in a `// <input path>` line, which would
+ * publish the private repository's source layout. Removes exactly those lines: each input in the
+ * build's metafile, on a line of its own.
+ */
+function stripModulePathComments(dir, metafile) {
+  const markers = new Set(Object.keys(metafile.inputs).map((input) => `// ${input}`));
+  for (const output of Object.keys(metafile.outputs).filter((path) => path.endsWith('.js'))) {
+    const path = join(dir, output);
+    const lines = readFileSync(path, 'utf8').split('\n');
+    writeFileSync(path, lines.filter((line) => !markers.has(line.trim())).join('\n'));
+  }
+}
+
 /** Problems with a built package; empty when it is sound. */
 function verify(dir, published, metafile) {
   const problems = [];
@@ -180,6 +194,11 @@ function verify(dir, published, metafile) {
     const text = readFileSync(join(dir, file), 'utf8');
     if (file.endsWith('.js') && /['"]#ui\//.test(text)) problems.push(`${file}: a #ui/ import`);
     if (text.includes('@lwy/')) problems.push(`${file}: the retired @lwy scope`);
+    // No trace of the private sources: a source map, a link to one, or a module path comment.
+    if (file.endsWith('.map')) problems.push(`${file}: a source map`);
+    if (/sourceMappingURL|"sourcesContent"/.test(text)) problems.push(`${file}: a source map link`);
+    if (/^\s*\/\/ (?:\.\.\/|src\/|node_modules\/)\S+$/m.test(text))
+      problems.push(`${file}: a source path comment`);
   }
   // The standalone entry and every chunk it loads import nothing from the host.
   const outputs = metafile.outputs;
@@ -228,8 +247,10 @@ async function buildPackage(packageDir, versions) {
     chunkNames: 'chunks/[name]-[hash]',
     external,
     metafile: true,
+    sourcemap: false,
     logLevel: 'warning',
   });
+  stripModulePathComments(dir, metafile);
   execFileSync(
     join(root, 'node_modules/.bin/tsc'),
     [
