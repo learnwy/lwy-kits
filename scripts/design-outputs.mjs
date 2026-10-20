@@ -15,7 +15,7 @@ const manifest = join(root, '../design/Cargo.toml');
 export const designOutputs = [
   ['lwy-design-gen', 'css', 'packages/presentation/src/tokens.css'],
   ['lwy-design-gen', 'icons-ts', 'packages/ui/src/components/icon/icons.ts'],
-  ['lwy-design-gen', 'icons-lucide', 'packages/ui/src/components/icon/lucide-icons.ts'],
+  ['lwy-design-gen', 'icons-glyphs', 'packages/ui/src/components/icon/glyphs.ts'],
   ['lwy-design-gen', 'countries-ts', 'packages/presentation/src/countries.generated.ts'],
   ['lwy-wire-gen', 'daemon-ts', 'packages/host/src/daemon-wire.generated.ts'],
   ['lwy-wire-gen', 'host-ts', 'packages/host/src/host-wire.generated.ts'],

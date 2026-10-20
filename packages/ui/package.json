@@ -37,7 +37,6 @@
     "@learnwy/host": "workspace:*",
     "@learnwy/presentation": "workspace:*",
     "date-fns": "catalog:",
-    "lucide-react": "catalog:",
     "react-day-picker": "catalog:"
   }
 }

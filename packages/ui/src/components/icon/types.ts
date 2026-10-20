@@ -1,4 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
 import type { IconName } from './icons';
 export type { IconName } from './icons';
 
@@ -8,5 +7,3 @@ export interface IconProps {
   className?: string;
   strokeWidth?: number;
 }
-
-export type IconMap = Record<IconName, LucideIcon>;

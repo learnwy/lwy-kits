@@ -138,7 +138,7 @@ test('the sidebar renders the served menu, opening only the group of the active 
       /<button type="button" aria-label="Toggle ([^"]+)"[^>]*>([\s\S]*?)<\/button>/g,
     ),
   ];
-  assert.match(disclosureButtons[1][2], /lucide-book-open/);
+  assert.match(disclosureButtons[1][2], /data-lwy-icon="entities"/);
   // The items of a group in the served order, each once.
   const learn = markup.slice(
     markup.indexOf('<section class="lwy-nav-group" aria-label="Learn">'),

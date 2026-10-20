@@ -46,7 +46,7 @@ repository may tighten a rule or record an explicit, shrinking baseline with a c
 | TypeScript / JavaScript / JSON / CSS | `biome format` extending `../standards/biome/biome.json` | `biome lint --error-on-warnings` |
 
 Package `tsconfig.json` files extend `../standards/tsconfig/tsconfig.json`. Generated files
-(`tokens.css`, `icons.ts`, `lucide-icons.ts`) are excluded from formatters and linters; their
+(`tokens.css`, `icons.ts`, `glyphs.ts`) are excluded from formatters and linters; their
 generator (`pnpm run generate`) and `tests/design-outputs.test.mjs` own those bytes. User-facing
 text lives in `<name>.strings.json` catalogs; `make i18n` (lwy-i18n) generates each
 `<name>.strings.ts`, which Biome excludes and `make i18n-check` owns. Never write a translation
