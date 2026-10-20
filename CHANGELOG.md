@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+### In detail (since v0.6.0)
+
+Entries written before the scope rename name the packages `@lwy/*`; they are the same packages.
+
+- build(npm)!: the first npm release. The packages are `@learnwy/presentation`, `@learnwy/host`, and `@learnwy/ui` (formerly `@lwy/*`; `@learnwy/tooling` stays unpublished), GPL-3.0-only, and npm receives only each package's `dist/` (ESM per export, declarations, CSS). Every npm entry point pins registry.npmjs.org
+- feat(ui)!: `Icon` draws our own SVG drawings (lwy-design's `glyphs`), names its icon in `data-lwy-icon`, and the kit no longer depends on lucide-react; `IconMap` is gone. This supersedes the Lucide `Clock` entry below
+- feat(ui)!: React 19.3 (`react`/`react-dom` peers `^19.3.0`); `useElementWidth` returns a `RefObject<T | null>`
+- feat(ui): `@learnwy/ui/standalone`, the entry for a page that never runs in an lwy host (no `@learnwy/host` code), and `HostStoreProvider`
+- feat(ui)!: the `Sidebar` draws the daemon's assembled menu (`GET /api/menu`, `@lwy/host` `Menu`) in the order served: `menu`, `locale`, and `groupTitle` replace `groups` and `groupOrder`, and `onSelect` receives the wire `MenuItem`. `sidebarMenu` (the view model: `SidebarGroup`/`SidebarItem`), `activeSidebarItem`, and `menuItemTitle` replace `menuGroups` (its merge, `groupOrder` ranking, order sort, and badge computation), `activeMenuItem`, and `asMenuItem`; `NavGroup`, `NavItem`, `MenuGroup`, `MenuItem`, `navigationSections`, `sectionIcon`, and child items are gone
 
 - feat(presentation): time zones and calendar dates in one owner: `wallClock` (seconds and weekday), `offsetMinutes`, `zonedInstant` (`exact`/`ambiguous`/`gap`), `zoneDay`, `hasTransition`, `formatOffset(minutes, { prefix })`, `isTimeZone`, `knownTimeZones`, `hostTimeZone` (a process-edge read); `CivilDay` text (`addDays`, `weekday`, `civilDayIn`, …) and `CivilDate` fields (`shiftDate`, `dayDifference`, `parseCivilDate`, `parseClockTime`, …), from lwy's time-zones, habit-grid, and console cron copies
 - feat(presentation): bytes as text: `base64FromBytes`/`bytesFromBase64`, base64url with or without padding, hex in either case with an optional separator; decoders return `undefined` instead of throwing. `@lwy/host` now takes its base64 from here (its `bytesFromBase64` still throws) and depends on `@lwy/presentation`
