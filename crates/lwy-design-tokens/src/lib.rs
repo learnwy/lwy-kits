@@ -10,7 +10,7 @@
 //! - `css`            — tokens as standalone CSS custom properties
 //! - `swift`          — tokens as Swift (`TokenRole`, `LwyTokens`)
 //! - `icons`          — the semantic icon vocabulary and its glyph per renderer
-//! - `icon_render`    — the icon vocabulary as Rust, TypeScript, Lucide, and Swift tables
+//! - `icon_render`    — the icon vocabulary as Rust, TypeScript, glyph, and Swift tables
 //! - `countries`      — the country reference data and its validation
 //! - `country_render` — the country data as TypeScript and Swift tables
 //! - `output`         — the named outputs and their rendering
@@ -30,7 +30,7 @@ pub use countries::{Countries, CountriesError, Country, DateOrder, MobileNationa
 pub use country_render::{render_countries_swift, render_countries_ts};
 pub use css::render_tokens_css;
 pub use icon_render::{
-    render_icons_lucide, render_icons_rust, render_icons_swift, render_icons_ts,
+    render_icons_glyphs, render_icons_rust, render_icons_swift, render_icons_ts,
 };
 pub use icons::{IconDef, Icons, IconsError};
 pub use output::{Output, UnknownOutput};

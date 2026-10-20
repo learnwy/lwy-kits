@@ -2,8 +2,8 @@
 
 Design tokens, the semantic icon vocabulary, and their generators for the lwy clients. Every
 client renders the same roles, spacing, radii, colors, and icon identities from the resources
-here; each client keeps its own glyphs (Lucide in the browser, SF Symbols on Apple) mapped from
-the same semantic name. This repository depends on nothing but `lwy-standards` (formatting and
+here; each client keeps its own glyphs (our own SVG drawings in the browser, SF Symbols on Apple)
+mapped from the same semantic name. This repository depends on nothing but `lwy-standards` (formatting and
 lint settings).
 
 It is consumed by path: the composition root mounts it at `libs/design`, next to the products
@@ -12,7 +12,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | Path | Contents |
 | --- | --- |
 | `design/tokens.json` | Primitive colors, radius (`sm` 6, `md` 8, `lg` 16), spacing, and compact font-size (`1`–`4` = 10–13) scales; the web-only heading and display sizes above it (`font-size-display`: `heading` 15, `title` 17, `display-sm` 20, `display` 24, `display-lg` 40, as `--font-size-<name>`; Apple uses system text styles); palette accents per mode; semantic roles per mode, including `backdrop`, the panel `shadow`, and the `popover` and `dialog` elevations (`--shadow-popover`, `--shadow-dialog`) |
-| `design/icons.json` | The icon vocabulary: kebab-case `id`, optional `lucide` component and `sfSymbol` name, and the `fallback` id |
+| `design/icons.json` | The icon vocabulary: kebab-case `id`, optional browser `glyph` and `sfSymbol` name, and the `fallback` id; and `glyphs`, our own drawings: name → SVG path data in a 24×24 box, stroked with `currentColor` at width 2 (round caps and joins), never filled. Validation keeps each path to path-data characters and rejects an unknown or unused drawing |
 | `design/countries.json` | Country reference data: one row per ISO 3166-1 code with alpha-3, numeric, calling codes, IANA zones, and currencies, plus date order, mobile number, and postal facts where cited (see [Country reference data](#country-reference-data)) |
 | `crates/lwy-design-tokens` | Parses, validates, resolves, and renders the three resources (embedded at compile time) |
 | `crates/lwy-design-tokens/src/bin/lwy-design-gen.rs` | `lwy-design-gen <output> <path>`: writes one output to a consumer path |
@@ -27,8 +27,8 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | `css` | Standalone CSS custom properties (`:root`, `[data-palette]`, explicit and system dark), plus `--palette-swatch-<palette>` (each palette's light accent, for a palette picker) | Loaded by any page; no Tailwind directives |
 | `swift` | `TokenRole` and `LwyTokens` (colors per palette and scheme, radius, spacing) | The module defines `AppPalette` with one case per palette |
 | `icons-rust` | A serde `Icon` enum of every id, `ALL`, and `as_str` | The crate depends on `serde` with `derive` |
-| `icons-ts` | `Icons`, `IconName`, and `resolveIcon` for the ids with a Lucide glyph | — |
-| `icons-lucide` | `LUCIDE_ICONS`, id → Lucide component | `lucide-react`, and a sibling `types.ts` exporting `IconMap = Record<IconName, LucideIcon>` |
+| `icons-ts` | `Icons`, `IconName`, and `resolveIcon` for the ids with a browser glyph | — |
+| `icons-glyphs` | `ICON_GLYPHS`, id → its drawing's path data | A sibling `icons.ts` (the `icons-ts` output) exporting `IconName`; the component draws each path in a `0 0 24 24` `<svg>` |
 | `icons-swift` | `AppIcon` (case names are camelCase ids, also the raw values) with `systemImage` and `image` | SwiftUI |
 | `countries-ts` | `countries`, `CountryCode`, `countrySources`, and the `Country` types | — (`@learnwy/presentation/countries` wraps it) |
 | `countries-swift` | `Country.all` and the `Country`, `CountryPhone`, `CountryPostal` types | Foundation only (`LwyCore`) |

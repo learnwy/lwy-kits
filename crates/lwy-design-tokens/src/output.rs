@@ -16,8 +16,8 @@ pub enum Output {
     IconsRust,
     /// The icon vocabulary as the browser's `Icons` map.
     IconsTs,
-    /// The browser's icon → Lucide component table.
-    IconsLucide,
+    /// The browser's icon → drawing (SVG path data) table.
+    IconsGlyphs,
     /// The icon vocabulary as the Apple apps' `AppIcon` enum.
     IconsSwift,
     /// The country reference data as the browser's `countries` table.
@@ -33,7 +33,7 @@ impl Output {
         Output::Swift,
         Output::IconsRust,
         Output::IconsTs,
-        Output::IconsLucide,
+        Output::IconsGlyphs,
         Output::IconsSwift,
         Output::CountriesTs,
         Output::CountriesSwift,
@@ -46,7 +46,7 @@ impl Output {
             Output::Swift => "swift",
             Output::IconsRust => "icons-rust",
             Output::IconsTs => "icons-ts",
-            Output::IconsLucide => "icons-lucide",
+            Output::IconsGlyphs => "icons-glyphs",
             Output::IconsSwift => "icons-swift",
             Output::CountriesTs => "countries-ts",
             Output::CountriesSwift => "countries-swift",
@@ -60,7 +60,7 @@ impl Output {
             Output::Swift => crate::swift::render_tokens_swift(crate::tokens()),
             Output::IconsRust => crate::icon_render::render_icons_rust(crate::icons()),
             Output::IconsTs => crate::icon_render::render_icons_ts(crate::icons()),
-            Output::IconsLucide => crate::icon_render::render_icons_lucide(crate::icons()),
+            Output::IconsGlyphs => crate::icon_render::render_icons_glyphs(crate::icons()),
             Output::IconsSwift => crate::icon_render::render_icons_swift(crate::icons()),
             Output::CountriesTs => crate::country_render::render_countries_ts(crate::countries()),
             Output::CountriesSwift => {
@@ -105,7 +105,7 @@ mod tests {
         assert_eq!(
             err.to_string(),
             "unknown output `scss`; expected one of: css, swift, icons-rust, icons-ts, \
-             icons-lucide, icons-swift, countries-ts, countries-swift"
+             icons-glyphs, icons-swift, countries-ts, countries-swift"
         );
     }
 
