@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.1 — 2026-10-20
+
+First npm release: @learnwy/presentation, @learnwy/host, @learnwy/ui (dist only, GPL-3.0-only; for lwy, 0.x, may break in any release)
+
+- docs(npm): say the packages are lwy's, 0.x, and may break in any release (aa871fa)
+
 ## v0.7.0 — 2026-10-20
 
 First npm release: @learnwy/presentation, @learnwy/host, @learnwy/ui (dist only, GPL-3.0-only)
