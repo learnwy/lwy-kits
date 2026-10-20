@@ -98,14 +98,18 @@ const { useResource } = await loader.load('/src/hooks/use-resource/index.ts');
 const { defineStorageKeys, useLocalStorageValue } = await loader.load(
   '/src/hooks/use-local-storage/index.ts',
 );
+const { HostStoreProvider } = await loader.load('/src/components/host-store-provider/index.ts');
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 
+/** Mounts `component` as a framed page does: under `HostStoreProvider` (`ExtensionRoot`'s). */
 async function render(component) {
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
-  await act(async () => root.render(createElement(component)));
+  await act(async () =>
+    root.render(createElement(HostStoreProvider, null, createElement(component))),
+  );
   await settle();
   return root;
 }

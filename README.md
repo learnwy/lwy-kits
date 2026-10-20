@@ -149,6 +149,19 @@ the heading binds to it and each pane scrolls; `height="content"` grows with the
 component therefore renders its frame directly: no wrapper `div`, no `#root` height rule. It
 sets its tab title and `lang` with `useDocumentTitle(t('Title'))` (`<title> · lwy`).
 
+`ExtensionRoot` also mounts `HostStoreProvider`, which gives every `useLocalStorageValue` below it
+the host's per-extension store when the document is framed by an lwy host (a sandboxed frame has
+no `localStorage`). The hook itself reads only `PageStoreContext` and falls back to
+`localStorage`, so an entry that can be framed without `ExtensionRoot` (the web app's offline
+bundles, canteen) wraps its root in `HostStoreProvider`.
+
+A page that never runs in an lwy host imports `@lwy/ui/standalone`: the components, hooks, render
+boundary, `Outcome`, and time wording whose module graph never reaches `@lwy/host` or the daemon
+(`tests/standalone-entry.test.mjs` walks it, type-only imports included). It leaves out the data
+layer (`useApi`, `useResource`, `useMutation`, the boundary list), the host effects (clipboard,
+download, `CopyButton`), and the lwy shell pieces (`ExtensionRoot`, `HostStoreProvider`,
+`Sidebar`, `BoundaryPicker`, `ResourceStatus`). Its values stay in `localStorage`.
+
 Every kit scroll container (workbench panes, `SplitPage` panes, board columns, tables, the
 drawer body) is a positioning context, so an absolutely positioned descendant such as a
 visually hidden status stays inside the pane that scrolls it; `tests/kit-source-rules.test.mjs`

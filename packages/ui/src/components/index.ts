@@ -16,6 +16,7 @@ export * from './split-page';
 export * from './board-columns';
 export * from './page-frame';
 export * from './tool-frame';
+export * from './host-store-provider';
 export * from './extension-root';
 export * from './button';
 export * from './field';

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { browserStorage, hostStore, type StorageKey } from './storage-keys';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { PageStoreContext } from './page-store';
+import { browserStorage, type StorageKey } from './storage-keys';
 import { readStorageValue, type StorageValidator, storedValue } from './storage-value';
 
 interface Slot<T> {
@@ -16,9 +17,10 @@ interface Slot<T> {
  * that fails `validate` (or, without one, does not match the type of `initial`) reads as
  * `initial`.
  *
- * A top-level document keeps it in `localStorage`. A framed one (an extension page in the
- * web app's sandboxed frame, which has no `localStorage`) keeps it in its host's per-extension
- * store under the same key: the value is `initial` until the store answers, and is written back
+ * A page keeps it in `localStorage`. Under a `PageStoreContext` store (a framed extension page,
+ * whose `HostStoreProvider` supplies its host's per-extension store, since the web app's
+ * sandboxed frame has no `localStorage`) it is kept there under the same key: the value is
+ * `initial` until the store answers, and is written back
  * only once the page sets it. The third element says whether the stored value has been read
  * (always true for `localStorage`): a page that derives or prunes data from the stored value
  * waits for it, so it never acts on `initial` and then loses what the host held.
@@ -28,8 +30,8 @@ export function useLocalStorageValue<T>(
   initial: T,
   validate?: StorageValidator<T>,
 ): [T, (v: T | ((p: T) => T)) => void, boolean] {
-  // Fixed for the document's lifetime, so the hooks below run in the same order every render.
-  const [store] = useState(hostStore);
+  // The provider fixes it for the document's lifetime (`HostStoreProvider` reads it once).
+  const store = useContext(PageStoreContext);
   const read = (k: StorageKey): Slot<T> =>
     store
       ? { key: k, value: initial, loaded: false, dirty: false }

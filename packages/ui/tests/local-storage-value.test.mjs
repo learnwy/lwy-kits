@@ -18,7 +18,7 @@ Object.defineProperty(window, 'localStorage', {
   },
 });
 
-const { defineStorageKeys, useLocalStorageValue } = await load(
+const { defineStorageKeys, PageStoreContext, useLocalStorageValue } = await load(
   '/src/hooks/use-local-storage/index.ts',
 );
 const keys = defineStorageKeys({ draft: 'lwy-fixture-draft' });
@@ -42,5 +42,33 @@ test('mounting never overwrites a stored value, even one that does not parse; se
   await act(async () => set('typed'));
   assert.deepEqual(writes, [['lwy-fixture-draft', '"typed"']]);
   assert.equal(seen.value, 'typed');
+  await view.unmount();
+});
+
+test('under a provided page store the value is read from and written to that store only', async () => {
+  writes.length = 0;
+  const stored = new Map([['lwy-fixture-draft', 'from the host']]);
+  const store = {
+    get: async (key) => stored.get(key),
+    set: async (key, value) => {
+      stored.set(key, value);
+    },
+  };
+  let seen;
+  let set;
+  function Probe() {
+    const [value, setValue, loaded] = useLocalStorageValue(keys.draft, 'initial');
+    seen = { value, loaded };
+    set = setValue;
+    return null;
+  }
+  const view = await mount(
+    createElement(PageStoreContext.Provider, { value: store }, createElement(Probe)),
+  );
+  await act(async () => undefined);
+  assert.deepEqual(seen, { value: 'from the host', loaded: true });
+  await act(async () => set('typed'));
+  assert.equal(stored.get('lwy-fixture-draft'), 'typed');
+  assert.deepEqual(writes, [], 'localStorage is never touched under a page store');
   await view.unmount();
 });

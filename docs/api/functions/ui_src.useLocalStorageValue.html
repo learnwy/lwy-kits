@@ -19,9 +19,10 @@
 <div class="tsd-comment tsd-typography"><p>A value kept under <code>key</code>, a key from the app's registry (<code>defineStorageKeys</code>). A stored value
 that fails <code>validate</code> (or, without one, does not match the type of <code>initial</code>) reads as
 <code>initial</code>.</p>
-<p>A top-level document keeps it in <code>localStorage</code>. A framed one (an extension page in the
-web app's sandboxed frame, which has no <code>localStorage</code>) keeps it in its host's per-extension
-store under the same key: the value is <code>initial</code> until the store answers, and is written back
+<p>A page keeps it in <code>localStorage</code>. Under a <code>PageStoreContext</code> store (a framed extension page,
+whose <code>HostStoreProvider</code> supplies its host's per-extension store, since the web app's
+sandboxed frame has no <code>localStorage</code>) it is kept there under the same key: the value is
+<code>initial</code> until the store answers, and is written back
 only once the page sets it. The third element says whether the stored value has been read
 (always true for <code>localStorage</code>): a page that derives or prunes data from the stored value
 waits for it, so it never acts on <code>initial</code> and then loses what the host held.</p>
