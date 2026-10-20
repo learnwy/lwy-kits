@@ -5,8 +5,9 @@
 //   consumer never sees the kit's `#ui/*` subpath imports or TypeScript sources;
 // - the declarations (`types/`, from tsc), whose `#ui/*` imports the manifest maps for TypeScript;
 // - the style sheets, at the same paths as in `src/`;
-// - a generated package.json (no scripts, no dev dependencies, `workspace:`/`catalog:` resolved),
-//   the licence, and a short README.
+// - a generated package.json (no scripts, no dev dependencies, `workspace:`/`catalog:` resolved,
+//   `publishConfig.registry` pinned to public npm), the licence, a short README, and an `.npmrc`
+//   with the same registry (npm leaves it out of the tarball).
 // Each package is checked after it is built: every manifest target exists, no TypeScript source
 // or `#ui/` specifier is left, and `@learnwy/ui/standalone` reaches no `@learnwy/host` code.
 import { execFileSync } from 'node:child_process';
@@ -17,6 +18,8 @@ import { build } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LICENSE = 'GPL-3.0-only';
+// The machine's npm config may name another registry; every publish path pins this one.
+const REGISTRY = 'https://registry.npmjs.org/';
 
 /** `name version` pairs of the workspace catalog (pnpm-workspace.yaml's `catalog:` block). */
 function catalog() {
@@ -88,7 +91,7 @@ function manifest(pkg, versions) {
     ...(imports ? { imports } : {}),
     ...(pkg.peerDependencies ? { peerDependencies: pkg.peerDependencies } : {}),
     dependencies: publishedDependencies(pkg.dependencies, versions),
-    publishConfig: { access: 'public' },
+    publishConfig: { access: 'public', registry: REGISTRY },
   };
 }
 
@@ -115,7 +118,11 @@ Licence: ${LICENSE}.
 /** Problems with a built package; empty when it is sound. */
 function verify(dir, published, metafile) {
   const problems = [];
-  const built = files(dir);
+  if (published.publishConfig.registry !== REGISTRY)
+    problems.push(`publishConfig.registry is not ${REGISTRY}`);
+  if (readFileSync(join(dir, '.npmrc'), 'utf8').trim() !== `registry=${REGISTRY}`)
+    problems.push(`.npmrc does not pin registry=${REGISTRY}`);
+  const built = files(dir).filter((file) => file !== '.npmrc');
   for (const value of Object.values(published.exports)) {
     for (const target of typeof value === 'string' ? [value] : Object.values(value)) {
       if (!existsSync(join(dir, target))) problems.push(`export target ${target} is missing`);
@@ -203,6 +210,8 @@ async function buildPackage(packageDir, versions) {
   writeFileSync(join(out, 'package.json'), `${JSON.stringify(published, null, 2)}\n`);
   writeFileSync(join(out, 'README.md'), readme(pkg));
   cpSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
+  // For npm run inside dist/ (npm pack, npm publish); npm never packs an .npmrc.
+  writeFileSync(join(out, '.npmrc'), `registry=${REGISTRY}\n`);
   const problems = verify(out, published, metafile);
   if (problems.length > 0) {
     process.stderr.write(`${pkg.name}: dist is not publishable:\n  ${problems.join('\n  ')}\n`);

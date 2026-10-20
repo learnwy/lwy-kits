@@ -378,5 +378,11 @@ make pack      # dist/ for each package, packed into pack/ for review; nothing i
 make publish   # from that clean, tagged commit: npm publish each dist/ (asks for your npm login)
 ```
 
+Every npm entry point pins the public registry, so a machine whose npm config names a mirror
+still publishes to npmjs: the root `.npmrc` (pnpm and the workspace), each package's `.npmrc`
+(npm run inside `packages/<name>/`), and in each `dist/` both `publishConfig.registry` and an
+`.npmrc` (npm leaves it out of the tarball); `make pack` and `make publish` also pass
+`--registry`. The build fails if a `dist/` loses either pin.
+
 Publish in dependency order (presentation, host, ui), which `make publish` does. There is no CI
 publish: the gate needs the private sibling checkouts (`../standards`, `../design`).
