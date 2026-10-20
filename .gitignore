@@ -1,2 +1,4 @@
 node_modules/
 dist/
+# `make pack` output: the tarballs npm would receive, for review.
+/pack/

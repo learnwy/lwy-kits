@@ -15,7 +15,7 @@ import {
   rgbToHsl,
   rgbToOklab,
   srgbToLinear,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 /** The colour text parses; its channels. */
 const color = (text) => {

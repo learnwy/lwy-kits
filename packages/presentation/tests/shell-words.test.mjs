@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
-import { quoteShellWord, shellCommandLine, splitShellWords } from '@lwy/presentation';
+import { quoteShellWord, shellCommandLine, splitShellWords } from '@learnwy/presentation';
 
 /** The words `sh` itself splits the line into, printed one per line by printf. */
 function posixWords(line) {

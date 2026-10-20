@@ -5,7 +5,7 @@ export type {
   Preferences,
   PresentationHint,
   WorkspaceLayout,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 export interface PreferenceStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;

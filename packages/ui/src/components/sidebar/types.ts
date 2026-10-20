@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Menu, MenuItem, NavGroup } from '@lwy/host';
+import type { Menu, MenuItem, NavGroup } from '@learnwy/host';
 import type { IconName } from '#ui/components/icon';
 
 /**

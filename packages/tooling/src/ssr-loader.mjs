@@ -17,7 +17,7 @@ import { appAlias } from './vite-preset.mjs';
  *   caller's installed Vite.
  * @param {string} options.root Absolute directory that module paths are relative to.
  * @param {string[]} [options.dedupe] Packages resolved once from `root`, as the React plugin does
- *   for a production build: a linked kit (`@lwy/ui`) and the test must share one React.
+ *   for a production build: a linked kit (`@learnwy/ui`) and the test must share one React.
  * @returns {Promise<SsrLoader>}
  */
 export async function createSsrLoader({ createServer, root, dedupe = ['react', 'react-dom'] }) {

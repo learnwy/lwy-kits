@@ -1,5 +1,5 @@
 {
-  "name": "@lwy/ui",
+  "name": "@learnwy/ui",
   "private": true,
   "version": "0.6.0",
   "type": "module",
@@ -34,8 +34,8 @@
     "react-dom": "^19.3.0"
   },
   "dependencies": {
-    "@lwy/host": "workspace:*",
-    "@lwy/presentation": "workspace:*",
+    "@learnwy/host": "workspace:*",
+    "@learnwy/presentation": "workspace:*",
     "date-fns": "catalog:",
     "lucide-react": "catalog:",
     "react-day-picker": "catalog:"

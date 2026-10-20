@@ -1,5 +1,5 @@
 // Bootstrap for vanilla pages (the offline learning readers) that load the generated
-// `tokens.css` instead of `@lwy/ui`. It applies the host's presentation hint to the document the
+// `tokens.css` instead of `@learnwy/ui`. It applies the host's presentation hint to the document the
 // way `usePreferenceAppearance` does for React apps. An embedded page never touches storage; a
 // page opened standalone (no hint) may keep its own appearance choice through
 // `startStandaloneTheme`, with the storage the page passes in.
@@ -43,7 +43,7 @@ export function startReaderPresentation(
   return { hint, locale: hintedLocale(hint, systemLanguage) };
 }
 
-/** The key the web app stores the global language under (`@lwy/ui`'s `kitStorageKeys.language`). */
+/** The key the web app stores the global language under (`@learnwy/ui`'s `kitStorageKeys.language`). */
 export const GLOBAL_LANGUAGE_KEY = 'lwy-language';
 
 /**

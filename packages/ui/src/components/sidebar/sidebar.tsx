@@ -1,4 +1,4 @@
-import type { MenuItem } from '@lwy/host';
+import type { MenuItem } from '@learnwy/host';
 import { useEffect, useId, useState } from 'react';
 import { Icon, Icons, type IconName } from '#ui/components/icon';
 import { activeSidebarItem, sidebarMenu } from './menu-groups';

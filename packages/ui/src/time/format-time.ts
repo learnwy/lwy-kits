@@ -1,7 +1,7 @@
 // The kit's one owner of time wording: a relative phrase ("3 minutes ago") and an absolute
 // instant with its time zone, both through `Intl` with the locale and the current time passed in
 // (code rule 4), never read from the environment. Framework-free; `RelativeTime` renders them.
-import type { Locale } from '@lwy/presentation';
+import type { Locale } from '@learnwy/presentation';
 import type { Instant, InstantOptions } from './types';
 
 /** `value` as Unix milliseconds; `NaN` when it names no time (an unparsable string). */

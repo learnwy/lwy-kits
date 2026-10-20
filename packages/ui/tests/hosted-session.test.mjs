@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createHostServer } from '@lwy/host';
-import { createSsrLoader } from '@lwy/tooling/ssr-loader';
+import { createHostServer } from '@learnwy/host';
+import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createServer } from 'vite';

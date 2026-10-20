@@ -1,5 +1,5 @@
 // BoundaryPicker — a labeled boundary dropdown for the web app's boundary-scoped pages
-// (Skills&Rules / Models&Keys / Req). Wraps @lwy/ui Select (no third-party). Hidden when only one
+// (Skills&Rules / Models&Keys / Req). Wraps @learnwy/ui Select (no third-party). Hidden when only one
 // boundary is mounted (nothing to switch). Pair with useBoundaries() + useLocalStorageValue for a
 // persisted selection.
 import { Select } from '#ui/components/form';

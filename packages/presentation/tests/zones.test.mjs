@@ -22,7 +22,7 @@ import {
   weekday,
   zoneDay,
   zonedInstant,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 const iso = (instant) => new Date(instant).toISOString();
 const at = (year, month, day, hour, minute = 0) => ({ year, month, day, hour, minute });

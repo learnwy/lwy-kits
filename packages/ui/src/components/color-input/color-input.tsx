@@ -1,7 +1,7 @@
 // ColorInput — one colour as the browser's native picker beside a hex `TextInput`. The text
 // field keeps what is typed until it is a hex colour (`parseHex`), marked invalid meanwhile; a
 // pick, or a new value from outside, replaces it.
-import { parseHex } from '@lwy/presentation';
+import { parseHex } from '@learnwy/presentation';
 import { useContext, useId, useState } from 'react';
 import { useI18n } from '#ui/hooks/use-i18n';
 import { FieldContext } from '#ui/components/field/field-control';

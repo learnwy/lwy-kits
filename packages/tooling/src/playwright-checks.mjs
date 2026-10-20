@@ -1,7 +1,7 @@
 // Browser-test assertions every lwy page shares: dialog dismissal (Escape, backdrop, focus
 // return), no horizontal scroll at the current viewport, and a guard that fails on requests to
 // origins the page has no business calling. Dependency-free like the rest of
-// `@lwy/tooling/playwright`: callers pass Playwright's own `page` and locators. Each assertion
+// `@learnwy/tooling/playwright`: callers pass Playwright's own `page` and locators. Each assertion
 // throws an `AssertionError` naming what failed.
 
 import assert from 'node:assert/strict';

@@ -1,8 +1,8 @@
 // The wording of a failed request, from the `request-failure.strings.json` catalog. Callers
 // branch on the typed `DaemonError`; this is only the sentence a page shows for it.
 import { useCallback } from 'react';
-import type { DaemonError, ErrorCode } from '@lwy/host';
-import { type Locale, translate } from '@lwy/presentation';
+import type { DaemonError, ErrorCode } from '@learnwy/host';
+import { type Locale, translate } from '@learnwy/presentation';
 import { HOST_TOKEN, useApiSession } from '#ui/hooks/use-api';
 import { useI18n } from '#ui/hooks/use-i18n';
 import { requestFailureMessages } from './request-failure.strings';

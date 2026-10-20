@@ -5,7 +5,7 @@ import {
   markdownCell,
   renderMarkdownTable,
   splitTableRow,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 test('a cell escapes backslashes and pipes, and keeps or joins line breaks', () => {
   assert.equal(markdownCell('a|b\\c'), 'a\\|b\\\\c');

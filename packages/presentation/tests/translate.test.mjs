@@ -7,7 +7,7 @@ import {
   preferenceLabel,
   preferenceLabels,
   translate,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 // A dictionary of the shape `lwy-i18n` generates: English source text → Simplified Chinese.
 const dictionary = {

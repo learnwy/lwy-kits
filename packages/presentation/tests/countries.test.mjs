@@ -7,7 +7,7 @@ import {
   countrySources,
   findCountry,
   isCountryCode,
-} from '@lwy/presentation/countries';
+} from '@learnwy/presentation/countries';
 
 const supported = (key) => {
   try {

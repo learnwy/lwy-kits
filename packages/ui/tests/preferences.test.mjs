@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePresentationHint, preferenceDefaults, resolveLocale } from '@lwy/presentation';
+import { parsePresentationHint, preferenceDefaults, resolveLocale } from '@learnwy/presentation';
 import { createPreferenceStore } from '#ui/hooks/use-preferences/preferences';
 import { readStorageValue, stringList } from '#ui/hooks/use-local-storage/storage-value';
 import { kitStorageKeys } from '#ui/hooks/use-local-storage/storage-keys';

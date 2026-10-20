@@ -6,7 +6,7 @@ import { load, mount } from './support/dom.mjs';
 // Board columns' structure a keyboard and a screen reader rely on: each column body is a
 // focusable region named by the column title alone (not its count), holding that column's items.
 // The wide-screen height and per-column scrolling are layout, checked in consumers' browser
-// tests with `expectOnlyPanesScroll` from `@lwy/tooling/playwright`.
+// tests with `expectOnlyPanesScroll` from `@learnwy/tooling/playwright`.
 const { BoardColumns } = await load('/src/components/board-columns/index.ts');
 
 test('each column body is a focusable region named by its title, with its own items', async () => {

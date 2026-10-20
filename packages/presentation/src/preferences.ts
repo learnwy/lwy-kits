@@ -1,6 +1,6 @@
 // The presentation vocabulary shared by every lwy web surface: the closed preference choices,
 // the embedded presentation hint grammar, and locale resolution. Framework-free, so React apps
-// (through `@lwy/ui`) and vanilla pages validate against the same lists.
+// (through `@learnwy/ui`) and vanilla pages validate against the same lists.
 import {
   currencyCodes,
   hourCycles,

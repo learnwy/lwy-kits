@@ -1,7 +1,7 @@
-// Markdown — renders markdown through @lwy/presentation/markdown (the kit's one marked +
+// Markdown — renders markdown through @learnwy/presentation/markdown (the kit's one marked +
 // DOMPurify pipeline) and wraps tables for horizontal scrolling. Use for any rendered markdown
 // (skill files, docs, reports); `headingIds` makes in-document anchors work.
-import { renderMarkdown } from '@lwy/presentation/markdown';
+import { renderMarkdown } from '@learnwy/presentation/markdown';
 import { useMemo } from 'react';
 import type { MarkdownProps } from './types';
 

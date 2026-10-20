@@ -19,7 +19,7 @@ import {
   toTsv,
   trimNumber,
   uniform,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 const take = (random, count) => Array.from({ length: count }, random);
 

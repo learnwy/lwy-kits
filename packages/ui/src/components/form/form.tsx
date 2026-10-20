@@ -152,7 +152,7 @@ export function DatePicker({ value, onChange, workdayOnly = false, ariaLabel }: 
 
 // The calendar widget works in local calendar dates, so these three convert between its Dates and
 // the picker's YYYY-MM-DD value through local components. They are the DatePicker's own: a page's
-// "today" comes from `civilDayIn(clock.now(), useLocaleSettings().timeZone)` (@lwy/presentation),
+// "today" comes from `civilDayIn(clock.now(), useLocaleSettings().timeZone)` (@learnwy/presentation),
 // never from `new Date(now)` in the machine's zone.
 
 /** Parse YYYY-MM-DD to a local Date (midnight local; no UTC shift). */

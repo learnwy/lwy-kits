@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { appAlias, embeddedAppConfig } from '@lwy/tooling/vite-preset';
+import { appAlias, embeddedAppConfig } from '@learnwy/tooling/vite-preset';
 
 test('an embedded app emits predictable asset names under the host base, in one stylesheet', () => {
   const plugins = [{ name: 'react' }, { name: 'tailwind' }];
@@ -45,7 +45,7 @@ test('the app alias resolves @/ against the importer’s own package and leaves 
     id: fileURLToPath(new URL('src/util/value', app)),
   });
   assert.equal(await plugin.resolveId.call(context, './x', importer), null);
-  assert.equal(await plugin.resolveId.call(context, '@lwy/ui', importer), null);
+  assert.equal(await plugin.resolveId.call(context, '@learnwy/ui', importer), null);
   assert.equal(await plugin.resolveId.call(context, '@/x', undefined), null);
   // Only the alias reached Vite's resolver.
   assert.deepEqual(asked, [fileURLToPath(new URL('src/util/value', app))]);

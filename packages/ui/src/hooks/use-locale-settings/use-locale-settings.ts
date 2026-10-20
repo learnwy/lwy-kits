@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { hostTimeZone, type LocaleSettings, resolveLocaleSettings } from '@lwy/presentation';
+import { hostTimeZone, type LocaleSettings, resolveLocaleSettings } from '@learnwy/presentation';
 import { useLocale, useSystemLanguage } from '#ui/hooks/use-i18n';
 import { usePreferences } from '#ui/hooks/use-preferences';
 

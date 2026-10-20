@@ -1,9 +1,9 @@
-import { isPreferenceValue, preferenceDefaults } from '@lwy/presentation';
+import { isPreferenceValue, preferenceDefaults } from '@learnwy/presentation';
 import { kitStorageKeys, type StorageKey } from '#ui/hooks/use-local-storage';
 import type { PresentationHint, Preferences, PreferenceStorage } from './types';
 
 // The vocabulary (choices, defaults, hint grammar, locale resolution) lives in
-// `@lwy/presentation`; this store owns which registry key holds each preference and the
+// `@learnwy/presentation`; this store owns which registry key holds each preference and the
 // persistence policy.
 const keys: Record<keyof Preferences, StorageKey> = {
   mode: kitStorageKeys.theme,

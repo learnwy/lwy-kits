@@ -1,4 +1,4 @@
-import type { DaemonRequestError } from '@lwy/host';
+import type { DaemonRequestError } from '@learnwy/host';
 import type { ResourceMatch } from '#ui/hooks/use-resource';
 
 /** What became of one `run`. `cancelled` means a newer run or unmounting superseded it. */

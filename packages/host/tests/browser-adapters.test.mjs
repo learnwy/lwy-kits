@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createSsrLoader } from '@lwy/tooling/ssr-loader';
+import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { createServer } from 'vite';
 
 // The browser adapters read `window` when they connect. Each test installs stand-in windows with

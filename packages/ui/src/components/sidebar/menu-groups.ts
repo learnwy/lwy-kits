@@ -1,4 +1,4 @@
-import type { Menu, MenuItem } from '@lwy/host';
+import type { Menu, MenuItem } from '@learnwy/host';
 import { Icons, resolveIcon } from '#ui/components/icon';
 import { boundaryIcon, groupIcon } from './navigation-icons';
 import type { SidebarGroup, SidebarItem, SidebarMenuOptions } from './types';

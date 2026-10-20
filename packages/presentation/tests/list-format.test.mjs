@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatList } from '@lwy/presentation';
+import { formatList } from '@learnwy/presentation';
 
 test('formatList joins a list as a phrase of the locale', () => {
   assert.equal(formatList(['red', 'green', 'blue'], 'en'), 'red, green, and blue');

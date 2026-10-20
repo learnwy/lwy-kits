@@ -14,7 +14,7 @@ import { appAliasTarget } from './ts-resolve.mjs';
 /**
  * The app alias for Vite: `@/<path>` names `<path>` under the `src/` of the importing file's
  * package (the nearest package.json above it), the rule each app's tsconfig `paths` and
- * `@lwy/tooling/ts-resolve` follow. Resolving per importer rather than with a fixed alias keeps
+ * `@learnwy/tooling/ts-resolve` follow. Resolving per importer rather than with a fixed alias keeps
  * a kit file that a consumer bundles from ever reaching the consumer's `src/`.
  */
 export function appAlias() {

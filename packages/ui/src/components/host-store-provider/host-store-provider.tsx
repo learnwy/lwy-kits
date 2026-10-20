@@ -1,4 +1,4 @@
-import { hasNativeHost, isFramed, pageHost } from '@lwy/host';
+import { hasNativeHost, isFramed, pageHost } from '@learnwy/host';
 import { useState } from 'react';
 import { type PageStore, PageStoreContext } from '#ui/hooks/use-local-storage';
 import type { HostStoreProviderProps } from './types';

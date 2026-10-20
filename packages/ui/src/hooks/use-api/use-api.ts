@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { hasNativeHost, isFramed, pageHost } from '@lwy/host';
+import { hasNativeHost, isFramed, pageHost } from '@learnwy/host';
 import type { ConnectionStatus } from './connection-status';
 import { browserStorage, kitStorageKeys } from '#ui/hooks/use-local-storage';
 import { ApiSession } from './session';

@@ -1,7 +1,7 @@
 export * from './types';
 export * from './preferences';
 export * from './use-preferences';
-// The vocabulary is owned by `@lwy/presentation`; `@lwy/ui` keeps exporting it unchanged.
+// The vocabulary is owned by `@learnwy/presentation`; `@learnwy/ui` keeps exporting it unchanged.
 export {
   isPreferenceValue,
   parsePresentationHint,
@@ -9,4 +9,4 @@ export {
   preferenceDefaults,
   presentationHintParameters,
   resolveLocale,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';

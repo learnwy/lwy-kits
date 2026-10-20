@@ -6,7 +6,7 @@ import {
   launchOptions,
   startPreview,
   withBrowser,
-} from '@lwy/tooling/playwright';
+} from '@learnwy/tooling/playwright';
 
 /** A stand-in for Playwright's `chromium` that records each launch and close. */
 function fakeChromium(events) {

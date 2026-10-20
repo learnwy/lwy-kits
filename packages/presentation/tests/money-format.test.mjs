@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currencyDigits, formatMoney, isCurrencyCode } from '@lwy/presentation';
+import { currencyDigits, formatMoney, isCurrencyCode } from '@learnwy/presentation';
 
 /** The runtime's own currency text, for glyphs that differ between locales (¥ vs ￥). */
 function intl(locale, currency, amount) {

@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { parsePresentationHint, preferenceDefaults } from '@lwy/presentation';
+import { parsePresentationHint, preferenceDefaults } from '@learnwy/presentation';
 import { browserStorage } from '#ui/hooks/use-local-storage';
 import { createPreferenceStore } from './preferences';
 import type { PresentationHint } from './types';

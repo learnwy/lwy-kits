@@ -1,4 +1,4 @@
-import { parsePresentationHint } from '@lwy/presentation';
+import { parsePresentationHint } from '@learnwy/presentation';
 import type { PageSection } from './types';
 
 /** The query parameter that holds a sectioned page's selected tab. */

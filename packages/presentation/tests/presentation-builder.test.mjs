@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { embeddedPath, parsePresentationHint, preferenceChoices } from '@lwy/presentation';
+import { embeddedPath, parsePresentationHint, preferenceChoices } from '@learnwy/presentation';
 
 const at = (path) => new URL(path, 'http://fixture.invalid');
 

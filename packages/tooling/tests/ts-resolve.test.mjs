@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { appAliasTarget, resolve } from '@lwy/tooling/ts-resolve/hooks';
+import { appAliasTarget, resolve } from '@learnwy/tooling/ts-resolve/hooks';
 
 /** A `nextResolve` that knows only `existing` and records every specifier it was asked for. */
 function fakeNext(existing) {
@@ -47,7 +47,7 @@ test('an error other than not-found is not masked by a retry', async () => {
 });
 
 test('registered, Node loads TypeScript whose relative imports are extensionless', async () => {
-  await import('@lwy/tooling/ts-resolve');
+  await import('@learnwy/tooling/ts-resolve');
   const { names } = await import('./fixtures/ts-resolve/entry');
   assert.deepEqual(names, ['plain', 'folder', 'helper']);
 });
@@ -65,11 +65,11 @@ test('@/ names a path under the src/ of the importing file’s nearest package',
   // Other specifiers, and a parent that is not a file, are left as written.
   assert.equal(appAliasTarget('./x', parent), './x');
   assert.equal(appAliasTarget('@/x', 'data:text/javascript,'), '@/x');
-  assert.equal(appAliasTarget('@lwy/ui', parent), '@lwy/ui');
+  assert.equal(appAliasTarget('@learnwy/ui', parent), '@learnwy/ui');
 });
 
 test('registered, Node loads TypeScript that imports through the app alias', async () => {
-  await import('@lwy/tooling/ts-resolve');
+  await import('@learnwy/tooling/ts-resolve');
   const main = pathToFileURL(
     new URL('./fixtures/ts-resolve-app/src/page/main.ts', import.meta.url).pathname,
   ).href;

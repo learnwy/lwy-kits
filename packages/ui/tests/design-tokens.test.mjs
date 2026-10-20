@@ -4,13 +4,13 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // Slice 3 of lwy's docs/arch/18-client-alignment.md moved the token blocks out of styles.css
-// into a generated tokens.css (now `@lwy/presentation/tokens.css`, rendered from lwy-design's
+// into a generated tokens.css (now `@learnwy/presentation/tokens.css`, rendered from lwy-design's
 // design/tokens.json). Every consumer must see the same custom properties, with the same values,
 // under the same selectors and media conditions.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const before = read('./fixtures/styles-tokens-before.css');
 const generated = readFileSync(
-  fileURLToPath(import.meta.resolve('@lwy/presentation/tokens.css')),
+  fileURLToPath(import.meta.resolve('@learnwy/presentation/tokens.css')),
   'utf8',
 );
 const styles = read('../src/styles.css');
@@ -109,7 +109,7 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
 });
 
 test('styles.css imports the generated file and keeps no color literal in a token block', () => {
-  assert.match(styles, /@import "@lwy\/presentation\/tokens\.css";/);
+  assert.match(styles, /@import "@learnwy\/presentation\/tokens\.css";/);
   for (const [key, value] of rootRules(styles)) {
     assert.ok(
       ['--mono', '--sans'].some((name) => key.endsWith(`| ${name}`)),

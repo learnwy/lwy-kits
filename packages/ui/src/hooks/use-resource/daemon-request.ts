@@ -1,6 +1,6 @@
 // One way to read a daemon JSON answer: success is the parsed body, every failure a typed
 // `DaemonRequestError` whose `daemon` the caller branches on and words through a catalog.
-import { type DaemonError, DaemonRequestError, readDaemonError } from '@lwy/host';
+import { type DaemonError, DaemonRequestError, readDaemonError } from '@learnwy/host';
 
 /** A session request function, as `useApi` returns it. */
 export type ApiRequest = (path: string, options?: RequestInit) => Promise<Response>;
@@ -25,7 +25,7 @@ function clientFailure(check: ClientCheck, status: number, message: string, deta
 
 /** Any thrown value as a `DaemonRequestError`; one already typed is returned as it is. */
 export function asDaemonRequestError(error: unknown): DaemonRequestError {
-  // By name too: a second copy of `@lwy/host` in a bundle has its own class.
+  // By name too: a second copy of `@learnwy/host` in a bundle has its own class.
   if (
     error instanceof DaemonRequestError ||
     (error instanceof Error && error.name === 'DaemonRequestError' && 'daemon' in error)

@@ -5,7 +5,7 @@ import {
   regionWeekend,
   resolveLocaleSettings,
   systemRegion,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 test('each country has its own weekend days', () => {
   assert.deepEqual([...regionWeekend('DE')].sort(), [0, 6]);

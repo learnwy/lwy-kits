@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
-import { hostTimeZone, preferenceDefaults, resolveLocaleSettings } from '@lwy/presentation';
+import { hostTimeZone, preferenceDefaults, resolveLocaleSettings } from '@learnwy/presentation';
 import { load, mount } from './support/dom.mjs';
 
 // The kit's time wording: relative phrases and zoned instants from an injected clock and locale,

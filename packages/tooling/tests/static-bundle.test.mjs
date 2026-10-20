@@ -9,7 +9,7 @@ import {
   classCandidates,
   oneReactPlugin,
   tailwindStylesheet,
-} from '@lwy/tooling/static-bundle';
+} from '@learnwy/tooling/static-bundle';
 import { compile } from 'tailwindcss';
 
 // The workspace root resolves `tailwindcss` (a dev dependency here), as a bundle's own directory

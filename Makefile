@@ -30,8 +30,35 @@ check: siblings lockfile-check file-length make-loops biome-plugins i18n-check n
 	$(PNPM) run lint
 	$(PNPM) run format:check
 	$(PNPM) -r run build
+	$(PNPM) run dist
 	$(PNPM) test
 	$(MAKE) docs-check
+
+# The packages npm receives, built from the same sources (scripts/build-dist.mjs). Only each
+# package's dist/ is packed or published; the sources and the repository stay private.
+PUBLISHED := presentation host ui
+NPM_REGISTRY := https://registry.npmjs.org/
+
+.PHONY: dist
+dist: siblings node_modules ## Build each published package (presentation, host, ui) into its dist/ and check it
+	$(PNPM) run dist
+
+.PHONY: pack
+pack: dist ## Pack each published dist/ into pack/ for review (npm pack); nothing is published
+	@rm -rf pack && mkdir -p pack
+	@for p in $(PUBLISHED); do \
+		npm pack "packages/$$p/dist" --pack-destination pack --registry $(NPM_REGISTRY) || exit 1; \
+	done
+
+.PHONY: publish
+publish: dist ## Publish each dist/ to public npm (needs your npm login); only from the clean, tagged v<version> release
+	@test -z "$$(git status --porcelain)" || { echo "publish: the working tree is not clean" >&2; exit 1; }
+	@version=$$(jq -r .version package.json); \
+		git describe --exact-match --tags HEAD 2>/dev/null | grep -qx "v$$version" || { \
+		echo "publish: HEAD is not the v$$version release tag; run the release script first" >&2; exit 1; }
+	@for p in $(PUBLISHED); do \
+		npm publish "packages/$$p/dist" --access public --registry $(NPM_REGISTRY) || exit 1; \
+	done
 
 .PHONY: lockfile-check
 lockfile-check: siblings ## Every lockfile package comes from registry.npmjs.org; the catalog equals the shared version catalog (lwy-standards)
@@ -73,7 +100,7 @@ i18n-check: siblings ## Generated i18n modules equal a fresh render; the i18n au
 	$(I18N) check
 
 .PHONY: generate
-generate: siblings node_modules ## Regenerate tokens.css, the icon tables, and the @lwy/host wire contracts and fixtures from lwy-design
+generate: siblings node_modules ## Regenerate tokens.css, the icon tables, and the @learnwy/host wire contracts and fixtures from lwy-design
 	$(PNPM) run generate
 
 .PHONY: fmt

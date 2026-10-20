@@ -5,7 +5,7 @@ import {
   parsePresentationHint,
   preferenceChoices,
   resolveLocale,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 test('the receiver reads only embedded documents and ignores unknown values individually', () => {
   assert.equal(parsePresentationHint('?mode=dark&palette=tide'), null);

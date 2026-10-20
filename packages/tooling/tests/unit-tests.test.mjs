@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { after, test } from 'node:test';
-import { runUnitTests, unitTestFiles } from '@lwy/tooling/unit-tests';
+import { runUnitTests, unitTestFiles } from '@learnwy/tooling/unit-tests';
 
 const root = await mkdtemp(join(tmpdir(), 'lwy-tooling-unit-'));
 after(() => rm(root, { recursive: true, force: true }));

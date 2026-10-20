@@ -1,6 +1,6 @@
 // The session's connection status as a typed value, and its wording from the
 // `connection-status.strings.json` catalog. Apps branch on the value, never on its text.
-import { type Locale, translate } from '@lwy/presentation';
+import { type Locale, translate } from '@learnwy/presentation';
 import {
   connectionStatusMessages,
   connectionStatusMessagesById,

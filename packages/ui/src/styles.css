@@ -1,10 +1,10 @@
-/* @lwy/ui styles — Tailwind v4 + lwy design tokens.
+/* @learnwy/ui styles — Tailwind v4 + lwy design tokens.
    Consumed by every app; tokens are CSS variables so both Tailwind utilities and our
    component CSS read the same palette. Import once at the app entry.
    Color, radius, and spacing tokens are generated from lwy-design's design/tokens.json into
-   @lwy/presentation's tokens.css (`pnpm run generate` in lwy-web); change them there. */
+   @learnwy/presentation's tokens.css (`pnpm run generate` in lwy-web); change them there. */
 @import "tailwindcss";
-@import "@lwy/presentation/tokens.css";
+@import "@learnwy/presentation/tokens.css";
 /* Tool pages: the on-device badge and the editor/results workbench (ToolFrame's companions). */
 @import "./components/tool-frame/tool-frame.css";
 @import "./components/workbench/workbench.css";

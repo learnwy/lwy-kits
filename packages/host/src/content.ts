@@ -1,8 +1,8 @@
-import { base64FromBytes, bytesFromBase64 as decodeBase64 } from '@lwy/presentation';
+import { base64FromBytes, bytesFromBase64 as decodeBase64 } from '@learnwy/presentation';
 import type { HostContent } from './host-wire.generated';
 import { HOST_CONTENT_MAX_BYTES } from './types';
 
-// The encoding is `@lwy/presentation`'s; the host keeps exporting it for its pages.
+// The encoding is `@learnwy/presentation`'s; the host keeps exporting it for its pages.
 export { base64FromBytes };
 
 /** Standard base64 as bytes; throws on text that is not base64. */

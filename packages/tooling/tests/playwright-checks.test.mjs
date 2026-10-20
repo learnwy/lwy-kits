@@ -4,7 +4,7 @@ import {
   expectDialogDismissal,
   expectNoHorizontalScroll,
   failOnThirdPartyRequests,
-} from '@lwy/tooling/playwright';
+} from '@learnwy/tooling/playwright';
 
 /**
  * A stand-in page with one dialog. The options say what the dialog does: whether Escape and a

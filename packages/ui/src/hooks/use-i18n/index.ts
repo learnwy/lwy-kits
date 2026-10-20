@@ -1,5 +1,5 @@
 export * from './use-i18n';
-// The runtime is owned by `@lwy/presentation`; `@lwy/ui` keeps exporting it unchanged.
+// The runtime is owned by `@learnwy/presentation`; `@learnwy/ui` keeps exporting it unchanged.
 export {
   type CatalogLanguage,
   catalogLanguage,
@@ -10,4 +10,4 @@ export {
   type TranslationDictionary,
   type TranslationParameters,
   translate,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';

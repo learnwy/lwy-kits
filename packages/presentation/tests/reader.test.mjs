@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createSsrLoader } from '@lwy/tooling/ssr-loader';
+import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { createServer } from 'vite';
 
 // reader.ts imports its sibling without an extension, so it loads through Vite.

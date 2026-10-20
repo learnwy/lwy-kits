@@ -1,7 +1,7 @@
 // Offering a file from a page. A browser takes it through a download link; a native shell's web
 // view ignores those, so there the page's host saves it (`download` of lwy.host.v1, a save panel
 // or share sheet). Each call returns what happened; none throws.
-import { checkDownloadName, hasNativeHost, hostContentFromBlob, pageHost } from '@lwy/host';
+import { checkDownloadName, hasNativeHost, hostContentFromBlob, pageHost } from '@learnwy/host';
 import type { EffectOptions } from './clipboard';
 
 /**

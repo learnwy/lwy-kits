@@ -1,9 +1,9 @@
-// @lwy/ui/standalone — the kit for a page that never runs in an lwy host: components, hooks,
+// @learnwy/ui/standalone — the kit for a page that never runs in an lwy host: components, hooks,
 // the render boundary, `Outcome`, and time formatting whose module graph never reaches
-// @lwy/host or the daemon (tests/standalone-entry.test.mjs walks it, type-only imports included).
+// @learnwy/host or the daemon (tests/standalone-entry.test.mjs walks it, type-only imports included).
 // Values stay in `localStorage`. The daemon data layer (useApi, useResource, useMutation,
 // useBoundaries), the host effects (clipboard, download, CopyButton), and the lwy shell pieces
-// (ExtensionRoot, HostStoreProvider, Sidebar, BoundaryPicker, ResourceStatus) are in `@lwy/ui`.
+// (ExtensionRoot, HostStoreProvider, Sidebar, BoundaryPicker, ResourceStatus) are in `@learnwy/ui`.
 export * from './components/board-columns';
 export * from './components/button';
 export * from './components/card';

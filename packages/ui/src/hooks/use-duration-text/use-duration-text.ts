@@ -4,10 +4,10 @@ import {
   durationPartsText,
   durationPartText,
   durationText,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 import { useLocale } from '#ui/hooks/use-i18n';
 
-/** Duration wording in the page's locale, from `@lwy/presentation`'s one unit catalog. */
+/** Duration wording in the page's locale, from `@learnwy/presentation`'s one unit catalog. */
 export interface DurationWords {
   /** Seconds as words ("43 min 12 s"); `undefined` for a duration that never ends. */
   duration: (seconds: number) => string | undefined;

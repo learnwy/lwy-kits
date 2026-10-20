@@ -9,7 +9,7 @@ import {
   inlineJson,
   inlineScript,
   inlineStyle,
-} from '@lwy/tooling/reader';
+} from '@learnwy/tooling/reader';
 
 const dir = await mkdtemp(join(tmpdir(), 'lwy-tooling-reader-'));
 after(() => rm(dir, { recursive: true, force: true }));

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { displayWidth, graphemes, textPosition, textSizes, utf8Length } from '@lwy/presentation';
+import {
+  displayWidth,
+  graphemes,
+  textPosition,
+  textSizes,
+  utf8Length,
+} from '@learnwy/presentation';
 
 test('sizes count code points, graphemes, UTF-16 units, and UTF-8 bytes', () => {
   assert.deepEqual(textSizes('e\u{301}\u{1f44d}'), {

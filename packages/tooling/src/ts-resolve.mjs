@@ -7,8 +7,8 @@
 //   (the nearest package.json above it), as each app's tsconfig `paths` and the Vite preset's
 //   resolver do. A kit package never uses it (lwy-standards `no-app-alias`).
 //
-// Registered by `@lwy/tooling/ts-resolve` (`ts-resolve-register.mjs`); the hook itself is
-// `@lwy/tooling/ts-resolve/hooks`.
+// Registered by `@learnwy/tooling/ts-resolve` (`ts-resolve-register.mjs`); the hook itself is
+// `@learnwy/tooling/ts-resolve/hooks`.
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

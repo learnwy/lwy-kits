@@ -7,7 +7,7 @@ import {
   bytesFromBase64Url,
   bytesFromHex,
   hexFromBytes,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 const bytes = (...values) => new Uint8Array(values);
 const list = (value) => (value === undefined ? undefined : [...value]);

@@ -4,8 +4,8 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// `@lwy/ui/standalone` is for a page that never runs in an lwy host. Its module graph, type-only
-// imports included (an app type-checks them too), must reach neither @lwy/host nor the kit's
+// `@learnwy/ui/standalone` is for a page that never runs in an lwy host. Its module graph, type-only
+// imports included (an app type-checks them too), must reach neither @learnwy/host nor the kit's
 // host- or daemon-bound modules. The walk follows the package's own `imports` map and relative
 // specifiers; every bare specifier is a dependency it records.
 
@@ -63,10 +63,10 @@ function walk(entry) {
   return { files: [...files].map((file) => relative(root, file)), packages: [...packages] };
 }
 
-test('the standalone entry reaches neither @lwy/host nor a host- or daemon-bound module', () => {
+test('the standalone entry reaches neither @learnwy/host nor a host- or daemon-bound module', () => {
   const { files, packages } = walk('src/standalone.ts');
   assert.deepEqual(
-    packages.filter((name) => name.startsWith('@lwy/host')),
+    packages.filter((name) => name.startsWith('@learnwy/host')),
     [],
   );
   assert.deepEqual(
@@ -79,6 +79,6 @@ test('the standalone entry reaches neither @lwy/host nor a host- or daemon-bound
 
 test('the full entry still reaches the host, so the walk can tell them apart', () => {
   const { files, packages } = walk('src/index.ts');
-  assert.ok(packages.includes('@lwy/host'));
+  assert.ok(packages.includes('@learnwy/host'));
   assert.ok(files.includes('src/components/host-store-provider/host-store-provider.tsx'));
 });

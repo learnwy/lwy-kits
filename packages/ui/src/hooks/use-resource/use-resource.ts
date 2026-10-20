@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { DaemonError } from '@lwy/host';
+import type { DaemonError } from '@learnwy/host';
 import { useApi, useApiSession } from '#ui/hooks/use-api';
 import { asDaemonRequestError, requestJson } from './daemon-request';
 import { useRequestFailureMessage } from './request-failure';

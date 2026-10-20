@@ -1,7 +1,7 @@
 # AGENTS.md — lwy-web
 
-This repository owns the shared web packages `@lwy/ui`, `@lwy/presentation`, `@lwy/host`, and
-`@lwy/tooling` (see `README.md`). It holds mechanisms and vocabularies only, never product pages,
+This repository owns the shared web packages `@learnwy/ui`, `@learnwy/presentation`, `@learnwy/host`, and
+`@learnwy/tooling` (see `README.md`). It holds mechanisms and vocabularies only, never product pages,
 navigation catalogs, product wording, or personal or organizational content, and it depends on no product. A file that
 originated in a personal or organizational repository never moves here; write the generic
 mechanism from public sources instead.
@@ -12,12 +12,12 @@ the preference storage keys (`lwy-theme`, `lwy-palette`, `lwy-layout`, `lwy-lang
 embedded presentation hint grammar, the rendered token values, and component behavior. A
 breaking change lands in two steps (add, migrate every consumer, remove).
 
-Keep `@lwy/presentation` free of frameworks and dependencies, and `@lwy/tooling` free of
+Keep `@learnwy/presentation` free of frameworks and dependencies, and `@learnwy/tooling` free of
 runtime dependencies: callers pass their own Vite plugins, esbuild, and `createServer`. New
 components and hooks follow the kebab-case folder convention (`{name}/index.ts` re-exports,
 `{name}/{name}.tsx` implements), with focused tests under the package's `tests/`. Relative
 imports never name `.ts`/`.tsx` (the standards Biome plugin and `tsc` reject it); Node tests run
-under `node --import @lwy/tooling/ts-resolve`, which resolves the extensionless specifiers.
+under `node --import @learnwy/tooling/ts-resolve`, which resolves the extensionless specifiers.
 
 The kit owns the raw control forms its consumers may not use (`<button>`, text `<input>`,
 `<textarea>`, `<select>`, `<table>`, `window.confirm/alert/prompt`; lwy-standards'

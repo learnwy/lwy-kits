@@ -1,4 +1,4 @@
-// Builder for a static extension page that renders @lwy/ui without Vite: one self-contained HTML
+// Builder for a static extension page that renders @learnwy/ui without Vite: one self-contained HTML
 // file per page (script and styles inlined; no network resource). The kit is styled by Tailwind,
 // so the stylesheet is compiled with Tailwind's own `compile` API over the class candidates found
 // in the bundle's sources and the kit's, then the reader bundler inlines it with the entry.
@@ -126,7 +126,7 @@ export function oneReactPlugin(resolveDir) {
  * @property {string} [stylesheet] Tailwind entry relative to the project; `src/styles.css`.
  * @property {string[]} [sources] Directories relative to the project scanned for classes; `src`.
  * @property {string[]} [kits] Package files whose directories are scanned too, resolved from the
- *   project; `@lwy/ui/styles.css` (the kit's sources).
+ *   project; `@learnwy/ui/styles.css` (the kit's sources).
  * @property {string} [outDir] Output directory relative to the project; `dist`.
  * @property {string[]} [target] esbuild targets; `safari17`.
  */
@@ -144,7 +144,7 @@ export async function buildStaticBundle({
   pages,
   stylesheet = 'src/styles.css',
   sources = ['src'],
-  kits = ['@lwy/ui/styles.css'],
+  kits = ['@learnwy/ui/styles.css'],
   outDir = 'dist',
   target = ['safari17'],
 }) {

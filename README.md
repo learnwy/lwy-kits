@@ -14,10 +14,10 @@ It is consumed by path: the composition root mounts it at `libs/web`, next to th
 
 | Package | Contents | Consumers |
 | --- | --- | --- |
-| `@lwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`; under a native host or inside a frame (the web app's sandboxed extension frame) every request goes through the host, so the page never holds or reads a token; `preferHostSession()` is a harmless alias kept for older entries), `useLocalStorageValue` (a framed page keeps its value in the host's per-extension store under the same key), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `useBoundaryChoice` to choose the boundary a page shows), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, the page frame (`PageFrame`, `PageHeader`, `Tabs`, `SplitPage`, `BoardColumns`, `useLocationSearch`; see [Page frame](#page-frame)), tool pages (`ToolFrame` with `ToolPageContext` and the `ToolLocalNote` badge, the `utility-workbench` editor/results classes in `styles.css`, and the `Outcome` result type with `ok`/`fail`, also framework-free at `@lwy/ui/outcome`; see [Tool pages](#tool-pages)), `ExtensionRoot` (what a static extension page's entry mounts its page component in: appearance preferences, the render boundary, and the client error report under the page's feature id), the controls and feedback primitives (`Button`, `Field`, `TextInput`, `TextArea`, `NumberInput`, `Select`, `Notice`/`useNotice`, `Dialog`/`useConfirm`, `ToastProvider`/`useToast`; see [Controls and feedback](#controls-and-feedback)), `Table`, `LineChart`/`BarChart`/`BarRow`, the data layer (`useResource` with its `ResourceStatus` view, `invalidate`, `useMutation`, `requestJson`/`sendJson`, `createRequestOwner`), time wording (`formatRelative`, `formatInstant`, `RelativeTime`; also framework-free at `@lwy/ui/time`), `Truncate`, `useUnsavedGuard` with the Drawer's `confirmClose`, the Drawer as a start- or end-side sheet (`side`, `id` for `aria-controls`, `className`, `closeLabel`), clipboard and download (`CopyButton`, `copyText`, `copyImage`, `downloadBlob`, `downloadText`), `ErrorBoundary` and the client error report (see [Data, effects, and errors](#data-effects-and-errors)), `useDurationText` (durations worded from the kit catalog in the page's locale) and `useObjectUrl` (a `blob:` URL revoked when its blob changes or the component unmounts), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy web app, boundary React services (canteen) |
-| `@lwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; the i18n runtime (`translate`, which also selects `{count, plural, one {# file} other {# files}}` blocks with `Intl.PluralRules`, `TranslationDictionary`, `catalogLanguage` mapping `zh-CN` to the `zh-Hans` catalog language, `formatNumber` for number placeholders, `formatList(items, locale, { type })` for a list inside a sentence over `Intl.ListFormat`; `@lwy/ui` re-exports them and `useI18n` returns `list`); `preferenceLabel` and the generated `preferenceLabels` (Auto/Light/Dark, language endonyms); `@lwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`, and `startStandaloneTheme` for a reader opened without a host hint: its own stored system/light/dark choice under a key the reader passes); `@lwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@lwy/presentation/tokens.css` (generated, standalone CSS); `@lwy/presentation/countries` (the generated country reference data `countries`, `CountryCode`, and `countrySources`, with `findCountry`, `countryOfZone`, and `countryName` from `Intl.DisplayNames`); the shared helpers pages used to copy (see [Shared helpers](#shared-helpers)): time zones and calendar dates, bytes as base64/base64url/hex, duration wording, number and byte-size formatting, colour (hex, CSS text, HSL, OKLab/OKLCh, CSS mixing), shell words, Markdown table cells, and text sizes | `@lwy/ui`, the web app (preferences panel, embedded iframes), the offline learning readers |
-| `@lwy/host` (`packages/host`) | Framework-free host API `lwy.host.v1` for extension pages (`createHostClient`/`connectHost` in the page, posting to `window.parent` with target `'*'` and accepting only that window's messages; `createHostServer`/`serveHostInIframe` in the shell, accepting only the frame's window at the given origin, `OPAQUE_ORIGIN` for a sandboxed frame; `pageHost()`, the document's one client; `isFramed()`; `clipboard.write` and `download` with `HostContent` checked by `checkHostContent`/`checkDownloadName`); the wire contracts generated from lwy-design's `lwy-wire` Rust types (`host-wire.generated.ts`: host methods and messages; `daemon-wire.generated.ts`: `ErrorBody`/`ErrorCode`, the extension registry, snapshots, `ScopedToken`, `NavGroup`), with Rust-emitted fixtures and a parity test; `readDaemonError`/`DaemonRequestError`, the one reader of a failed daemon response | `@lwy/ui` (hosted session), the web app (extension host, daemon error handling) |
-| `@lwy/tooling` (`packages/tooling`) | `@lwy/tooling/vite-preset` (`embeddedAppConfig`: predictable `assets/` names for a Rust-embedded app), `@lwy/tooling/reader` (`bundleReader`: one offline HTML file from a shell, an entry, stylesheets, and data), `@lwy/tooling/static-bundle` (`buildStaticBundle`: a static page that renders `@lwy/ui` without Vite, its stylesheet compiled with the caller's `tailwindcss` `compile` over the class candidates of the bundle's and the kit's sources, then inlined with the entry by `bundleReader`, React resolved once from the bundle; `tailwindStylesheet`, `oneReactPlugin`, and `classCandidates` on their own), `@lwy/tooling/unit-tests` (`runUnitTests({ project, esbuild })`: a static bundle's `src/**/*.test.ts` bundled by the caller's esbuild and run by `node --test`, resolving to its exit status; a project with no unit test is refused), `@lwy/tooling/ssr-loader` (`createSsrLoader`: load TS/TSX modules through Vite in Node tests), `@lwy/tooling/ts-resolve` (`node --import @lwy/tooling/ts-resolve --test`: resolves extensionless relative TypeScript imports, trying `.ts`, `.tsx`, `/index.ts`, `/index.tsx`), `@lwy/tooling/playwright` (`browserForFile`/`withBrowser`/`launchBrowser`: one headless Chromium per test file or per test, channel from `PLAYWRIGHT_CHROMIUM_CHANNEL`, closed on failure; `startPreview`: a built Vite app on an ephemeral loopback port and its origin; `expectOnlyPanesScroll`: the pane layout rule; `expectDialogDismissal(page, opener, { dialog, backdrop, timeout })`: Escape and a backdrop click each close the dialog and return focus to the opener; `expectNoHorizontalScroll(page, { scroller })`: neither the document nor the named scroller scrolls sideways; `failOnThirdPartyRequests(page, allowedOrigins)`: a `page.route` guard that aborts and records requests to any origin other than the page's own, the listed ones, and `data:`/`blob:`, with `violations()` and `assertNone()`) | The web app and canteen (preset, loader, resolve hook), both readers (bundler), the lab's static extension pages (static-page builder), every browser test (Playwright helper) |
+| `@learnwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`; under a native host or inside a frame (the web app's sandboxed extension frame) every request goes through the host, so the page never holds or reads a token; `preferHostSession()` is a harmless alias kept for older entries), `useLocalStorageValue` (a framed page keeps its value in the host's per-extension store under the same key), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `useBoundaryChoice` to choose the boundary a page shows), `Icon` with the generated `Icons`/`LUCIDE_ICONS` tables, the page frame (`PageFrame`, `PageHeader`, `Tabs`, `SplitPage`, `BoardColumns`, `useLocationSearch`; see [Page frame](#page-frame)), tool pages (`ToolFrame` with `ToolPageContext` and the `ToolLocalNote` badge, the `utility-workbench` editor/results classes in `styles.css`, and the `Outcome` result type with `ok`/`fail`, also framework-free at `@learnwy/ui/outcome`; see [Tool pages](#tool-pages)), `ExtensionRoot` (what a static extension page's entry mounts its page component in: appearance preferences, the render boundary, and the client error report under the page's feature id), the controls and feedback primitives (`Button`, `Field`, `TextInput`, `TextArea`, `NumberInput`, `Select`, `Notice`/`useNotice`, `Dialog`/`useConfirm`, `ToastProvider`/`useToast`; see [Controls and feedback](#controls-and-feedback)), `Table`, `LineChart`/`BarChart`/`BarRow`, the data layer (`useResource` with its `ResourceStatus` view, `invalidate`, `useMutation`, `requestJson`/`sendJson`, `createRequestOwner`), time wording (`formatRelative`, `formatInstant`, `RelativeTime`; also framework-free at `@learnwy/ui/time`), `Truncate`, `useUnsavedGuard` with the Drawer's `confirmClose`, the Drawer as a start- or end-side sheet (`side`, `id` for `aria-controls`, `className`, `closeLabel`), clipboard and download (`CopyButton`, `copyText`, `copyImage`, `downloadBlob`, `downloadText`), `ErrorBoundary` and the client error report (see [Data, effects, and errors](#data-effects-and-errors)), `useDurationText` (durations worded from the kit catalog in the page's locale) and `useObjectUrl` (a `blob:` URL revoked when its blob changes or the component unmounts), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy web app, boundary React services (canteen) |
+| `@learnwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; the i18n runtime (`translate`, which also selects `{count, plural, one {# file} other {# files}}` blocks with `Intl.PluralRules`, `TranslationDictionary`, `catalogLanguage` mapping `zh-CN` to the `zh-Hans` catalog language, `formatNumber` for number placeholders, `formatList(items, locale, { type })` for a list inside a sentence over `Intl.ListFormat`; `@learnwy/ui` re-exports them and `useI18n` returns `list`); `preferenceLabel` and the generated `preferenceLabels` (Auto/Light/Dark, language endonyms); `@learnwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`, and `startStandaloneTheme` for a reader opened without a host hint: its own stored system/light/dark choice under a key the reader passes); `@learnwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@learnwy/presentation/tokens.css` (generated, standalone CSS); `@learnwy/presentation/countries` (the generated country reference data `countries`, `CountryCode`, and `countrySources`, with `findCountry`, `countryOfZone`, and `countryName` from `Intl.DisplayNames`); the shared helpers pages used to copy (see [Shared helpers](#shared-helpers)): time zones and calendar dates, bytes as base64/base64url/hex, duration wording, number and byte-size formatting, colour (hex, CSS text, HSL, OKLab/OKLCh, CSS mixing), shell words, Markdown table cells, and text sizes | `@learnwy/ui`, the web app (preferences panel, embedded iframes), the offline learning readers |
+| `@learnwy/host` (`packages/host`) | Framework-free host API `lwy.host.v1` for extension pages (`createHostClient`/`connectHost` in the page, posting to `window.parent` with target `'*'` and accepting only that window's messages; `createHostServer`/`serveHostInIframe` in the shell, accepting only the frame's window at the given origin, `OPAQUE_ORIGIN` for a sandboxed frame; `pageHost()`, the document's one client; `isFramed()`; `clipboard.write` and `download` with `HostContent` checked by `checkHostContent`/`checkDownloadName`); the wire contracts generated from lwy-design's `lwy-wire` Rust types (`host-wire.generated.ts`: host methods and messages; `daemon-wire.generated.ts`: `ErrorBody`/`ErrorCode`, the extension registry, snapshots, `ScopedToken`, `NavGroup`), with Rust-emitted fixtures and a parity test; `readDaemonError`/`DaemonRequestError`, the one reader of a failed daemon response | `@learnwy/ui` (hosted session), the web app (extension host, daemon error handling) |
+| `@learnwy/tooling` (`packages/tooling`) | `@learnwy/tooling/vite-preset` (`embeddedAppConfig`: predictable `assets/` names for a Rust-embedded app), `@learnwy/tooling/reader` (`bundleReader`: one offline HTML file from a shell, an entry, stylesheets, and data), `@learnwy/tooling/static-bundle` (`buildStaticBundle`: a static page that renders `@learnwy/ui` without Vite, its stylesheet compiled with the caller's `tailwindcss` `compile` over the class candidates of the bundle's and the kit's sources, then inlined with the entry by `bundleReader`, React resolved once from the bundle; `tailwindStylesheet`, `oneReactPlugin`, and `classCandidates` on their own), `@learnwy/tooling/unit-tests` (`runUnitTests({ project, esbuild })`: a static bundle's `src/**/*.test.ts` bundled by the caller's esbuild and run by `node --test`, resolving to its exit status; a project with no unit test is refused), `@learnwy/tooling/ssr-loader` (`createSsrLoader`: load TS/TSX modules through Vite in Node tests), `@learnwy/tooling/ts-resolve` (`node --import @learnwy/tooling/ts-resolve --test`: resolves extensionless relative TypeScript imports, trying `.ts`, `.tsx`, `/index.ts`, `/index.tsx`), `@learnwy/tooling/playwright` (`browserForFile`/`withBrowser`/`launchBrowser`: one headless Chromium per test file or per test, channel from `PLAYWRIGHT_CHROMIUM_CHANNEL`, closed on failure; `startPreview`: a built Vite app on an ephemeral loopback port and its origin; `expectOnlyPanesScroll`: the pane layout rule; `expectDialogDismissal(page, opener, { dialog, backdrop, timeout })`: Escape and a backdrop click each close the dialog and return focus to the opener; `expectNoHorizontalScroll(page, { scroller })`: neither the document nor the named scroller scrolls sideways; `failOnThirdPartyRequests(page, allowedOrigins)`: a `page.route` guard that aborts and records requests to any origin other than the page's own, the listed ones, and `data:`/`blob:`, with `violations()` and `assertNone()`) | The web app and canteen (preset, loader, resolve hook), both readers (bundler), the lab's static extension pages (static-page builder), every browser test (Playwright helper) |
 
 Packages ship TypeScript or ESM source; consumers compile them with their own bundler. The
 tooling helpers take the consumer's own Vite plugins, esbuild, `createServer`, `preview`, and
@@ -32,33 +32,33 @@ Declare a `link:` entry for the package directory once, in the consumer workspac
 
 ```yaml
 catalog:
-  '@lwy/ui': link:../../../libs/web/packages/ui
-  '@lwy/presentation': link:../../../libs/web/packages/presentation
+  '@learnwy/ui': link:../../../libs/web/packages/ui
+  '@learnwy/presentation': link:../../../libs/web/packages/presentation
 ```
 
-pnpm links the directory. `@lwy/ui` resolves its own imports (React wrappers, Lucide, Marked,
+pnpm links the directory. `@learnwy/ui` resolves its own imports (React wrappers, Lucide, Marked,
 DOMPurify, date libraries, Tailwind's CSS entry) from this repository's `node_modules`, so run
 `corepack pnpm install` here before building a consumer that uses it; Vite's React plugin
-dedupes React to the consumer's copy. `@lwy/presentation/markdown` resolves Marked and DOMPurify
+dedupes React to the consumer's copy. `@learnwy/presentation/markdown` resolves Marked and DOMPurify
 the same way, so a consumer that imports it also installs here first; the rest of
-`@lwy/presentation` and
-`@lwy/tooling` have no dependencies and need no install here. A consumer that uses `@lwy/ui` also adds `@source` for `libs/web/packages/ui/src` to its
+`@learnwy/presentation` and
+`@learnwy/tooling` have no dependencies and need no install here. A consumer that uses `@learnwy/ui` also adds `@source` for `libs/web/packages/ui/src` to its
 Tailwind entry so the kit's utility classes are generated.
 
 ```ts
 // An embedded React app (vite.config.ts)
-import { embeddedAppConfig } from '@lwy/tooling/vite-preset';
+import { embeddedAppConfig } from '@learnwy/tooling/vite-preset';
 export default defineConfig(embeddedAppConfig({ base: '/', plugins: [react(), tailwindcss()] }));
 
 // A vanilla reader (entry module)
-import { startReaderPresentation } from '@lwy/presentation/reader';
+import { startReaderPresentation } from '@learnwy/presentation/reader';
 const { locale } = startReaderPresentation(document.documentElement, location.search, navigator.language);
 ```
 
 ### Page frame
 
 A page follows one pattern: menu item → page → tabs only when the page has two or more
-sub-features → content. `PageFrame` from `@lwy/ui` applies it in one place, so a page never
+sub-features → content. `PageFrame` from `@learnwy/ui` applies it in one place, so a page never
 decides on its own whether to show a tab bar:
 
 ```tsx
@@ -117,7 +117,7 @@ a page opts in by rendering the board directly in the frame or a tab; a wrapper 
 needs `flex min-h-0 flex-1 flex-col`, and a standalone page's root `h-full` (with `html`,
 `body`, and the mount point at `height: 100%`). Below `lg` the columns wrap and the page
 scrolls. Browser tests assert it with `expectOnlyPanesScroll(page, paneSelector, {
-pageSelector })` from `@lwy/tooling/playwright`: the page does not scroll, a pane overflows,
+pageSelector })` from `@learnwy/tooling/playwright`: the page does not scroll, a pane overflows,
 and a wheel over it scrolls the pane. Tiles of differing heights use `Masonry` (a waterfall in
 CSS columns); a `SectionCard` never shrinks in a page frame's flex column, so its content is
 never clipped.
@@ -134,7 +134,7 @@ workbench classes in `styles.css` (`utility-workbench` holding `utility-editor` 
 `utility-results`, with `utility-description`, `utility-help`, `utility-examples`,
 `utility-error`, `utility-empty`, `utility-select`, and `utility-input-action` inside a pane):
 two panes side by side, stacked below 820 px. Parsers return `Outcome<T>` (`ok(value)` or
-`fail(message)`); pure modules import it from `@lwy/ui/outcome`, which loads no React.
+`fail(message)`); pure modules import it from `@learnwy/ui/outcome`, which loads no React.
 
 A static extension page's entry mounts its page component in `ExtensionRoot` with the feature
 id the daemon accepts for its error reports and the host's monotonic clock:
@@ -155,8 +155,8 @@ no `localStorage`). The hook itself reads only `PageStoreContext` and falls back
 `localStorage`, so an entry that can be framed without `ExtensionRoot` (the web app's offline
 bundles, canteen) wraps its root in `HostStoreProvider`.
 
-A page that never runs in an lwy host imports `@lwy/ui/standalone`: the components, hooks, render
-boundary, `Outcome`, and time wording whose module graph never reaches `@lwy/host` or the daemon
+A page that never runs in an lwy host imports `@learnwy/ui/standalone`: the components, hooks, render
+boundary, `Outcome`, and time wording whose module graph never reaches `@learnwy/host` or the daemon
 (`tests/standalone-entry.test.mjs` walks it, type-only imports included). It leaves out the data
 layer (`useApi`, `useResource`, `useMutation`, the boundary list), the host effects (clipboard,
 download, `CopyButton`), and the lwy shell pieces (`ExtensionRoot`, `HostStoreProvider`,
@@ -206,7 +206,7 @@ useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider
   empty while typing and reports nothing), with an optional `unit` after it and, with
   `slider` plus `min` and `max`, a range slider beside it that the field's label also names.
   `ColorInput` is the native colour picker beside a hex `TextInput` that stays marked invalid
-  until it reads as `#rgb`/`#rrggbb` (`parseHex` from `@lwy/presentation`) and reports
+  until it reads as `#rgb`/`#rrggbb` (`parseHex` from `@learnwy/presentation`) and reports
   lowercase `#rrggbb`; in a `Field` the label names the hex field and "<label> picker" the
   picker, outside one `label` names both the same way.
 - `Notice` is an inline message with the status vocabulary `info` | `ok` | `warn` | `crit`
@@ -238,7 +238,7 @@ useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider
 - `Markdown` with `headingIds` gives each heading a GitHub-style slug id (`headingSlug`,
   deduplicated with `-1`, `-2`), so in-document links reach it.
 
-Small framework-free formatters live in `@lwy/presentation`, with tests there: `toTsv(header,
+Small framework-free formatters live in `@learnwy/presentation`, with tests there: `toTsv(header,
 rows)` (spreadsheet rows for a `CopyButton`), `clockText(ms, 'down' | 'up')` (`m:ss`,
 `h:mm:ss`), `durationParts(seconds)` (the parts a page words through its catalog), the seeded
 generator (`randomFromSeed`, `mulberry32`, `hashSeed` = FNV-1a over UTF-8, `uniform`,
@@ -255,7 +255,7 @@ hand-rolls fetch state, cache-busting, clipboard code, or an error screen.
 | Read a daemon route | `useResource<T>(path, boundary?)` → `{ data, stale, error, failure, loading, refetch }`: the latest answer only (a newer path, refetch, or unmount aborts the read in flight); `error` is the catalog sentence, `failure` the typed `DaemonError`; reads report to the nearest `ResourceTimingProvider`. Every answer stays in the document's in-memory `resourceCache` (token, boundary, path; never browser storage): a revisit shows it at once with `stale: true` and `loading: true` while it reads again, a newer answer replaces it, a failed read keeps it and sets `failure`, and a reload or token change empties it |
 | Show a read's states | `<ResourceStatus resource={read} empty={…} isEmpty?={…} fill?>{(data) => …}</ResourceStatus>`: a polite "Loading…" until the first answer, a failure as an `alert` with the read's sentence and a Retry button (`refetch`), the `empty` view for `null` or an empty array (or `isEmpty`), and the data, kept while a refetch runs and marked "May be out of date" while `stale`; a failed refetch adds the alert above the kept data. Pass `fill` when the data is a `SplitPage`, board, or other pane layout in a flex height chain, so each pane still scrolls on its own |
 | Choose the boundary a page shows | `useBoundaryChoice(appStorageKeys.key, { edition?, preferred? })` → `null` until the boundary list settles, then `{ boundary, boundaries, setBoundary, status }`: a stored choice counts only while it is a listed boundary of the edition, else `preferred`, else the first (`boundary: null` when none is). `chooseBoundary(list, stored, options)` is the pure rule. `useBoundaries()` stays for listing only |
-| Word a time | `formatRelative(then, now, locale)` ("3 minutes ago", "in 2 days") and `formatInstant(then, locale, { zone?, seconds? })` (the absolute time naming its zone), `Intl` with the clock and locale passed in; also framework-free from `@lwy/ui/time`. `<RelativeTime value={iso} zone?="UTC" />` renders the phrase from `useClock()` in a `<time>` whose title is the zoned instant. Never `new Intl.RelativeTimeFormat` in a page |
+| Word a time | `formatRelative(then, now, locale)` ("3 minutes ago", "in 2 days") and `formatInstant(then, locale, { zone?, seconds? })` (the absolute time naming its zone), `Intl` with the clock and locale passed in; also framework-free from `@learnwy/ui/time`. `<RelativeTime value={iso} zone?="UTC" />` renders the phrase from `useClock()` in a `<time>` whose title is the zoned instant. Never `new Intl.RelativeTimeFormat` in a page |
 | Guard unsaved edits | `const { confirmDiscard, dialog } = useUnsavedGuard(dirty, { message? })`: the browser's leave prompt while dirty, and `confirmDiscard()` asks "Discard unsaved changes?" (resolves `true` at once when clean). Pass it as `<Drawer confirmClose={confirmDiscard}>`, which asks before Escape, a backdrop click, the close button, and switching `files`; a page that swaps the drawer's subject awaits it first; render `dialog` once |
 | Refresh reads after a write | `invalidate('/api/feature/registry')` (the route, any query) or `invalidate({ prefix: '/api/feature' })`; never a `?r=` cache-bust |
 | Run a write | `useMutation((input, { api, signal }) => sendJson(api, 'POST', path, input), { invalidates: [path] })` → `{ run, reset, busy, ok, result, error, message }`; `run` resolves `ok`, `failed` (a `DaemonRequestError`), or `cancelled` |
@@ -288,7 +288,7 @@ change here is a change for every client.
 
 ### Shared helpers
 
-`@lwy/presentation` owns the framework-free helpers that pages used to copy; a page imports
+`@learnwy/presentation` owns the framework-free helpers that pages used to copy; a page imports
 them rather than writing a second copy. Each one reads nothing from the environment except
 `hostTimeZone()`, which a page calls once at its entry and passes down.
 
@@ -297,7 +297,7 @@ them rather than writing a second copy. Each one reads nothing from the environm
 | Wall clocks and DST | `wallClock(zone, instant)` (with seconds and weekday), `offsetMinutes`, `zonedInstant(zone, civil)` → `exact`/`ambiguous` (with `later`)/`gap`, `zoneDay` (23/25-hour days), `hasTransition`, `formatOffset(minutes, { prefix })` (`UTC+05:30`, `−03:00`), `isTimeZone`, `knownTimeZones()`, `hostTimeZone()` |
 | Calendar dates | `YYYY-MM-DD` text (`CivilDay`): `isCivilDay`, `addDays`, `weekday`, `dayNumber`, `civilDayIn(instant, zone)`; fields (`CivilDate`): `shiftDate`, `dayDifference`, `parseCivilDate`/`formatCivilDate`, `parseClockTime`/`formatClockTime` |
 | Bytes as text | `base64FromBytes`/`bytesFromBase64`, `base64UrlFromBytes(bytes, { padding })`/`bytesFromBase64Url`, `hexFromBytes(bytes, { case, separator })`/`bytesFromHex`; decoders return `undefined` for text not in their encoding |
-| Durations in words | `durationText(locale, seconds)` ("43 min 12 s", `undefined` for one that never ends), `durationPartText`, `durationPartsText`; `useDurationText()` in `@lwy/ui` |
+| Durations in words | `durationText(locale, seconds)` ("43 min 12 s", `undefined` for one that never ends), `durationPartText`, `durationPartsText`; `useDurationText()` in `@learnwy/ui` |
 | Numbers | `numberFormat(locale, options)` (cached `Intl.NumberFormat`), `formatShare` (never a false 0% or 100%), `significant`, `formatBytes(locale, bytes, { base: 'si' \| 'iec' })` (`kB` vs `KiB`) |
 | Colour | `parseCssColor` (hex, `rgb()`, `hsl()`; refusals are codes), `rgbaToHex`, `rgbToHsl`/`hslToRgb`/`displayHsl`, `srgbToLinear`/`linearToSrgb`, `rgbToOklab`/`oklabToRgb`/`oklabToOklch`/`oklchToOklab`, `mixColors(from, to, amount, { space, hue })` (premultiplied, as `color-mix()`); the hex helpers (`parseHex`, `mixHex`, `relativeLuminance`, `colorText`) unchanged |
 | Shell words | `quoteShellWord`, `shellCommandLine(words)`, `splitShellWords(line)` (quotes, `$'…'`, line continuations; unclosed quotes reported with their offset) |
@@ -308,7 +308,7 @@ A static bundle's `scripts/unit-tests.mjs` is one call:
 
 ```js
 import { fileURLToPath } from 'node:url';
-import { runUnitTests } from '@lwy/tooling/unit-tests';
+import { runUnitTests } from '@learnwy/tooling/unit-tests';
 import * as esbuild from 'esbuild';
 
 process.exitCode = await runUnitTests({ project: fileURLToPath(new URL('..', import.meta.url)), esbuild });
@@ -317,7 +317,7 @@ process.exitCode = await runUnitTests({ project: fileURLToPath(new URL('..', imp
 ## Known traps
 
 - **Commas in a Tailwind arbitrary value.** A static bundle's stylesheet holds only the classes
-  `@lwy/tooling/static-bundle` finds in the sources (`classCandidates`). It used to split
+  `@learnwy/tooling/static-bundle` finds in the sources (`classCandidates`). It used to split
   candidates on commas, which silently dropped a class such as
   `[grid-template-columns:repeat(2,minmax(0,1fr))]`; it no longer does, and a test pins that.
   A Vite build or another scanner can still differ, so prefer `_` for spaces and plain CSS in
@@ -338,8 +338,8 @@ run `pnpm run generate` (it runs `cargo run --manifest-path ../design/Cargo.toml
 lwy-design-gen`), and `tests/design-outputs.test.mjs` fails until each committed file equals a
 fresh render. Biome excludes them.
 
-Each `<name>.strings.ts` (the preference labels in `@lwy/presentation` and one catalog beside
-each `@lwy/ui` component or hook that shows wording) is rendered by lwy-design's `lwy-i18n` from the sibling `<name>.strings.json` catalog, as
+Each `<name>.strings.ts` (the preference labels in `@learnwy/presentation` and one catalog beside
+each `@learnwy/ui` component or hook that shows wording) is rendered by lwy-design's `lwy-i18n` from the sibling `<name>.strings.json` catalog, as
 `i18n.toml` declares. Change the catalog, never the module: `make i18n` regenerates, and
 `make i18n-check` (part of `make check`) fails while a module is stale, a key is unused, or the
 audited files carry CJK text or a hand-written translation table. Biome excludes them.
@@ -352,7 +352,7 @@ a public declaration or its doc comment, run `make docs`; `make docs-check` (par
 ## Gates
 
 ```sh
-make check   # pnpm install if needed, i18n-check, Biome lint + format check, tsc for every package, tests, docs-check
+make check   # pnpm install if needed, i18n-check, Biome lint + format check, tsc for every package, dist, tests, docs-check
 ```
 
 Requirements: Node 22.18 or newer (TypeScript stripping in tests), a Rust toolchain (freshness
@@ -361,3 +361,22 @@ test), and `libs/standards` and `libs/design` checked out next to this repositor
 ## Versions
 
 Annotated tags `v<major>.<minor>.<patch>`. Consumers record the tag in their submodule pointer.
+
+## Publish to npm
+
+`@learnwy/presentation`, `@learnwy/host`, and `@learnwy/ui` are published to the public npm
+registry under the `learnwy` account, GPL-3.0-only; `@learnwy/tooling` is not published. This
+repository stays private: npm receives only each package's `dist/`, which
+`scripts/build-dist.mjs` builds from the sources (ESM bundles per export, the declarations, the
+style sheets, a generated package.json, the licence, a README) and checks: every manifest target
+exists, no TypeScript source or `#ui/` import is left, and `@learnwy/ui/standalone` loads no
+`@learnwy/host` code. `make check` builds it every time.
+
+```sh
+make pack      # dist/ for each package, packed into pack/ for review; nothing is published
+../standards/release/release.sh 0.7.0 "…"   # the lockstep release commit and tag
+make publish   # from that clean, tagged commit: npm publish each dist/ (asks for your npm login)
+```
+
+Publish in dependency order (presentation, host, ui), which `make publish` does. There is no CI
+publish: the gate needs the private sibling checkouts (`../standards`, `../design`).

@@ -1,7 +1,7 @@
 // Bundler for offline readers: one HTML file that a `WKWebView` (or a browser) opens from a file
 // URL, with the script, the styles, and optional JSON data inlined and no network resource. The
 // reader supplies its HTML shell with the slots below, its entry module, its stylesheets (the
-// generated `@lwy/presentation/tokens.css` first), and its own esbuild.
+// generated `@learnwy/presentation/tokens.css` first), and its own esbuild.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 

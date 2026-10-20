@@ -3,7 +3,7 @@
 // HTMLDialogElement.showModal/close, so this adds the minimal open/close behavior they need.
 import { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createSsrLoader } from '@lwy/tooling/ssr-loader';
+import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { JSDOM } from 'jsdom';
 import { act } from 'react';
 import { createServer } from 'vite';

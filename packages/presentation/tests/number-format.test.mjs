@@ -8,7 +8,7 @@ import {
   formatShare,
   numberFormat,
   significant,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 
 test('numberFormat reuses one formatter per locale and options', () => {
   assert.equal(

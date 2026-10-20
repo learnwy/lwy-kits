@@ -7,7 +7,7 @@ import {
   type TranslationDictionary,
   type TranslationParameters,
   translate,
-} from '@lwy/presentation';
+} from '@learnwy/presentation';
 import { usePreferences } from '#ui/hooks/use-preferences';
 
 /**
