@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.7.0 — 2026-10-20
+
+First npm release: @learnwy/presentation, @learnwy/host, @learnwy/ui (dist only, GPL-3.0-only)
+
+- docs(changelog): notes for the first npm release (18eea0a)
+- build(npm): pin the public registry in every package and every dist (73c76e8)
+- feat(ui): Icon draws our own SVG glyphs; drop lucide-react (06efcdc)
+- feat!: publish the kit as @learnwy/* from dist/ only (d71a900)
+- feat(ui): a host-free @lwy/ui/standalone entry (27a870e)
+- build(ui): require React 19.3 (9b7698e)
+- build: develop the kit on React 19.3.1 (70e3fec)
+- refactor: call the lwy web client the web app, not the console (28386cb)
+- feat(ui)!: the sidebar renders a Menu as served; no client-side grouping or sorting (7e2e203)
+- fix(ui): reading a stored value never overwrites it; StreamTicket wire type (beed424)
+- fix(ui,presentation): review fixes and the helpers pages needed (a7caae7)
+- feat(presentation,ui): global regional settings beside the language; kit money formatting; readerLocale (b0fab63)
+- fix(tooling): resolve the app alias in web workers too (192b4a1)
+- feat: no `..` in any specifier; #ui imports and the @/ app alias in the tooling (c75d5a6)
+- feat(ui): Life group icon; regenerated daemon wire (4f400a8)
+- feat(presentation,ui,tooling): shared zones, bytes, durations, numbers, colour, shell words, tables, text measures (4d41f02)
+- feat(ui): shared owners for what the lab batch copied page by page (cd9ad16)
+- feat(ui): shared owners for read states, time, copy, truncation, boundary choice, drafts (8d2c8cc)
+- feat(ui): BoardColumns, a session cache for useResource, and the dashboard group (9679a68)
+- feat(ui): ToolFrame, workbench styles, Outcome, and ExtensionRoot in the kit (d64a0c8)
+- test: assert properties and named entries, not how much data exists (cc5fc2b)
+- feat!: sandboxed extension frames; countries (8ccc45e)
+- feat(tooling): static-bundle build; hosted session opt-in; clock icon (6664ab3)
+
 ### In detail (since v0.6.0)
 
 Entries written before the scope rename name the packages `@lwy/*`; they are the same packages.

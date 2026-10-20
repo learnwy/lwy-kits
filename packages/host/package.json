@@ -1,7 +1,7 @@
 {
   "name": "@learnwy/host",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "lwy host API for extension pages: one framework-free SDK, depending only on @learnwy/presentation, (presentation, scoped daemon calls, per-extension store, notify, open, events) with a postMessage transport for the web app's iframe and a server for the hosting shell. A page never holds a daemon token.",
   "main": "src/index.ts",
