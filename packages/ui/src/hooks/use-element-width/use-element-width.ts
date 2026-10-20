@@ -8,7 +8,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
  */
 export function useElementWidth<T extends Element = HTMLDivElement>(
   initial: number,
-): readonly [RefObject<T>, number] {
+): readonly [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(initial);
   useEffect(() => {
