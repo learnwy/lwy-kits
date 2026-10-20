@@ -4,7 +4,9 @@
 // - one ESM bundle per JavaScript export (esbuild, code split, dependencies left as imports), so a
 //   consumer never sees the kit's `#ui/*` subpath imports or TypeScript sources;
 // - the declarations (`types/`, from tsc), whose `#ui/*` imports the manifest maps for TypeScript;
-// - the style sheets, at the same paths as in `src/`;
+// - the style sheets, at the same paths as in `src/`, and for a package exporting `styles.css`
+//   (Tailwind CSS v4 source) a `compiled.css`: that sheet compiled by Tailwind over every class
+//   the package's sources name, plain CSS an app without Tailwind imports instead;
 // - a generated package.json (no scripts, no dev dependencies, `workspace:`/`catalog:` resolved,
 //   `publishConfig.registry` pinned to public npm), the licence, a short README, and an `.npmrc`
 //   with the same registry (npm leaves it out of the tarball).
@@ -14,9 +16,12 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { tailwindStylesheet } from '@learnwy/tooling/static-bundle';
+import { build, transform } from 'esbuild';
+import { compile } from 'tailwindcss';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const COMPILED_CSS = 'compiled.css';
 const LICENSE = 'GPL-3.0-only';
 // The machine's npm config may name another registry; every publish path pins this one.
 const REGISTRY = 'https://registry.npmjs.org/';
@@ -75,6 +80,7 @@ function manifest(pkg, versions) {
       ? { types: declaration(target), default: `./${entryName(key)}.js` }
       : `./${fromSrc(target)}`;
   }
+  if (pkg.exports['./styles.css']) exports[`./${COMPILED_CSS}`] = `./${COMPILED_CSS}`;
   // The bundles resolve `#ui/*` themselves; the declarations still import through it.
   const imports = pkg.imports
     ? Object.fromEntries(
@@ -93,6 +99,7 @@ function manifest(pkg, versions) {
     exports,
     ...(imports ? { imports } : {}),
     ...(pkg.peerDependencies ? { peerDependencies: pkg.peerDependencies } : {}),
+    ...(pkg.peerDependenciesMeta ? { peerDependenciesMeta: pkg.peerDependenciesMeta } : {}),
     dependencies: publishedDependencies(pkg.dependencies, versions),
     publishConfig: { access: 'public', registry: REGISTRY },
   };
@@ -117,11 +124,21 @@ tracker, and the source repository is private.
 ES modules for a bundler (Vite, esbuild, webpack) with TypeScript declarations; resolve with
 \`moduleResolution: "bundler"\`.${pkg.peerDependencies ? ' Peer dependencies: React 19.3 and React DOM 19.3.' : ''}${
     pkg.exports['./styles.css']
-      ? `
+      ? ` A page that never runs in an
+lwy host imports \`${pkg.name}/standalone\`.
 
-Import \`${pkg.name}/styles.css\` once at the app entry. It is Tailwind CSS v4: add an \`@source\`
-for this package's \`dist\` so the classes it uses are generated. A page that never runs in an lwy
-host imports \`${pkg.name}/standalone\`.`
+The components are styled with Tailwind CSS v4 classes. Import one stylesheet, once, at the app
+entry:
+
+- **Any app:** \`${pkg.name}/${COMPILED_CSS}\`, plain CSS with everything the components use
+  (Tailwind's preflight reset, the lwy design tokens, and each utility class the package names).
+  The app needs no Tailwind.
+- **An app built with Tailwind CSS v4** that wants the lwy tokens as utilities in its own markup
+  (\`bg-panel\`, \`text-fg-muted\`): \`@import "${pkg.name}/styles.css";\` in its Tailwind entry
+  stylesheet, in place of \`@import "tailwindcss";\` (the sheet imports Tailwind itself), plus an
+  \`@source\` for the installed package (for example \`@source "../node_modules/${pkg.name}";\`) so
+  Tailwind generates the classes the components use. \`tailwindcss\` 4 is an optional peer
+  dependency for this case only.`
       : ''
   }
 
@@ -148,6 +165,14 @@ function verify(dir, published, metafile) {
   for (const value of Object.values(published.imports ?? {})) {
     if (!value.types.includes('*') && !existsSync(join(dir, value.types)))
       problems.push(`import target ${value.types} is missing`);
+  }
+  // The compiled sheet is plain CSS: nothing left for Tailwind, and the components' classes in it.
+  if (published.exports[`./${COMPILED_CSS}`]) {
+    const css = readFileSync(join(dir, COMPILED_CSS), 'utf8');
+    const directive = css.match(/@(import|theme|apply|source|utility|custom-variant|tailwind)\b/);
+    if (directive) problems.push(`${COMPILED_CSS}: Tailwind source left (@${directive[1]})`);
+    for (const utility of ['.bg-panel', '.text-fg-muted', '.px-3', '.lwy-nav-group'])
+      if (!css.includes(utility)) problems.push(`${COMPILED_CSS}: no ${utility}`);
   }
   for (const file of built) {
     if (/\.tsx?$/.test(file) && !file.endsWith('.d.ts'))
@@ -223,6 +248,16 @@ async function buildPackage(packageDir, versions) {
   );
   for (const file of files(join(dir, 'src')).filter((path) => path.endsWith('.css')))
     cpSync(join(dir, 'src', file), join(out, file));
+  if (pkg.exports['./styles.css']) {
+    const css = await tailwindStylesheet({
+      compile,
+      entryCss: join(dir, pkg.exports['./styles.css']),
+      scan: [join(dir, 'src')],
+      project: root,
+    });
+    const { code } = await transform(css, { loader: 'css', minify: true });
+    writeFileSync(join(out, COMPILED_CSS), code);
+  }
   const published = manifest(pkg, versions);
   writeFileSync(join(out, 'package.json'), `${JSON.stringify(published, null, 2)}\n`);
   writeFileSync(join(out, 'README.md'), readme(pkg));

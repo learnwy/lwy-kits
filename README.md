@@ -368,7 +368,12 @@ Annotated tags `v<major>.<minor>.<patch>`. Consumers record the tag in their sub
 registry under the `learnwy` account, GPL-3.0-only; `@learnwy/tooling` is not published. They
 are published for learnwy's own projects, not as a stable public API: 0.x, any release (a patch
 too) may break, and each depends on its siblings' exact version, since all three release in
-lockstep. Each package's npm README says so (its Status section, from `scripts/build-dist.mjs`). This
+lockstep. Each package's npm README says so (its Status section, from `scripts/build-dist.mjs`).
+The components are styled with Tailwind v4 classes, so `@learnwy/ui`'s `dist/` also carries
+`compiled.css`: `styles.css` compiled by Tailwind over every class the sources name (preflight,
+tokens, utilities), plain CSS for an app without Tailwind. `styles.css` stays the Tailwind source
+for apps that build with Tailwind v4, and `tailwindcss` is an optional peer dependency for that
+case only. This
 repository stays private: npm receives only each package's `dist/`, which
 `scripts/build-dist.mjs` builds from the sources (ESM bundles per export, the declarations, the
 style sheets, a generated package.json, the licence, a README) and checks: every manifest target
