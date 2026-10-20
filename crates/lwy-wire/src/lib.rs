@@ -1,9 +1,9 @@
 //! lwy-wire — the wire contracts the lwy kits share across Rust, TypeScript, and Swift.
 //!
 //! These are the contracts a kit consumes, so they belong below every kit: the HTTP error body
-//! (served by `lwy-server`, read by `@lwy/host` and `LwyDaemon`), the extension host's HTTP
+//! (served by `lwy-server`, read by `@learnwy/host` and `LwyDaemon`), the extension host's HTTP
 //! shapes (registry, snapshot, scoped token, events), the navigation group vocabulary, and the
-//! host bridge `lwy.host.v1` (`@lwy/host` and `LwyWorkspace`), and the offline extension cache
+//! host bridge `lwy.host.v1` (`@learnwy/host` and `LwyWorkspace`), and the offline extension cache
 //! layout (`LwyWorkspace` and lwy's installer). Each type here is the single
 //! source: `lwy-wire-gen` renders it (through `lwy-codegen`) into the kits, whose tests check
 //! their committed copies equal a fresh render and decode the fixtures rendered here.

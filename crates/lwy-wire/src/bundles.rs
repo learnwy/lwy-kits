@@ -3,8 +3,8 @@
 //! - `daemon`: what a daemon built on the kits answers over HTTP — the error body, the
 //!   extension registry, snapshots, scoped tokens, event-stream tickets, extension events, and
 //!   the navigation groups, and the menu (with the parity case `menuInput` → `menu`).
-//!   TypeScript in `@lwy/host`, Swift in `LwyDaemon`.
-//! - `host`: the host bridge `lwy.host.v1`. TypeScript in `@lwy/host`, Swift in `LwyWorkspace`.
+//!   TypeScript in `@learnwy/host`, Swift in `LwyDaemon`.
+//! - `host`: the host bridge `lwy.host.v1`. TypeScript in `@learnwy/host`, Swift in `LwyWorkspace`.
 //! - `offline_cache`: the offline extension cache layout. Swift in `LwyWorkspace`; lwy's
 //!   installer uses the Rust module directly.
 

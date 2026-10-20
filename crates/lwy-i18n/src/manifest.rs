@@ -8,7 +8,7 @@
 //!
 //! [[web]]                        # catalogs → sibling `<name>.strings.ts` dictionaries
 //! catalogs = ["apps/lwy/src/**/*.strings.json"]
-//! runtime = "@lwy/presentation"  # where `TranslationDictionary` is imported from
+//! runtime = "@learnwy/presentation"  # where `TranslationDictionary` is imported from
 //! sources = ["apps/lwy/src/**/*.ts", "apps/lwy/src/**/*.tsx"]
 //!
 //! [[web.single]]                 # one catalog → one keyed module
@@ -117,7 +117,7 @@ pub struct Web {
 }
 
 fn default_runtime() -> String {
-    "@lwy/presentation".to_owned()
+    "@learnwy/presentation".to_owned()
 }
 
 /// One catalog rendered as one keyed module (`<prefix>Strings`, `<prefix>Text`, ...).
@@ -316,7 +316,7 @@ mod tests {
             .join("\n");
         let m = Manifest::parse(&doc).unwrap();
         assert_eq!(m.web.len(), 1);
-        assert_eq!(m.web[0].runtime, "@lwy/presentation");
+        assert_eq!(m.web[0].runtime, "@learnwy/presentation");
         assert_eq!(m.web[0].single[0].prefix, "shell");
         assert_eq!(m.web[0].single[0].order, ["group"]);
         assert_eq!(m.apple[0].swift_type, "LwyStrings");

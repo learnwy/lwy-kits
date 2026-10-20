@@ -8,13 +8,13 @@ use std::str::FromStr;
 /// One generated file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Output {
-    /// The daemon contract as TypeScript (`@lwy/host`).
+    /// The daemon contract as TypeScript (`@learnwy/host`).
     DaemonTs,
     /// The daemon contract as Swift (`LwyDaemon`).
     DaemonSwift,
     /// Daemon contract values as the Rust owner serializes them, for decode tests.
     DaemonFixtures,
-    /// The host bridge as TypeScript (`@lwy/host`).
+    /// The host bridge as TypeScript (`@learnwy/host`).
     HostTs,
     /// The host bridge as Swift (`LwyWorkspace`).
     HostSwift,

@@ -30,7 +30,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | `icons-ts` | `Icons`, `IconName`, and `resolveIcon` for the ids with a Lucide glyph | — |
 | `icons-lucide` | `LUCIDE_ICONS`, id → Lucide component | `lucide-react`, and a sibling `types.ts` exporting `IconMap = Record<IconName, LucideIcon>` |
 | `icons-swift` | `AppIcon` (case names are camelCase ids, also the raw values) with `systemImage` and `image` | SwiftUI |
-| `countries-ts` | `countries`, `CountryCode`, `countrySources`, and the `Country` types | — (`@lwy/presentation/countries` wraps it) |
+| `countries-ts` | `countries`, `CountryCode`, `countrySources`, and the `Country` types | — (`@learnwy/presentation/countries` wraps it) |
 | `countries-swift` | `Country.all` and the `Country`, `CountryPhone`, `CountryPostal` types | Foundation only (`LwyCore`) |
 
 ```sh
@@ -140,7 +140,7 @@ targets, so a key no Apple source shows is not published, and keys its `contract
 as used. `[[titles]]` adds titles owned by keyed TOML files (`[[features]].title` in
 `package.toml`) as `feature.<id>`. `[[kit]]` renders a kit's key contract (`{"keys": [...]}`)
 as a Swift enum in a file named `*StringKey.swift` and fails on a key no kit source names.
-A plural block stays as written in a TypeScript dictionary (`translate` in `@lwy/presentation`
+A plural block stays as written in a TypeScript dictionary (`translate` in `@learnwy/presentation`
 picks the branch with `Intl.PluralRules`) and becomes a `substitutions` plural variation in
 xcstrings (`%#@n@`, the selector as `%arg`), which the Swift accessor formats with its `Int`
 argument. A `[[web.single]]` module does not interpret plural blocks. Every generated file says "Generated" and "Do not edit"
@@ -155,7 +155,7 @@ include = ["apps/lwy/src/features/utilities/**"]  # while migrating; default eve
 
 [[web]]
 catalogs = ["apps/lwy/src/**/*.strings.json"]
-runtime = "@lwy/presentation"   # where TranslationDictionary is imported from
+runtime = "@learnwy/presentation"   # where TranslationDictionary is imported from
 sources = ["apps/lwy/src/**/*.ts", "apps/lwy/src/**/*.tsx"]
 
 [[allow]]
@@ -206,8 +206,8 @@ JSON" is refused at generation time.
 
 | `lwy-wire-gen` output | Contents | Consumer |
 | --- | --- | --- |
-| `daemon-ts`, `daemon-swift` | `ErrorBody`/`ErrorCode`, the extension registry, snapshot, scoped token, extension events, `NavGroup` | `@lwy/host` (`daemon-wire.generated.ts`), `LwyDaemon` (`DaemonWire.generated.swift`) |
-| `host-ts`, `host-swift` | `lwy.host.v1`: methods, presentation, call init and result, clipboard and download content (`HostContent`, `HostDownloadOutcome`), events, wire messages | `@lwy/host` (`host-wire.generated.ts`), `LwyWorkspace` (`HostWire.generated.swift`) |
+| `daemon-ts`, `daemon-swift` | `ErrorBody`/`ErrorCode`, the extension registry, snapshot, scoped token, extension events, `NavGroup` | `@learnwy/host` (`daemon-wire.generated.ts`), `LwyDaemon` (`DaemonWire.generated.swift`) |
+| `host-ts`, `host-swift` | `lwy.host.v1`: methods, presentation, call init and result, clipboard and download content (`HostContent`, `HostDownloadOutcome`), events, wire messages | `@learnwy/host` (`host-wire.generated.ts`), `LwyWorkspace` (`HostWire.generated.swift`) |
 | `offline-cache-swift` | The offline extension cache layout (`offline_cache`): root, bundles directory, staging prefix, registry file, `OfflineCachePaths` | `LwyWorkspace` (`OfflineCacheWire.generated.swift`); lwy's installer uses the Rust module |
 | `daemon-fixtures`, `host-fixtures`, `offline-cache-fixtures` | Values as Rust serializes them (first key `_generated`) | each kit's decode and parity tests |
 
