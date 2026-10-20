@@ -50,6 +50,8 @@ pack: dist ## Pack each published dist/ into pack/ for review (npm pack); nothin
 		npm pack "packages/$$p/dist" --pack-destination pack --registry $(NPM_REGISTRY) || exit 1; \
 	done
 
+# A version npm already has is skipped (npm never takes a version twice), so a run that stopped
+# part-way, for example on an expired one-time password, is finished by running it again.
 .PHONY: publish
 publish: dist ## Publish each dist/ to public npm (needs your npm login); only from the clean, tagged v<version> release
 	@test -z "$$(git status --porcelain)" || { echo "publish: the working tree is not clean" >&2; exit 1; }
@@ -57,6 +59,10 @@ publish: dist ## Publish each dist/ to public npm (needs your npm login); only f
 		git describe --exact-match --tags HEAD 2>/dev/null | grep -qx "v$$version" || { \
 		echo "publish: HEAD is not the v$$version release tag; run the release script first" >&2; exit 1; }
 	@for p in $(PUBLISHED); do \
+		spec=$$(jq -r '.name + "@" + .version' "packages/$$p/dist/package.json") || exit 1; \
+		if npm view "$$spec" version --registry $(NPM_REGISTRY) >/dev/null 2>&1; then \
+			echo "publish: $$spec is already on npm; skipped"; continue; \
+		fi; \
 		npm publish "packages/$$p/dist" --access public --registry $(NPM_REGISTRY) || exit 1; \
 	done
 
