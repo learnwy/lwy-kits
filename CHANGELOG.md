@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.2 — 2026-10-20
+
+compiled.css: the kit's styles for an app without Tailwind; tailwindcss is an optional peer
+
+- feat(ui): ship compiled.css so an app without Tailwind gets the kit's styles (b674027)
+- build(npm): publish skips a version npm already has, so a stopped run can be rerun (fe93743)
+
 ## v0.7.1 — 2026-10-20
 
 First npm release: @learnwy/presentation, @learnwy/host, @learnwy/ui (dist only, GPL-3.0-only; for lwy, 0.x, may break in any release)
