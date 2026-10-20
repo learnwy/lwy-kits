@@ -1,4 +1,4 @@
-// Relative and absolute times have one owner: @lwy/ui's `formatRelative(then, now, locale)`,
+// Relative and absolute times have one owner: @learnwy/ui's `formatRelative(then, now, locale)`,
 // `formatInstant(then, locale, { zone })`, and the `RelativeTime` component, which take the
 // clock and the locale from the host and show the absolute time (with its zone) beside the
 // relative one. A page that builds its own `Intl.RelativeTimeFormat` picks its own thresholds
@@ -16,7 +16,7 @@ or {
 } as $format where {
   register_diagnostic(
     span=$format,
-    message="Format times through @lwy/ui: `formatRelative(then, now, locale)` or `<RelativeTime value={…} />` (the absolute time with its zone is its title).",
+    message="Format times through @learnwy/ui: `formatRelative(then, now, locale)` or `<RelativeTime value={…} />` (the absolute time with its zone is its title).",
     severity="error"
   )
 }

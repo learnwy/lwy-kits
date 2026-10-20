@@ -1,5 +1,5 @@
 // Colour comes from the design tokens (lwy-design's custom properties such as `--fg` and
-// `--accent`, and the Tailwind theme classes `@lwy/ui/styles.css` defines over them), so one palette serves every theme and the
+// `--accent`, and the Tailwind theme classes `@learnwy/ui/styles.css` defines over them), so one palette serves every theme and the
 // contrast gate in lwy-design sees every pairing. In script and markup strings this rejects
 //
 // - a Tailwind palette colour class (`bg-red-500`, `text-slate-700`, `border-white`, any
@@ -30,7 +30,7 @@ or {
   },
   register_diagnostic(
     span=$text,
-    message="Use a design token for colour: a theme class from @lwy/ui/styles.css (`bg-panel`, `text-fg-muted`, `border-border`, `text-crit`, …) or `var(--fg)`/`var(--accent)`/…; no palette class, `dark:` variant, or raw hex/rgb/hsl value.",
+    message="Use a design token for colour: a theme class from @learnwy/ui/styles.css (`bg-panel`, `text-fg-muted`, `border-border`, `text-crit`, …) or `var(--fg)`/`var(--accent)`/…; no palette class, `dark:` variant, or raw hex/rgb/hsl value.",
     severity="error"
   )
 }

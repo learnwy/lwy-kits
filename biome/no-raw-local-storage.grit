@@ -1,4 +1,4 @@
-// Browser storage goes through its owner: @lwy/ui's `browserStorage()` and
+// Browser storage goes through its owner: @learnwy/ui's `browserStorage()` and
 // `useLocalStorageValue(key)`, where `key` comes from the app's one registry module
 // (`defineStorageKeys`). A key read or written anywhere else is a key nobody can find when it
 // has to stay compatible with what people already saved, and a raw access skips the owner's
@@ -23,7 +23,7 @@ or {
 } where {
   register_diagnostic(
     span=$read,
-    message="Reach browser storage through @lwy/ui: `useLocalStorageValue(appStorageKeys.name, …)` with the key declared in the app's `defineStorageKeys` registry.",
+    message="Reach browser storage through @learnwy/ui: `useLocalStorageValue(appStorageKeys.name, …)` with the key declared in the app's `defineStorageKeys` registry.",
     severity="error"
   )
 }

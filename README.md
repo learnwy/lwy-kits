@@ -51,12 +51,12 @@ and `time::UtcDateTime::now` (library code takes a `lwy_time::Clock`). The Swift
 app entry (`*App.swift`, `main.swift`, the launch `*Delegate.swift`), scripts, and tests.
 Biome has no rule for one member of a global (`noRestrictedGlobals` bans every `Date` use,
 including `new Date(value)`), so `biome/no-ambient-clock.grit` rejects `Date.now()` and an
-argument-less `new Date()`; app code takes `useClock()` from `@lwy/ui` or a `now` parameter,
+argument-less `new Date()`; app code takes `useClock()` from `@learnwy/ui` or a `now` parameter,
 and the kit's `systemClock` is the one reader, under `// biome-ignore lint/plugin`.
 
 **Browser storage.** `biome/no-raw-local-storage.grit` rejects `localStorage` and
 `sessionStorage`, bare or through `window`, `globalThis`, or `self`. Storage goes through
-`@lwy/ui` (`browserStorage()`, `useLocalStorageValue(key)`), whose key type only an app's one
+`@learnwy/ui` (`browserStorage()`, `useLocalStorageValue(key)`), whose key type only an app's one
 `defineStorageKeys` registry module produces, so every stored key is listed in one place. The
 kit's owner module is the one exception, under `// biome-ignore lint/plugin`. Adopt both host
 plugins through `overrides` in the root `biome.jsonc` (or a nested app configuration's
@@ -64,7 +64,7 @@ plugins through `overrides` in the root `biome.jsonc` (or a nested app configura
 
 **Browser launch.** `biome/no-raw-browser-launch.grit` rejects `chromium`, `firefox`, or
 `webkit` `.launch(…)` and `.launchPersistentContext(…)`: browser tests launch through
-`@lwy/tooling/playwright`, which owns headless mode, the channel, and teardown. Every web root
+`@learnwy/tooling/playwright`, which owns headless mode, the channel, and teardown. Every web root
 lists it in its top-level `plugins`; the helper is the one exception.
 
 **Pinned collection sizes.** A test asserts the property every entry of a growing collection
@@ -87,7 +87,7 @@ The SwiftLint rule `no_pinned_collection_size` rejects the same shape in Swift t
 export specifier, static or dynamic, in sources, tests, and scripts alike: a module outside the
 importer's folder is named from its package's root. An app (the lwy web app, a page bundle) uses
 `@/<path>` for its `src/` (tsconfig `"paths": {"@/*": ["${configDir}/src/*"]}` in the
-workspace's shared tsconfig base; `@lwy/tooling`'s Vite preset and `ts-resolve` hook resolve it
+workspace's shared tsconfig base; `@learnwy/tooling`'s Vite preset and `ts-resolve` hook resolve it
 per importing package); a source-shipped kit package and a test or script outside `src/` use the
 package's own `package.json` `imports` (`#ui/<folder>` → `./src/<folder>/index.ts`). Only a module
 in the same folder stays relative (`./name`). The plugin also rejects a re-export
@@ -99,7 +99,7 @@ map `@/` to the consumer's own `src/`); the kit adopts it for `packages/*/src/**
 
 **Movable bundles.** A web bundle (`web/<id>/` with its own `package.json`, the shape the lab
 and lwy share) moves between repositories as a folder, so `biome/no-foreign-bundle-import.grit`
-holds its sources to imports that resolve the same in both: `@lwy/*`, `react`, `react-dom`, their
+holds its sources to imports that resolve the same in both: `@learnwy/*`, `react`, `react-dom`, their
 subpaths, its own sources through `@/`, and `./` modules of the same folder. A climb, a `..` after
 a name, and any other bare specifier (`node:*`, a package the kit does not wrap) are rejected. A
 web root adopts it through `overrides` on `*/src/**`, excluding its Node unit tests
@@ -155,7 +155,7 @@ outside `scripts/` and tests, and the SwiftLint configuration's `no_print_or_nsl
 The plugin rejects a relative import or export specifier ending in `.ts`, `.tsx`, `.mts`, or
 `.cts`. Biome resolves plugin paths against the root configuration, never the extended one, so
 the base cannot carry it: each root `biome.jsonc` lists it next to its `extends`. Node tests load
-extensionless TypeScript through the lwy-web hook: `node --import @lwy/tooling/ts-resolve --test`.
+extensionless TypeScript through the lwy-web hook: `node --import @learnwy/tooling/ts-resolve --test`.
 
 **Generated i18n.** User-facing text lives in i18n catalogs (`<name>.strings.json` beside the
 module they serve) and `lwy-i18n` from lwy-design generates the modules that carry it
@@ -175,7 +175,7 @@ A repository adopts them folder by folder as its wording moves into catalogs: li
 `overrides` in the root `biome.jsonc` (Biome resolves plugin paths against the root file), and
 exclude the generated modules from Biome, because `lwy-i18n check` owns their bytes. When every
 folder is migrated, the plugins move up beside `no-ts-import-extension.grit`. The i18n runtime
-(`@lwy/presentation`) is not an adopter.
+(`@learnwy/presentation`) is not an adopter.
 
 ```jsonc
 {
@@ -193,7 +193,7 @@ folder is migrated, the plugins move up beside `no-ts-import-extension.grit`. Th
 }
 ```
 
-**UI-kit controls.** App code builds its controls and dialogs from the lwy UI kit (`@lwy/ui`
+**UI-kit controls.** App code builds its controls and dialogs from the lwy UI kit (`@learnwy/ui`
 in lwy-web), so styling, accessible names, label/hint/error wiring, focus handling, and catalog
 wording have one owner. `no-raw-controls.grit` rejects, in the folders that adopt it:
 
@@ -227,7 +227,7 @@ exception carries `// biome-ignore lint/plugin: <reason>`:
 ```
 
 **Design tokens and time.** Colour, type size, and relative time each have one owner (the
-lwy-design tokens through `@lwy/ui/styles.css`, and `@lwy/ui`'s `formatRelative`,
+lwy-design tokens through `@learnwy/ui/styles.css`, and `@learnwy/ui`'s `formatRelative`,
 `formatInstant`, and `RelativeTime`), so five opt-in plugins reject the hand-made forms in the
 folders that adopt them. A Biome plugin has one language, so the colour and size rules come as a
 script half and a style-sheet half; adopt both.

@@ -25,7 +25,7 @@ packages:
 catalog:
   # a comment line
   '@scope/a': 1.0.0
-  '@lwy/ui': link:../../libs/web/packages/ui
+  '@learnwy/ui': link:../../libs/web/packages/ui
   b: $2
 
 allowBuilds:

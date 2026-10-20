@@ -5,5 +5,5 @@ import { sibling } from './sibling';
 import { clock } from '#ui/hooks/use-clock';
 
 export * from './sibling';
-export { formatList } from '@lwy/presentation';
+export { formatList } from '@learnwy/presentation';
 export const feature = [useState, sibling, clock];

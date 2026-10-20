@@ -6,7 +6,7 @@
 //   `: TranslationDictionary` (generated modules are excluded from Biome, so only hand-written
 //   ones reach this);
 // - `translate('<locale>', ...)` with a literal locale: the locale comes from `useI18n` or the
-//   host, and only the runtime (`@lwy/presentation`) picks the catalog language;
+//   host, and only the runtime (`@learnwy/presentation`) picks the catalog language;
 // - branching on a Chinese locale (`=== 'zh-CN'`, `.startsWith('zh')`, `case 'zh-Hans':`): a
 //   locale-specific text is a catalog entry, not a code path.
 //
@@ -69,7 +69,7 @@ or {
     $prefix <: r"['\"`]zh.*['\"`]",
     register_diagnostic(
       span=$prefix,
-      message="Do not branch on a Chinese locale: `resolveLocale` from `@lwy/presentation` resolves the platform language.",
+      message="Do not branch on a Chinese locale: `resolveLocale` from `@learnwy/presentation` resolves the platform language.",
       severity="error"
     )
   },

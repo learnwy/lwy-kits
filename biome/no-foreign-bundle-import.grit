@@ -1,5 +1,5 @@
 // A web bundle (`web/<id>/` with its own package.json, the shape lab and lwy share) imports only
-// the shared kit (`@lwy/*`), React (`react`, `react-dom`, and their subpaths), its own sources
+// the shared kit (`@learnwy/*`), React (`react`, `react-dom`, and their subpaths), its own sources
 // through the app alias (`@/<path>`, the bundle's `src/`), and modules in the importer's own
 // folder (`./name`). Then moving the folder to another repository's `web/` changes no import:
 // every crossing goes through the kit's package links, which each workspace declares once.
@@ -23,13 +23,13 @@ or {
   // is not `..` is `(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+)`.
   not or {
     // The kit and React.
-    $source <: r"^['\"](?:@lwy/[^'\"]+|react|react-dom|react/[^'\"]+|react-dom/[^'\"]+)['\"]$",
+    $source <: r"^['\"](?:@learnwy/[^'\"]+|react|react-dom|react/[^'\"]+|react-dom/[^'\"]+)['\"]$",
     // `./name…` or `@/name…` with no `..` segment.
     $source <: r"^['\"](?:\.|@)/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+)(?:/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+))*/?['\"]$"
   },
   register_diagnostic(
     span=$source,
-    message="A web bundle imports only `@lwy/*`, `react`, `react-dom`, its own sources (`@/…`), and modules in the same folder (`./…`), so moving the bundle between repositories changes no import. Reach a shared module through the kit (libs/web) instead.",
+    message="A web bundle imports only `@learnwy/*`, `react`, `react-dom`, its own sources (`@/…`), and modules in the same folder (`./…`), so moving the bundle between repositories changes no import. Reach a shared module through the kit (libs/web) instead.",
     severity="error"
   )
 }
