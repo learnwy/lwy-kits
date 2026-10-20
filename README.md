@@ -365,7 +365,10 @@ Annotated tags `v<major>.<minor>.<patch>`. Consumers record the tag in their sub
 ## Publish to npm
 
 `@learnwy/presentation`, `@learnwy/host`, and `@learnwy/ui` are published to the public npm
-registry under the `learnwy` account, GPL-3.0-only; `@learnwy/tooling` is not published. This
+registry under the `learnwy` account, GPL-3.0-only; `@learnwy/tooling` is not published. They
+are published for learnwy's own projects, not as a stable public API: 0.x, any release (a patch
+too) may break, and each depends on its siblings' exact version, since all three release in
+lockstep. Each package's npm README says so (its Status section, from `scripts/build-dist.mjs`). This
 repository stays private: npm receives only each package's `dist/`, which
 `scripts/build-dist.mjs` builds from the sources (ESM bundles per export, the declarations, the
 style sheets, a generated package.json, the licence, a README) and checks: every manifest target

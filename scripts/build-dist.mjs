@@ -38,14 +38,17 @@ function catalog() {
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
-/** The published range of each dependency: a caret on the catalog pin or the sibling's version. */
+/**
+ * The published range of each dependency: a caret on the catalog pin, and exactly the sibling's
+ * version, since the packages are released in lockstep and any release may break another.
+ */
 function publishedDependencies(dependencies = {}, versions) {
   return Object.fromEntries(
     Object.entries(dependencies).map(([name, spec]) => {
       if (spec === 'catalog:') return [name, `^${versions.get(name)}`];
       if (spec.startsWith('workspace:')) {
         const sibling = readJson(join(root, 'packages', name.split('/')[1], 'package.json'));
-        return [name, `^${sibling.version}`];
+        return [name, sibling.version];
       }
       return [name, spec];
     }),
@@ -100,6 +103,17 @@ function readme(pkg) {
 
 ${pkg.description}
 
+## Status
+
+This package is part of lwy, learnwy's personal tool, and is published so learnwy's own projects
+can install it. It follows lwy's needs, not a stable public API: it is 0.x, and any release,
+including a patch, may make breaking changes without notice. Pin an exact version and upgrade
+deliberately. \`@learnwy/presentation\`, \`@learnwy/host\`, and \`@learnwy/ui\` are released together
+at the same version and depend on each other's exact version. There is no support or issue
+tracker, and the source repository is private.
+
+## Use
+
 ES modules for a bundler (Vite, esbuild, webpack) with TypeScript declarations; resolve with
 \`moduleResolution: "bundler"\`.${pkg.peerDependencies ? ' Peer dependencies: React 19.3 and React DOM 19.3.' : ''}${
     pkg.exports['./styles.css']
@@ -111,7 +125,10 @@ host imports \`${pkg.name}/standalone\`.`
       : ''
   }
 
-Licence: ${LICENSE}.
+## Licence
+
+${LICENSE} (see \`LICENSE\`): an app that bundles this package and is distributed must be
+GPL-3.0-compatible.
 `;
 }
 
