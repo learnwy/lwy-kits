@@ -5,9 +5,13 @@ import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const pageFrameMessages = {
   "Sections": "分区",
+  "Examples": "示例",
+  "Load an example": "载入示例",
 } as const satisfies TranslationDictionary;
 
 /** Catalog id → source text, for text chosen by id at run time. */
 export const pageFrameMessagesById = {
   "tabs": "Sections",
+  "examples.label": "Examples",
+  "examples.prompt": "Load an example",
 } as const;

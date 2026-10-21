@@ -14,7 +14,7 @@ It is consumed by path: the composition root mounts it at `libs/web`, next to th
 
 | Package | Contents | Consumers |
 | --- | --- | --- |
-| `@learnwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`; under a native host or inside a frame (the web app's sandboxed extension frame) every request goes through the host, so the page never holds or reads a token; `preferHostSession()` is a harmless alias kept for older entries), `useLocalStorageValue` (a framed page keeps its value in the host's per-extension store under the same key), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `useBoundaryChoice` to choose the boundary a page shows), `Icon` (an inline SVG of our own drawing, from the generated `Icons`/`ICON_GLYPHS` tables; no icon library), the page frame (`PageFrame`, `PageHeader`, `Tabs`, `SplitPage`, `BoardColumns`, `useLocationSearch`; see [Page frame](#page-frame)), tool pages (`ToolFrame` with `ToolPageContext` and the `ToolLocalNote` badge, the `utility-workbench` editor/results classes in `styles.css`, and the `Outcome` result type with `ok`/`fail`, also framework-free at `@learnwy/ui/outcome`; see [Tool pages](#tool-pages)), `ExtensionRoot` (what a static extension page's entry mounts its page component in: appearance preferences, the render boundary, and the client error report under the page's feature id), the controls and feedback primitives (`Button`, `Field`, `TextInput`, `TextArea`, `NumberInput`, `Select`, `Notice`/`useNotice`, `Dialog`/`useConfirm`, `ToastProvider`/`useToast`; see [Controls and feedback](#controls-and-feedback)), `Table`, `LineChart`/`BarChart`/`BarRow`, the data layer (`useResource` with its `ResourceStatus` view, `invalidate`, `useMutation`, `requestJson`/`sendJson`, `createRequestOwner`), time wording (`formatRelative`, `formatInstant`, `RelativeTime`; also framework-free at `@learnwy/ui/time`), `Truncate`, `useUnsavedGuard` with the Drawer's `confirmClose`, the Drawer as a start- or end-side sheet (`side`, `id` for `aria-controls`, `className`, `closeLabel`), clipboard and download (`CopyButton`, `copyText`, `copyImage`, `downloadBlob`, `downloadText`), `ErrorBoundary` and the client error report (see [Data, effects, and errors](#data-effects-and-errors)), `useDurationText` (durations worded from the kit catalog in the page's locale) and `useObjectUrl` (a `blob:` URL revoked when its blob changes or the component unmounts), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy web app, boundary React services (canteen) |
+| `@learnwy/ui` (`packages/ui`) | React components and hooks: preference store and `usePreferences`, `useI18n`, the daemon session adapter (`useApi`; under a native host or inside a frame (the web app's sandboxed extension frame) every request goes through the host, so the page never holds or reads a token; `preferHostSession()` is a harmless alias kept for older entries), `useLocalStorageValue` (a framed page keeps its value in the host's per-extension store under the same key), the boundary list (`useBoundaryList`: one shared `/api/boundaries` read per session token with a `loading`/`ready`/`error` status, so a page waits for `ready` before choosing a default boundary; `useBoundaries` for the list alone; `useBoundaryChoice` to choose the boundary a page shows), `Icon` (an inline SVG of our own drawing, from the generated `Icons`/`ICON_GLYPHS` tables; no icon library), the page frame (`PageFrame` with `examples`, `useOpenSection`, `PageHeader`, `Tabs`, `SplitPage`, `BoardColumns`, `useLocationSearch`; see [Page frame](#page-frame)), tool pages (`ToolFrame` with `ToolPageContext` and the `ToolLocalNote` badge, the `utility-workbench` editor/results classes in `styles.css`, and the `Outcome` result type with `ok`/`fail`, also framework-free at `@learnwy/ui/outcome`; see [Tool pages](#tool-pages)), `ExtensionRoot` (what a static extension page's entry mounts its page component in: appearance preferences, the render boundary, and the client error report under the page's feature id), the controls and feedback primitives (`Button`, `Field`, `FieldGroup`, `TextInput`, `TextArea`, `NumberInput`, `Select`, `Notice`/`useNotice`, `Dialog`/`useConfirm`, `ToastProvider`/`useToast`; see [Controls and feedback](#controls-and-feedback)), `Table`, `LineChart`/`BarChart`/`BarRow`, the data layer (`useResource` with its `ResourceStatus` view, `invalidate`, `useMutation`, `requestJson`/`sendJson`, `createRequestOwner`), time wording (`formatRelative`, `formatInstant`, `RelativeTime`; also framework-free at `@learnwy/ui/time`), `Truncate`, `useUnsavedGuard` with the Drawer's `confirmClose`, the Drawer as a start- or end-side sheet (`side`, `id` for `aria-controls`, `className`, `closeLabel`), clipboard and download (`CopyButton`, `copyText`, `copyImage`, `downloadBlob`, `downloadText`), `ErrorBoundary` and the client error report (see [Data, effects, and errors](#data-effects-and-errors)), `useDurationText` (durations worded from the kit catalog in the page's locale) and `useObjectUrl` (a `blob:` URL revoked when its blob changes or the component unmounts), and `styles.css` (Tailwind v4 theme over the tokens) | The lwy web app, boundary React services (canteen) |
 | `@learnwy/presentation` (`packages/presentation`) | Framework-free: `preferenceChoices`, `preferenceDefaults`, `parsePresentationHint` and its inverse `embeddedPath` (a document source with the host's hint), `resolveLocale`, their types; the i18n runtime (`translate`, which also selects `{count, plural, one {# file} other {# files}}` blocks with `Intl.PluralRules`, `TranslationDictionary`, `catalogLanguage` mapping `zh-CN` to the `zh-Hans` catalog language, `formatNumber` for number placeholders, `formatList(items, locale, { type })` for a list inside a sentence over `Intl.ListFormat`; `@learnwy/ui` re-exports them and `useI18n` returns `list`); `preferenceLabel` and the generated `preferenceLabels` (Auto/Light/Dark, language endonyms); `@learnwy/presentation/reader` (the vanilla reader bootstrap `startReaderPresentation`, and `startStandaloneTheme` for a reader opened without a host hint: its own stored system/light/dark choice under a key the reader passes); `@learnwy/presentation/markdown` (`renderMarkdown(source, policy)`: GitHub-flavoured markdown sanitized under the caller's tag and attribute policy, scripts, styles, and embeds always removed, failing closed without a DOM); `@learnwy/presentation/tokens.css` (generated, standalone CSS); `@learnwy/presentation/countries` (the generated country reference data `countries`, `CountryCode`, and `countrySources`, with `findCountry`, `countryOfZone`, and `countryName` from `Intl.DisplayNames`); the shared helpers pages used to copy (see [Shared helpers](#shared-helpers)): time zones and calendar dates, bytes as base64/base64url/hex, duration wording, number and byte-size formatting, colour (hex, CSS text, HSL, OKLab/OKLCh, CSS mixing), shell words, Markdown table cells, and text sizes | `@learnwy/ui`, the web app (preferences panel, embedded iframes), the offline learning readers |
 | `@learnwy/host` (`packages/host`) | Framework-free host API `lwy.host.v1` for extension pages (`createHostClient`/`connectHost` in the page, posting to `window.parent` with target `'*'` and accepting only that window's messages; `createHostServer`/`serveHostInIframe` in the shell, accepting only the frame's window at the given origin, `OPAQUE_ORIGIN` for a sandboxed frame; `pageHost()`, the document's one client; `isFramed()`; `clipboard.write` and `download` with `HostContent` checked by `checkHostContent`/`checkDownloadName`); the wire contracts generated from lwy-design's `lwy-wire` Rust types (`host-wire.generated.ts`: host methods and messages; `daemon-wire.generated.ts`: `ErrorBody`/`ErrorCode`, the extension registry, snapshots, `ScopedToken`, `NavGroup`), with Rust-emitted fixtures and a parity test; `readDaemonError`/`DaemonRequestError`, the one reader of a failed daemon response | `@learnwy/ui` (hosted session), the web app (extension host, daemon error handling) |
 | `@learnwy/tooling` (`packages/tooling`) | `@learnwy/tooling/vite-preset` (`embeddedAppConfig`: predictable `assets/` names for a Rust-embedded app), `@learnwy/tooling/reader` (`bundleReader`: one offline HTML file from a shell, an entry, stylesheets, and data), `@learnwy/tooling/static-bundle` (`buildStaticBundle`: a static page that renders `@learnwy/ui` without Vite, its stylesheet compiled with the caller's `tailwindcss` `compile` over the class candidates of the bundle's and the kit's sources, then inlined with the entry by `bundleReader`, React resolved once from the bundle; `tailwindStylesheet`, `oneReactPlugin`, and `classCandidates` on their own), `@learnwy/tooling/unit-tests` (`runUnitTests({ project, esbuild })`: a static bundle's `src/**/*.test.ts` bundled by the caller's esbuild and run by `node --test`, resolving to its exit status; a project with no unit test is refused), `@learnwy/tooling/ssr-loader` (`createSsrLoader`: load TS/TSX modules through Vite in Node tests), `@learnwy/tooling/ts-resolve` (`node --import @learnwy/tooling/ts-resolve --test`: resolves extensionless relative TypeScript imports, trying `.ts`, `.tsx`, `/index.ts`, `/index.tsx`), `@learnwy/tooling/playwright` (`browserForFile`/`withBrowser`/`launchBrowser`: one headless Chromium per test file or per test, channel from `PLAYWRIGHT_CHROMIUM_CHANNEL`, closed on failure; `startPreview`: a built Vite app on an ephemeral loopback port and its origin; `expectOnlyPanesScroll`: the pane layout rule; `expectDialogDismissal(page, opener, { dialog, backdrop, timeout })`: Escape and a backdrop click each close the dialog and return focus to the opener; `expectNoHorizontalScroll(page, { scroller })`: neither the document nor the named scroller scrolls sideways; `failOnThirdPartyRequests(page, allowedOrigins)`: a `page.route` guard that aborts and records requests to any origin other than the page's own, the listed ones, and `data:`/`blob:`, with `violations()` and `assertNone()`) | The web app and canteen (preset, loader, resolve hook), both readers (bundler), the lab's static extension pages (static-page builder), every browser test (Playwright helper) |
@@ -84,11 +84,34 @@ leaves no parameter, a missing or unknown id selects the first section (an unkno
 removed from the URL), and selecting a tab replaces the history entry unless
 `tabHistory="push"`. Without `search` the frame reads and writes the document's own query
 through `useLocationSearch()`. Under the embedded presentation hint (`embedded=1`) the host
-already shows the title, so the frame drops its heading and description and keeps tabs and
-actions; `hostTitle` states it explicitly. `status` (a loading or error view) replaces the body
+already shows the title, so the frame keeps its heading for assistive technology only
+(visually hidden), drops the description, keeps the tabs, and makes the actions the page's
+header bar (`page-frame.css`): one row as wide as the content column, sticky at the top with the
+page background behind it; `hostTitle` states it explicitly. `status` (a loading or error view) replaces the body
 while the heading stays. The frame's root fills its container as a flex column, so `SplitPage`
 works directly in the page or in a tab. `PageHeader`, `Tabs` (WAI-ARIA tabs with arrow keys,
 Home, and End), and `SplitPage` are also exported for pages that compose their own frame.
+
+`examples` (the same `ToolExamples` as `ToolFrame`'s, below) puts the example picker first among
+the actions, so a page that saves its data, and so is not a `ToolFrame`, offers named examples the
+same way. Page code opens a section with `useOpenSection()`: the returned function writes
+`?tab=<id>` to the query the frame reads (a host's `ToolPageContext` query, else the document's;
+pass `{ search }` when the page gives the frame its own, and `{ history: 'push' }` to match
+`tabHistory="push"`), does nothing for the open section or a hidden tool, and the frame drops an
+unknown id as it does any other:
+
+```tsx
+const openSection = useOpenSection();
+const load = (id: ExampleId) => {
+  setInput(EXAMPLES[id].text);
+  openSection(EXAMPLES[id].section); // the example belongs to another tab
+};
+```
+
+On a `height="content"` standalone page from 821 px, the workbench is capped at the viewport
+less the header bar and, on a sectioned page, the tab row (`--lwy-page-bar-offset` and
+`--lwy-page-tabs-offset`, published by the frame), so a framed tabbed tool fits exactly as an
+untabbed one does: its panes scroll and the document does not.
 
 Side-by-side columns whose lengths differ (a kanban, a worklog board) use `BoardColumns`:
 
@@ -136,6 +159,27 @@ workbench classes in `styles.css` (`utility-workbench` holding `utility-editor` 
 two panes side by side, stacked below 820 px. Parsers return `Outcome<T>` (`ok(value)` or
 `fail(message)`); pure modules import it from `@learnwy/ui/outcome`, which loads no React.
 
+A tool with named examples passes them to `ToolFrame`, which shows a picker (`Select`, named
+"Examples" unless `label` says otherwise) before the badge; with none there is no picker
+(`ToolFrame` passes them to `PageFrame`'s `examples`, which a `PageFrame` page uses directly):
+
+```tsx
+<ToolFrame
+  title={title}
+  description={description}
+  examples={{
+    items: EXAMPLES.map((example) => ({ id: example.id, label: t(example.label) })),
+    value: loaded, // the loaded example's id; unset shows "Load an example"
+    onChange: (id) => load(id), // id has the page's own id type
+  }}
+>
+```
+
+A group of fields under a legend is a `FieldGroup` (a `fieldset`): `legend` names it, `appearance`
+`plain` (default) or `boxed` (a border with the legend on it, for parallel groups such as the two
+ends of a range), `layout` `stack` (default) or `row`, `legendDisplay="hidden"` for a legend only
+assistive technology reads, and `part` for a `data-part` test hook.
+
 A static extension page's entry mounts its page component in `ExtensionRoot` with the feature
 id the daemon accepts for its error reports and the host's monotonic clock:
 `<ExtensionRoot page="dev-tools" now={() => performance.now()}><DevToolsPage /></ExtensionRoot>`.
@@ -145,7 +189,10 @@ renders natively. It also lays the page out (`extension-root.css`): centred at t
 with the page gutters, one flex column, and its mount point given the full-height chain under
 the kit's `html, body { height: 100% }`. With `height="viewport"` (the default) the page is
 exactly the viewport's height from 821 px, so a workbench, `SplitPage`, or `BoardColumns` under
-the heading binds to it and each pane scrolls; `height="content"` grows with the content. A page
+the heading binds to it and each pane scrolls; `height="content"` grows with the content, but
+from 821 px a workbench in it is at most the viewport's height less the page padding and the
+header bar, so the panes still scroll on their own and a scroll at a pane's end continues to the
+page. Framed, the viewport is the host's frame, which the shell sizes to its content area. A page
 component therefore renders its frame directly: no wrapper `div`, no `#root` height rule. It
 sets its tab title and `lang` with `useDocumentTitle(t('Title'))` (`<title> · lwy`).
 
@@ -197,8 +244,9 @@ useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider
 - `Field` wraps one control: the label names it (`htmlFor`), the hint and error describe it
   (`aria-describedby`), an error marks it `aria-invalid`, and `required` sets the native flag.
   `TextInput` (`type` text, search, email, url, password, tel), `TextArea`, `NumberInput`
-  (`number | null`; it keeps the typed draft, so `-` or `1.` is not replaced), `Select`, and
-  `DatePicker` read that wiring; outside a `Field` they take `aria-label` and `invalid`. The
+  (`number | null`; it keeps the typed draft, so `-` or `1.` is not replaced), `Select`,
+  `DatePicker`, `DateField`, and `DateTimeField` read that wiring; outside a `Field` they take
+  `aria-label` and `invalid`. The
   label keeps the case it is given: the kit never sets `uppercase` or another case transform on
   caller text (it turned λ into Λ, and means nothing in a script without case);
   `tests/kit-source-rules.test.mjs` rejects one.
@@ -209,6 +257,26 @@ useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider
   until it reads as `#rgb`/`#rrggbb` (`parseHex` from `@learnwy/presentation`) and reports
   lowercase `#rrggbb`; in a `Field` the label names the hex field and "<label> picker" the
   picker, outside one `label` names both the same way.
+- A date a person types or picks is a `DateField` (`value` `YYYY-MM-DD` or `''`, `onChange`,
+  `label` or an enclosing `Field`, `min`/`max`, `disabledDays`, `required`): a text box with a
+  calendar button. Digits format as typed (`19900120` → `1990-01-20`, caret kept); `1990/1/20`,
+  `1990.1.20`, `20/01/1990` and `01/20/1990` (the region's order decides a year-last date whose
+  numbers could swap, and the hint names the assumption), the Chinese year-month-day style, and
+  full-width digits are read and echoed ("Read as January 20, 1990."), and leaving the field
+  rewrites an unambiguous reading as `YYYY-MM-DD`. An impossible date says why at once
+  ("February 1990 has 28 days…"), an unfinished one once the reader leaves; `onChange` hears
+  `''` until the text names an acceptable date, so a page never computes with half a date; a
+  typed date refused by `min`/`max`/`disabledDays` is reported once those bounds move to accept
+  it, without the reader touching the field (a bound that moves to refuse a reported date marks
+  it and reports nothing, so the page can still compare it with the bound).
+  `DateTimeField` adds a typed time of day (`2130` → `21:30`, `9:30 pm`, `11 pm`) beside the date, value
+  `YYYY-MM-DDTHH:mm` with no zone and `min`/`max` of the same form. `DatePicker` is the
+  click-only button (a day picked from the calendar, `workdayOnly`, `min`/`max`,
+  `disabledDays`, `disabled`). Every calendar has month and year dropdowns, opens on the value's
+  month or today's moved into the bounds (today from `useClock` in the person's time zone),
+  renders no buttons for the neighbouring months' days, and stays inside a 390 px screen. The
+  pure readers (`readDateEntry`, `formatDateTyping`, `readTimeEntry`, `formatTimeTyping`,
+  `readerDateOrder`) are in `@learnwy/ui/time` for a page rule that needs the same reading.
 - `Notice` is an inline message with the status vocabulary `info` | `ok` | `warn` | `crit`
   (`Pill`'s tones): `crit` is an `alert`, the others a `status`. `useNotice<N>()` holds the last
   outcome and clears `ok` and `info` after `NOTICE_TIMEOUT_MS` (5 s); `warn` and `crit` stay.
@@ -234,7 +302,12 @@ useToast().show({ tone: 'ok', title: t('Copied') }); // under one <ToastProvider
   past it), markers with an accessible name, and with `legend` each labelled series' colour and
   dash pattern (`Series.dash`; `SeriesSwatch` draws the same sample elsewhere). `label` names
   the drawing; `area={false}` drops the fill under the first line. `resolveAxis`,
-  `linearTicks`, and `decadeTicks` are the pure scale math.
+  `linearTicks`, and `decadeTicks` are the pure scale math. `bands` (`{ from, to, tone, label,
+  id }`, `tone` one of `ok`, `warn`, `crit`, `info`, `muted`) shade value ranges across the plot
+  behind the lines in the tone's soft token with a dashed edge; an open end is `±Infinity`,
+  finite ends widen an unset y axis, the legend lists them after the series, and the drawing's
+  description (`aria-describedby` on a `<desc>`) names each range with its bounds in the y
+  axis's format. Bands draw the chart to scale, as an axis does.
 - `Markdown` with `headingIds` gives each heading a GitHub-style slug id (`headingSlug`,
   deduplicated with `-1`, `-2`), so in-document links reach it.
 

@@ -45,11 +45,30 @@ export interface ChartMarker {
   color?: string;
 }
 
+/** The design tone of a `ChartBand`: its fill is the tone's soft token, its edge the tone. */
+export type ChartBandTone = 'ok' | 'warn' | 'crit' | 'info' | 'muted';
+
+/**
+ * A horizontal range of values shaded behind the lines, such as a healthy range or a tariff's
+ * tier. `from`/`to` are values on the y axis in either order; an open end is `-Infinity` or
+ * `Infinity` and reaches the plot's edge. Finite ends count toward an unset y axis's bounds.
+ */
+export interface ChartBand {
+  from: number;
+  to: number;
+  /** `muted` by default. */
+  tone?: ChartBandTone;
+  /** Its name in the legend, its tooltip, and the chart's accessible description. */
+  label: string;
+  /** A stable id, set as the band's and its legend entry's `data-band`. */
+  id?: string;
+}
+
 /**
  * A line chart. With no axis and no marker it is a sparkline stretched to its container (`width`
  * and `height` are its view box). With an axis or a marker it is drawn to scale: it follows its
  * container's width in real pixels, `height` is its height in pixels, and ticks, captions, and
- * markers are placed on the plot, which clips lines that leave it.
+ * markers are placed on the plot, which clips lines that leave it. Bands also draw it to scale.
  */
 export interface LineChartProps {
   series: Series[];
@@ -59,7 +78,12 @@ export interface LineChartProps {
   xAxis?: ChartAxis;
   yAxis?: ChartAxis;
   markers?: readonly ChartMarker[];
-  /** Shows each labelled series with its colour and dash pattern under the chart. */
+  /**
+   * Value ranges shaded across the plot behind the lines, in the legend after the series, and
+   * named in the chart's accessible description with their bounds in the y axis's format.
+   */
+  bands?: readonly ChartBand[];
+  /** Shows each labelled series (then each band) with its colour and dash pattern under the chart. */
   legend?: boolean;
   /** Fills the area under the first series; on by default. */
   area?: boolean;

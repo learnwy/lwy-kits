@@ -14,20 +14,24 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="pageframe"><span class="tsd-kind-call-signature">PageFrame</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">props</span><span class="tsd-signature-symbol">:</span> <a href="../types/ui_src.PageFrameProps.html" class="tsd-signature-type tsd-kind-type-alias">PageFrameProps</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Element</span><a href="#pageframe" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="pageframe"><span class="tsd-kind-call-signature">PageFrame</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#pageframeid">Id</a> <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">=</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">props</span><span class="tsd-signature-symbol">:</span> <a href="../types/ui_src.PageFrameProps.html" class="tsd-signature-type tsd-kind-type-alias">PageFrameProps</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#pageframeid">Id</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Element</span><a href="#pageframe" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>The frame every page shares: menu item → page → tabs only when the page has two or more
-sub-features → content. It renders the heading (or, when the host already shows the title,
-only the actions), then either the single feature's content, or a tab bar and the selected
+sub-features → content. It renders the heading (or, when the host already shows the title, a
+visually hidden heading and the actions as a sticky header bar), then either the single feature's content, or a tab bar and the selected
 section. The selected tab lives in the URL as <code>?tab=&lt;id&gt;</code>; a missing or unknown id selects
 the first section, and an unknown id is dropped from the URL without a history entry.</p>
 <p>The root is <code>flex h-full min-h-0 flex-col</code> and the content area fills the rest, so a
 <code>SplitPage</code> works directly inside the page or inside a tab.</p>
 </div>
+<section class="tsd-panel">
+<h4>Type Parameters</h4>
+<ul class="tsd-type-parameter-list">
+<li><span id="pageframeid"><span class="tsd-kind-type-parameter">Id</span> <span class="tsd-signature-keyword">extends</span> <span class="tsd-signature-type">string</span> = <span class="tsd-signature-type">string</span></span></li></ul></section>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">props</span>: <a href="../types/ui_src.PageFrameProps.html" class="tsd-signature-type tsd-kind-type-alias">PageFrameProps</a></span></li></ul></div>
+<li><span><span class="tsd-kind-parameter">props</span>: <a href="../types/ui_src.PageFrameProps.html" class="tsd-signature-type tsd-kind-type-alias">PageFrameProps</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#pageframeid">Id</a><span class="tsd-signature-symbol">&gt;</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Element</span></h4></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">

@@ -16,4 +16,6 @@ export interface TabsProps<T extends string> {
   children: ReactNode;
   /** Classes of the panel element (for example, to let it fill a flex column). */
   panelClassName?: string;
+  /** An extra class of the tab list, for a layout that sizes the row (`PageFrame`'s). */
+  listClassName?: string;
 }

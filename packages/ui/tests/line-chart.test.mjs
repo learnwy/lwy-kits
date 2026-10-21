@@ -94,3 +94,64 @@ test('with axes LineChart draws to scale: ticks, captions, dashes, a legend, and
   assert.equal(legend[0].querySelector('line').getAttribute('stroke-dasharray'), '8 4');
   await view.unmount();
 });
+
+test('bands shade value ranges behind the lines, join the legend, and are described', async () => {
+  const view = await mount(
+    h(LineChart, {
+      label: 'BMI over time',
+      legend: true,
+      area: false,
+      height: 200,
+      series: [{ id: 'bmi', label: 'BMI', points: [26, 25, 24], x: [0, 1, 2] }],
+      bands: [
+        { id: 'normal', from: 24.9, to: 18.5, tone: 'ok', label: 'Normal' },
+        { id: 'over', from: 25, to: Number.POSITIVE_INFINITY, tone: 'warn', label: 'Overweight' },
+      ],
+    }),
+  );
+  const svg = view.container.querySelector('svg');
+  // Bands alone draw the chart to scale; an unset y axis covers the finite band bounds.
+  assert.notEqual(svg.getAttribute('preserveAspectRatio'), 'none');
+  const plot = svg.querySelector('g[clip-path]');
+  const [bands, line] = plot.children;
+  assert.equal(bands.dataset.part, 'chart-bands', 'bands are drawn first, behind the lines');
+  assert.equal(line.dataset.series, 'bmi');
+  const normal = plot.querySelector('[data-band="normal"]');
+  const over = plot.querySelector('[data-band="over"]');
+  assert.equal(normal.getAttribute('fill'), 'var(--ok-soft)');
+  assert.equal(normal.getAttribute('stroke'), 'var(--ok)');
+  assert.equal(over.getAttribute('fill'), 'var(--warn-soft)');
+  assert.equal(normal.querySelector('title').textContent, 'Normal');
+  // In value order whichever way round they were given: higher values are higher on the plot.
+  const top = (rect) => Number(rect.getAttribute('y'));
+  const bottom = (rect) => top(rect) + Number(rect.getAttribute('height'));
+  assert.ok(Number(normal.getAttribute('height')) > 0);
+  assert.ok(bottom(over) <= top(normal) + 1, 'Overweight sits above Normal');
+  // The open end runs past the plot's top edge, which the clip cuts.
+  assert.ok(
+    top(over) < Number(plot.closest('svg').querySelector('clipPath rect').getAttribute('y')),
+  );
+  const legend = [...view.container.querySelectorAll('[data-part="chart-legend"] li')];
+  assert.deepEqual(
+    legend.map((item) => [item.dataset.series ?? item.dataset.band, item.textContent]),
+    [
+      ['bmi', 'BMI'],
+      ['normal', 'Normal'],
+      ['over', 'Overweight'],
+    ],
+  );
+  assert.equal(legend[1].querySelector('rect').getAttribute('fill'), 'var(--ok-soft)');
+  const desc = document.getElementById(svg.getAttribute('aria-describedby'));
+  assert.equal(desc.tagName.toLowerCase(), 'desc');
+  assert.equal(
+    desc.textContent,
+    'Shaded ranges: Normal: 18.5 to 24.9 and Overweight: 25 and above.',
+  );
+  await view.unmount();
+
+  // No bands: no description and nothing shaded.
+  const plain = await mount(h(LineChart, { series: [{ points: [1, 2] }], yAxis: {} }));
+  assert.equal(plain.container.querySelector('svg').hasAttribute('aria-describedby'), false);
+  assert.equal(plain.container.querySelector('[data-part="chart-bands"]'), null);
+  await plain.unmount();
+});

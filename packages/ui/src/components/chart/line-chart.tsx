@@ -1,11 +1,13 @@
 // LineChart — hand-drawn SVG lines (no chart library). A sparkline stretched to its container,
 // or, with an axis or a marker, a chart drawn to scale in real pixels with ticks, captions, a
-// linear or logarithmic value axis, markers, and a legend that repeats each line's dash pattern.
+// linear or logarithmic value axis, markers, shaded value bands (`line-chart.bands.tsx`), and a
+// legend that repeats each line's dash pattern.
 import { useId } from 'react';
 import { useElementWidth } from '#ui/hooks/use-element-width';
 import { formatNumber, useLocale } from '#ui/hooks/use-i18n';
 import { resolveAxis } from './chart.scale';
-import type { LineChartProps, Series, SeriesSwatchProps } from './types';
+import { BandRects, BandSwatch, bandValues, useBandDescription } from './line-chart.bands';
+import type { ChartBand, LineChartProps, Series, SeriesSwatchProps } from './types';
 
 const ACCENT = 'var(--accent)';
 
@@ -27,19 +29,23 @@ export function SeriesSwatch({ color = ACCENT, dash }: SeriesSwatchProps) {
   );
 }
 
-function Legend({ series }: { series: readonly Series[] }) {
+const LEGEND_ITEM = 'flex items-center gap-1.5 text-fs-3 text-fg-muted';
+
+function Legend({ series, bands }: { series: readonly Series[]; bands: readonly ChartBand[] }) {
   const named = series.filter((s) => s.label);
-  if (named.length === 0) return null;
+  if (named.length === 0 && bands.length === 0) return null;
   return (
     <ul data-part="chart-legend" className="m-0 mt-2 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
       {named.map((s, i) => (
-        <li
-          key={s.id ?? i}
-          data-series={s.id}
-          className="flex items-center gap-1.5 text-fs-3 text-fg-muted"
-        >
+        <li key={s.id ?? i} data-series={s.id} className={LEGEND_ITEM}>
           <SeriesSwatch color={s.color} dash={s.dash} />
           {s.label}
+        </li>
+      ))}
+      {bands.map((band, i) => (
+        <li key={`band-${band.id ?? i}`} data-band={band.id} className={LEGEND_ITEM}>
+          <BandSwatch tone={band.tone} />
+          {band.label}
         </li>
       ))}
     </ul>
@@ -49,11 +55,13 @@ function Legend({ series }: { series: readonly Series[] }) {
 const xsOf = (s: Series) => s.x ?? s.points.map((_, i) => i);
 
 export function LineChart(props: LineChartProps) {
-  const scaled = props.xAxis !== undefined || props.yAxis !== undefined || props.markers;
+  const bands = props.bands ?? [];
+  const scaled =
+    props.xAxis !== undefined || props.yAxis !== undefined || props.markers || bands.length > 0;
   return (
     <div className="min-w-0" data-part="line-chart">
       {scaled ? <ScaledLines {...props} /> : <Sparkline {...props} />}
-      {props.legend && <Legend series={props.series} />}
+      {props.legend && <Legend series={props.series} bands={bands} />}
     </div>
   );
 }
@@ -139,17 +147,16 @@ function ScaledLines({
   xAxis,
   yAxis,
   markers = [],
+  bands = [],
   area = true,
   label,
 }: LineChartProps) {
   const locale = useLocale();
   const clip = useId();
+  const described = useId();
   const [ref, width] = useElementWidth(560);
   const xs = resolveAxis(xAxis, series.flatMap(xsOf));
-  const ys = resolveAxis(
-    yAxis,
-    series.flatMap((s) => s.points),
-  );
+  const ys = resolveAxis(yAxis, [...series.flatMap((s) => s.points), ...bandValues(bands)]);
   const margin = {
     left: yAxis ? 52 : 12,
     right: 14,
@@ -167,6 +174,7 @@ function ScaledLines({
   const py = (value: number) => plot.top + (1 - ys.share(value)) * plot.height;
   const xText = xAxis?.format ?? ((value: number) => formatNumber(locale, value));
   const yText = yAxis?.format ?? ((value: number) => formatNumber(locale, value));
+  const description = useBandDescription(bands, yText);
 
   return (
     <div ref={ref} className="min-w-0">
@@ -176,8 +184,10 @@ function ScaledLines({
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={label}
+        aria-describedby={description ? described : undefined}
         className="block max-w-full"
       >
+        {description && <desc id={described}>{description}</desc>}
         <defs>
           <clipPath id={clip}>
             <rect x={plot.left} y={plot.top} width={plot.width} height={plot.height} />
@@ -243,6 +253,9 @@ function ScaledLines({
           </text>
         )}
         <g clipPath={`url(#${clip})`}>
+          {bands.length > 0 && (
+            <BandRects bands={bands} left={plot.left} width={plot.width} py={py} />
+          )}
           {series.map((s, si) => {
             const x = xsOf(s);
             const pts = s.points

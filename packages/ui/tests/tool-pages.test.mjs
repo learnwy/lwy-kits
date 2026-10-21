@@ -34,7 +34,8 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { ToolFrame, ToolPageContext } = await loader.load('/src/components/tool-frame/index.ts');
+const { ToolFrame } = await loader.load('/src/components/tool-frame/index.ts');
+const { ToolPageContext } = await loader.load('/src/components/page-frame/index.ts');
 const { ExtensionRoot } = await loader.load('/src/components/extension-root/index.ts');
 const outcome = await loader.load('/src/outcome/index.ts');
 

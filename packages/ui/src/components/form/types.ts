@@ -23,14 +23,3 @@ export interface SwitchProps {
   /** The visible label, which is also the switch's accessible name. */
   label: ReactNode;
 }
-
-export interface DatePickerProps {
-  value: string;
-  onChange: (v: string) => void;
-  workdayOnly?: boolean;
-  /**
-   * The picker's accessible name (the button shows only the date). Required outside a `Field`;
-   * inside one, the Field's label names it.
-   */
-  ariaLabel?: string;
-}

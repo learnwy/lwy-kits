@@ -1,32 +1,25 @@
 import type { ReactNode } from 'react';
-import type { HistoryMode, SearchParamsAdapter } from '#ui/hooks/use-location-search';
-import type { PageSection } from '#ui/components/page-frame';
+import type { HistoryMode } from '#ui/hooks/use-location-search';
+import type { PageSection, ToolExamples } from '#ui/components/page-frame';
 
-/** The tool page a `ToolFrame` heads, set by a host that mounts several tools (the web app). */
-export interface ToolPage {
-  title: string;
-  description: string;
-  /** The routed tool reads and writes `?tab=`; a kept-alive hidden one must not. */
-  active: boolean;
-  /** The query the routed tool's tab lives in, such as a router's. Unset, the document's own. */
-  search?: SearchParamsAdapter;
-}
-
-interface ToolFrameCommonProps {
+interface ToolFrameCommonProps<Id extends string> {
   /** The heading. Unset, the surrounding `ToolPageContext`'s title. */
   title?: string;
   /** One line under the heading. Unset, the surrounding `ToolPageContext`'s description. */
   description?: string;
+  /** Named examples, offered in a picker beside the on-device note. Unset, no picker. */
+  examples?: ToolExamples<Id>;
 }
 
 /** A tool with one feature: its content directly. */
-export interface SingleToolFrameProps extends ToolFrameCommonProps {
+export interface SingleToolFrameProps<Id extends string = string> extends ToolFrameCommonProps<Id> {
   children: ReactNode;
   sections?: never;
 }
 
 /** A tool with sections, shown as tabs when there are two or more. */
-export interface SectionedToolFrameProps extends ToolFrameCommonProps {
+export interface SectionedToolFrameProps<Id extends string = string>
+  extends ToolFrameCommonProps<Id> {
   sections: readonly PageSection[];
   children?: never;
   /** Accessible name of the tab list. */
@@ -35,4 +28,6 @@ export interface SectionedToolFrameProps extends ToolFrameCommonProps {
   tabHistory?: HistoryMode;
 }
 
-export type ToolFrameProps = SingleToolFrameProps | SectionedToolFrameProps;
+export type ToolFrameProps<Id extends string = string> =
+  | SingleToolFrameProps<Id>
+  | SectionedToolFrameProps<Id>;

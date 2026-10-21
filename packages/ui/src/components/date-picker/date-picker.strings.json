@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "date.choose": {
+      "en": "Choose a date",
+      "zh-Hans": "选择日期",
+      "note": "Date picker trigger before a date is chosen."
+    },
+    "date.weekdaysOnly": {
+      "en": "Weekdays only",
+      "zh-Hans": "仅工作日",
+      "note": "Hint under a calendar that disables weekends."
+    },
+    "calendar.next": {
+      "en": "Go to the next month",
+      "zh-Hans": "下个月",
+      "note": "Accessible name of the calendar's next-month arrow button."
+    },
+    "calendar.previous": {
+      "en": "Go to the previous month",
+      "zh-Hans": "上个月",
+      "note": "Accessible name of the calendar's previous-month arrow button."
+    },
+    "calendar.month": {
+      "en": "Month",
+      "zh-Hans": "月份",
+      "note": "Accessible name of the calendar's month dropdown."
+    },
+    "calendar.year": {
+      "en": "Year",
+      "zh-Hans": "年份",
+      "note": "Accessible name of the calendar's year dropdown."
+    },
+    "calendar.today": {
+      "en": "Today, {date}",
+      "zh-Hans": "今天，{date}",
+      "params": { "date": "string" },
+      "note": "Accessible name of today's day button; {date} is the full date, such as Monday, January 20, 1990."
+    },
+    "calendar.selected": {
+      "en": "{date}, selected",
+      "zh-Hans": "{date}，已选择",
+      "params": { "date": "string" },
+      "note": "Accessible name of the selected day button; {date} is the full date, possibly with Today first."
+    }
+  }
+}

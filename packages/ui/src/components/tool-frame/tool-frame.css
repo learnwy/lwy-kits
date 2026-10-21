@@ -1,4 +1,4 @@
-/* The on-device badge `ToolLocalNote` renders beside a tool's heading. */
+/* The on-device badge `ToolLocalNote` renders beside a tool's heading, at the end of the row. */
 .lwy-tool-local {
   margin-left: auto;
   font-size: 12px;

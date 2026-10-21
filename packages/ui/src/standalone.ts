@@ -12,6 +12,7 @@ export * from './components/color-input';
 export * from './components/dialog';
 export * from './components/drawer';
 export * from './components/field';
+export * from './components/field-group';
 export * from './components/form';
 export * from './components/icon';
 export * from './components/markdown';

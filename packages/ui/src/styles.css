@@ -8,6 +8,10 @@
 /* Tool pages: the on-device badge and the editor/results workbench (ToolFrame's companions). */
 @import "./components/tool-frame/tool-frame.css";
 @import "./components/workbench/workbench.css";
+/* PageFrame's sticky header bar when the host shows the page title. */
+@import "./components/page-frame/page-frame.css";
+/* The calendar popover of DatePicker and DateField on the kit's tokens. */
+@import "./components/date-picker/date-picker.css";
 /* The standalone page ExtensionRoot lays out, with its mount point's full-height chain. */
 @import "./components/extension-root/extension-root.css";
 

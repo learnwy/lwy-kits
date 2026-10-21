@@ -1,0 +1,27 @@
+/* The calendar popover (`date-picker.calendar.tsx`) on the kit's tokens: react-day-picker's own
+   stylesheet lays it out, these variables give it the page's accent, font, and a day cell that
+   keeps the panel inside a 390 px screen. */
+.lwy-calendar .rdp-root {
+  --rdp-accent-color: var(--accent);
+  --rdp-accent-background-color: var(--accent-soft);
+  --rdp-font-family: var(--sans);
+  --rdp-day-height: 2.5rem;
+  --rdp-day-width: 2.5rem;
+  --rdp-nav-height: 2.5rem;
+  --rdp-month_caption-font: 600 var(--font-size-4) var(--sans);
+  --rdp-selected-font: 600 var(--font-size-4) var(--sans);
+  color: var(--fg);
+}
+.lwy-calendar .rdp-today:not(.rdp-outside) {
+  color: var(--accent);
+}
+.lwy-calendar .rdp-day_button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* The month and year dropdowns are native selects drawn under their caption text: they take
+   the panel's colours when the browser opens their list. */
+.lwy-calendar .rdp-dropdown {
+  background: var(--panel);
+  color: var(--fg);
+}

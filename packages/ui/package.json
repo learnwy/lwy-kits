@@ -14,6 +14,9 @@
     "./styles.css": "./src/styles.css"
   },
   "imports": {
+    "#ui/components/date-field/date-field.entry": "./src/components/date-field/date-field.entry.tsx",
+    "#ui/components/date-field/date-field.strings": "./src/components/date-field/date-field.strings.ts",
+    "#ui/components/date-picker/date-picker.calendar": "./src/components/date-picker/date-picker.calendar.tsx",
     "#ui/components/field/field-control": "./src/components/field/field-control.ts",
     "#ui/errors/error-boundary": "./src/errors/error-boundary.tsx",
     "#ui/errors/error-capture": "./src/errors/error-capture.ts",

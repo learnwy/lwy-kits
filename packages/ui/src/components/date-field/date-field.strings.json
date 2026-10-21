@@ -1,0 +1,78 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "read": {
+      "en": "Read as {date}.",
+      "zh-Hans": "识别为 {date}。",
+      "params": { "date": "string" },
+      "note": "Under a date field while the typed text is not yet written YYYY-MM-DD; {date} is the date in words, such as January 20, 1990."
+    },
+    "read-dmy": {
+      "en": "Read as {date}, taking the day first. Type YYYY-MM-DD if you meant the month first.",
+      "zh-Hans": "识别为 {date}（按“日在前、月在后”理解）。如果月份在前，请按 YYYY-MM-DD 输入。",
+      "params": { "date": "string" }
+    },
+    "read-mdy": {
+      "en": "Read as {date}, taking the month first. Type YYYY-MM-DD if you meant the day first.",
+      "zh-Hans": "识别为 {date}（按“月在前、日在后”理解）。如果日在前，请按 YYYY-MM-DD 输入。",
+      "params": { "date": "string" }
+    },
+    "no-such-day": {
+      "en": "{month} has {days} days, so there is no day {day}.",
+      "zh-Hans": "{month}只有 {days} 天，没有 {day} 日。",
+      "params": { "month": "string", "days": "number", "day": "number" },
+      "note": "{month} is the month with its year, such as February 1990."
+    },
+    "no-such-month": {
+      "en": "There is no month {month}; months run from 1 to 12.",
+      "zh-Hans": "没有 {month} 月，月份只能是 1 到 12。",
+      "params": { "month": "number" }
+    },
+    "year": {
+      "en": "Write the year with four digits, such as 1990.",
+      "zh-Hans": "年份请写满四位，例如 1990。"
+    },
+    "unreadable": {
+      "en": "Type a date such as 1990-03-10, 19900310, or 1990/3/10.",
+      "zh-Hans": "请输入日期，例如 1990-03-10、19900310、1990/3/10 或 1990年3月10日。"
+    },
+    "incomplete": {
+      "en": "This date is not finished: type the year, month, and day.",
+      "zh-Hans": "日期还不完整，请输入年、月、日。"
+    },
+    "before-min": {
+      "en": "Use a date on or after {date}.",
+      "zh-Hans": "请输入 {date} 或之后的日期。",
+      "params": { "date": "string" }
+    },
+    "after-max": {
+      "en": "Use a date on or before {date}.",
+      "zh-Hans": "请输入 {date} 或之前的日期。",
+      "params": { "date": "string" }
+    },
+    "unavailable": {
+      "en": "{date} cannot be chosen.",
+      "zh-Hans": "不能选择 {date}。",
+      "params": { "date": "string" },
+      "note": "A typed date the page does not offer (a holiday, a booked day); {date} is the date in words."
+    },
+    "required": {
+      "en": "Enter a date.",
+      "zh-Hans": "请输入日期。",
+      "note": "A required date field left empty."
+    },
+    "calendar": {
+      "en": "Calendar",
+      "zh-Hans": "日历",
+      "note": "First word of a date field's calendar button name, followed by the field's label (Calendar Birth date)."
+    },
+    "calendar-for": {
+      "en": "Calendar for {field}",
+      "zh-Hans": "{field}的日历",
+      "params": { "field": "string" },
+      "note": "Name of a date field's calendar button when the field is named by aria-label rather than a visible label."
+    }
+  }
+}

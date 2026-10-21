@@ -8,13 +8,14 @@
   height: 100%;
 }
 .lwy-extension-page {
+  --lwy-page-pad-block: 1.25rem;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-height: 100%;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 1.25rem 1rem;
+  padding: var(--lwy-page-pad-block) 1rem;
 }
 @media (min-width: 768px) {
   .lwy-extension-page {
@@ -26,5 +27,22 @@
 @media (min-width: 821px) {
   .lwy-extension-page[data-height="viewport"] {
     height: 100%;
+  }
+  /* A content-height page still grows with what it holds, but a workbench in it is at most the
+     viewport's height less the page's block padding, the header bar, and a sectioned page's tab
+     row, so scrolled to it, it fills the viewport and each pane scrolls on its own. The panes
+     let a scroll that reaches their end continue to the page, so nothing below the workbench is
+     out of reach. */
+  .lwy-extension-page[data-height="content"] .utility-workbench {
+    max-height: calc(
+      100dvh -
+      2 *
+      var(--lwy-page-pad-block) -
+      var(--lwy-page-bar-offset, 0px) -
+      var(--lwy-page-tabs-offset, 0px)
+    );
+  }
+  .lwy-extension-page[data-height="content"] :is(.utility-editor, .utility-results) {
+    overscroll-behavior: auto;
   }
 }

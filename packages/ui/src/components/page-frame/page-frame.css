@@ -1,0 +1,66 @@
+/*
+ * The header bar of a page whose host shows its title (`PageFrame` framed): the page's actions
+ * in one row as wide as the content column, so they line up with the card under them, and
+ * sticky at the top with the page background behind it, so they stay in reach while the page
+ * scrolls. From 821 px the bar keeps one height, `--lwy-page-bar-height`; the frame publishes
+ * the space it takes as `--lwy-page-bar-offset`, and a sectioned page's tab row the space it
+ * takes as `--lwy-page-tabs-offset`, which a content-height page subtracts when it fits the
+ * workbench to the viewport (`extension-root.css`).
+ *
+ * The example picker (`examples`) leads the actions: at the start of the bar, the rest at its end.
+ */
+.lwy-page-frame {
+  --lwy-page-bar-height: 3.25rem;
+  /* One row of tabs: a 20 px line, 8 px padding above and below, the 2 px selection rule. */
+  --lwy-page-tabs-height: 2.375rem;
+}
+.lwy-page-frame[data-page-bar] {
+  --lwy-page-bar-offset: calc(var(--lwy-page-bar-height) + var(--space-3));
+}
+/* The tab row of a sectioned page, published the same way as `--lwy-page-tabs-offset`. */
+.lwy-page-frame[data-page-tabs] {
+  --lwy-page-tabs-offset: calc(var(--lwy-page-tabs-height) + var(--space-4));
+}
+.lwy-page-tabs {
+  box-sizing: border-box;
+  min-height: var(--lwy-page-tabs-height);
+  margin-bottom: var(--space-4);
+}
+.lwy-page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--lwy-page-bar-height);
+  margin-bottom: var(--space-3);
+  padding-block: var(--space-2);
+  background: var(--bg);
+}
+/* The example picker `PageExamplePicker` renders first among the actions. */
+.lwy-tool-examples {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.lwy-page-bar > .lwy-tool-examples {
+  margin-right: auto;
+}
+.lwy-tool-examples select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  /* On a phone the picker takes what the row leaves, and the row wraps before it gets narrow. */
+  .lwy-tool-examples {
+    flex: 1 1 10rem;
+  }
+  .lwy-tool-examples select {
+    width: 100%;
+  }
+}

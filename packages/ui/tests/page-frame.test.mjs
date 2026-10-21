@@ -32,7 +32,9 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { PageFrame } = await loader.load('/src/components/page-frame/page-frame.tsx');
+const { PageFrame, ToolPageContext, useOpenSection } = await loader.load(
+  '/src/components/page-frame/index.ts',
+);
 
 const section = (id, label = id.toUpperCase()) => ({
   id,
@@ -181,7 +183,7 @@ test('arrow keys, Home, and End move the selection and focus', async () => {
   await view.unmount();
 });
 
-test('embedded in a host the title row is omitted and the tabs and actions stay', async () => {
+test('embedded in a host the title row is hidden and the actions become the header bar', async () => {
   const { adapter } = memorySearch('embedded=1&mode=dark');
   const actions = createElement('button', { type: 'button', 'data-action': 'refresh' }, 'Refresh');
   const view = await mount({
@@ -191,14 +193,28 @@ test('embedded in a host the title row is omitted and the tabs and actions stay'
     sections: three,
     search: adapter,
   });
-  assert.equal(view.container.querySelector('h1'), null);
+  // The host's breadcrumb shows the title; the heading stays for assistive technology only.
+  const heading = view.container.querySelector('h1');
+  assert.equal(heading.textContent, 'Activity');
+  assert.equal(heading.className, 'sr-only');
   assert.equal(view.container.textContent.includes('What ran'), false);
-  assert.ok(view.container.querySelector('[data-action="refresh"]'));
+  const bar = view.container.querySelector('[data-part="page-bar"]');
+  assert.ok(bar.querySelector('[data-action="refresh"]'), 'the actions are in the header bar');
   assert.ok(view.tablist());
 
   // The caller can state it either way, overriding the hint.
   await view.render({ title: 'Activity', sections: three, search: adapter, hostTitle: false });
+  assert.equal(view.container.querySelector('h1').className.includes('sr-only'), false);
   assert.equal(view.container.querySelector('h1').textContent, 'Activity');
+  assert.equal(view.container.querySelector('[data-part="page-bar"]'), null);
+  await view.unmount();
+});
+
+test('embedded with no actions there is no header bar, only the hidden heading', async () => {
+  const { adapter } = memorySearch('embedded=1');
+  const view = await mount({ title: 'Activity', sections: three, search: adapter });
+  assert.equal(view.container.querySelector('[data-part="page-bar"]'), null);
+  assert.equal(view.container.querySelector('h1').className, 'sr-only');
   await view.unmount();
 });
 
@@ -239,4 +255,82 @@ test('without an adapter the document URL holds the tab and history is replaced'
   assert.deepEqual(view.shown(), ['summary']);
   assert.equal(window.location.search, '');
   await view.unmount();
+});
+
+test('a shown tab row is published for the workbench height; no row, no offset', async () => {
+  const { adapter } = memorySearch('embedded=1');
+  const frame = (view) => view.container.querySelector('.lwy-page-frame');
+  const view = await mount({ title: 'Activity', sections: three, search: adapter });
+  assert.equal(frame(view).hasAttribute('data-page-tabs'), true);
+  assert.ok(view.tablist().classList.contains('lwy-page-tabs'), 'the row the CSS sizes');
+  await view.render({ title: 'Activity', sections: [section('only')], search: adapter });
+  assert.equal(frame(view).hasAttribute('data-page-tabs'), false);
+  await view.render({
+    title: 'Activity',
+    sections: three,
+    search: adapter,
+    status: createElement('p', null, 'Loading'),
+  });
+  assert.equal(frame(view).hasAttribute('data-page-tabs'), false);
+  await view.unmount();
+});
+
+/** Mounts `PageFrame` under a page component that takes `useOpenSection(options)` as `open`. */
+async function mountOpener(options, wrap = (element) => element) {
+  const opener = {};
+  function Page() {
+    opener.open = useOpenSection(options);
+    return createElement(PageFrame, { title: 'Colors', sections: three, search: options?.search });
+  }
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(wrap(createElement(Page))));
+  const shown = () =>
+    [...container.querySelectorAll('[data-section]')].map((e) => e.dataset.section);
+  const unmount = async () => {
+    await act(async () => root.unmount());
+    container.remove();
+  };
+  return { open: (id) => act(async () => opener.open(id)), shown, unmount };
+}
+
+test('useOpenSection opens a section from page code through the frame’s own query', async () => {
+  window.history.replaceState(null, '', '/page?view=1');
+  const before = window.history.length;
+  const view = await mountOpener();
+  assert.deepEqual(view.shown(), ['summary']);
+  await view.open('performance');
+  assert.deepEqual(view.shown(), ['performance']);
+  assert.equal(window.location.search, '?view=1&tab=performance');
+  assert.equal(window.history.length, before, 'opening replaces, as selecting a tab does');
+  await view.open('summary');
+  assert.deepEqual(view.shown(), ['summary']);
+  await view.unmount();
+
+  // A page's own adapter, written as the page asks: here a history entry per open.
+  const { adapter, writes } = memorySearch();
+  const own = await mountOpener({ search: adapter, history: 'push' });
+  await own.open('events');
+  await own.open('events');
+  assert.deepEqual(writes, [{ query: 'tab=events', replace: false }], 'the open one is a no-op');
+  await own.unmount();
+});
+
+test('useOpenSection writes a host’s tool query, and never while the tool is hidden', async () => {
+  const host = memorySearch();
+  const page = (active) => (element) =>
+    createElement(
+      ToolPageContext.Provider,
+      { value: { title: 'Colors', description: '', active, search: host.adapter } },
+      element,
+    );
+  const routed = await mountOpener(undefined, page(true));
+  await routed.open('events');
+  assert.deepEqual(host.writes, [{ query: 'tab=events', replace: true }]);
+  await routed.unmount();
+  const hidden = await mountOpener(undefined, page(false));
+  await hidden.open('performance');
+  assert.equal(host.writes.length, 1, 'a kept-alive hidden tool leaves the routed query alone');
+  await hidden.unmount();
 });

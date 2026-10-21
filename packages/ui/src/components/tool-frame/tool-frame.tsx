@@ -1,16 +1,9 @@
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import { useI18n } from '#ui/hooks/use-i18n';
 import type { SearchParamsAdapter } from '#ui/hooks/use-location-search';
-import { PageFrame } from '#ui/components/page-frame';
+import { PageFrame, ToolPageContext } from '#ui/components/page-frame';
 import { toolFrameMessages } from './tool-frame.strings';
-import type { ToolFrameProps, ToolPage } from './types';
-
-/**
- * Set by a host that mounts several tools around each one (the web app's Tools page): its
- * wording, whether it is the routed tool, and the router's query. A standalone tool page has
- * none and passes its title and description to `ToolFrame` directly.
- */
-export const ToolPageContext = createContext<ToolPage | null>(null);
+import type { ToolFrameProps } from './types';
 
 /** A hidden tool's query: empty and unwritable, so it never rewrites the routed tool's `?tab=`. */
 const idleSearch: SearchParamsAdapter = { params: new URLSearchParams(), set: () => {} };
@@ -23,16 +16,19 @@ export function ToolLocalNote() {
 
 /**
  * A developer tool's page on the shared `PageFrame`: the tool's title and description, the
- * on-device note as the page action, then the tool directly, or its sections as tabs when it has
- * two or more. Inside a `ToolPageContext` the context supplies the wording and the query (a
- * hidden tool gets an idle one); without it, `title`/`description` props and the document's
- * own query apply.
+ * page actions (the example picker when the page passes `examples`, then the on-device note),
+ * then the tool directly, or its sections as tabs when it has two or more. Framed, the actions
+ * are the page's sticky header bar, the picker at its start and the note at its end. Inside a
+ * `ToolPageContext` the context supplies the wording and the query (a hidden tool gets an idle
+ * one); without it, `title`/`description` props and the document's own query apply. Page code
+ * opens a section with `useOpenSection`, which writes the same query.
  */
-export function ToolFrame(props: ToolFrameProps) {
+export function ToolFrame<Id extends string = string>(props: ToolFrameProps<Id>) {
   const page = useContext(ToolPageContext);
   const common = {
     title: props.title ?? page?.title ?? '',
     description: props.description ?? page?.description,
+    examples: props.examples,
     actions: <ToolLocalNote />,
     search: page?.active === false ? idleSearch : page?.search,
   };

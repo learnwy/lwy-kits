@@ -13,6 +13,7 @@ export function Tabs<T extends string>({
   onSelect,
   children,
   panelClassName = '',
+  listClassName,
 }: TabsProps<T>) {
   const base = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -48,7 +49,7 @@ export function Tabs<T extends string>({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="relative mb-4 flex shrink-0 gap-1 overflow-x-auto border-b border-border"
+        className={`relative mb-4 flex shrink-0 gap-1 overflow-x-auto border-b border-border${listClassName ? ` ${listClassName}` : ''}`}
       >
         {items.map((item, index) => {
           const selected = item.id === active;

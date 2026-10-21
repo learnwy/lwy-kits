@@ -22,7 +22,8 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { Select, Switch, DatePicker } = await loader.load('/src/components/form/form.tsx');
+const { Select, Switch } = await loader.load('/src/components/form/form.tsx');
+const { DatePicker } = await loader.load('/src/components/date-picker/date-picker.tsx');
 const { Table } = await loader.load('/src/components/table/table.tsx');
 const { Drawer } = await loader.load('/src/components/drawer/drawer.tsx');
 const { ItemCard } = await loader.load('/src/components/card/card.tsx');

@@ -9,7 +9,10 @@ export interface FieldProps {
   error?: ReactNode;
   /** Marks the control required (native `required`, announced by assistive technology). */
   required?: boolean;
-  /** One kit control: `TextInput`, `TextArea`, `NumberInput`, `Select`, or `DatePicker`. */
+  /**
+   * One kit control: `TextInput`, `TextArea`, `NumberInput`, `Select`, `DateField`,
+   * `DateTimeField`, or `DatePicker`.
+   */
   children: ReactNode;
 }
 
