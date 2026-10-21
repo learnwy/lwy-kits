@@ -24,11 +24,15 @@ pub enum Output {
     OfflineCacheSwift,
     /// Offline cache paths and a saved registry as the Rust owner writes them, for parity tests.
     OfflineCacheFixtures,
+    /// The records route's listing as TypeScript (`@learnwy/host`).
+    RecordsTs,
+    /// Records listings as the Rust owner serializes them, for decode tests.
+    RecordsFixtures,
 }
 
 impl Output {
     /// Every output, in `lwy-wire-gen --list` order.
-    pub const ALL: [Output; 8] = [
+    pub const ALL: [Output; 10] = [
         Output::DaemonTs,
         Output::DaemonSwift,
         Output::DaemonFixtures,
@@ -37,6 +41,8 @@ impl Output {
         Output::HostFixtures,
         Output::OfflineCacheSwift,
         Output::OfflineCacheFixtures,
+        Output::RecordsTs,
+        Output::RecordsFixtures,
     ];
 
     /// The name used on the command line.
@@ -50,6 +56,8 @@ impl Output {
             Output::HostFixtures => "host-fixtures",
             Output::OfflineCacheSwift => "offline-cache-swift",
             Output::OfflineCacheFixtures => "offline-cache-fixtures",
+            Output::RecordsTs => "records-ts",
+            Output::RecordsFixtures => "records-fixtures",
         }
     }
 
@@ -77,6 +85,7 @@ impl Output {
             Output::OfflineCacheSwift | Output::OfflineCacheFixtures => {
                 (bundles::offline_cache(), "OfflineCacheWire")
             }
+            Output::RecordsTs | Output::RecordsFixtures => (bundles::records(), "RecordsWire"),
         };
         let header = self.header();
         let decls = || {
@@ -85,7 +94,7 @@ impl Output {
                 .expect("contract types are in the subset")
         };
         match self {
-            Output::DaemonTs | Output::HostTs => {
+            Output::DaemonTs | Output::HostTs | Output::RecordsTs => {
                 render_ts::render(&header, bundle.constants(), &decls())
             }
             Output::DaemonSwift | Output::HostSwift | Output::OfflineCacheSwift => {
@@ -99,9 +108,10 @@ impl Output {
                     &decls(),
                 )
             }
-            Output::DaemonFixtures | Output::HostFixtures | Output::OfflineCacheFixtures => {
-                bundle.fixtures_json(&header.replace('\n', " "))
-            }
+            Output::DaemonFixtures
+            | Output::HostFixtures
+            | Output::OfflineCacheFixtures
+            | Output::RecordsFixtures => bundle.fixtures_json(&header.replace('\n', " ")),
         }
     }
 }

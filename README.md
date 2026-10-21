@@ -18,7 +18,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | `crates/lwy-design-tokens/src/bin/lwy-design-gen.rs` | `lwy-design-gen <output> <path>`: writes one output to a consumer path |
 | `crates/lwy-i18n` | The i18n generator: validates a repository's catalogs and renders its TypeScript, xcstrings, and Swift outputs; `lwy-i18n generate\|check` (see [Generated i18n](#generated-i18n)) |
 | `crates/lwy-codegen` | The contract generator: Rust types (`serde` + `schemars::JsonSchema`) → TypeScript types and Swift `Codable` structs, plus decode fixtures (see [Generated contracts](#generated-contracts)) |
-| `crates/lwy-wire` | The kits' wire contracts (error body, extension host HTTP shapes, `NavGroup`, host bridge `lwy.host.v1`) and `lwy-wire-gen <output> <path>` |
+| `crates/lwy-wire` | The kits' wire contracts (error body, extension host HTTP shapes, `NavGroup`, host bridge `lwy.host.v1`, the records listing) and `lwy-wire-gen <output> <path>` |
 
 ## Outputs
 
@@ -209,7 +209,8 @@ JSON" is refused at generation time.
 | `daemon-ts`, `daemon-swift` | `ErrorBody`/`ErrorCode`, the extension registry, snapshot, scoped token, extension events, `NavGroup` | `@learnwy/host` (`daemon-wire.generated.ts`), `LwyDaemon` (`DaemonWire.generated.swift`) |
 | `host-ts`, `host-swift` | `lwy.host.v1`: methods, presentation, call init and result, clipboard and download content (`HostContent`, `HostDownloadOutcome`), events, wire messages | `@learnwy/host` (`host-wire.generated.ts`), `LwyWorkspace` (`HostWire.generated.swift`) |
 | `offline-cache-swift` | The offline extension cache layout (`offline_cache`): root, bundles directory, staging prefix, registry file, `OfflineCachePaths` | `LwyWorkspace` (`OfflineCacheWire.generated.swift`); lwy's installer uses the Rust module |
-| `daemon-fixtures`, `host-fixtures`, `offline-cache-fixtures` | Values as Rust serializes them (first key `_generated`) | each kit's decode and parity tests |
+| `records-ts` | The records route's listing (`records`): `RecordListing`, `RecordEntry` | `@learnwy/host` (`records-wire.generated.ts`, read by `@learnwy/ui`'s records client); lwy's records handler uses the Rust types. No Swift output: no Apple client reads records |
+| `daemon-fixtures`, `host-fixtures`, `offline-cache-fixtures`, `records-fixtures` | Values as Rust serializes them (first key `_generated`) | each kit's decode and parity tests |
 
 A product's own contracts use `lwy-codegen` from its own crate (lwy: `lwy-contracts`, `lwy
 handbook contracts --apply`). To add a contract: define the type with `JsonSchema`, add it and a

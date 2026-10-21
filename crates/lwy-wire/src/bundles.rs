@@ -7,6 +7,9 @@
 //! - `host`: the host bridge `lwy.host.v1`. TypeScript in `@learnwy/host`, Swift in `LwyWorkspace`.
 //! - `offline_cache`: the offline extension cache layout. Swift in `LwyWorkspace`; lwy's
 //!   installer uses the Rust module directly.
+//! - `records`: the records route's listing. TypeScript in `@learnwy/host` (the web kit's records
+//!   client); lwy's records handler uses the Rust types directly. No Apple client reads records,
+//!   so there is no Swift output.
 
 use crate::{
     ErrorBody, ErrorCode, ExtensionEntry, ExtensionEvent, ExtensionEventType,
@@ -14,7 +17,8 @@ use crate::{
     HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent, HostDownloadOutcome, HostEvent,
     HostEventMessage, HostMessageKind, HostMethod, HostMode, HostPresentation, HostReply,
     HostRequest, Menu, NavGroup, OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_MENU, OFFLINE_CACHE_REGISTRY,
-    OFFLINE_CACHE_ROOT, OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths, ScopedToken, StreamTicket,
+    OFFLINE_CACHE_ROOT, OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths, RecordEntry,
+    RecordListing, ScopedToken, StreamTicket,
 };
 use lwy_codegen::Bundle;
 use serde_json::json;
@@ -334,4 +338,39 @@ pub fn offline_cache() -> Bundle {
         .add::<OfflineCachePaths>()
         .fixture("paths", &OfflineCachePaths::for_hash("3f2a"))
         .fixture("registry", &registry())
+}
+
+/// The records bundle: a listing with a dated and an undated entry, and an empty one.
+pub fn records() -> Bundle {
+    Bundle::new()
+        .add::<RecordListing>()
+        .fixture(
+            "listing",
+            &RecordListing {
+                boundary: "self".into(),
+                collection: "notes".into(),
+                entries: vec![
+                    RecordEntry {
+                        key: "a-1".into(),
+                        bytes: 812,
+                        modified_ms: Some(1_790_000_000_000),
+                    },
+                    RecordEntry {
+                        key: "b.2".into(),
+                        bytes: 2,
+                        modified_ms: None,
+                    },
+                ],
+                truncated: false,
+            },
+        )
+        .fixture(
+            "emptyListing",
+            &RecordListing {
+                boundary: "self".into(),
+                collection: "notes".into(),
+                entries: Vec::new(),
+                truncated: false,
+            },
+        )
 }

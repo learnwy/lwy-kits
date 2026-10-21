@@ -4,7 +4,8 @@
 //! (served by `lwy-server`, read by `@learnwy/host` and `LwyDaemon`), the extension host's HTTP
 //! shapes (registry, snapshot, scoped token, events), the navigation group vocabulary, and the
 //! host bridge `lwy.host.v1` (`@learnwy/host` and `LwyWorkspace`), and the offline extension cache
-//! layout (`LwyWorkspace` and lwy's installer). Each type here is the single
+//! layout (`LwyWorkspace` and lwy's installer), and the records route's listing (`@learnwy/host`
+//! and lwy's records handler). Each type here is the single
 //! source: `lwy-wire-gen` renders it (through `lwy-codegen`) into the kits, whose tests check
 //! their committed copies equal a fresh render and decode the fixtures rendered here.
 //! A product's own contracts live in the product and use `lwy-codegen` the same way.
@@ -18,6 +19,7 @@
 //! - `nav`           — `NavGroup`
 //! - `offline_cache` — the offline extension cache layout
 //! - `output`        — the named outputs of `lwy-wire-gen`
+//! - `records`       — the records route's listing (`RecordListing`, `RecordEntry`)
 
 #![deny(missing_docs)]
 
@@ -29,6 +31,7 @@ pub mod menu;
 pub mod nav;
 pub mod offline_cache;
 pub mod output;
+pub mod records;
 
 pub use error::{ErrorBody, ErrorCode};
 pub use extensions::{
@@ -47,3 +50,4 @@ pub use offline_cache::{
     OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths,
 };
 pub use output::Output;
+pub use records::{RecordEntry, RecordListing};

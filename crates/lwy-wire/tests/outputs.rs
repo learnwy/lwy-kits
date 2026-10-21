@@ -4,8 +4,8 @@
 use lwy_codegen::Decl;
 use lwy_wire::{
     ErrorBody, ExtensionEntry, ExtensionEvent, ExtensionSnapshot, HostEventMessage, HostMethod,
-    HostReply, HostRequest, Menu, NavGroup, OfflineCachePaths, Output, ScopedToken, StreamTicket,
-    bundles,
+    HostReply, HostRequest, Menu, NavGroup, OfflineCachePaths, Output, RecordListing, ScopedToken,
+    StreamTicket, bundles,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -56,6 +56,9 @@ fn fixtures_decode_as_their_contract_types() {
     let cache: Value = serde_json::from_str(&Output::OfflineCacheFixtures.render()).unwrap();
     round_trip::<OfflineCachePaths>(&cache, "paths");
     round_trip::<Vec<ExtensionEntry>>(&cache, "registry");
+    let records: Value = serde_json::from_str(&Output::RecordsFixtures.render()).unwrap();
+    round_trip::<RecordListing>(&records, "listing");
+    round_trip::<RecordListing>(&records, "emptyListing");
 }
 
 fn variants(bundle: &lwy_codegen::Bundle, name: &str) -> Vec<String> {
