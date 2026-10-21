@@ -318,6 +318,22 @@ generator (`randomFromSeed`, `mulberry32`, `hashSeed` = FNV-1a over UTF-8, `unif
 `between`, `pick`, `nextSeed`), and hex colours (`parseHex`, `hexToRgb`, `rgbToHex`, `mixHex`,
 `relativeLuminance`, `readableText`, `colorText`, `trimNumber`). A page never keeps its own copy.
 
+Money and exact decimals: `parseDecimal(text, { places, scale?, maxWholeDigits?, max?,
+trailingSeparator? })` reads a typed amount digit by digit into a scaled integer (never a float
+product), `decimalText(scaled, places, { trim?, minPlaces? })` writes it back as plain text with a
+dot (a field, a CSV cell), `decimalPlaceholder(places)`; `minorPerMajor(currency)`,
+`toMinor(major, perMajor)`, `currencyPlaces(currency, scale)` and `minorStep(currency, scale)` for
+a store at its own scale, `formatMinor(locale, currency, minor, { perMajor? })`, and
+`compactAmount(locale, major)` for an axis; `divideHalfUp(n, d)` (halves away from zero, `number`
+or `bigint`) and `allocate(total, weights)` (largest remainder, exact in `bigint`). Calendar text:
+`formatCivilDay(locale, day, style)` and `formatCivilDayRange` (a civil day formatted at UTC
+midnight, cached), `weekdayName`/`weekdayNames`, with `isLeapYear`, `daysInMonth`, and
+`addMonths` (clamped) beside the civil-date arithmetic. Also `nextFreeId(prefix, taken)` /
+`nextFreeIndex` for row ids, `isPlainObject(value)` before checking a stored value's fields,
+`csvField`/`toCsv(rows, { delimiter?, lineEnding? })` (RFC 4180, CRLF by default),
+`parseInertFragment(html, dom)` (pasted markup parsed with no browsing context, so nothing runs
+or loads), and `CSS_PX_PER_UNIT` (the CSS absolute units in px).
+
 ### Data, effects, and errors
 
 Reads, writes, browser effects, and failures each have one kit owner, so a page never

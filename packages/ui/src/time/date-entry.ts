@@ -1,6 +1,7 @@
 // Typed civil dates: the reader types a date however they usually write it, and this module reads
 // it as `YYYY-MM-DD` and formats digits as they are typed. It is pure (no clock, no DOM), so
 // `DateField` and any page rule that needs the same reading share it.
+import { daysInMonth } from '@learnwy/presentation';
 import { type DateOrder, findCountry } from '@learnwy/presentation/countries';
 import type {
   AssumedOrder,
@@ -125,14 +126,6 @@ export function readerDateOrder(region: string, locale: string): DateOrder {
   const order = findCountry(region)?.dateOrder;
   return order === 'DMY' || order === 'MDY' ? order : dateOrderOfLocale(locale);
 }
-
-/** The days in a month of the proleptic Gregorian calendar. */
-export function daysInMonth(year: number, month: number): number {
-  if (month === 2) return isLeapYear(year) ? 29 : 28;
-  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
-}
-
-const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
 const unreadable: DateEntryReading = { kind: 'invalid', problem: { kind: 'unreadable' } };
 

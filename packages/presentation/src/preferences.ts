@@ -18,14 +18,19 @@ export * from './list-format';
 export * from './preference-labels';
 export * from './preference-labels.strings';
 // Small framework-free helpers pages share: clock faces, duration parts and their wording, numbers
-// and byte sizes, tab-separated rows, seeded randomness, colours (hex, CSS text, HSL, OKLab, mixing),
-// calendar dates and time zones, bytes as base64/base64url/hex, shell words, Markdown table cells,
-// and text sizes.
+// and byte sizes, exact decimals, money in minor units, integer division and allocation,
+// tab- and comma-separated rows, seeded randomness, colours (hex, CSS text, HSL, OKLab, mixing),
+// calendar dates, their text, and time zones, bytes as base64/base64url/hex, shell words,
+// Markdown table cells, text sizes, row ids, type guards, inert markup, and CSS lengths.
 export * from './durations';
 export * from './duration-text';
 export * from './number-format';
 export * from './money-format';
+export * from './decimal';
+export * from './minor-units';
+export * from './integer-division';
 export * from './tsv';
+export * from './csv';
 export * from './seeded-random';
 export * from './hex-color';
 export * from './color-space';
@@ -33,11 +38,16 @@ export * from './color-mix';
 export * from './css-color';
 export * from './civil-date';
 export * from './civil-day';
+export * from './civil-day-text';
 export * from './zone-time';
 export * from './bytes';
 export * from './shell-words';
 export * from './markdown-table';
 export * from './text-measure';
+export * from './ids';
+export * from './guards';
+export * from './inert-markup';
+export * from './css-length';
 export * from './locale-settings';
 
 export const preferenceDefaults: Readonly<Preferences> = {

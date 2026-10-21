@@ -33,6 +33,28 @@ export function dayDifference(a: CivilDate, b: CivilDate): number {
   return Math.round((utcMidnight(b) - utcMidnight(a)) / DAY_MS);
 }
 
+/** Whether `year` is a leap year of the proleptic Gregorian calendar (2000 yes, 1900 no). */
+export function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/** The days in `month` (1–12) of `year`, in the proleptic Gregorian calendar. */
+export function daysInMonth(year: number, month: number): number {
+  if (month === 2) return isLeapYear(year) ? 29 : 28;
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
+}
+
+/**
+ * `date` moved by `months` calendar months (negative goes back), the day clamped to the end of
+ * a shorter month: 31 January plus one month is 28 February (29 in a leap year).
+ */
+export function addMonths(date: CivilDate, months: number): CivilDate {
+  const index = date.year * 12 + (date.month - 1) + months;
+  const year = Math.floor(index / 12);
+  const month = index - year * 12 + 1;
+  return { year, month, day: Math.min(date.day, daysInMonth(year, month)) };
+}
+
 const pad = (value: number, width = 2) => String(value).padStart(width, '0');
 
 /** `YYYY-MM-DD` for a date. */
