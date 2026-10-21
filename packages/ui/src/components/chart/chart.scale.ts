@@ -21,6 +21,41 @@ export function linearTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
+/** How {@link niceRange} rounds a value axis. */
+export interface NiceRangeOptions {
+  /** The step both ends snap to; unset, a round step that gives about `count` ticks. */
+  step?: number;
+  /** About how many ticks (5 by default). */
+  count?: number;
+  /** Whole steps of room added beyond each end (0 by default). */
+  pad?: number;
+  /** The lowest the axis may start, applied after the room (a weight never goes below 0). */
+  floor?: number;
+}
+
+/**
+ * A value axis over `values` (pass 0 or a range's ends among them to keep them in view), both
+ * ends on a multiple of the step, at least one step tall, with `pad` steps of room and ticks
+ * from {@link linearTicks}. A flat set of values spans at least 1 when the step is derived, and
+ * no finite value at all is read as 0.
+ */
+export function niceRange(
+  values: readonly number[],
+  options: NiceRangeOptions = {},
+): { min: number; max: number; ticks: number[] } {
+  const { count = 5, pad = 0, floor = Number.NEGATIVE_INFINITY } = options;
+  const finite = values.filter(Number.isFinite);
+  if (finite.length === 0) finite.push(0);
+  const low = Math.min(...finite);
+  const high = Math.max(...finite);
+  const step = options.step ?? niceCeiling(Math.max(high - low, 1) / count);
+  const bottom = Math.floor(low / step) * step;
+  const top = Math.max(bottom + step, Math.ceil(high / step) * step);
+  const min = Math.max(floor, bottom - pad * step);
+  const max = top + pad * step;
+  return { min, max, ticks: linearTicks(min, max, count) };
+}
+
 /** Powers of ten from `min` to `max` (both powers of ten), at most about six of them. */
 export function decadeTicks(min: number, max: number): number[] {
   const low = Math.round(Math.log10(min));
