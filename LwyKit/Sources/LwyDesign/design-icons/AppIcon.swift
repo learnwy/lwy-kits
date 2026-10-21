@@ -15,6 +15,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case clipboard
     case clock
     case color
+    case commit
     case computer
     case connected
     case copy
@@ -22,6 +23,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case disk
     case document
     case download
+    case easing
     case entities
     case error
     case events
@@ -47,10 +49,12 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case quit
     case refresh
     case reports
+    case ruler
     case screenshot
     case search
     case settings
     case sidebar
+    case sound
     case status
     case sun
     case text
@@ -73,6 +77,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .clipboard: "doc.on.clipboard"
         case .clock: "clock"
         case .color: "paintpalette"
+        case .commit: "smallcircle.filled.circle"
         case .computer: "desktopcomputer"
         case .connected: "checkmark.circle.fill"
         case .copy: "doc.on.doc"
@@ -80,6 +85,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .disk: "internaldrive"
         case .document: "doc"
         case .download: "arrow.down"
+        case .easing: "point.topleft.down.to.point.bottomright.curvepath"
         case .entities: "cube.box"
         case .error: "exclamationmark.circle"
         case .events: "list.bullet.rectangle"
@@ -105,10 +111,12 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .quit: "power"
         case .refresh: "arrow.clockwise"
         case .reports: "doc.text"
+        case .ruler: "ruler"
         case .screenshot: "camera.viewfinder"
         case .search: "magnifyingglass"
         case .settings: "gearshape"
         case .sidebar: "sidebar.left"
+        case .sound: "waveform"
         case .status: "network"
         case .sun: "sun.max.fill"
         case .text: "text.alignleft"
