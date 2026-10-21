@@ -12,7 +12,7 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { HOST_PROTOCOL, OPAQUE_ORIGIN, connectHost, isFramed, serveHostInIframe } =
+const { HOST_PROTOCOL, OPAQUE_ORIGIN, connectHost, hostPresence, isFramed, serveHostInIframe } =
   await loader.load('/src/index.ts');
 
 function fakeWindow(name) {
@@ -71,6 +71,34 @@ test('a top-level page has no host', () => {
   useWindow(page);
   assert.equal(isFramed(), false);
   assert.throws(() => connectHost(), /not embedded/);
+});
+
+test('hostPresence names what hosts a window: a native bridge first, then a parent, else none', () => {
+  const topLevel = fakeWindow('page');
+  topLevel.parent = topLevel;
+  assert.equal(hostPresence(topLevel), 'none');
+  const framed = fakeWindow('page');
+  framed.parent = fakeWindow('app');
+  assert.equal(hostPresence(framed), 'framed');
+  const native = fakeWindow('page');
+  native.parent = native;
+  native.webkit = { messageHandlers: { lwyHost: { postMessage() {} } } };
+  assert.equal(hostPresence(native), 'native');
+  const nativeFramed = fakeWindow('page');
+  nativeFramed.parent = fakeWindow('app');
+  nativeFramed.webkit = { messageHandlers: { lwyHost: { postMessage() {} } } };
+  assert.equal(hostPresence(nativeFramed), 'native');
+  const otherHandler = fakeWindow('page');
+  otherHandler.parent = otherHandler;
+  otherHandler.webkit = { messageHandlers: { somethingElse: {} } };
+  assert.equal(hostPresence(otherHandler), 'none');
+  const guarded = fakeWindow('page');
+  Object.defineProperty(guarded, 'parent', {
+    get() {
+      throw new Error('cross-origin');
+    },
+  });
+  assert.equal(hostPresence(guarded), 'framed');
 });
 
 test('the shell answers only its sandboxed frame, at the opaque origin, with target *', async () => {

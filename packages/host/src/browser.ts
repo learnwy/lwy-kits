@@ -98,6 +98,23 @@ export function hasNativeHost(): boolean {
 }
 
 /**
+ * What hosts `win`: a native shell's web view (`native`, its WebKit message handler comes
+ * first, as in {@link connectHost}), a parent window (`framed`, the web app's extension frame),
+ * or nothing (`none`, a top-level window opened on its own). The page's entry decides from this
+ * whether it has a daemon to ask, for example
+ * `standalone = location.protocol === 'file:' && hostPresence(window) === 'none'`.
+ */
+export function hostPresence(win: Window): 'native' | 'framed' | 'none' {
+  if ((win as unknown as WebKitBridge).webkit?.messageHandlers?.[WEBKIT_HANDLER]) return 'native';
+  try {
+    return win.parent != null && win.parent !== win ? 'framed' : 'none';
+  } catch {
+    // A cross-origin parent that refuses even the comparison is still a parent.
+    return 'framed';
+  }
+}
+
+/**
  * Browser adapter for the shell: serve one iframe. Only messages whose source is that frame's
  * window and whose origin is `origin` are answered, and replies go to that window alone. For a
  * sandboxed frame pass {@link OPAQUE_ORIGIN}: an opaque origin cannot be named as a target, so

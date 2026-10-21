@@ -21,6 +21,8 @@ export const designOutputs = [
   ['lwy-wire-gen', 'host-ts', 'packages/host/src/host-wire.generated.ts'],
   ['lwy-wire-gen', 'daemon-fixtures', 'packages/host/tests/fixtures/daemon-wire.json'],
   ['lwy-wire-gen', 'host-fixtures', 'packages/host/tests/fixtures/host-wire.json'],
+  ['lwy-wire-gen', 'records-ts', 'packages/host/src/records-wire.generated.ts'],
+  ['lwy-wire-gen', 'records-fixtures', 'packages/host/tests/fixtures/records-wire.json'],
 ];
 
 /** Runs `<bin> <output> <path>`; the generator rewrites the file only when it differs. */

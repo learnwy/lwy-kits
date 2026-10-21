@@ -24,5 +24,6 @@ export * from './content';
 export * from './daemon-error';
 export * from './daemon-wire.generated';
 export * from './host-wire.generated';
+export * from './records-wire.generated';
 export * from './server';
 export * from './types';
