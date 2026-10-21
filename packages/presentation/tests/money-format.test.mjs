@@ -50,6 +50,28 @@ test('a code in lower case is still the currency', () => {
   assert.equal(formatMoney('en', 'eur', 5), '€5.00');
 });
 
+test('compact notation writes an amount short with its sign, at most one decimal', () => {
+  const compact = { notation: 'compact' };
+  assert.equal(formatMoney('en', 'CNY', 500_000, compact), 'CN¥500K');
+  assert.equal(formatMoney('en', 'CNY', 1_250_000, compact), 'CN¥1.3M');
+  assert.equal(formatMoney('en', 'USD', 1500, compact), '$1.5K');
+  assert.equal(formatMoney('en', 'usd', 0, compact), '$0');
+  assert.equal(formatMoney('en', 'JPY', 12_000_000, compact), '¥12M');
+  assert.equal(
+    formatMoney('zh-CN', 'CNY', 500_000, compact),
+    new Intl.NumberFormat('zh-CN', {
+      style: 'currency',
+      currency: 'CNY',
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(500_000),
+  );
+  assert.equal(formatMoney('en', 'pts', 500_000, compact), '500K pts');
+  // extraDecimals belongs to the standard notation, and the two never share a cached format.
+  assert.equal(formatMoney('en', 'USD', 1500, { ...compact, extraDecimals: 2 }), '$1.5K');
+  assert.equal(formatMoney('en', 'USD', 1500), '$1,500.00');
+});
+
 test('isCurrencyCode accepts ISO codes of the dataset only', () => {
   for (const code of ['USD', 'eur', 'CNY', 'JPY', 'KWD']) assert.equal(isCurrencyCode(code), true);
   for (const label of ['', 'pts', 'XYZ', 'US$']) assert.equal(isCurrencyCode(label), false, label);

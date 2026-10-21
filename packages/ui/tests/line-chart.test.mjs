@@ -9,6 +9,7 @@ const { LineChart } = await load('/src/components/chart/line-chart.tsx');
 const { decadeTicks, linearTicks, niceCeiling, resolveAxis } = await load(
   '/src/components/chart/chart.scale.ts',
 );
+const { valueAxisMargin } = await load('/src/components/chart/chart.margin.ts');
 
 test('round ticks cover the range in 1, 2, or 5 steps', () => {
   assert.equal(niceCeiling(37), 50);
@@ -154,4 +155,41 @@ test('bands shade value ranges behind the lines, join the legend, and are descri
   assert.equal(plain.container.querySelector('svg').hasAttribute('aria-describedby'), false);
   assert.equal(plain.container.querySelector('[data-part="chart-bands"]'), null);
   await plain.unmount();
+});
+
+test('the value axis is as wide as its widest label, within 28 px and 40% of the chart', () => {
+  // 0.65 em of the 11 px tick font per column, a wide character two columns, plus 10 px.
+  assert.equal(valueAxisMargin(['0', '5'], 560), 28);
+  assert.equal(valueAxisMargin(['CN¥0', 'CN¥500K'], 560), 61);
+  // The zh-CN compact unit for ten thousand is a wide character: two columns.
+  assert.equal(valueAxisMargin(['¥50\u{4E07}'], 560), valueAxisMargin(['¥5000'], 560));
+  assert.equal(valueAxisMargin(['1,000,000,000,000,000'], 200), 80);
+  assert.equal(valueAxisMargin([], 560), 28);
+});
+
+test('currency ticks wider than the old fixed 52 px margin stay inside the drawing', async () => {
+  const labels = (value) => `CN¥${value / 1000}K`;
+  const view = await mount(
+    h(LineChart, {
+      label: 'Savings',
+      series: [{ points: [0, 250_000, 520_000], x: [0, 5, 10] }],
+      xAxis: { min: 0, max: 10 },
+      yAxis: { min: 0, max: 500_000, ticks: [0, 250_000, 500_000], format: labels },
+    }),
+  );
+  const svg = view.container.querySelector('svg');
+  const plotLeft = Number(svg.querySelector('clipPath rect').getAttribute('x'));
+  const ticks = [...svg.querySelectorAll('[data-tick="y"] text')];
+  assert.deepEqual(
+    ticks.map((tick) => tick.textContent),
+    ['CN¥0K', 'CN¥250K', 'CN¥500K'],
+  );
+  assert.ok(plotLeft > 52, `plot starts at ${plotLeft}`);
+  for (const tick of ticks) {
+    // End-anchored: the text runs leftwards from x, at most 0.65 × 11 px per character.
+    const start = Number(tick.getAttribute('x')) - tick.textContent.length * 11 * 0.65;
+    assert.ok(start >= 0, `${tick.textContent} starts at ${start}`);
+    assert.ok(Number(tick.getAttribute('x')) < plotLeft);
+  }
+  await view.unmount();
 });

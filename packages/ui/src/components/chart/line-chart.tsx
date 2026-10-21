@@ -5,6 +5,7 @@
 import { useId } from 'react';
 import { useElementWidth } from '#ui/hooks/use-element-width';
 import { formatNumber, useLocale } from '#ui/hooks/use-i18n';
+import { TICK_GAP_PX, valueAxisMargin } from './chart.margin';
 import { resolveAxis } from './chart.scale';
 import { BandRects, BandSwatch, bandValues, useBandDescription } from './line-chart.bands';
 import type { ChartBand, LineChartProps, Series, SeriesSwatchProps } from './types';
@@ -157,8 +158,11 @@ function ScaledLines({
   const [ref, width] = useElementWidth(560);
   const xs = resolveAxis(xAxis, series.flatMap(xsOf));
   const ys = resolveAxis(yAxis, [...series.flatMap((s) => s.points), ...bandValues(bands)]);
+  const xText = xAxis?.format ?? ((value: number) => formatNumber(locale, value));
+  const yText = yAxis?.format ?? ((value: number) => formatNumber(locale, value));
+  // The value axis takes as much room as its widest tick label, so a currency label fits.
   const margin = {
-    left: yAxis ? 52 : 12,
+    left: yAxis ? valueAxisMargin(ys.ticks.map(yText), width) : 12,
     right: 14,
     top: yAxis?.label ? 24 : 10,
     bottom: xAxis ? (xAxis.label ? 40 : 24) : 10,
@@ -172,8 +176,6 @@ function ScaledLines({
   const bottom = plot.top + plot.height;
   const px = (value: number) => plot.left + xs.share(value) * plot.width;
   const py = (value: number) => plot.top + (1 - ys.share(value)) * plot.height;
-  const xText = xAxis?.format ?? ((value: number) => formatNumber(locale, value));
-  const yText = yAxis?.format ?? ((value: number) => formatNumber(locale, value));
   const description = useBandDescription(bands, yText);
 
   return (
@@ -204,7 +206,7 @@ function ScaledLines({
                 stroke="var(--border)"
               />
               <text
-                x={plot.left - 6}
+                x={plot.left - TICK_GAP_PX}
                 y={py(tick)}
                 textAnchor="end"
                 dominantBaseline="middle"
