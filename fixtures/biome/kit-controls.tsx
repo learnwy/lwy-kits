@@ -5,13 +5,16 @@ import type { ReactNode } from 'react';
 
 declare function Button(props: { onClick: () => void; children: ReactNode }): ReactNode;
 declare function TextInput(props: { value: string; onChange: (value: string) => void }): ReactNode;
+declare function FieldGroup(props: { legend: string; children: ReactNode }): ReactNode;
 declare const form: { input: (props: { name: string }) => ReactNode };
 
 export function Settings({ confirm }: { confirm: (question: string) => Promise<boolean> }) {
   return (
     <div>
       <Button onClick={() => confirm('Reset?')}>Reset</Button>
-      <TextInput value="" onChange={() => {}} />
+      <FieldGroup legend="Name">
+        <TextInput value="" onChange={() => {}} />
+      </FieldGroup>
       <form.input name="kit" />
       <input type="checkbox" aria-label="Enabled" />
       <input type={'file'} aria-label="Attachment" />
