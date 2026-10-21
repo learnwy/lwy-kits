@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat(biome): `no-raw-controls.grit` also rejects a raw `<fieldset>`/`<legend>` (the kit's
+  `FieldGroup`, or `PresetChips` for a row of preset buttons); with a rejected fixture
 - feat(make): `make/loop-check.sh` rejects a Makefile recipe `for` loop without `set -e` or
   `|| exit 1` (Make 3.81 ignores `.SHELLFLAGS`, so a failed iteration otherwise passes); with a
   rejected fixture and a control; every lwy repository runs it from `make check`

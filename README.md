@@ -204,6 +204,7 @@ wording have one owner. `no-raw-controls.grit` rejects, in the folders that adop
 | `<textarea>` | `TextArea`, inside a `Field` |
 | `<select>` | `Select`, inside a `Field` |
 | `<table>` | `Table` |
+| `<fieldset>` / `<legend>` | `FieldGroup` (legend, appearance, layout, disabled), or `PresetChips` for a row of preset buttons |
 | `window.confirm` / `window.prompt` (also `globalThis.`) | `useConfirm()` |
 | `window.alert` (also `globalThis.`) | `useToast().show(...)` or `Notice` |
 
