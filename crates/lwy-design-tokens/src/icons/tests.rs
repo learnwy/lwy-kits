@@ -135,6 +135,6 @@ fn drawings_are_path_data_only() {
 fn rejects_a_fallback_the_browser_cannot_draw() {
     let err = with(|doc| doc["fallback"] = "nope".into()).unwrap_err();
     assert!(matches!(err, IconsError::InvalidFallback(f) if f == "nope"));
-    let err = with(|doc| doc["fallback"] = "history".into()).unwrap_err();
-    assert!(matches!(err, IconsError::InvalidFallback(f) if f == "history"));
+    let err = with(|doc| doc["fallback"] = "battery".into()).unwrap_err();
+    assert!(matches!(err, IconsError::InvalidFallback(f) if f == "battery"));
 }
