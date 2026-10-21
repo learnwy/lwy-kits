@@ -18,7 +18,7 @@ Object.defineProperty(window, 'localStorage', {
   },
 });
 
-const { defineStorageKeys, PageStoreContext, useLocalStorageValue } = await load(
+const { anyStoredValue, defineStorageKeys, PageStoreContext, useLocalStorageValue } = await load(
   '/src/hooks/use-local-storage/index.ts',
 );
 const keys = defineStorageKeys({ draft: 'lwy-fixture-draft' });
@@ -43,6 +43,21 @@ test('mounting never overwrites a stored value, even one that does not parse; se
   assert.deepEqual(writes, [['lwy-fixture-draft', '"typed"']]);
   assert.equal(seen.value, 'typed');
   await view.unmount();
+});
+
+test('with anyStoredValue every parsed value reaches the page, whatever its shape', async () => {
+  let seen;
+  function Probe() {
+    [seen] = useLocalStorageValue(keys.draft, null, anyStoredValue);
+    return null;
+  }
+  for (const stored of [{ version: 1, items: [] }, [1, 2], 'text', 7]) {
+    values.set('lwy-fixture-draft', JSON.stringify(stored));
+    const view = await mount(createElement(Probe));
+    assert.deepEqual(seen, stored, 'the default check would have replaced it with null');
+    await view.unmount();
+  }
+  values.delete('lwy-fixture-draft');
 });
 
 test('under a provided page store the value is read from and written to that store only', async () => {

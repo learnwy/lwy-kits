@@ -98,7 +98,8 @@ same way. Page code opens a section with `useOpenSection()`: the returned functi
 `?tab=<id>` to the query the frame reads (a host's `ToolPageContext` query, else the document's;
 pass `{ search }` when the page gives the frame its own, and `{ history: 'push' }` to match
 `tabHistory="push"`), does nothing for the open section or a hidden tool, and the frame drops an
-unknown id as it does any other:
+unknown id as it does any other. `useSelectedSection(ids, { search? })` reads the shown section's
+id from the same query (the first id when it is missing or unknown, or the tool is hidden):
 
 ```tsx
 const openSection = useOpenSection();
@@ -323,8 +324,8 @@ trailingSeparator? })` reads a typed amount digit by digit into a scaled integer
 product), `decimalText(scaled, places, { trim?, minPlaces? })` writes it back as plain text with a
 dot (a field, a CSV cell), `decimalPlaceholder(places)`; `minorPerMajor(currency)`,
 `toMinor(major, perMajor)`, `currencyPlaces(currency, scale)` and `minorStep(currency, scale)` for
-a store at its own scale, `formatMinor(locale, currency, minor, { perMajor? })`, and
-`compactAmount(locale, major)` for an axis; `divideHalfUp(n, d)` (halves away from zero, `number`
+a store at its own scale, `formatMinor(locale, currency, minor, { perMajor? })` (`notation:
+'compact'` for an axis, `CN¥1.2M`); `divideHalfUp(n, d)` (halves away from zero, `number`
 or `bigint`) and `allocate(total, weights)` (largest remainder, exact in `bigint`). Calendar text:
 `formatCivilDay(locale, day, style)` and `formatCivilDayRange` (a civil day formatted at UTC
 midnight, cached), `weekdayName`/`weekdayNames`, with `isLeapYear`, `daysInMonth`, and
@@ -350,6 +351,10 @@ hand-rolls fetch state, cache-busting, clipboard code, or an error screen.
 | Run a write | `useMutation((input, { api, signal }) => sendJson(api, 'POST', path, input), { invalidates: [path] })` → `{ run, reset, busy, ok, result, error, message }`; `run` resolves `ok`, `failed` (a `DaemonRequestError`), or `cancelled` |
 | Word a refusal | `useErrorCodeMessage()(code)`: one catalog sentence per `ErrorCode` (exhaustive; the Apple apps' wording); `useResource`/`useMutation` messages read `Request failed (<status>): <sentence>` |
 | Read the time | `useClock().now()`; `ClockProvider` injects a fixed clock in tests. `Date.now()`/`new Date()` are rejected by lwy-standards' `no-ambient-clock` plugin outside `systemClock` |
+| Keep the time or the day current | `useNow({ everyMs, running? })` (`everyMs: 'frame'` for an animation), `useTickingNow(…)` → `[now, refresh]` (`refresh()` stores and returns the instant, for a press), and `useToday()` (the civil day in the person's zone): read on mount, every `everyMs` while running (a minute for `useToday`), and whenever the tab becomes visible again. Never a page-local `setInterval` around `clock.now()` |
+| Honour reduced motion in script | `useReducedMotion(preference?)` over `browserMotion` (the `prefers-reduced-motion` query, full motion without `matchMedia`) or an injected `MotionPreference`; CSS animations use Tailwind's `motion-reduce:` |
+| Word money kept in minor units | `useMoneyText({ currency?, perMajor? })` → `(minor) => string` through `formatMinor`, in the person's currency setting unless the page passes its own label |
+| Read a store the page parses itself | `useLocalStorageValue(key, initial, anyStoredValue)`: every parsed value reaches the page's own lenient reader |
 | Keep a value in the browser | `useLocalStorageValue(appStorageKeys.name, initial, validate?)`, where `appStorageKeys = defineStorageKeys({ … })` is the app's one key registry; the kit's own keys are `kitStorageKeys`. Raw `localStorage` is rejected by `no-raw-local-storage` outside `browserStorage()` |
 | One request at a time outside React state | `createRequestOwner()` / `useRequestOwner()`: `run(signal => …)` resolves `loaded`, `failed`, or `cancelled`; only the latest publishes |
 | Read or send JSON imperatively | `requestJson(api, path, init)` / `sendJson(api, method, path, body)`: every failure is a `DaemonRequestError` (`check: 'network'` without a response, `'response-format'` for a non-JSON success) |

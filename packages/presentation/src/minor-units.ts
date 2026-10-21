@@ -2,7 +2,6 @@
 // split divides in, the conversion from a typed major amount, and the text for reading. Exact
 // typed input and plain decimal text are `parseDecimal` / `decimalText` (`decimal.ts`).
 import { currencyDigits, formatMoney, type MoneyFormatOptions } from './money-format';
-import { numberFormat } from './number-format';
 
 /**
  * Minor units in one major unit of `currency`, from its ISO 4217 digits: 100 for a cent or a
@@ -53,12 +52,4 @@ export function formatMinor(
 ): string {
   const { perMajor = minorPerMajor(currency), ...money } = options;
   return formatMoney(locale, currency, minor / perMajor, money);
-}
-
-/**
- * A major amount written short, with no currency sign, for a chart axis (`1.2M`, `500K`): the
- * locale's compact notation with at most one decimal.
- */
-export function compactAmount(locale: string, major: number): string {
-  return numberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(major);
 }

@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  compactAmount,
   currencyPlaces,
   formatMinor,
   minorPerMajor,
@@ -61,10 +60,4 @@ test('minor units are written in their currency', () => {
   assert.equal(formatMinor('en', 'USD', 10_990 / 12, { perMajor: 1000 }), '$0.92');
   assert.match(formatMinor('en', 'KWD', 1250, { perMajor: 1000 }), /^KWD\s1\.250$/);
   assert.equal(formatMinor('en', 'pts', 1200, { perMajor: 100 }), '12.00 pts');
-});
-
-test('axis amounts are short and carry no sign', () => {
-  assert.equal(compactAmount('en-US', 1_200_000), '1.2M');
-  assert.equal(compactAmount('en-US', 500_000), '500K');
-  assert.equal(compactAmount('en-US', 950), '950');
 });

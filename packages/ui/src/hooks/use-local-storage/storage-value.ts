@@ -30,6 +30,14 @@ export function storedValue<T>(value: unknown, initial: T, validate?: StorageVal
   return valid ? (value as T) : initial;
 }
 
+/**
+ * The validator for a store the page reads leniently itself (a versioned or migrated shape):
+ * every parsed value reaches the page's reader, which alone decides what it can use.
+ */
+export function anyStoredValue(_value: unknown): _value is unknown {
+  return true;
+}
+
 export function stringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }

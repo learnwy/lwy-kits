@@ -32,7 +32,7 @@ const loader = await createSsrLoader({
   root: fileURLToPath(new URL('../', import.meta.url)),
 });
 after(() => loader.close());
-const { PageFrame, ToolPageContext, useOpenSection } = await loader.load(
+const { PageFrame, ToolPageContext, useOpenSection, useSelectedSection } = await loader.load(
   '/src/components/page-frame/index.ts',
 );
 
@@ -333,4 +333,45 @@ test('useOpenSection writes a host’s tool query, and never while the tool is h
   await hidden.open('performance');
   assert.equal(host.writes.length, 1, 'a kept-alive hidden tool leaves the routed query alone');
   await hidden.unmount();
+});
+
+/** Renders the id `useSelectedSection(ids, options)` reads, under `wrap`. */
+async function readSelected(ids, options, wrap = (element) => element) {
+  const seen = {};
+  function Page() {
+    seen.id = useSelectedSection(ids, options);
+    return null;
+  }
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  await act(async () => root.render(wrap(createElement(Page))));
+  await act(async () => root.unmount());
+  return seen.id;
+}
+
+test('useSelectedSection reads the query the frame reads; missing or unknown is the first', async () => {
+  const ids = ['summary', 'events', 'performance'];
+  window.history.replaceState(null, '', '/page?tab=events');
+  assert.equal(await readSelected(ids), 'events', 'the document’s own query');
+  window.history.replaceState(null, '', '/page?tab=nothing');
+  assert.equal(await readSelected(ids), 'summary', 'an unknown id is the first section');
+  window.history.replaceState(null, '', '/page');
+  assert.equal(await readSelected(ids), 'summary', 'no tab is the first section');
+
+  // A page's own adapter wins over the document's.
+  window.history.replaceState(null, '', '/page?tab=events');
+  const { adapter } = memorySearch('tab=performance');
+  assert.equal(await readSelected(ids, { search: adapter }), 'performance');
+
+  // A host's tool query wins over the document's, and a hidden tool reads as the first section.
+  const host = memorySearch('tab=performance');
+  const page = (active) => (element) =>
+    createElement(
+      ToolPageContext.Provider,
+      { value: { title: 'Colors', description: '', active, search: host.adapter } },
+      element,
+    );
+  assert.equal(await readSelected(ids, undefined, page(true)), 'performance');
+  assert.equal(await readSelected(ids, undefined, page(false)), 'summary');
+  window.history.replaceState(null, '', '/page');
 });
