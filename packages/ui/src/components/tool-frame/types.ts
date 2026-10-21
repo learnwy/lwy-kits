@@ -31,3 +31,25 @@ export interface SectionedToolFrameProps<Id extends string = string>
 export type ToolFrameProps<Id extends string = string> =
   | SingleToolFrameProps<Id>
   | SectionedToolFrameProps<Id>;
+
+/** What `useExamples` needs from the page. */
+export interface ExamplesOptions<E extends { id: string }> {
+  /** Loads the example into the page's inputs. */
+  apply: (example: E) => void;
+  /** The example's label in the page's language, usually `t(example.label)`. */
+  label: (example: E) => string;
+  /** The picker's accessible name. Unset, the kit's "Examples". */
+  pickerLabel?: string;
+  /** The example the inputs hold on the first render. Unset, the inputs are the reader's own. */
+  initial?: E['id'];
+}
+
+/** The picker `useExamples` keeps, and the two ways a page says the reader edited. */
+export interface ExampleChoice<Id extends string> {
+  /** For `ToolFrame`'s or `PageFrame`'s `examples`. */
+  examples: ToolExamples<Id>;
+  /** Marks the inputs as the reader's own: the picker shows its prompt again. */
+  edited: () => void;
+  /** Wraps a setter so that every change through it also marks the inputs as the reader's own. */
+  editing: <V>(set: (value: V) => void) => (value: V) => void;
+}

@@ -24,6 +24,7 @@ export * from './extension-root';
 export * from './button';
 export * from './field';
 export * from './field-group';
+export * from './preset-chips';
 export * from './text-input';
 export * from './text-area';
 export * from './number-input';
