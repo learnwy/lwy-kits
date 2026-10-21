@@ -9,6 +9,8 @@ export type ConnCallback = (ok: boolean, msg: string, status: ConnectionStatus) 
 const TOKEN_KEY = kitStorageKeys.token;
 /** The placeholder token of a session whose host attaches the real one. */
 export const HOST_TOKEN = 'host';
+/** Statuses the Fetch standard gives no body: a `Response` built with one throws. */
+const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
 let session: ApiSession | undefined;
 let preferHost = false;
 
@@ -42,7 +44,10 @@ function hostedSession(): ApiSession | undefined {
       headers,
       body: typeof init.body === 'string' ? init.body : undefined,
     });
-    return new Response(result.body, { status: result.status, headers: result.headers });
+    // Both hosts send `''` for an empty answer (the wire's `body` is a required string), and
+    // `Response` refuses any body, even an empty one, for a null-body status.
+    const body = NULL_BODY_STATUSES.has(result.status) ? null : result.body;
+    return new Response(body, { status: result.status, headers: result.headers });
   };
   return new ApiSession(HOST_TOKEN, () => {}, send);
 }

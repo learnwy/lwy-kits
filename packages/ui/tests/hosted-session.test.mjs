@@ -38,6 +38,9 @@ const server = (() => {
       presentation: () => ({}),
       call: async (path, init) => {
         calls.push({ path, init });
+        // Both hosts answer an empty body as `''` (the wire's `body` is a required string).
+        if (init.method === 'PUT' || init.method === 'DELETE')
+          return { status: 204, headers: {}, body: '' };
         return { status: 200, headers: { 'content-type': 'application/json' }, body: '{"ok":1}' };
       },
       storeGet: async (key) => store.get(key),
@@ -94,7 +97,9 @@ const loader = await createSsrLoader({
 });
 after(() => loader.close());
 const { HOST_TOKEN, getToken } = await loader.load('/src/hooks/use-api/index.ts');
-const { useResource } = await loader.load('/src/hooks/use-resource/index.ts');
+const { useResource, sendJson } = await loader.load('/src/hooks/use-resource/index.ts');
+const { useApi } = await loader.load('/src/hooks/use-api/index.ts');
+const { useMutation } = await loader.load('/src/hooks/use-mutation/index.ts');
 const { defineStorageKeys, useLocalStorageValue } = await loader.load(
   '/src/hooks/use-local-storage/index.ts',
 );
@@ -132,6 +137,37 @@ test('a framed page reads through host.call by default and never reads the token
     'the host attaches the scoped token; the page sends none',
   );
   assert.equal(storageReads.includes('lwy-token'), false, 'the token key is never read');
+  await act(async () => root.unmount());
+});
+
+test('a framed 204 write resolves as success, not as no response', async () => {
+  let api;
+  let mutation;
+  function Probe() {
+    api = useApi();
+    mutation = useMutation((input, { api: request }) =>
+      sendJson(request, 'PUT', '/api/fixture/item', input),
+    );
+    return null;
+  }
+  const root = await render(Probe);
+  let outcome;
+  await act(async () => {
+    outcome = await mutation.run({ name: 'a' });
+  });
+  assert.equal(outcome.status, 'ok', `a 204 PUT succeeds (${JSON.stringify(outcome)})`);
+  assert.equal(outcome.result, undefined);
+  const response = await api('/api/fixture/item', { method: 'DELETE' });
+  assert.equal(response.status, 204);
+  assert.equal(response.ok, true);
+  assert.equal(await response.text(), '');
+  assert.deepEqual(
+    calls.slice(-2).map((call) => [call.init.method, call.path]),
+    [
+      ['PUT', '/api/fixture/item'],
+      ['DELETE', '/api/fixture/item'],
+    ],
+  );
   await act(async () => root.unmount());
 });
 
