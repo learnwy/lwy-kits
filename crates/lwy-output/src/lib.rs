@@ -16,6 +16,7 @@
 //! - `settings` -- [`Mode`] and [`Settings`]
 //! - `level`    -- [`Level`] and its human and JSON spellings
 //! - `output`   -- [`Output`], the writer
+//! - `text`     -- [`Table`], dependency-free aligned text layout
 //! - `capture`  -- [`Capture`], an in-memory pair of streams for tests
 
 #![deny(missing_docs)]
@@ -24,8 +25,10 @@ mod capture;
 mod level;
 mod output;
 mod settings;
+mod text;
 
 pub use capture::Capture;
 pub use level::Level;
 pub use output::Output;
 pub use settings::{Mode, Settings};
+pub use text::Table;
