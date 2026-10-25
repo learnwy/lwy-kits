@@ -19,6 +19,7 @@
 
 #![deny(missing_docs)]
 
+pub mod semantic;
 pub mod bundle;
 pub mod model;
 pub mod naming;
