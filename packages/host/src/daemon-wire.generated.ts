@@ -221,6 +221,8 @@ export const navGroupValues = [
   'learn',
   /** Work tasks and evidence. */
   'work',
+  /** Read-only review of code in registered projects. */
+  'review',
   /** Runtime state: events, schedules, services. */
   'runtime',
   /** Developer tools. */

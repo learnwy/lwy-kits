@@ -19,6 +19,8 @@ export function groupIcon(id: string): IconName {
       return Icons.Entities;
     case 'work':
       return Icons.Reports;
+    case 'review':
+      return Icons.Check;
     case 'runtime':
       return Icons.Events;
     case 'tools':
