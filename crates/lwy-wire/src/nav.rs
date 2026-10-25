@@ -18,6 +18,8 @@ pub enum NavGroup {
     Learn,
     /// Work tasks and evidence.
     Work,
+    /// Read-only review of code in registered projects.
+    Review,
     /// Runtime state: events, schedules, services.
     Runtime,
     /// Developer tools.
@@ -36,11 +38,12 @@ pub enum NavGroup {
 
 impl NavGroup {
     /// Navigation order of the groups, shared by every client.
-    pub const ORDER: [NavGroup; 11] = [
+    pub const ORDER: [NavGroup; 12] = [
         NavGroup::Dashboard,
         NavGroup::Manage,
         NavGroup::Learn,
         NavGroup::Work,
+        NavGroup::Review,
         NavGroup::Runtime,
         NavGroup::Tools,
         NavGroup::Design,
@@ -57,6 +60,7 @@ impl NavGroup {
             NavGroup::Manage => "manage",
             NavGroup::Learn => "learn",
             NavGroup::Work => "work",
+            NavGroup::Review => "review",
             NavGroup::Runtime => "runtime",
             NavGroup::Tools => "tools",
             NavGroup::Design => "design",
