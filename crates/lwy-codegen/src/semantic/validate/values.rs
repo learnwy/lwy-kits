@@ -3,9 +3,10 @@ use super::{RenderRejected, ValidationIssue, invalid};
 use crate::semantic::{graph::*, request::*};
 pub(crate) fn ident(s: &str) -> bool {
     let mut chars = s.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+    s != "_"
+        && chars
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 pub(crate) fn ascii_id(s: &str) -> bool {

@@ -6,12 +6,15 @@ pub(super) fn validate(
     nodes: &BTreeMap<TypeId, &TypeNode>,
     budget: &mut Budget,
 ) -> Result<(), RenderRejected> {
-    let edges: BTreeMap<_, _> = nodes
-        .iter()
-        .map(|(id, n)| (*id, n.shape.references()))
-        .collect();
+    let mut edges = BTreeMap::new();
+    for (id, node) in nodes {
+        budget.charge(1)?;
+        let refs = budget.references(&node.shape)?;
+        edges.insert(*id, refs);
+    }
     let mut reverse: BTreeMap<TypeId, Vec<TypeId>> = BTreeMap::new();
     for (id, refs) in &edges {
+        budget.charge(refs.len())?;
         for dep in refs {
             reverse.entry(*dep).or_default().push(*id);
         }
@@ -29,19 +32,28 @@ pub(super) fn validate(
             if !seen.insert(id) {
                 continue;
             }
+            budget.charge(edges[&id].len())?;
             stack.push((id, true));
             stack.extend(edges[&id].iter().rev().map(|dep| (*dep, false)));
         }
     }
     let mut inhabited = BTreeSet::new();
+    budget.charge(nodes.len())?;
     let mut queue: VecDeque<_> = nodes.keys().copied().collect();
     while let Some(id) = queue.pop_front() {
-        budget.charge(1 + edges[&id].len())?;
-        if inhabited.contains(&id) || !has_base(&nodes[&id].shape, &inhabited) {
+        budget.charge(1)?;
+        if inhabited.contains(&id) {
+            continue;
+        }
+        budget.charge(edges[&id].len())?;
+        budget.charge(nodes[&id].shape.reference_groups_len())?;
+        if !has_base(&nodes[&id].shape, &inhabited) {
             continue;
         }
         inhabited.insert(id);
-        queue.extend(reverse.get(&id).into_iter().flatten().copied());
+        let dependents = reverse.get(&id).map_or(&[][..], Vec::as_slice);
+        budget.charge(dependents.len())?;
+        queue.extend(dependents.iter().copied());
     }
     seen.clear();
     for id in order.into_iter().rev() {
@@ -55,8 +67,13 @@ pub(super) fn validate(
             if !seen.insert(id) {
                 continue;
             }
+            let dependents = reverse.get(&id).map_or(&[][..], Vec::as_slice);
+            budget.charge(dependents.len())?;
             component.push(id);
-            stack.extend(reverse.get(&id).into_iter().flatten().copied());
+            stack.extend(dependents.iter().copied());
+        }
+        if component.len() == 1 {
+            budget.charge(edges[&id].len())?;
         }
         if component.len() == 1 && !edges[&id].contains(&id) {
             continue;

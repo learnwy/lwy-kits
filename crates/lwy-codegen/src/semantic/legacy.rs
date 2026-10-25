@@ -35,15 +35,12 @@ pub(crate) fn check_node(
         }
         List(_) | Nullable(_) => true,
         Map { key, .. } => matches!(nodes[key].shape, Scalar(ScalarKind::String)),
-        Record { .. } | Union { .. } => {
-            let fields: Vec<_> = n.shape.field_groups().into_iter().flatten().collect();
-            fields.iter().all(|f| {
-                f.visibility == Visibility::Public
-                    && f.name == f.wire_name
-                    && !(f.optional
-                        && matches!(nodes[&f.ty].shape, Nullable(_) | Scalar(ScalarKind::Json)))
-            })
-        }
+        Record { .. } | Union { .. } => n.shape.field_groups_iter().flatten().all(|f| {
+            f.visibility == Visibility::Public
+                && f.name == f.wire_name
+                && !(f.optional
+                    && matches!(nodes[&f.ty].shape, Nullable(_) | Scalar(ScalarKind::Json)))
+        }),
         Enum { cases, .. } => cases
             .iter()
             .all(|c| c.constructor_visibility == Visibility::Public && c.name == c.wire_name),
@@ -212,10 +209,9 @@ pub(crate) fn check_graph(
         if !active.insert(id) {
             return Err(lossy(nodes[&id]));
         }
+        let refs = budget.references(&nodes[&id].shape)?;
         check_node(nodes[&id], nodes)?;
         stack.push((id, true));
-        let refs = nodes[&id].shape.references();
-        budget.charge(refs.len())?;
         stack.extend(refs.into_iter().map(|t| (t, false)));
     }
     Ok(())

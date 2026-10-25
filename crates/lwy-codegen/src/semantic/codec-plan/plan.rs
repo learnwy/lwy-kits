@@ -78,6 +78,10 @@ pub(crate) fn plan(
         let mut definitions = BTreeMap::new();
         for id in reachable {
             budget.charge(1)?;
+            budget.admit_payload_references(&nodes[&id].shape)?;
+            if let TypeShape::Enum { cases, .. } = &nodes[&id].shape {
+                budget.charge(cases.len())?;
+            }
             definitions.insert(ids[&id], project(nodes[&id], &ids, nodes)?);
         }
         result.push(CodecPlan {
@@ -158,8 +162,7 @@ fn reachable(
             }
             _ => {}
         }
-        let children = node.shape.payload_references();
-        budget.charge(children.len())?;
+        let children = budget.payload_references(&node.shape)?;
         pending.extend(children);
     }
     Ok(seen)

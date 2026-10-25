@@ -24,6 +24,8 @@ pub(super) fn validate<'a>(
         )?;
         require(origins.contains(&node.origin), ValidationIssue::Origin)?;
         if let Some(i) = node.shape.identity() {
+            budget.charge(i.type_arguments.len())?;
+            budget.charge(i.const_arguments.len())?;
             require(symbol(&i.declaration), ValidationIssue::Identity)?;
             require(identities.insert(i), ValidationIssue::Specialization)?;
             let arity = (i.type_arguments.len(), i.const_arguments.len());
@@ -64,8 +66,7 @@ pub(super) fn validate<'a>(
         require(roots.insert(id), ValidationIssue::DuplicateType)?;
     }
     for node in nodes.values() {
-        let refs = node.shape.references();
-        budget.charge(refs.len())?;
+        let refs = budget.references(&node.shape)?;
         require(
             refs.iter().all(|id| nodes.contains_key(id)),
             ValidationIssue::DanglingType,
@@ -82,7 +83,7 @@ fn validate_shape(
     budget: &mut Budget,
 ) -> Result<(), RenderRejected> {
     use TypeShape::*;
-    for fields in node.shape.field_groups() {
+    for fields in node.shape.field_groups_iter() {
         let mut names = BTreeSet::new();
         let mut wires = BTreeSet::new();
         budget.charge(fields.len())?;
@@ -227,8 +228,7 @@ fn validate_shape(
                         Some(node.origin),
                     ));
                 }
-                let payload = s.payload_references();
-                budget.charge(payload.len())?;
+                let payload = budget.payload_references(s)?;
                 pending.extend(payload);
             }
         }

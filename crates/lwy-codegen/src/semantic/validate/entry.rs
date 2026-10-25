@@ -2,7 +2,7 @@
 use super::{context, exports, graph, helpers, origins, values, *};
 use crate::semantic::{
     codec_plan::CodecPlan,
-    graph::{TypeId, TypeNode},
+    graph::{TypeId, TypeNode, TypeShape},
     request::*,
 };
 use std::collections::BTreeMap;
@@ -41,6 +41,34 @@ impl Budget {
     }
 }
 impl Budget {
+    pub(crate) fn references(&mut self, shape: &TypeShape) -> Result<Vec<TypeId>, RenderRejected> {
+        self.admit_references(shape)?;
+        Ok(shape.references())
+    }
+    pub(crate) fn payload_references(
+        &mut self,
+        shape: &TypeShape,
+    ) -> Result<Vec<TypeId>, RenderRejected> {
+        self.admit_payload_references(shape)?;
+        Ok(shape.payload_references())
+    }
+    fn admit_references(&mut self, shape: &TypeShape) -> Result<(), RenderRejected> {
+        self.charge(shape.reference_groups_len())?;
+        let count = shape
+            .reference_count()
+            .ok_or_else(|| reject(RenderRejectCode::Limit, ValidationIssue::Steps, None))?;
+        self.charge(count)
+    }
+    pub(crate) fn admit_payload_references(
+        &mut self,
+        shape: &TypeShape,
+    ) -> Result<(), RenderRejected> {
+        self.charge(shape.reference_groups_len())?;
+        let count = shape
+            .payload_reference_count()
+            .ok_or_else(|| reject(RenderRejectCode::Limit, ValidationIssue::Steps, None))?;
+        self.charge(count)
+    }
     pub(crate) fn charge(&mut self, count: usize) -> Result<(), RenderRejected> {
         self.remaining = self
             .remaining
