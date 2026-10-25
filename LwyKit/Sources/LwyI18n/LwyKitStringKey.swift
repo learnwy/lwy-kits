@@ -107,6 +107,7 @@ public enum LwyKitStringKey: String, CaseIterable, Sendable {
     case workspaceOpenSettings = "workspace.openSettings"
     case workspaceProductivity = "workspace.productivity"
     case workspaceResearch = "workspace.research"
+    case workspaceReview = "workspace.review"
     case workspaceRuntime = "workspace.runtime"
     case workspaceSelectFeature = "workspace.selectFeature"
     case workspaceSessionHint = "workspace.sessionHint"

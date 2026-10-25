@@ -273,6 +273,8 @@ public enum NavGroup: String, Codable, CaseIterable, Sendable {
     case learn
     /// Work tasks and evidence.
     case work
+    /// Read-only review of code in registered projects.
+    case review
     /// Runtime state: events, schedules, services.
     case runtime
     /// Developer tools.

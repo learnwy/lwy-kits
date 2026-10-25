@@ -266,6 +266,7 @@ extension ClientWorkspaceView {
         case .manage: .workspaceManage
         case .learn: .workspaceLearn
         case .work: .workspaceWork
+        case .review: .workspaceReview
         case .runtime: .workspaceRuntime
         default: laterTitleKey(group)
         }
@@ -286,7 +287,7 @@ extension ClientWorkspaceView {
     /// One icon per contract group (`groupWording` in the tests); a table rather than a switch,
     /// which the complexity lint caps below the group count.
     static let icons: [NavGroup: AppIcon] = [
-        .dashboard: .grid, .manage: .settings, .learn: .learn, .work: .document, .runtime: .events,
+        .dashboard: .grid, .manage: .settings, .learn: .learn, .work: .document, .review: .check, .runtime: .events,
         .tools: .tools, .design: .palette, .productivity: .clock, .life: .sun, .device: .computer,
         .research: .search,
     ]
