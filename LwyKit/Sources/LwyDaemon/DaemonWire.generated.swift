@@ -289,6 +289,8 @@ public enum NavGroup: String, Codable, CaseIterable, Sendable {
     case device
     /// Experimental pages and tools under review before promotion into another group.
     case research
+    /// The built-in per-feature wiki pages (one menu item per active feature workspace).
+    case featureWiki = "feature-wiki"
 }
 
 /// A token scoped to one extension, minted for a host on its page's behalf.

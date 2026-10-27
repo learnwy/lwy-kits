@@ -280,6 +280,7 @@ extension ClientWorkspaceView {
         case .life: .workspaceLife
         case .device: .workspaceDevice
         case .research: .workspaceResearch
+        case .featureWiki: .workspaceFeatureWiki
         default: .layoutWorkspace
         }
     }
@@ -290,6 +291,7 @@ extension ClientWorkspaceView {
         .dashboard: .grid, .manage: .settings, .learn: .learn, .work: .document, .review: .check, .runtime: .events,
         .tools: .tools, .design: .palette, .productivity: .clock, .life: .sun, .device: .computer,
         .research: .search,
+        .featureWiki: .wiki,
     ]
 
     private static func icon(_ group: NavGroup) -> AppIcon {
