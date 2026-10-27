@@ -52,6 +52,7 @@ export const Icons = {
   Utilities: 'utilities',
   Uuid: 'uuid',
   Warning: 'warning',
+  Wiki: 'wiki',
 } as const;
 
 export type IconName = (typeof Icons)[keyof typeof Icons];

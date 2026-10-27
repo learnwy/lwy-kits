@@ -237,6 +237,8 @@ export const navGroupValues = [
   'device',
   /** Experimental pages and tools under review before promotion into another group. */
   'research',
+  /** The built-in per-feature wiki pages (one menu item per active feature workspace). */
+  'feature-wiki',
 ] as const;
 /** A navigation group, in navigation order. */
 export type NavGroup = (typeof navGroupValues)[number];
