@@ -76,7 +76,8 @@
     { "id": "url", "glyph": "link", "sfSymbol": "link" },
     { "id": "utilities", "glyph": "wrench", "sfSymbol": "wrench.and.screwdriver" },
     { "id": "uuid", "glyph": "fingerprint", "sfSymbol": "key" },
-    { "id": "warning", "glyph": "triangle-alert", "sfSymbol": "exclamationmark.triangle.fill" }
+    { "id": "warning", "glyph": "triangle-alert", "sfSymbol": "exclamationmark.triangle.fill" },
+    { "id": "wiki", "glyph": "book-open", "sfSymbol": "books.vertical" }
   ],
   "glyphs": {
     "activity": ["M3 12h4l3-8 4 16 3-8h4"],

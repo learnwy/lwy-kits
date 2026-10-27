@@ -34,11 +34,13 @@ pub enum NavGroup {
     Device,
     /// Experimental pages and tools under review before promotion into another group.
     Research,
+    /// The built-in per-feature wiki pages (one menu item per active feature workspace).
+    FeatureWiki,
 }
 
 impl NavGroup {
     /// Navigation order of the groups, shared by every client.
-    pub const ORDER: [NavGroup; 12] = [
+    pub const ORDER: [NavGroup; 13] = [
         NavGroup::Dashboard,
         NavGroup::Manage,
         NavGroup::Learn,
@@ -51,6 +53,7 @@ impl NavGroup {
         NavGroup::Life,
         NavGroup::Device,
         NavGroup::Research,
+        NavGroup::FeatureWiki,
     ];
 
     /// The wire spelling (`manage`).
@@ -68,6 +71,7 @@ impl NavGroup {
             NavGroup::Life => "life",
             NavGroup::Device => "device",
             NavGroup::Research => "research",
+            NavGroup::FeatureWiki => "feature-wiki",
         }
     }
 
