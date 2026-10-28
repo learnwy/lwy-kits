@@ -89,6 +89,7 @@
     "workspace.extensionRegistryFailed",
     "workspace.extensionUnavailable",
     "workspace.extensionUnavailableHint",
+    "workspace.feature-wiki",
     "workspace.invalidEndpoint",
     "workspace.invalidRegistration",
     "workspace.invalidRegistrationHint",

@@ -64,6 +64,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case utilities
     case uuid
     case warning
+    case wiki
 
     public var systemImage: String {
         switch self {
@@ -126,6 +127,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .utilities: "wrench.and.screwdriver"
         case .uuid: "key"
         case .warning: "exclamationmark.triangle.fill"
+        case .wiki: "books.vertical"
         }
     }
 

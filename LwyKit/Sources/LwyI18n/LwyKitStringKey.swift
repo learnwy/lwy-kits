@@ -93,6 +93,7 @@ public enum LwyKitStringKey: String, CaseIterable, Sendable {
     case workspaceExtensionRegistryFailed = "workspace.extensionRegistryFailed"
     case workspaceExtensionUnavailable = "workspace.extensionUnavailable"
     case workspaceExtensionUnavailableHint = "workspace.extensionUnavailableHint"
+    case workspaceFeatureWiki = "workspace.feature-wiki"
     case workspaceInvalidEndpoint = "workspace.invalidEndpoint"
     case workspaceInvalidRegistration = "workspace.invalidRegistration"
     case workspaceInvalidRegistrationHint = "workspace.invalidRegistrationHint"
