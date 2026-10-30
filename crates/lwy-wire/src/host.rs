@@ -105,6 +105,8 @@ pub enum HostMessageKind {
     Reply,
     /// Host → page, unsolicited.
     Event,
+    /// Page → host: cancel one keyed daemon call.
+    Cancel,
 }
 
 /// The color mode a host asks a page to follow.
@@ -214,6 +216,9 @@ pub struct HostRequest {
     pub kind: HostMessageKind,
     /// Chosen by the page, echoed by the reply.
     pub id: u64,
+    /// Opaque document-local call identity; omitted by legacy pages/hosts.
+    #[serde(rename = "callKey", default, skip_serializing_if = "Option::is_none")]
+    pub call_key: Option<String>,
     /// The method.
     pub method: HostMethod,
     /// Positional arguments (see the module documentation).
@@ -230,6 +235,9 @@ pub struct HostReply {
     pub kind: HostMessageKind,
     /// The request's id.
     pub id: u64,
+    /// Opaque document-local call identity; omitted by legacy pages/hosts.
+    #[serde(rename = "callKey", default, skip_serializing_if = "Option::is_none")]
+    pub call_key: Option<String>,
     /// Whether the method succeeded.
     pub ok: bool,
     /// The method's result when `ok`; absent for methods without one.
@@ -250,4 +258,19 @@ pub struct HostEventMessage {
     pub kind: HostMessageKind,
     /// The event.
     pub event: HostEvent,
+}
+
+/// Page → host: cancel only the matching active daemon call in this document generation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct HostCancel {
+    /// Always `lwy.host.v1`.
+    #[serde(rename = "lwyHost")]
+    pub lwy_host: String,
+    /// Always `cancel`.
+    pub kind: HostMessageKind,
+    /// The original request id (a positive safe integer in JavaScript).
+    pub id: u64,
+    /// The original call identity, at most 80 ASCII bytes; never an HTTP field.
+    #[serde(rename = "callKey")]
+    pub call_key: String,
 }

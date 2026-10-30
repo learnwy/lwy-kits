@@ -229,3 +229,18 @@ Requirements: a Rust toolchain and `libs/standards` checked out next to this rep
 ## Versions
 
 Annotated tags `v<major>.<minor>.<patch>`. Consumers record the tag in their submodule pointer.
+
+
+## Cancel hosted daemon calls
+
+`lwy.host.v1` accepts an additive `cancel` message with the original request `id` and
+`callKey`. Keys are opaque, at most 80 printable ASCII bytes, and never HTTP fields or stored
+identities. Updated hosts echo the optional key; legacy callers keep their existing arguments.
+Older hosts ignore cancellation and provide local reply suppression only, so remote cancellation
+requires updated web/native hosts together with the page kit.
+
+The Rust `HostCancel`, optional `HostRequest.call_key` / `HostReply.call_key`, and
+`HostMessageKind::Cancel` generate the corresponding TypeScript and Swift shapes and parity
+fixtures. Unknown/completed cancels start no work. Hosts validate positive JavaScript-safe ids,
+match keys within the admitted document generation, and preserve the execution cap across
+replacement generations. A cancel is one-way and has no result or acknowledgement.

@@ -14,11 +14,11 @@
 use crate::{
     ErrorBody, ErrorCode, ExtensionEntry, ExtensionEvent, ExtensionEventType,
     ExtensionFeatureEntry, ExtensionService, ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi,
-    HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent, HostDownloadOutcome, HostEvent,
-    HostEventMessage, HostMessageKind, HostMethod, HostMode, HostPresentation, HostReply,
-    HostRequest, Menu, NavGroup, OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_MENU, OFFLINE_CACHE_REGISTRY,
-    OFFLINE_CACHE_ROOT, OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths, RecordEntry,
-    RecordListing, ScopedToken, StreamTicket,
+    HOST_PROTOCOL, HostCallInit, HostCallResult, HostCancel, HostContent, HostDownloadOutcome,
+    HostEvent, HostEventMessage, HostMessageKind, HostMethod, HostMode, HostPresentation,
+    HostReply, HostRequest, Menu, NavGroup, OFFLINE_CACHE_BUNDLES, OFFLINE_CACHE_MENU,
+    OFFLINE_CACHE_REGISTRY, OFFLINE_CACHE_ROOT, OFFLINE_CACHE_STAGING_PREFIX, OfflineCachePaths,
+    RecordEntry, RecordListing, ScopedToken, StreamTicket,
 };
 use lwy_codegen::Bundle;
 use serde_json::json;
@@ -149,6 +149,7 @@ pub fn host() -> Bundle {
         lwy_host: HOST_PROTOCOL.into(),
         kind: HostMessageKind::Request,
         id,
+        call_key: None,
         method,
         args,
     };
@@ -166,10 +167,27 @@ pub fn host() -> Bundle {
         .add::<HostContent>()
         .add::<HostDownloadOutcome>()
         .add::<HostEvent>()
+        .add::<HostCancel>()
         .add::<HostRequest>()
         .add::<HostReply>()
         .add::<HostEventMessage>()
         .fixture("methods", &HostMethod::ALL)
+        .fixture(
+            "cancel",
+            &HostCancel {
+                lwy_host: HOST_PROTOCOL.into(),
+                kind: HostMessageKind::Cancel,
+                id: 7,
+                call_key: "synthetic-document:7".into(),
+            },
+        )
+        .fixture(
+            "cancellableCallRequest",
+            &HostRequest {
+                call_key: Some("synthetic-document:7".into()),
+                ..request(7, HostMethod::Call, vec![json!("/api/example"), json!({})])
+            },
+        )
         .fixture(
             "presentation",
             &HostPresentation {
@@ -249,6 +267,7 @@ pub fn host() -> Bundle {
                 lwy_host: HOST_PROTOCOL.into(),
                 kind: HostMessageKind::Reply,
                 id: 11,
+                call_key: None,
                 ok: true,
                 result: Some(serde_json::to_value(HostDownloadOutcome::Saved).expect("serializes")),
                 error: None,
@@ -260,6 +279,7 @@ pub fn host() -> Bundle {
                 lwy_host: HOST_PROTOCOL.into(),
                 kind: HostMessageKind::Reply,
                 id: 7,
+                call_key: None,
                 ok: true,
                 result: Some(
                     serde_json::to_value(HostCallResult {
@@ -278,6 +298,7 @@ pub fn host() -> Bundle {
                 lwy_host: HOST_PROTOCOL.into(),
                 kind: HostMessageKind::Reply,
                 id: 9,
+                call_key: None,
                 ok: false,
                 result: None,
                 error: Some("unknown host method".into()),

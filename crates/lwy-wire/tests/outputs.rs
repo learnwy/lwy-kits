@@ -3,9 +3,9 @@
 
 use lwy_codegen::Decl;
 use lwy_wire::{
-    ErrorBody, ExtensionEntry, ExtensionEvent, ExtensionSnapshot, HostEventMessage, HostMethod,
-    HostReply, HostRequest, Menu, NavGroup, OfflineCachePaths, Output, RecordListing, ScopedToken,
-    StreamTicket, bundles,
+    ErrorBody, ExtensionEntry, ExtensionEvent, ExtensionSnapshot, HostCancel, HostEventMessage,
+    HostMethod, HostReply, HostRequest, Menu, NavGroup, OfflineCachePaths, Output, RecordListing,
+    ScopedToken, StreamTicket, bundles,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -46,6 +46,8 @@ fn fixtures_decode_as_their_contract_types() {
     let host: Value = serde_json::from_str(&Output::HostFixtures.render()).unwrap();
     round_trip::<Vec<HostMethod>>(&host, "methods");
     round_trip::<HostRequest>(&host, "callRequest");
+    round_trip::<HostRequest>(&host, "cancellableCallRequest");
+    round_trip::<HostCancel>(&host, "cancel");
     round_trip::<HostRequest>(&host, "storeSetRequest");
     round_trip::<HostRequest>(&host, "clipboardRequest");
     round_trip::<HostRequest>(&host, "downloadRequest");

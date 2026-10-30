@@ -39,7 +39,7 @@ pub use extensions::{
     ExtensionSnapshot, ExtensionSnapshotFile, FeatureUi, ScopedToken, StreamTicket,
 };
 pub use host::{
-    HOST_CONTENT_MAX_BYTES, HOST_PROTOCOL, HostCallInit, HostCallResult, HostContent,
+    HOST_CONTENT_MAX_BYTES, HOST_PROTOCOL, HostCallInit, HostCallResult, HostCancel, HostContent,
     HostDownloadOutcome, HostEvent, HostEventMessage, HostMessageKind, HostMethod, HostMode,
     HostPresentation, HostReply, HostRequest,
 };
