@@ -13,6 +13,9 @@ import { createServer } from 'vite';
 // opaque-origin frame and its parent.
 const listeners = new Set();
 const calls = [];
+let heldRequest;
+let heldEntered;
+let heldStopped;
 const store = new Map([['lwy-fixture-prefs', { zones: ['UTC'] }]]);
 const storeWrites = [];
 const parent = {
@@ -36,7 +39,14 @@ const server = (() => {
     },
     {
       presentation: () => ({}),
-      call: async (path, init) => {
+      call: async (path, init, context) => {
+        if (path.includes('/api/hosted-held')) {
+          context.signal.addEventListener('abort', () => heldStopped(), { once: true });
+          heldEntered();
+          return await new Promise((resolve) => {
+            heldRequest = resolve;
+          });
+        }
         calls.push({ path, init });
         // Both hosts answer an empty body as `''` (the wire's `body` is a required string).
         if (init.method === 'PUT' || init.method === 'DELETE')
@@ -198,5 +208,29 @@ test('a framed page keeps its values in the host store under the same keys', asy
     [],
     'neither the page values nor the token go through local storage',
   );
+  await act(async () => root.unmount());
+});
+
+test('hosted useApi forwards its AbortSignal through the actual shared host', async () => {
+  let api;
+  function Probe() {
+    api = useApi();
+    return null;
+  }
+  const entered = new Promise((resolve) => {
+    heldEntered = resolve;
+  });
+  const stopped = new Promise((resolve) => {
+    heldStopped = resolve;
+  });
+  const root = await render(Probe);
+  const controller = new AbortController();
+  const request = api('/api/hosted-held', { signal: controller.signal });
+  const rejected = assert.rejects(request, { name: 'AbortError' });
+  await entered;
+  controller.abort();
+  await rejected;
+  await stopped;
+  heldRequest({ status: 200, headers: {}, body: 'obsolete' });
   await act(async () => root.unmount());
 });

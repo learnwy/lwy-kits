@@ -78,8 +78,9 @@ test('Rust-emitted requests reach the right handler with the right arguments', a
   deliver(fixtures.clipboardRequest);
   deliver(fixtures.downloadRequest);
   await settle();
+  assert.ok(log[0][3].signal instanceof AbortSignal);
   assert.deepEqual(log, [
-    ['call', ...fixtures.callRequest.args],
+    ['call', ...fixtures.callRequest.args, { signal: log[0][3].signal }],
     ['store.set', ...fixtures.storeSetRequest.args],
     ['clipboard.write', ...fixtures.clipboardRequest.args],
     ['download', ...fixtures.downloadRequest.args],

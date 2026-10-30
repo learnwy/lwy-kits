@@ -33,7 +33,7 @@ function fakeWindow(name) {
   return win;
 }
 
-function useWindow(win) {
+function installWindow(win) {
   Object.defineProperty(globalThis, 'window', { value: win, configurable: true });
 }
 
@@ -43,7 +43,7 @@ test('a framed page posts to its parent with target * and accepts replies only f
   const parent = fakeWindow('app');
   const page = fakeWindow('page');
   page.parent = parent;
-  useWindow(page);
+  installWindow(page);
   assert.equal(isFramed(), true);
   const host = connectHost({ timeoutMs: 200 });
   const reply = host.presentation();
@@ -68,7 +68,7 @@ test('a framed page posts to its parent with target * and accepts replies only f
 test('a top-level page has no host', () => {
   const page = fakeWindow('page');
   page.parent = page;
-  useWindow(page);
+  installWindow(page);
   assert.equal(isFramed(), false);
   assert.throws(() => connectHost(), /not embedded/);
 });
@@ -104,10 +104,10 @@ test('hostPresence names what hosts a window: a native bridge first, then a pare
 test('the shell answers only its sandboxed frame, at the opaque origin, with target *', async () => {
   const shell = fakeWindow('app');
   const frameWindow = fakeWindow('frame');
-  useWindow(shell);
+  installWindow(shell);
   const calls = [];
   const served = serveHostInIframe(
-    { contentWindow: frameWindow },
+    Object.assign(new EventTarget(), { contentWindow: frameWindow }),
     {
       presentation: () => ({ mode: 'light' }),
       call: async (path) => {
@@ -142,9 +142,9 @@ test('the shell answers only its sandboxed frame, at the opaque origin, with tar
 test('a same-origin frame is still served at its named origin', async () => {
   const shell = fakeWindow('app');
   const frameWindow = fakeWindow('frame');
-  useWindow(shell);
+  installWindow(shell);
   serveHostInIframe(
-    { contentWindow: frameWindow },
+    Object.assign(new EventTarget(), { contentWindow: frameWindow }),
     { presentation: () => ({ mode: 'light' }) },
     'http://daemon.invalid',
   );
@@ -160,4 +160,134 @@ test('a same-origin frame is still served at its named origin', async () => {
   await tick();
   assert.equal(frameWindow.posted.length, 1);
   assert.equal(frameWindow.posted[0].target, 'http://daemon.invalid');
+});
+
+test('new-document requests posted before load survive that load and retire the old document', async () => {
+  const shell = fakeWindow('shell');
+  installWindow(shell);
+  const frameWindow = fakeWindow('frame');
+  const frame = Object.assign(new EventTarget(), { contentWindow: frameWindow });
+  let oldSignal;
+  let release;
+  const served = serveHostInIframe(
+    frame,
+    {
+      call: async (path, _init, context) => {
+        if (path === '/api/old') {
+          oldSignal = context.signal;
+          return await new Promise((resolve) => {
+            release = resolve;
+          });
+        }
+        return { status: 200, headers: {}, body: 'current' };
+      },
+    },
+    OPAQUE_ORIGIN,
+  );
+  const request = (key, path) =>
+    shell.receive(
+      {
+        lwyHost: HOST_PROTOCOL,
+        kind: 'request',
+        id: 1,
+        callKey: key,
+        method: 'call',
+        args: [path, {}],
+      },
+      frameWindow,
+      OPAQUE_ORIGIN,
+    );
+  request('old:1', '/api/old');
+  frame.dispatchEvent(new Event('load'));
+  assert.equal(oldSignal.aborted, false);
+  request('new:1', '/api/new');
+  frame.dispatchEvent(new Event('load'));
+  assert.equal(oldSignal.aborted, true);
+  await tick();
+  assert.equal(
+    frameWindow.posted.some(
+      ({ data }) => data.callKey === 'new:1' && data.result?.body === 'current',
+    ),
+    true,
+  );
+  release({ status: 200, headers: {}, body: 'obsolete' });
+  await tick();
+  assert.equal(
+    frameWindow.posted.some(({ data }) => data.callKey === 'old:1'),
+    false,
+  );
+  served.close();
+});
+
+test('hosted calls use cryptographic random bytes when randomUUID is unavailable', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  let draws = 0;
+  Object.defineProperty(globalThis, 'crypto', {
+    configurable: true,
+    value: {
+      getRandomValues(bytes) {
+        draws++;
+        bytes.fill(draws);
+        return bytes;
+      },
+    },
+  });
+  const parent = fakeWindow('http-parent');
+  const page = fakeWindow('http-page');
+  page.parent = parent;
+  installWindow(page);
+  try {
+    const keys = [];
+    for (const path of ['/api/one', '/api/two']) {
+      const host = connectHost();
+      const result = host.call(path);
+      const request = parent.posted.at(-1).data;
+      keys.push(request.callKey);
+      assert.match(request.callKey, /^[0-9a-f]{32}:1$/);
+      page.receive(
+        {
+          lwyHost: HOST_PROTOCOL,
+          kind: 'reply',
+          id: request.id,
+          callKey: request.callKey,
+          ok: true,
+          result: { status: 200, headers: {}, body: path },
+        },
+        parent,
+        'http://insecure.test',
+      );
+      assert.equal((await result).body, path);
+      host.close();
+    }
+    assert.notEqual(keys[0], keys[1]);
+    assert.equal(draws, 2);
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', original);
+  }
+});
+
+test('missing or failed cryptographic entropy rejects daemon calls without sending a weak identity', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  for (const crypto of [
+    {},
+    {
+      getRandomValues() {
+        throw new Error('synthetic entropy unavailable');
+      },
+    },
+  ]) {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: crypto });
+    const parent = fakeWindow('parent');
+    const page = fakeWindow('page');
+    page.parent = parent;
+    installWindow(page);
+    try {
+      const host = connectHost();
+      await assert.rejects(host.call('/api/private'), /invalid host call identity/);
+      assert.deepEqual(parent.posted, []);
+      host.close();
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', original);
+    }
+  }
 });

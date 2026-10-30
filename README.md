@@ -505,3 +505,38 @@ Publish in dependency order (presentation, host, ui), which `make publish` does;
 version, and the release script never pushes. The JavaScript in `dist/` has no source maps and
 none of esbuild's `// src/…` module path comments; the dist check rejects either. There is no CI
 publish: the gate needs the private sibling checkouts (`../standards`, `../design`).
+
+
+## Cancel hosted daemon calls
+
+`lwy.host.v1` accepts an additive `cancel` message with the original request `id` and
+`callKey`. Keys are opaque, at most 80 printable ASCII bytes, and never HTTP fields or stored
+identities. Updated hosts echo the optional key; legacy callers keep their existing arguments.
+Older hosts ignore cancellation and provide local reply suppression only, so remote cancellation
+requires updated web/native hosts together with the page kit.
+
+`Host.call(path, init, { signal })` keeps the signal local. Browser adapters supply a
+per-document key factory; low-level `createHostClient` users opting into cancellation inject
+`callKey(id)`. `HostHandlers.call` receives optional `{ signal }` context and forwards that
+signal through fetch and response-body consumption. `useApi` does this forwarding automatically.
+
+Share one `createHostCallOwner()` above document/component replacement and pass it into
+`createHostServer` or `serveHostInIframe`. The default cap is 64 executing calls and cancellation
+deadline 60 seconds. Retiring a document aborts delivery immediately; cancelled noncooperative
+handlers keep their charges until actual settlement. New generations share that cap. Close the
+owner only at final attachment shutdown; a closed owner never reopens. No cancellation rolls
+back completed HTTP effects. Pending keys, listeners and timers are removed on settlement.
+
+The browser adapter's document keys use `<opaque document nonce>:<request id>`. It retires the
+old generation when that nonce changes, including when a new document posts before its load
+event. The later load preserves already-admitted new-document calls. Other low-level key forms
+retain legacy load handling; they do not establish browser document-generation identity.
+
+Document nonces use 16 bytes from `crypto.getRandomValues`, encoded as 32 hexadecimal
+characters through the presentation byte encoder. This preserves established insecure HTTP
+origins: the [Web Crypto interface](https://www.w3.org/TR/webcrypto/#crypto-interface) places
+`randomUUID` behind `SecureContext` while leaving `getRandomValues` available, and its
+[getRandomValues algorithm](https://www.w3.org/TR/webcrypto/#Crypto-method-getRandomValues)
+requires cryptographically secure bytes. There is no weak randomness fallback. Nonce creation
+is lazy inside the hosted call-key factory; missing/failing entropy rejects the daemon call
+before sending and does not make hosted API sessions fall back to page-owned credentials.

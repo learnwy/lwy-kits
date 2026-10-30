@@ -11,6 +11,23 @@
     "clipboard.write",
     "download"
   ],
+  "cancel": {
+    "callKey": "synthetic-document:7",
+    "id": 7,
+    "kind": "cancel",
+    "lwyHost": "lwy.host.v1"
+  },
+  "cancellableCallRequest": {
+    "args": [
+      "/api/example",
+      {}
+    ],
+    "callKey": "synthetic-document:7",
+    "id": 7,
+    "kind": "request",
+    "lwyHost": "lwy.host.v1",
+    "method": "call"
+  },
   "presentation": {
     "currency": "system",
     "hourCycle": "h23",

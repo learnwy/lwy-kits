@@ -1,3 +1,4 @@
+import { createHostCallOwner, type HostCallOwner, type HostCallLease } from './call-owner';
 import { checkDownloadName, checkHostContent } from './content';
 import {
   HOST_PROTOCOL,
@@ -7,36 +8,93 @@ import {
   type HostHandlers,
   type HostMethod,
 } from './types';
-import { type EventMessage, type ReplyMessage, isMethod, isWire } from './wire';
+import {
+  type EventMessage,
+  type ReplyMessage,
+  isCallId,
+  isCallKey,
+  isMethod,
+  isWire,
+} from './wire';
 
 /** The shell side: answer requests over a channel and push events. */
 export function createHostServer(
   channel: HostChannel,
   handlers: HostHandlers,
+  owner?: HostCallOwner,
 ): { emit(event: HostEvent): void; close(): void } {
-  const unsubscribe = channel.subscribe((message) => {
-    if (!isWire(message) || message.kind !== 'request') return;
-    const { id } = message;
-    const reply = (ok: boolean, result?: unknown, error?: string) => {
-      const out: ReplyMessage = { lwyHost: HOST_PROTOCOL, kind: 'reply', id, ok, result, error };
-      channel.send(out);
-    };
-    if (typeof id !== 'number' || !isMethod(message.method) || !Array.isArray(message.args)) {
-      if (typeof id === 'number') reply(false, undefined, 'unknown host method');
+  const owned = owner ?? createHostCallOwner();
+  const generation = owned.open();
+  let closed = false;
+  let unsubscribe = () => {};
+  const close = () => {
+    closed = true;
+    unsubscribe();
+    generation.close();
+    if (!owner) owned.close();
+  };
+  unsubscribe = channel.subscribe((message) => {
+    if (closed || !isWire(message)) return;
+    if (message.kind === 'cancel') {
+      if (isCallId(message.id) && isCallKey(message.callKey))
+        generation.cancel(message.id, message.callKey);
       return;
     }
-    dispatch(handlers, message.method, message.args).then(
-      (result) => reply(true, result),
-      (error: unknown) =>
-        reply(false, undefined, error instanceof Error ? error.message : String(error)),
-    );
+    if (message.kind !== 'request') return;
+    const { id, callKey } = message;
+    if (!isCallId(id)) return;
+    const reply = (ok: boolean, result?: unknown, error?: string) => {
+      if (closed) return;
+      const out: ReplyMessage = {
+        lwyHost: HOST_PROTOCOL,
+        kind: 'reply',
+        id,
+        ok,
+        result,
+        error,
+        ...(isCallKey(callKey) && message.method === 'call' ? { callKey } : {}),
+      };
+      try {
+        channel.send(out);
+      } catch {
+        close();
+      }
+    };
+    if (
+      !isMethod(message.method) ||
+      !Array.isArray(message.args) ||
+      (callKey !== undefined && (message.method !== 'call' || !isCallKey(callKey)))
+    ) {
+      reply(false, undefined, 'unknown host method');
+      return;
+    }
+    let lease: HostCallLease | undefined;
+    try {
+      if (message.method === 'call') lease = generation.begin(id, callKey);
+    } catch {
+      reply(false, undefined, 'host call unavailable');
+      return;
+    }
+    dispatch(handlers, message.method, message.args, lease?.signal)
+      .then(
+        (result) => {
+          if (!lease || lease.eligible()) reply(true, result);
+        },
+        (error: unknown) => {
+          if (!lease || lease.eligible())
+            reply(false, undefined, error instanceof Error ? error.message : String(error));
+        },
+      )
+      .finally(() => lease?.finish());
   });
+  if (closed) unsubscribe();
   return {
     emit(event) {
+      if (closed) return;
       const out: EventMessage = { lwyHost: HOST_PROTOCOL, kind: 'event', event };
       channel.send(out);
     },
-    close: unsubscribe,
+    close,
   };
 }
 
@@ -49,6 +107,7 @@ async function dispatch(
   handlers: HostHandlers,
   method: HostMethod,
   args: unknown[],
+  signal?: AbortSignal,
 ): Promise<unknown> {
   switch (method) {
     case 'presentation':
@@ -56,7 +115,7 @@ async function dispatch(
     case 'call': {
       const init = (args[1] ?? {}) as HostCallInit;
       if (typeof init !== 'object' || init === null) throw new Error('call init must be an object');
-      return handlers.call(str(args[0], 'path'), init);
+      return handlers.call(str(args[0], 'path'), init, signal ? { signal } : undefined);
     }
     case 'store.get':
       return handlers.storeGet(str(args[0], 'key'));

@@ -1,6 +1,6 @@
 /** Wire messages shared by the client and server halves; internal to this package. */
 
-import type { HostEventMessage, HostReply, HostRequest } from './host-wire.generated';
+import type { HostCancel, HostEventMessage, HostReply, HostRequest } from './host-wire.generated';
 import { HOST_METHODS, HOST_PROTOCOL, type HostMethod } from './types';
 
 // The generated messages type `lwyHost` and `kind` as plain fields; these narrow them to the
@@ -17,7 +17,18 @@ export interface EventMessage extends HostEventMessage {
   lwyHost: typeof HOST_PROTOCOL;
   kind: 'event';
 }
-export type WireMessage = RequestMessage | ReplyMessage | EventMessage;
+export interface CancelMessage extends HostCancel {
+  lwyHost: typeof HOST_PROTOCOL;
+  kind: 'cancel';
+}
+export type WireMessage = RequestMessage | ReplyMessage | EventMessage | CancelMessage;
+
+export function isCallId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+export function isCallKey(value: unknown): value is string {
+  return typeof value === 'string' && /^[\x21-\x7e]{1,80}$/.test(value);
+}
 
 export function isWire(value: unknown): value is WireMessage {
   return (

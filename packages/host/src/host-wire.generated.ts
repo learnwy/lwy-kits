@@ -24,6 +24,18 @@ export interface HostCallResult {
   body: string;
 }
 
+/** Page → host: cancel only the matching active daemon call in this document generation. */
+export interface HostCancel {
+  /** Always `lwy.host.v1`. */
+  lwyHost: string;
+  /** Always `cancel`. */
+  kind: HostMessageKind;
+  /** The original request id (a positive safe integer in JavaScript). */
+  id: number;
+  /** The original call identity, at most 80 ASCII bytes; never an HTTP field. */
+  callKey: string;
+}
+
 /** Content a page hands its host to copy or save: one media type, as text or as base64 bytes. */
 export interface HostContent {
   /** The media type (`text/plain`, `image/png`, `application/json`). */
@@ -73,6 +85,8 @@ export const hostMessageKindValues = [
   'reply',
   /** Host → page, unsolicited. */
   'event',
+  /** Page → host: cancel one keyed daemon call. */
+  'cancel',
 ] as const;
 /** The kind of a wire message. */
 export type HostMessageKind = (typeof hostMessageKindValues)[number];
@@ -151,6 +165,8 @@ export interface HostReply {
   id: number;
   /** Whether the method succeeded. */
   ok: boolean;
+  /** Opaque document-local call identity; omitted by legacy pages/hosts. */
+  callKey?: string;
   /** Why the method failed, when not `ok`. */
   error?: string;
   /** The method's result when `ok`; absent for methods without one. */
@@ -169,4 +185,6 @@ export interface HostRequest {
   method: HostMethod;
   /** Positional arguments (see the module documentation). */
   args: unknown[];
+  /** Opaque document-local call identity; omitted by legacy pages/hosts. */
+  callKey?: string;
 }

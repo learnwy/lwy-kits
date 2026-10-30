@@ -1,6 +1,14 @@
+import { hexFromBytes } from '@learnwy/presentation';
 import { createHostClient } from './client';
 import { createHostServer } from './server';
-import type { Host, HostEvent, HostHandlers } from './types';
+import { isCallId, isCallKey, isWire } from './wire';
+import {
+  createHostCallOwner,
+  type HostCallOwner,
+  type Host,
+  type HostEvent,
+  type HostHandlers,
+} from './types';
 
 /** The WebKit message handler name a native shell installs, and the DOM event it replies on. */
 export const WEBKIT_HANDLER = 'lwyHost';
@@ -39,6 +47,19 @@ export function connectHost(options: { timeoutMs?: number } = {}): Host & { clos
   if (typeof window === 'undefined') throw new Error('not embedded in an lwy host');
   // A native shell (a WebKit web view) comes first: it installs a message handler and delivers
   // replies as DOM events on this window.
+  let documentKey: string | undefined;
+  const clientOptions = {
+    ...options,
+    callKey: (id: number) => {
+      if (documentKey === undefined) {
+        // 128 CSPRNG bits; getRandomValues also works on established insecure HTTP origins.
+        const bytes = new Uint8Array(16);
+        globalThis.crypto.getRandomValues(bytes);
+        documentKey = hexFromBytes(bytes);
+      }
+      return `${documentKey}:${id}`;
+    },
+  };
   const native = (window as unknown as WebKitBridge).webkit?.messageHandlers?.[WEBKIT_HANDLER];
   if (native) {
     return createHostClient(
@@ -50,7 +71,7 @@ export function connectHost(options: { timeoutMs?: number } = {}): Host & { clos
           return () => window.removeEventListener(WEBKIT_EVENT, handler);
         },
       },
-      options,
+      clientOptions,
     );
   }
   if (!isFramed()) throw new Error('not embedded in an lwy host');
@@ -67,7 +88,7 @@ export function connectHost(options: { timeoutMs?: number } = {}): Host & { clos
         return () => window.removeEventListener('message', handler);
       },
     },
-    options,
+    clientOptions,
   );
 }
 
@@ -124,21 +145,78 @@ export function serveHostInIframe(
   iframe: HTMLIFrameElement,
   handlers: HostHandlers,
   origin: string,
+  owner?: HostCallOwner,
 ): { emit(event: HostEvent): void; close(): void } {
   const target = origin === OPAQUE_ORIGIN ? '*' : origin;
-  return createHostServer(
-    {
-      send: (message) => iframe.contentWindow?.postMessage(message, target),
-      subscribe(listener) {
-        const handler = (event: MessageEvent) => {
-          if (!iframe.contentWindow || event.source !== iframe.contentWindow) return;
-          if (event.origin !== origin) return;
-          listener(event.data);
-        };
-        window.addEventListener('message', handler);
-        return () => window.removeEventListener('message', handler);
+  const owned = owner ?? createHostCallOwner();
+  let receive: ((message: unknown) => void) | undefined;
+  const bind = () =>
+    createHostServer(
+      {
+        send: (message) => iframe.contentWindow?.postMessage(message, target),
+        subscribe(listener) {
+          receive = listener;
+          return () => {
+            if (receive === listener) receive = undefined;
+          };
+        },
       },
+      handlers,
+      owned,
+    );
+  let server = bind();
+  let documentKey: string | undefined;
+  let changedBeforeLoad = false;
+  let firstLoad = true;
+  const retire = () => {
+    server.close();
+    server = bind();
+  };
+  const message = (event: MessageEvent) => {
+    if (!iframe.contentWindow || event.source !== iframe.contentWindow || event.origin !== origin)
+      return;
+    const value: unknown = event.data;
+    if (
+      isWire(value) &&
+      value.kind === 'request' &&
+      value.method === 'call' &&
+      isCallId(value.id) &&
+      isCallKey(value.callKey)
+    ) {
+      // connectHost keys are <document nonce>:<id>. Other low-level keys keep legacy load handling.
+      const suffix = `:${value.id}`;
+      const nonce = value.callKey.endsWith(suffix) ? value.callKey.slice(0, -suffix.length) : '';
+      if (nonce && nonce !== documentKey) {
+        retire();
+        documentKey = nonce;
+        changedBeforeLoad = true;
+      }
+    }
+    receive?.(value);
+  };
+  const loaded = () => {
+    // A new document can post before its load event: those calls already belong to its nonce.
+    if (changedBeforeLoad) {
+      changedBeforeLoad = false;
+      firstLoad = false;
+      return;
+    }
+    if (firstLoad) {
+      firstLoad = false;
+      return;
+    }
+    retire();
+    documentKey = undefined;
+  };
+  window.addEventListener('message', message);
+  iframe.addEventListener('load', loaded);
+  return {
+    emit: (event) => server.emit(event),
+    close() {
+      window.removeEventListener('message', message);
+      iframe.removeEventListener('load', loaded);
+      server.close();
+      if (!owner) owned.close();
     },
-    handlers,
-  );
+  };
 }

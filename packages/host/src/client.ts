@@ -8,51 +8,104 @@ import {
   type HostMethod,
   type HostPresentation,
 } from './types';
-import { type RequestMessage, isWire } from './wire';
+import { type RequestMessage, isCallKey, isWire } from './wire';
 
 /** Default time a page waits for the host before a call fails. */
 export const HOST_CALL_TIMEOUT_MS = 10_000;
 
-/** The page side: a {@link Host} over a channel. */
+/** The page side. Browser adapters inject a document-local call-key factory. */
 export function createHostClient(
   channel: HostChannel,
-  options: { timeoutMs?: number } = {},
+  options: { timeoutMs?: number; callKey?: (id: number) => string } = {},
 ): Host & { close(): void } {
   const timeoutMs = options.timeoutMs ?? HOST_CALL_TIMEOUT_MS;
   let nextId = 1;
+  let closed = false;
   const pending = new Map<
     number,
-    { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: unknown }
+    {
+      key?: string;
+      settle(error?: Error, value?: unknown): void;
+      cancel(error: Error): void;
+    }
   >();
   const listeners = new Set<(event: HostEvent) => void>();
   const unsubscribe = channel.subscribe((message) => {
-    if (!isWire(message)) return;
+    if (closed || !isWire(message)) return;
     if (message.kind === 'reply') {
       const entry = pending.get(message.id);
-      if (!entry) return;
-      pending.delete(message.id);
-      clearTimeout(entry.timer as ReturnType<typeof setTimeout>);
-      if (message.ok) entry.resolve(message.result);
-      else entry.reject(new Error(message.error ?? 'host error'));
+      if (!entry || (message.callKey !== undefined && message.callKey !== entry.key)) return;
+      entry.settle(
+        message.ok ? undefined : new Error(message.error ?? 'host error'),
+        message.result,
+      );
     } else if (message.kind === 'event') {
       for (const listener of listeners) listener(message.event);
     }
   });
-  function request(method: HostMethod, args: unknown[]): Promise<unknown> {
+  function request(
+    method: HostMethod,
+    args: unknown[],
+    signal?: AbortSignal | null,
+  ): Promise<unknown> {
+    if (signal?.aborted)
+      return Promise.reject(new DOMException('The operation was aborted.', 'AbortError'));
+    if (closed) return Promise.reject(new Error('host closed'));
+    if (!Number.isSafeInteger(nextId))
+      return Promise.reject(new Error('host request ids exhausted'));
     const id = nextId++;
+    let key: string | undefined;
+    try {
+      if (method === 'call') key = options.callKey?.(id);
+      if ((key !== undefined && !isCallKey(key)) || (signal && key === undefined))
+        throw new Error('cancellable calls require a call identity');
+    } catch {
+      return Promise.reject(new Error('invalid host call identity'));
+    }
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new Error(`host did not answer ${method} within ${timeoutMs}ms`));
-      }, timeoutMs);
-      pending.set(id, { resolve, reject, timer });
-      const message: RequestMessage = { lwyHost: HOST_PROTOCOL, kind: 'request', id, method, args };
-      channel.send(message);
+      const settle = (error?: Error, value?: unknown) => {
+        if (!pending.delete(id)) return;
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', aborted);
+        if (error) reject(error);
+        else resolve(value);
+      };
+      const cancel = (error: Error) => {
+        settle(error);
+        if (key !== undefined) {
+          try {
+            channel.send({ lwyHost: HOST_PROTOCOL, kind: 'cancel', id, callKey: key });
+          } catch {
+            /* The unavailable peer cannot retain local ownership. */
+          }
+        }
+      };
+      const aborted = () => cancel(new DOMException('The operation was aborted.', 'AbortError'));
+      const timer = setTimeout(
+        () => cancel(new Error(`host did not answer ${method} within ${timeoutMs}ms`)),
+        timeoutMs,
+      );
+      pending.set(id, { key, settle, cancel });
+      signal?.addEventListener('abort', aborted, { once: true });
+      const message: RequestMessage = {
+        lwyHost: HOST_PROTOCOL,
+        kind: 'request',
+        id,
+        method,
+        args,
+        ...(key === undefined ? {} : { callKey: key }),
+      };
+      try {
+        channel.send(message);
+      } catch {
+        settle(new Error('host channel unavailable'));
+      }
     });
   }
   return {
     presentation: () => request('presentation', []) as Promise<HostPresentation>,
-    call: (path, init = {}) => request('call', [path, init]) as Promise<HostCallResult>,
+    call: (path, init = {}, control = {}) =>
+      request('call', [path, init], control.signal) as Promise<HostCallResult>,
     store: {
       get: (key) => request('store.get', [key]),
       set: (key, value) => request('store.set', [key, value]) as Promise<void>,
@@ -60,9 +113,7 @@ export function createHostClient(
     },
     notify: (title, body) => request('notify', [title, body]) as Promise<void>,
     open: (url) => request('open', [url]) as Promise<void>,
-    clipboard: {
-      write: (content) => request('clipboard.write', [content]) as Promise<void>,
-    },
+    clipboard: { write: (content) => request('clipboard.write', [content]) as Promise<void> },
     download: (name, content) =>
       request('download', [name, content]) as Promise<HostDownloadOutcome>,
     subscribe(listener) {
@@ -70,12 +121,11 @@ export function createHostClient(
       return () => listeners.delete(listener);
     },
     close() {
+      if (closed) return;
+      closed = true;
       unsubscribe();
-      for (const [id, entry] of pending) {
-        clearTimeout(entry.timer as ReturnType<typeof setTimeout>);
-        entry.reject(new Error('host closed'));
-        pending.delete(id);
-      }
+      listeners.clear();
+      for (const entry of pending.values()) entry.cancel(new Error('host closed'));
     },
   };
 }

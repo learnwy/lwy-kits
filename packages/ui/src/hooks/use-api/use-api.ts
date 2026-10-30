@@ -39,11 +39,17 @@ function hostedSession(): ApiSession | undefined {
     new Headers(init.headers).forEach((value, key) => {
       if (key.toLowerCase() !== 'authorization') headers[key] = value;
     });
-    const result = await host.call(url, {
-      method: init.method ?? 'GET',
-      headers,
-      body: typeof init.body === 'string' ? init.body : undefined,
-    });
+    const result = await host.call(
+      url,
+      {
+        method: init.method ?? 'GET',
+        headers,
+        body: typeof init.body === 'string' ? init.body : undefined,
+      },
+      {
+        signal: init.signal === undefined && input instanceof Request ? input.signal : init.signal,
+      },
+    );
     // Both hosts send `''` for an empty answer (the wire's `body` is a required string), and
     // `Response` refuses any body, even an empty one, for a null-body status.
     const body = NULL_BODY_STATUSES.has(result.status) ? null : result.body;
