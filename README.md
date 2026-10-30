@@ -108,3 +108,27 @@ LwyKit/Sources/LwyUI/LwyUI.docc --additional-symbol-graph-dir build-docc/graphs/
 `swift test` needs `cargo` for the freshness test. Versions are annotated tags
 (`v<major>.<minor>.<patch>`); a breaking change lands in two steps (add the new API, migrate
 every product, remove the old one).
+
+
+## Cancel hosted daemon calls
+
+`lwy.host.v1` accepts an additive `cancel` message with the original request `id` and
+`callKey`. Keys are opaque, at most 80 printable ASCII bytes, and never HTTP fields or stored
+identities. Updated hosts echo the optional key; legacy callers keep their existing arguments.
+Older hosts ignore cancellation and provide local reply suppression only, so remote cancellation
+requires updated web/native hosts together with the page kit.
+
+`ExtensionHostAttachment.callOwner` owns execution capacity across controllers, views and
+connections. A controller retires only its document generation on navigation or detach. A held
+handler keeps its charge until settlement; another controller sharing the attachment cannot
+refill the budget. Standalone controller services may supply their own shared `callOwner`.
+Final owner close is terminal, revokes delivery and requests cancellation without claiming to
+force a noncooperative Task to finish. The default cap is 64 executing calls; the cancellation
+deadline is 60 seconds. Actual HTTP stays in DaemonClient/DaemonTransport, whose optional
+URLSession configuration supports isolated protocol adapters without changing the default shared
+sessions. Requests from subframes cannot enter the native controller bridge.
+
+A retained native controller also reloads an unchanged page URL when connection replacement
+revoked its generation. Normal same-page updates therefore recover after a token change or
+same-origin disconnect/reconnect. The attachment execution owner remains the same: cancelled
+old calls retain capacity until actual settlement, and cannot deliver into the reloaded page.

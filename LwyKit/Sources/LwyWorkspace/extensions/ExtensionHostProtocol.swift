@@ -41,6 +41,8 @@ public enum ExtensionHostError: Error, Equatable {
 /// What a shell offers a hosted page. Store values are JSON values; `nil` is an absent key.
 @MainActor
 public protocol ExtensionHostServices: AnyObject {
+    /// Stable owner supplied by an attachment; nil for a standalone controller.
+    var callOwner: ExtensionHostCallOwner? { get }
     func presentation() -> HostPresentation
     func call(path: String, init: HostCallInit) async throws -> HostCallResult
     func storeGet(key: String) async throws -> JSONValue?
@@ -58,6 +60,7 @@ public protocol ExtensionHostServices: AnyObject {
 }
 
 public extension ExtensionHostServices {
+    var callOwner: ExtensionHostCallOwner? { nil }
     /// No events: a host without a daemon event stream.
     func events() -> AsyncStream<ExtensionEvent> { AsyncStream { $0.finish() } }
 }
@@ -74,6 +77,7 @@ public enum ExtensionHostProtocol {
         public let lwyHost: String
         public let kind: HostMessageKind
         public let id: UInt64
+        public let callKey: String?
         public let method: String
         public let args: [JSONValue]
     }
@@ -88,16 +92,24 @@ public enum ExtensionHostProtocol {
     /// The parts of a v1 request in its JSON form, or `nil` when it is not one.
     public static func request(from data: Data) -> Request? {
         guard let request = try? JSONDecoder().decode(Request.self, from: data),
-              request.lwyHost == version, request.kind == .request else { return nil }
+              request.lwyHost == version, request.kind == .request,
+              valid(id: request.id, callKey: request.callKey),
+              request.callKey == nil || request.method == "call" else { return nil }
         return request
     }
 
-    public static func reply(id: UInt64, result: JSONValue?) -> HostReply {
-        HostReply(lwyHost: version, kind: .reply, id: id, ok: true, result: result)
+    public static func reply(id: UInt64, result: JSONValue?, callKey: String? = nil) -> HostReply {
+        HostReply(lwyHost: version, kind: .reply, id: id, ok: true, callKey: callKey, result: result)
     }
 
-    public static func failure(id: UInt64, error: String) -> HostReply {
-        HostReply(lwyHost: version, kind: .reply, id: id, ok: false, error: error)
+    public static func failure(id: UInt64, error: String, callKey: String? = nil) -> HostReply {
+        HostReply(lwyHost: version, kind: .reply, id: id, ok: false, callKey: callKey, error: error)
+    }
+
+    static func valid(id: UInt64, callKey: String?) -> Bool {
+        guard id > 0, id <= 9_007_199_254_740_991 else { return false }
+        guard let callKey else { return true }
+        return !callKey.isEmpty && callKey.utf8.count <= 80 && callKey.utf8.allSatisfy { $0 >= 33 && $0 <= 126 }
     }
 
     public static func event(type: String, data: JSONValue?) -> HostEventMessage {
@@ -121,17 +133,17 @@ public enum ExtensionHostProtocol {
     @MainActor
     public static func answer(_ request: Request, services: ExtensionHostServices) async -> HostReply {
         guard let method = HostMethod(rawValue: request.method) else {
-            return failure(id: request.id, error: describe(.unknownMethod))
+            return failure(id: request.id, error: describe(.unknownMethod), callKey: request.callKey)
         }
         do {
-            return try await reply(id: request.id, result: perform(method, args: request.args, services: services))
+            return try await reply(id: request.id, result: perform(method, args: request.args, services: services), callKey: request.callKey)
         } catch let error as ExtensionHostError {
-            return failure(id: request.id, error: describe(error))
+            return failure(id: request.id, error: describe(error), callKey: request.callKey)
         } catch {
             // Any other error's own text can carry paths, URLs, or server wording: the page gets
             // a fixed phrase and the diagnostic code only.
             let code = UserFacingError(error).code ?? LwyLog.code(of: error)
-            return failure(id: request.id, error: "the host could not complete the request (\(code))")
+            return failure(id: request.id, error: "the host could not complete the request (\(code))", callKey: request.callKey)
         }
     }
 

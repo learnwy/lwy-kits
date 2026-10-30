@@ -255,11 +255,11 @@ struct HostWireParityTests {
         #expect(Set(arguments.keys) == Set(HostMethod.allCases))
         for (index, method) in HostMethod.allCases.enumerated() {
             let services = RecordingServices()
-            let message: [String: Any] = ["lwyHost": HostWire.hostProtocol, "kind": "request", "id": index,
+            let message: [String: Any] = ["lwyHost": HostWire.hostProtocol, "kind": "request", "id": index + 1,
                                           "method": method.rawValue, "args": arguments[method] ?? []]
             let reply = try #require(await ExtensionHostProtocol.dispatch(message, services: services))
             #expect(reply.ok, "\(method.rawValue) did not dispatch")
-            #expect(reply.id == UInt64(index))
+            #expect(reply.id == UInt64(index + 1))
             #expect(services.log.count == (method == .presentation ? 0 : 1), "\(method.rawValue) reached no service")
         }
     }

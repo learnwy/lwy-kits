@@ -50,6 +50,8 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
 
     /// Offline copies of static bundles, kept across connections.
     public let cache: ExtensionCache
+    /// Survives view and connection replacement; old executing calls retain capacity.
+    public let callOwner = ExtensionHostCallOwner()
 
     @ObservationIgnored private(set) var connection: ClientConnection?
     /// Scoped tokens by extension; read and dropped by the event pump (`ExtensionEventPump.swift`).
@@ -74,7 +76,10 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         if connection == nil { loadOffline() }
     }
 
+    isolated deinit { callOwner.close() }
+
     public func connectionDidChange(to connection: ClientConnection?) {
+        callOwner.retireAll()
         self.connection = connection
         // Every event stream belongs to the connection that opened it.
         for pump in eventPumps.values {
@@ -243,14 +248,20 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
                      init callInit: HostCallInit) async throws -> HostCallResult {
         guard path.hasPrefix("/api/") else { throw ExtensionHostError.refused("only /api/ paths may be called") }
         guard let connection else { throw ExtensionHostError.refused("not connected") }
+        try Task.checkCancellation()
         let reusedToken = liveToken(for: extensionID) != nil
-        let result = try await send(connection, path: path, token: scopedToken(for: extensionID), init: callInit)
+        let token = try await scopedToken(for: extensionID)
+        try Task.checkCancellation()
+        let result = try await send(connection, path: path, token: token, init: callInit)
+        try Task.checkCancellation()
         // Scoped tokens live in the daemon's memory, so a restart invalidates every cached one
         // (lwy arch/21) long before it expires here: mint once more and retry a reused token.
         guard result.status == 401, reusedToken else { return result }
         log.notice("scoped token refused; minting once more")
         tokens[extensionID] = nil
-        return try await send(connection, path: path, token: mintScopedToken(for: extensionID), init: callInit)
+        let renewed = try await mintScopedToken(for: extensionID)
+        try Task.checkCancellation()
+        return try await send(connection, path: path, token: renewed, init: callInit)
     }
 
     private func send(_ connection: ClientConnection, path: String, token: String,
@@ -271,6 +282,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         }
         let response: DaemonResponse
         do {
+            try Task.checkCancellation()
             response = try await client.send(request)
         } catch let error as DaemonClientError {
             throw ExtensionHostError.transport(Self.describe(error))
@@ -309,90 +321,5 @@ public struct ExtensionNotice: Equatable, Identifiable, Sendable {
         id = UUID()
         self.title = title
         self.body = body
-    }
-}
-
-/// `ExtensionHostServices` for one extension, backed by the attachment.
-@MainActor
-final class AttachmentHostServices: ExtensionHostServices {
-    private let extensionID: String
-    private unowned let host: ExtensionHostAttachment
-    /// Opens an admitted external link; the system browser by default.
-    var openExternal: @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser
-    /// The pasteboard and save a page's clipboard and download requests reach; the system's by default.
-    var effects = HostSystemEffects.system
-
-    init(extensionID: String, host: ExtensionHostAttachment) {
-        self.extensionID = extensionID
-        self.host = host
-    }
-
-    func presentation() -> HostPresentation {
-        let hint = host.presentation()
-        let regional = hint.regional
-        return HostPresentation(currency: regional.currency, hourCycle: regional.hourCycle.rawValue,
-                                language: hint.webLanguage, measurement: regional.measurement.rawValue,
-                                mode: HostMode(rawValue: hint.theme.rawValue), palette: hint.palette.rawValue,
-                                region: regional.region, temperature: regional.temperature.rawValue,
-                                timeZone: regional.timeZone, weekStart: regional.weekStart.rawValue)
-    }
-
-    func call(path: String, init callInit: HostCallInit) async throws -> HostCallResult {
-        try await host.call(extension: extensionID, path: path, init: callInit)
-    }
-
-    func events() -> AsyncStream<ExtensionEvent> {
-        host.events(for: extensionID)
-    }
-
-    private func storePath(_ key: String) -> String {
-        let safe = key.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? key
-        let ext = extensionID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? extensionID
-        return "/api/ext/\(ext)/store/\(safe)"
-    }
-
-    func storeGet(key: String) async throws -> JSONValue? {
-        let result = try await call(path: storePath(key), init: HostCallInit())
-        if result.status == 404 { return nil }
-        guard result.status == 200 else { throw ExtensionHostError.transport("store read failed (\(result.status))") }
-        do {
-            return try JSONDecoder().decode(JSONValue.self, from: Data(result.body.utf8))
-        } catch {
-            throw ExtensionHostError.transport("store read failed (not JSON)")
-        }
-    }
-
-    func storeSet(key: String, value: JSONValue) async throws {
-        let data = try JSONEncoder().encode(value)
-        let result = try await call(path: storePath(key), init: HostCallInit(
-            body: String(bytes: data, encoding: .utf8) ?? "null", headers: ["content-type": "application/json"],
-            method: "PUT"
-        ))
-        guard result.status == 204 else { throw ExtensionHostError.transport("store write failed (\(result.status))") }
-    }
-
-    func storeDelete(key: String) async throws {
-        let result = try await call(path: storePath(key), init: HostCallInit(method: "DELETE"))
-        guard result.status == 204 else { throw ExtensionHostError.transport("store delete failed (\(result.status))") }
-    }
-
-    func notify(title: String, body: String?) async throws {
-        host.notices.append(ExtensionNotice(title: title, body: body))
-    }
-
-    func open(url: String) async throws {
-        guard let target = URL(string: url), target.scheme?.lowercased() == "https",
-              target.host?.isEmpty == false, target.user == nil, target.password == nil else {
-            throw ExtensionHostError.refused("only public https URLs may be opened")
-        }
-        openExternal(target)
-    }
-
-    func clipboardWrite(content: HostContent) async throws {
-        try effects.writeClipboard(content)
-    }
-
-    func download(name: String, content: HostContent) async throws -> HostDownloadOutcome {
-        try await effects.save(name, content)
     }
 }

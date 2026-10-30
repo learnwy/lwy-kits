@@ -41,6 +41,25 @@ public struct HostCallResult: Codable, Equatable, Sendable {
     }
 }
 
+/// Page → host: cancel only the matching active daemon call in this document generation.
+public struct HostCancel: Codable, Equatable, Sendable {
+    /// Always `lwy.host.v1`.
+    public let lwyHost: String
+    /// Always `cancel`.
+    public let kind: HostMessageKind
+    /// The original request id (a positive safe integer in JavaScript).
+    public let id: UInt64
+    /// The original call identity, at most 80 ASCII bytes; never an HTTP field.
+    public let callKey: String
+
+    public init(lwyHost: String, kind: HostMessageKind, id: UInt64, callKey: String) {
+        self.lwyHost = lwyHost
+        self.kind = kind
+        self.id = id
+        self.callKey = callKey
+    }
+}
+
 /// Content a page hands its host to copy or save: one media type, as text or as base64 bytes.
 public struct HostContent: Codable, Equatable, Sendable {
     /// The media type (`text/plain`, `image/png`, `application/json`).
@@ -103,6 +122,8 @@ public enum HostMessageKind: String, Codable, CaseIterable, Sendable {
     case reply
     /// Host → page, unsolicited.
     case event
+    /// Page → host: cancel one keyed daemon call.
+    case cancel
 }
 
 /// The closed set of request methods.
@@ -186,16 +207,19 @@ public struct HostReply: Codable, Equatable, Sendable {
     public let id: UInt64
     /// Whether the method succeeded.
     public let ok: Bool
+    /// Opaque document-local call identity; omitted by legacy pages/hosts.
+    public let callKey: String?
     /// Why the method failed, when not `ok`.
     public let error: String?
     /// The method's result when `ok`; absent for methods without one.
     public let result: JSONValue?
 
-    public init(lwyHost: String, kind: HostMessageKind, id: UInt64, ok: Bool, error: String? = nil, result: JSONValue? = nil) {
+    public init(lwyHost: String, kind: HostMessageKind, id: UInt64, ok: Bool, callKey: String? = nil, error: String? = nil, result: JSONValue? = nil) {
         self.lwyHost = lwyHost
         self.kind = kind
         self.id = id
         self.ok = ok
+        self.callKey = callKey
         self.error = error
         self.result = result
     }
@@ -213,13 +237,16 @@ public struct HostRequest: Codable, Equatable, Sendable {
     public let method: HostMethod
     /// Positional arguments (see the module documentation).
     public let args: [JSONValue]
+    /// Opaque document-local call identity; omitted by legacy pages/hosts.
+    public let callKey: String?
 
-    public init(lwyHost: String, kind: HostMessageKind, id: UInt64, method: HostMethod, args: [JSONValue]) {
+    public init(lwyHost: String, kind: HostMessageKind, id: UInt64, method: HostMethod, args: [JSONValue], callKey: String? = nil) {
         self.lwyHost = lwyHost
         self.kind = kind
         self.id = id
         self.method = method
         self.args = args
+        self.callKey = callKey
     }
 }
 

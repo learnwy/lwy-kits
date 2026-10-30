@@ -182,3 +182,120 @@ struct WebExtensionDialogTests {
         #expect(presenter.shown.map(\.message) == ["one", "three"])
     }
 }
+
+@MainActor
+private final class RetainedConnectionFixture {
+    let daemon = ConnectionReplacementDaemon()
+    let root: URL
+    let page: URL
+    let host: ExtensionHostAttachment
+    let controller: WebExtensionController
+    let view: WKWebView
+    private var nextID = 1000
+    static let origin = URL(string: "https://fixture.invalid")!
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        page = root.appendingPathComponent("page.html")
+        try "<script>window.replyHistory=[];addEventListener('lwy-host-message',event=>replyHistory.push(event.detail));</script>"
+            .write(to: page, atomically: true, encoding: .utf8)
+        host = ExtensionHostAttachment(connection: ClientConnection(baseURL: Self.origin, token: "synthetic-A"),
+                                       cache: ExtensionCache(root: root.appendingPathComponent("cache")),
+                                       transport: daemon.transport,
+                                       streamTransport: { _ in throw URLError(.notConnectedToInternet) }, now: Date.init)
+        controller = WebExtensionController(origin: Self.origin, page: page, services: host.services(for: "fixture"), fileRoot: root)
+        view = controller.makeWebView()
+    }
+
+    func loaded() async {
+        while view.isLoading || view.url != page { await Task.yield() }
+    }
+
+    func sendHeld(_ count: Int) async throws {
+        _ = try await view.callAsyncJavaScript("""
+        for(let id=1;id<=count;id++)window.webkit.messageHandlers.lwyHost.postMessage({
+          lwyHost:'lwy.host.v1',kind:'request',id,callKey:'old:'+id,method:'call',args:['/api/held',{}]});
+        """, arguments: ["count": count], in: nil, contentWorld: .page)
+        while daemon.pending.count < count { await Task.yield() }
+    }
+
+    func call() async throws -> HostReply {
+        nextID += 1
+        let value = try await view.callAsyncJavaScript("""
+        return await new Promise(resolve=>{
+          const key='current:'+id;
+          const finish=reply=>{clearTimeout(timer);removeEventListener('lwy-host-message',answer);resolve(reply);};
+          const answer=event=>{if(event.detail.id===id&&event.detail.callKey===key)finish(event.detail);};
+          const timer=setTimeout(()=>finish({lwyHost:'lwy.host.v1',kind:'reply',id,ok:false,error:'synthetic reply timeout'}),2000);
+          addEventListener('lwy-host-message',answer);
+          window.webkit.messageHandlers.lwyHost.postMessage({lwyHost:'lwy.host.v1',kind:'request',id,callKey:key,
+            method:'call',args:['/api/current',{}]});
+        });
+        """, arguments: ["id": nextID], in: nil, contentWorld: .page)
+        let replyObject = try #require(value)
+        return try JSONDecoder().decode(HostReply.self, from: JSONSerialization.data(withJSONObject: replyObject))
+    }
+
+    func close() {
+        controller.detach(view)
+        host.callOwner.close()
+        while !daemon.pending.isEmpty { daemon.releaseFirst() }
+        try? FileManager.default.removeItem(at: root)
+    }
+}
+
+@Suite("Retained native controller recovers at the same page URL", .serialized)
+@MainActor
+struct RetainedConnectionControllerTests {
+    @Test("Credential replacement reloads the same view and suppresses its old call", .timeLimit(.minutes(1)))
+    func credentials() async throws {
+        let fixture = try RetainedConnectionFixture()
+        defer { fixture.close() }
+        await fixture.loaded()
+        #expect(try await fixture.call().ok)
+        try await fixture.sendHeld(1)
+        _ = try await fixture.view.evaluateJavaScript("window.beforeConnection='old'")
+        let owner = fixture.host.callOwner
+        fixture.host.connectionDidChange(to: ClientConnection(baseURL: RetainedConnectionFixture.origin, token: "synthetic-B"))
+        fixture.controller.apply(page: fixture.page, to: fixture.view)
+        await fixture.loaded()
+        while fixture.daemon.cancelled < 1 { await Task.yield() }
+        #expect(try await fixture.view.evaluateJavaScript("typeof window.beforeConnection") as? String == "undefined")
+        let reply = try await fixture.call()
+        try #require(reply.ok)
+        #expect(try reply.result?.decode(as: HostCallResult.self).body == "Bearer scoped-B")
+        fixture.daemon.releaseFirst()
+        #expect(try await fixture.call().ok)
+        #expect(try await fixture.view.evaluateJavaScript("replyHistory.some(reply=>reply.callKey==='old:1')") as? Bool == false)
+        #expect(fixture.host.callOwner === owner)
+        #expect(Set(fixture.daemon.mintHeaders) == Set(["Bearer synthetic-A", "Bearer synthetic-B"]))
+    }
+
+    @Test("Disconnect/reconnect cannot refill capacity held by the old same-URL controller", .timeLimit(.minutes(1)))
+    func reconnectCapacity() async throws {
+        let fixture = try RetainedConnectionFixture()
+        defer { fixture.close() }
+        await fixture.loaded()
+        #expect(try await fixture.call().ok)
+        try await fixture.sendHeld(64)
+        let owner = fixture.host.callOwner
+        fixture.host.connectionDidChange(to: nil)
+        fixture.controller.apply(page: fixture.page, to: fixture.view)
+        await fixture.loaded()
+        fixture.host.connectionDidChange(to: ClientConnection(baseURL: RetainedConnectionFixture.origin, token: "synthetic-B"))
+        fixture.controller.apply(page: fixture.page, to: fixture.view)
+        await fixture.loaded()
+        while fixture.daemon.cancelled < 64 { await Task.yield() }
+        // sendHeld left every old continuation unresolved across both connection changes.
+        let blocked = try await fixture.call()
+        #expect(!blocked.ok && blocked.error == "host call unavailable")
+        #expect(fixture.daemon.callHeaders.allSatisfy { $0 == "Bearer scoped-A" })
+        fixture.daemon.releaseFirst()
+        let recovered = try await fixture.call()
+        try #require(recovered.ok)
+        #expect(try recovered.result?.decode(as: HostCallResult.self).body == "Bearer scoped-B")
+        #expect(fixture.host.callOwner === owner)
+        #expect(try await fixture.view.evaluateJavaScript("replyHistory.some(reply=>reply.callKey?.startsWith('old:'))") as? Bool == false)
+    }
+}

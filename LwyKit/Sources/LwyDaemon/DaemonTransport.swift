@@ -24,8 +24,14 @@ public enum RedirectPolicy: Sendable {
 /// The transports a ``DaemonClient`` sends through.
 public enum DaemonTransport {
     /// URLSession without cookies, credential storage, or a cache, under `redirects`. The two
-    /// sessions are shared, so connections to the daemon are reused across requests.
-    public static func standard(redirects: RedirectPolicy = .sameOrigin) -> DaemonClient.Transport {
+    /// sessions are shared, so connections to the daemon are reused across requests. An injected
+    /// configuration owns a separate session (for isolated protocol adapters and tests).
+    public static func standard(redirects: RedirectPolicy = .sameOrigin,
+                                configuration: URLSessionConfiguration? = nil) -> DaemonClient.Transport {
+        if let configuration {
+            let owner = ConfiguredDaemonSession(makeSession(redirects, configuration: configuration))
+            return { request in try await owner.session.data(for: request) }
+        }
         let session = redirects == .sameOrigin ? sameOriginSession : refuseAllSession
         return { request in try await session.data(for: request) }
     }
@@ -130,4 +136,11 @@ final class RedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
         }
         completionHandler(request)
     }
+}
+
+/// The injected transport owns its session until its last executing closure releases it.
+private final class ConfiguredDaemonSession: Sendable {
+    let session: URLSession
+    init(_ session: URLSession) { self.session = session }
+    deinit { session.invalidateAndCancel() }
 }

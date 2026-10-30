@@ -25,6 +25,9 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     /// A cached bundle directory the page may be read from instead of the daemon (offline).
     public let fileRoot: URL?
     private let services: ExtensionHostServices
+    private let callOwner: ExtensionHostCallOwner
+    private let ownsCalls: Bool
+    private var generation: UUID
     private let onFailure: @MainActor () -> Void
     private let openExternal: @MainActor (URL) -> Void
     private let presentDialog: WebDialogPresenter
@@ -32,6 +35,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     private var dialogShown = false
     /// Forwards the daemon's events to the page while its web view is attached.
     private var eventForwarding: Task<Void, Never>?
+    private weak var attachedView: WKWebView?
 
     /// - Parameters:
     ///   - origin: The daemon base URL; only its scheme, host, and port may be navigated.
@@ -49,9 +53,19 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         self.page = page
         self.fileRoot = fileRoot
         self.services = services
+        let owner = services.callOwner ?? ExtensionHostCallOwner()
+        callOwner = owner
+        ownsCalls = services.callOwner == nil
+        generation = owner.open()
         self.onFailure = onFailure
         self.openExternal = openExternal
         self.presentDialog = presentDialog
+    }
+
+    isolated deinit {
+        callOwner.retire(generation)
+        eventForwarding?.cancel()
+        if ownsCalls { callOwner.close() }
     }
 
     /// Classifies a requested navigation.
@@ -70,24 +84,21 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
         view.uiDelegate = self
+        attachedView = view
         load(page, in: view)
-        eventForwarding?.cancel()
-        eventForwarding = Self.forwardEvents(from: services) { [weak view] script in
-            // The page closed meanwhile: the forwarding is being cancelled too.
-            guard let view else { return }
-            await Self.deliver(script, to: view, what: "event")
-        }
         return view
     }
 
-    /// Loads a new page URL (a presentation change) when it differs from the current one.
+    /// Loads a changed page, or reloads its unchanged URL when connection replacement revoked
+    /// the retained controller binding. The attachment execution budget is never replaced.
     public func apply(page next: URL, to view: WKWebView) {
-        guard next != page else { return }
+        guard next != page || !callOwner.isActive(generation) else { return }
         page = next
         load(next, in: view)
     }
 
     private func load(_ url: URL, in view: WKWebView) {
+        replaceDocument()
         if url.isFileURL, let fileRoot {
             view.loadFileURL(url, allowingReadAccessTo: fileRoot)
         } else {
@@ -103,8 +114,11 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
 
     /// Releases the handler the web view retains and stops forwarding events.
     public func detach(_ view: WKWebView) {
+        callOwner.retire(generation)
+        if ownsCalls { callOwner.close() }
         eventForwarding?.cancel()
         eventForwarding = nil
+        attachedView = nil
         view.stopLoading()
         view.navigationDelegate = nil
         view.uiDelegate = nil
@@ -121,19 +135,33 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     }
 
     public func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
         let body = message.body
         let view = message.webView
-        Task { @MainActor [services] in
-            guard let reply = await ExtensionHostProtocol.dispatch(body, services: services) else { return }
-            guard let script = Self.deliveryScript(for: reply) else {
-                log.error("host reply not serializable")
-                return
-            }
-            // The page closed meanwhile: nobody waits for the reply.
-            guard let view else { return }
+        receive(body) { [weak view] reply in
+            guard let view, let script = Self.deliveryScript(for: reply) else { return }
             await Self.deliver(script, to: view, what: "reply")
         }
     }
+
+    /// Dispatch through the stable attachment owner; exposed internally for channel tests.
+    func receive(_ body: Any, deliver: @escaping @MainActor (HostReply) async -> Void) {
+        callOwner.receive(body, generation: generation, services: services, deliver: deliver)
+    }
+
+    func replaceDocument() {
+        callOwner.retire(generation)
+        generation = callOwner.open()
+        eventForwarding?.cancel()
+        let current = generation
+        eventForwarding = Self.forwardEvents(from: services) { [weak self] script in
+            guard let self, generation == current, let view = attachedView else { return }
+            await Self.deliver(script, to: view, what: "event")
+        }
+    }
+
+    public func webView(_: WKWebView, didStartProvisionalNavigation _: WKNavigation!) { replaceDocument() }
+    public func webViewWebContentProcessDidTerminate(_: WKWebView) { callOwner.retire(generation) }
 
     private static func deliver(_ script: String, to view: WKWebView, what: String) async {
         do {
@@ -151,6 +179,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         let events = services.events()
         return Task { @MainActor in
             for await event in events {
+                guard !Task.isCancelled else { return }
                 guard let message = try? ExtensionHostProtocol.event(event),
                       let script = deliveryScript(for: message) else {
                     log.error("host event not serializable")
