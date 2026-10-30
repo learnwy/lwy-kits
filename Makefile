@@ -15,10 +15,14 @@ standards:
 		exit 1; }
 
 .PHONY: check
-check: standards file-length make-loops ## rustfmt check, Clippy with warnings denied, then the crate tests
+check: standards file-names file-length make-loops ## rustfmt check, Clippy with warnings denied, then the crate tests
 	$(CARGO) fmt --all -- --check
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 	$(CARGO) test --workspace
+
+.PHONY: file-names
+file-names: standards ## Every Rust source file has a snake_case name (lwy-standards)
+	"$(STANDARDS)/rust/file-names-check.sh"
 
 .PHONY: file-length
 file-length: standards ## Every maintained source file has at most 400 lines (lwy-standards)

@@ -7,6 +7,12 @@ license.workspace = true
 authors.workspace = true
 rust-version.workspace = true
 
+# The source file follows the snake_case file convention; the target keeps the package-aligned
+# kebab-case name consumed by `cargo run --bin lwy-i18n`.
+[[bin]]
+name = "lwy-i18n"
+path = "src/bin/lwy_i18n.rs"
+
 [lints]
 workspace = true
 

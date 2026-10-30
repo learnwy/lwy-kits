@@ -7,6 +7,12 @@ license.workspace = true
 authors.workspace = true
 rust-version.workspace = true
 
+# The source file follows the snake_case file convention; the target keeps the package-aligned
+# kebab-case name consumed by `cargo run --bin lwy-wire-gen`.
+[[bin]]
+name = "lwy-wire-gen"
+path = "src/bin/lwy_wire_gen.rs"
+
 [lints]
 workspace = true
 
