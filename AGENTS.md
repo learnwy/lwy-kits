@@ -22,6 +22,9 @@ tighten a rule or record an explicit, shrinking baseline with a comment.
 | TypeScript / JavaScript / JSON / CSS | `biome format` extending `biome/biome.json` | `biome lint --error-on-warnings` |
 | Swift | `swiftformat --lint --base-config swift/.swiftformat` | `swiftlint lint --strict` with `parent_config` pointing at `swift/.swiftlint.yml` |
 
+Rust source files are snake_case with plain `mod` declarations and the 2018 `foo.rs` + `foo/`
+layout; `rust/file-names-check.sh` and the Clippy `mod_module_files` lint enforce both.
+
 Generated files are excluded from formatters and linters; their generator and its
 committed-equals-fresh test own those bytes.
 

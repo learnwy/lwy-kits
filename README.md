@@ -37,7 +37,20 @@ equal with a substring test. Copy `rust/clippy.toml` next to the workspace `Carg
 (Clippy reads the nearest one in the manifest directory or an ancestor) and keep it equal with a
 test that compares the two files. The gate is
 `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check`.
-(`lwy/code/source/cli/tests/standards-parity.rs` is the reference implementation of these tests.)
+(`lwy/code/source/cli/tests/standards_parity.rs` is the reference implementation of these tests.)
+
+**Rust file and module layout.** Source files are snake_case (`foo_bar.rs`); declare modules
+with plain `mod foo_bar;`, never a `#[path = "..."]` bridge. A directory module uses the 2018
+layout `foo.rs` beside `foo/`, not `foo/mod.rs`; the shared Clippy preset denies
+`clippy::mod_module_files`. Kebab-case crate directories and Cargo package names are
+unaffected (they are Cargo identity, not module file names), and a bin target keeps its
+kebab-case name through an explicit `[[bin]] name/path` table even when its source file is
+snake_case. `rust/file-names-check.sh` enforces the file-name rule in every repository's
+`make check`; `rust/rename-module-files.sh` is the one-shot, dry-run-by-default migration that
+performed the family-wide alignment (it stays for the record and for other repositories, with
+`rust/rename-module-files-test.sh` covering its plans). A genuinely unavoidable `#[path]`
+(structural, such as a shared integration-test helper) is documented with its reason rather
+than worked around silently.
 
 **Host reads.** `rust/clippy.toml` disallows `std::env::{var, var_os, vars, vars_os,
 current_dir, home_dir}` and `std::time::SystemTime::now`: library code takes the environment,

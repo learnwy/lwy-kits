@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- feat(rust): adopt snake_case Rust module file names with plain `mod` declarations and the
+  2018 `foo.rs` + `foo/` layout (`clippy::mod_module_files` denied); add
+  `rust/file-names-check.sh` (+ test) as the naming ratchet and
+  `rust/rename-module-files.sh` (+ test), a dry-run-first, idempotent, collision-safe migration
+  tool; both run from `make rust-check`
 - feat(biome): `no-raw-controls.grit` also rejects a raw `<fieldset>`/`<legend>` (the kit's
   `FieldGroup`, or `PresetChips` for a row of preset buttons); with a rejected fixture
 - feat(make): `make/loop-check.sh` rejects a Makefile recipe `for` loop without `set -e` or

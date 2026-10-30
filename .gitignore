@@ -13,4 +13,6 @@ fixtures/rejected/rust-lock/target/
 fixtures/rejected/rust-lock/Cargo.lock
 fixtures/rejected/rust-allow-invalid/target/
 fixtures/rejected/rust-allow-invalid/Cargo.lock
+fixtures/rejected/rust-mod-layout/target/
+fixtures/rejected/rust-mod-layout/Cargo.lock
 .DS_Store
