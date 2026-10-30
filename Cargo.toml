@@ -39,7 +39,7 @@ axum = "0.8"
 reqwest = { version = "0.12", default-features = false }
 
 # Clippy preset from lwy-standards (`libs/standards/rust/workspace-lints.toml`), kept
-# byte-for-byte equal by `crates/lwy-fs/tests/standards-parity.rs`.
+# byte-for-byte equal by `crates/lwy-fs/tests/standards_parity.rs`.
 [workspace.lints.clippy]
 correctness = { level = "deny", priority = -1 }
 suspicious = { level = "warn", priority = -1 }
@@ -49,3 +49,4 @@ perf = { level = "warn", priority = -1 }
 print_stdout = "deny"
 print_stderr = "deny"
 dbg_macro = "deny"
+mod_module_files = "deny"

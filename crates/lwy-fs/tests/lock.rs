@@ -1,5 +1,5 @@
 //! `lwy_fs::lock`: exclusion between holders, the wait policies, and directory locks. The crash
-//! case (a killed holder) is `tests/lock-crash.rs`.
+//! case (a killed holder) is `tests/lock_crash.rs`.
 
 use lwy_fs::lock::{FileLock, LockError, Mode, Wait};
 use std::time::Duration;

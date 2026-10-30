@@ -176,5 +176,4 @@ fn char_literal_len(rest: &str) -> usize {
 }
 
 #[cfg(test)]
-#[path = "blocking_tests.rs"]
 mod tests;

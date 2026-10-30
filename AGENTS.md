@@ -47,7 +47,7 @@ Commits follow `libs/standards/git/commit-convention.md`, including the active a
 ## This repository
 
 Only Rust applies here: `make check` runs the rustfmt check, Clippy with warnings denied, and
-`cargo test --workspace` (including `crates/lwy-fs/tests/standards-parity.rs`, which keeps
+`cargo test --workspace` (including `crates/lwy-fs/tests/standards_parity.rs`, which keeps
 `rustfmt.toml` and the Clippy preset equal to `libs/standards`, and
 `crates/lwy-source-scan/tests/repository.rs`, the source scans the products also run: pinned
 collection sizes, URL-carrying request errors, fail-open parses, and temp renames or date math

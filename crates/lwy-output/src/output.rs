@@ -171,5 +171,4 @@ fn is_closed(written: &io::Result<()>) -> bool {
 }
 
 #[cfg(test)]
-#[path = "output/tests.rs"]
 mod tests;
