@@ -24,6 +24,10 @@ It is consumed by path: the composition root mounts it at `libs/rust`, next to t
 
 ## Use from a product
 
+For mandatory cancellation, independent stream caps and macOS resource/group supervision, use
+the additive `run_supervised` entry; see [lwy-proc's contract and example](crates/lwy-proc/README.md).
+Legacy process APIs retain their existing behavior.
+
 ```toml
 # The product's [workspace.dependencies]; the path is relative to its workspace root,
 # here <boundary>/code/source

@@ -11,8 +11,18 @@ mod error;
 mod limits;
 mod replace;
 mod run;
+mod cancellation;
+mod resource_limits;
+mod supervised;
+mod supervised_error;
+mod supervision;
 
+pub use cancellation::Cancellation;
 pub use error::ProcessError;
 pub use limits::{Captured, Limits, Outcome, Overflow, Stream};
 pub use replace::replace_process;
+pub use resource_limits::{CoreDumpLimit, CpuLimit, DescriptorLimit, ResourceLimits};
 pub use run::{run_bounded, run_limited};
+pub use supervised::run_supervised;
+pub use supervised_error::SupervisedError;
+pub use supervision::{GroupRssLimit, Supervision};
