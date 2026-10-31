@@ -1,0 +1,309 @@
+//! Identity values and provenance DAG checks without ambient source lookup.
+use super::{kernel::Kernel, provenance_table::table, wire_write, *};
+use crate::semantic::{graph::*, request::*};
+use TargetResourceReadErrorV1 as E;
+use std::collections::BTreeSet;
+fn ascii(value: &str, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    if value.is_empty() {
+        return Err(E::GraphInvalid);
+    }
+    for byte in value.bytes() {
+        k.unit()?;
+        if !byte.is_ascii_alphanumeric() && !b"._-/:@".contains(&byte) {
+            return Err(E::GraphInvalid);
+        }
+    }
+    Ok(())
+}
+pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    if resource.request.graph.schema != "lwy.semantic-types"
+        || resource.request.graph.major != 1
+        || resource.request.graph.minor != 0
+    {
+        return Err(E::RequestMismatch);
+    }
+    request(&resource.request, k)?;
+    k.canonical(&resource.request.module_names, |mapping| &mapping.module)?;
+    super::helper_metadata::validate(&resource.request.helper_contracts, k)?;
+    if resource.binding.request.authority.is_empty()
+        || resource.binding.request.instance.len() != 32
+    {
+        return Err(E::RequestMismatch);
+    }
+    ascii(&resource.binding.request.authority, k).map_err(|error| {
+        if error == E::Limit {
+            error
+        } else {
+            E::RequestMismatch
+        }
+    })?;
+    for byte in resource.binding.request.instance.bytes() {
+        k.unit()?;
+        if !(byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
+            return Err(E::RequestMismatch);
+        }
+    }
+    if resource.request.graph.schema != "lwy.semantic-types"
+        || resource.request.graph.major != 1
+        || resource.request.graph.minor != 0
+        || !k.equal(
+            &resource.request.graph.semantics,
+            &resource.binding.semantics,
+        )?
+    {
+        return Err(E::RequestMismatch);
+    }
+    k.canonical(&resource.binding.inputs, |input| input)?;
+    for (index, input) in resource.binding.inputs.iter().enumerate() {
+        k.unit()?;
+        if input.key.is_empty() {
+            return Err(E::RequestMismatch);
+        }
+        for old in resource.binding.inputs.iter().take(index) {
+            if old.kind == input.kind && k.equal(&old.key, &input.key)? {
+                return Err(E::DuplicateKey);
+            }
+        }
+    }
+    table(&resource.request.origins, k)?;
+    table(&resource.origins, k)?;
+    for entry in &resource.request.origins.entries {
+        let generated = k
+            .find(&resource.origins.entries, &entry.id, |entry| &entry.id)?
+            .ok_or(E::MissingReference)?;
+        if !k.equal(entry, generated)? {
+            return Err(E::ProjectionMismatch);
+        }
+    }
+    for declaration in &resource.declarations {
+        if k.find(&resource.origins.entries, &declaration.origin, |entry| {
+            &entry.id
+        })?
+        .is_none()
+        {
+            return Err(E::MissingReference);
+        }
+    }
+    if !k.equal(
+        &resource.request.origins.snapshot,
+        &resource.origins.snapshot,
+    )? {
+        return Err(E::ProjectionMismatch);
+    }
+    values(resource, k)
+}
+pub(super) fn values(value: &dyn super::wire::Wire, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    let bytes = k.bytes;
+    wire_write::visit(value, bytes, k.work, &mut |value, work| {
+        let mut k = Kernel { work, bytes };
+        if let Some(revision) = value.as_any().downcast_ref::<Revision>() {
+            ascii(&revision.component, &mut k)?;
+            if revision.major == 0 {
+                return Err(E::GraphInvalid);
+            }
+        }
+        if let Some(package) = value.as_any().downcast_ref::<PackageInstanceId>() {
+            ascii(&package.name, &mut k)?;
+            for (part, prerelease) in [
+                (&package.version.prerelease, true),
+                (&package.version.build, false),
+            ] {
+                if let Some(part) = part {
+                    for segment in part.split('.') {
+                        if segment.is_empty() {
+                            return Err(E::GraphInvalid);
+                        }
+                        let mut numeric = true;
+                        for byte in segment.bytes() {
+                            k.unit()?;
+                            numeric &= byte.is_ascii_digit();
+                            if !byte.is_ascii_alphanumeric() && byte != b'-' {
+                                return Err(E::GraphInvalid);
+                            }
+                        }
+                        if prerelease && numeric && segment.len() > 1 && segment.starts_with('0') {
+                            return Err(E::GraphInvalid);
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(module) = value.as_any().downcast_ref::<ModuleId>() {
+            if module.path.is_empty() {
+                return Err(E::GraphInvalid);
+            }
+            for part in &module.path {
+                k.ident(part)?;
+            }
+        }
+        if let Some(symbol) = value.as_any().downcast_ref::<RenderSymbolId>() {
+            if symbol.declaration_path.is_empty() {
+                return Err(E::GraphInvalid);
+            }
+            for part in &symbol.declaration_path {
+                k.ident(part)?;
+            }
+            if matches!(
+                symbol.kind,
+                DeclarationKind::Local | DeclarationKind::Parameter | DeclarationKind::Method
+            ) != symbol.occurrence.is_some()
+            {
+                return Err(E::GraphInvalid);
+            }
+        }
+        if let Some(operation) = value.as_any().downcast_ref::<OperationRef>() {
+            ascii(&operation.interface_id, &mut k)?;
+            k.ident(&operation.operation)?;
+            if operation.version == 0 {
+                return Err(E::GraphInvalid);
+            }
+        }
+        Ok(())
+    })
+}
+pub(super) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    if request.graph.schema != "lwy.semantic-types"
+        || request.graph.major != 1
+        || request.graph.minor != 0
+    {
+        return Err(E::GraphInvalid);
+    }
+    table(&request.origins, k)?;
+    super::helper_metadata::validate(&request.helper_contracts, k)?;
+    k.order(&request.module_names, |mapping| &mapping.module)?;
+    k.order(&request.module_names, |mapping| &mapping.target)?;
+    for mapping in &request.module_names {
+        k.unit()?;
+        if mapping.target.is_empty() {
+            return Err(E::GraphInvalid);
+        }
+        for token in &mapping.target {
+            k.ident(token)?;
+        }
+    }
+    for node in &request.graph.nodes {
+        if let Some(identity) = node.shape.identity() {
+            if k.find(
+                &request.module_names,
+                &identity.declaration.module,
+                |mapping| &mapping.module,
+            )?
+            .is_none()
+            {
+                return Err(E::GraphInvalid);
+            }
+        }
+    }
+    for alias in &request.graph.aliases {
+        if k.find(&request.module_names, &alias.symbol.module, |mapping| {
+            &mapping.module
+        })?
+        .is_none()
+        {
+            return Err(E::GraphInvalid);
+        }
+    }
+    if let Dialect::Kotlin { route, jvm_target } = &request.dialect {
+        if match route {
+            KotlinRoute::Native => jvm_target.is_some(),
+            _ => !jvm_target.is_some_and(|version| version >= 8),
+        } {
+            return Err(E::GraphInvalid);
+        }
+    }
+    k.order(&request.native_exports, |export| &export.name)?;
+    for export in &request.native_exports {
+        k.unit()?;
+        k.ident(&export.name)?;
+        if export.function.kind != DeclarationKind::Function
+            || k.find(&request.module_names, &export.function.module, |mapping| {
+                &mapping.module
+            })?
+            .is_none()
+        {
+            return Err(E::GraphInvalid);
+        }
+        if !matches!(
+            k.find(&request.graph.nodes, &export.callable, |node| &node.id)?
+                .map(|node| &node.shape),
+            Some(TypeShape::Callable(_))
+        ) {
+            return Err(E::GraphInvalid);
+        }
+        for argument in &export.type_arguments {
+            if k.find(&request.graph.nodes, argument, |node| &node.id)?
+                .is_none()
+            {
+                return Err(E::MissingReference);
+            }
+        }
+        if export.abi.major == 0
+            || export.abi.byte_bits != 8
+            || !matches!(export.abi.pointer_bits, 16 | 32 | 64)
+            || export.abi.layout != AbiLayout::OpaqueV1
+        {
+            return Err(E::GraphInvalid);
+        }
+    }
+    values(request, k)
+}
+/// Request-level admission before either opaque Range owner can be published.
+pub(super) fn range_request_bounds(
+    request: &TypeEmissionRequest,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    let limits = &request.limits;
+    if limits.type_nodes == 0
+        || limits.artifact_files == 0
+        || limits.artifact_bytes == 0
+        || limits.steps == 0
+        || request.graph.nodes.len() as u64 > limits.type_nodes
+    {
+        return Err(E::Limit);
+    }
+    let mut nodes = BTreeSet::new();
+    let mut origins = BTreeSet::new();
+    let mut roots = BTreeSet::new();
+    for node in &request.graph.nodes {
+        k.unit()?;
+        if !nodes.insert(node.id) {
+            return Err(E::GraphInvalid);
+        }
+    }
+    for origin in &request.origins.entries {
+        k.unit()?;
+        origins.insert(origin.id);
+    }
+    for root in &request.graph.roots {
+        k.unit()?;
+        if !nodes.contains(root) || !roots.insert(*root) {
+            return Err(E::GraphInvalid);
+        }
+    }
+    k.order(&request.graph.aliases, |alias| &alias.symbol)
+        .map_err(|error| {
+            if error == E::Limit {
+                error
+            } else {
+                E::GraphInvalid
+            }
+        })?;
+    for alias in &request.graph.aliases {
+        k.unit()?;
+        if alias.symbol.kind != DeclarationKind::Alias
+            || !nodes.contains(&alias.target)
+            || !origins.contains(&alias.origin)
+        {
+            return Err(E::GraphInvalid);
+        }
+        for node in &request.graph.nodes {
+            k.unit()?;
+            if let Some(identity) = node.shape.identity() {
+                if k.equal(&alias.symbol, &identity.declaration)? {
+                    return Err(E::GraphInvalid);
+                }
+            }
+        }
+    }
+    Ok(())
+}

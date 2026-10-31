@@ -1,0 +1,45 @@
+use super::super::{BindingParameterV1, BindingReturnV1, TargetBindingReadErrorV1 as E};
+use super::*;
+use crate::semantic::target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*};
+
+pub(super) fn prepared_value(
+    value: GeneratedBodyValueV1<'_>,
+    semantic: &super::super::semantic_inputs::SemanticInputs<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    let reference = match value {
+        GeneratedBodyValueV1::BindingParameter(value) => match value {
+            BindingParameterV1::Source { r#type, .. } => Some(r#type),
+            BindingParameterV1::Activation { frame, result, .. } => {
+                if k.find(&semantic.view.layouts, frame, |f| &f.symbol)?
+                    .is_none()
+                {
+                    return Err(R::MissingReference.into());
+                }
+                if let Some(inputs) = semantic.final_input {
+                    if k.find(&inputs.resource.admitted_data().api.frames, frame, |f| {
+                        &f.symbol
+                    })?
+                    .is_none()
+                    {
+                        return Err(R::MissingReference.into());
+                    }
+                }
+                Some(result)
+            }
+            _ => None,
+        },
+        GeneratedBodyValueV1::BindingReturn(value) => match value {
+            BindingReturnV1::Call { result, .. } | BindingReturnV1::HelperStep { result, .. } => {
+                Some(result)
+            }
+            _ => None,
+        },
+        GeneratedBodyValueV1::TypeParameter(value) => Some(&value.r#type),
+        GeneratedBodyValueV1::TypeReturn { r#type, .. } => Some(r#type),
+    };
+    if let Some(reference) = reference {
+        super::super::projection::resolve_reference(reference, semantic, k)?;
+    }
+    Ok(())
+}

@@ -220,7 +220,7 @@ fn validate_shape(
                 ) || (derive.protocol != "Debug"
                     && matches!(s, Callable(_) | Codec { .. } | Scalar(ScalarKind::Regex)))
                     || (derive.protocol == "Ord"
-                        && matches!(s, Map { .. } | Set(_) | Scalar(ScalarKind::Json)));
+                        && matches!(s, Range(_) | Map { .. } | Set(_) | Scalar(ScalarKind::Json)));
                 if forbidden {
                     return Err(reject(
                         RenderRejectCode::GraphInvalid,

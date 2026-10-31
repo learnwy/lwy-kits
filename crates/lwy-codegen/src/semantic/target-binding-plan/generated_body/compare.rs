@@ -1,0 +1,168 @@
+use super::super::TargetBindingReadErrorV1 as E;
+use super::*;
+use crate::semantic::target_resource::closed_wire::*;
+
+pub(super) fn entry(
+    a: GeneratedBodyEntryV1<'_>,
+    b: GeneratedBodyEntryV1<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    k.unit()?;
+    Ok(match (a, b) {
+        (
+            GeneratedBodyEntryV1::Binding {
+                leaf: a,
+                key: ak,
+                role: ar,
+            },
+            GeneratedBodyEntryV1::Binding {
+                leaf: b,
+                key: bk,
+                role: br,
+            },
+        ) => ar == br && super::super::syntax::same(a, b, k)? && k.equal(ak, bk)?,
+        (
+            GeneratedBodyEntryV1::TypeOperation {
+                type_id: a,
+                role: ar,
+                member: am,
+            },
+            GeneratedBodyEntryV1::TypeOperation {
+                type_id: b,
+                role: br,
+                member: bm,
+            },
+        ) => {
+            a == b
+                && ar == br
+                && match (am, bm) {
+                    (Some(a), Some(b)) => super::super::syntax::same(a, b, k)?,
+                    (None, None) => true,
+                    _ => false,
+                }
+        }
+        _ => false,
+    })
+}
+pub(super) fn signature(
+    a: GeneratedBodySignatureV1<'_>,
+    b: GeneratedBodySignatureV1<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    Ok(match (a, b) {
+        (GeneratedBodySignatureV1::Binding(a), GeneratedBodySignatureV1::Binding(b)) => {
+            k.equal(a, b)?
+        }
+        (
+            GeneratedBodySignatureV1::TypeOperation(a),
+            GeneratedBodySignatureV1::TypeOperation(b),
+        ) => k.equal(a, b)?,
+        _ => false,
+    })
+}
+pub(super) fn value(
+    a: GeneratedBodyValueV1<'_>,
+    b: GeneratedBodyValueV1<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    Ok(match (a, b) {
+        (GeneratedBodyValueV1::BindingParameter(a), GeneratedBodyValueV1::BindingParameter(b)) => {
+            k.equal(a, b)?
+        }
+        (GeneratedBodyValueV1::BindingReturn(a), GeneratedBodyValueV1::BindingReturn(b)) => {
+            k.equal(a, b)?
+        }
+        (GeneratedBodyValueV1::TypeParameter(a), GeneratedBodyValueV1::TypeParameter(b)) => {
+            k.equal(a, b)?
+        }
+        (
+            GeneratedBodyValueV1::TypeReturn {
+                r#type: a,
+                ownership: ao,
+            },
+            GeneratedBodyValueV1::TypeReturn {
+                r#type: b,
+                ownership: bo,
+            },
+        ) => ao == bo && k.equal(a, b)?,
+        _ => false,
+    })
+}
+pub(super) fn representation(
+    a: GeneratedBodyRepresentationInputV1<'_>,
+    b: GeneratedBodyRepresentationInputV1<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    Ok(value(a.value, b.value, k)?
+        && k.equal(a.revision, b.revision)?
+        && k.equal(a.binding, b.binding)?)
+}
+pub(super) fn adapter(
+    a: GeneratedBodyAdapterInputV1<'_>,
+    b: GeneratedBodyAdapterInputV1<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    if !k.equal(a.binding, b.binding)?
+        || !signature(a.signature, b.signature, k)?
+        || a.representations.len() != b.representations.len()
+    {
+        return Ok(false);
+    }
+    for (a, b) in a.representations.iter().zip(b.representations) {
+        k.unit()?;
+        if !representation(*a, *b, k)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+pub(super) fn adapters(
+    a: &[GeneratedBodyAdapterInputV1<'_>],
+    b: &[GeneratedBodyAdapterInputV1<'_>],
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    if a.len() != b.len() {
+        return Ok(false);
+    }
+    for (a, b) in a.iter().zip(b) {
+        k.unit()?;
+        if !adapter(*a, *b, k)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+pub(super) fn path(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result<bool, E> {
+    if a.len() != b.len() {
+        return Ok(false);
+    }
+    for (a, b) in a.iter().zip(b) {
+        if !super::super::syntax::same(a, b, k)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+pub(super) fn declaration(
+    a: &GeneratedBodyDeclarationV1,
+    b: &GeneratedBodyDeclarationV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    Ok(a.origin == b.origin
+        && a.kind == b.kind
+        && a.visibility == b.visibility
+        && k.equal(&a.target, &b.target)?
+        && k.equal(&a.emitted, &b.emitted)?
+        && k.equal(&a.span, &b.span)?)
+}
+pub(super) fn control(
+    a: Option<&super::super::BindingControlPlanV1>,
+    b: Option<&super::super::BindingControlPlanV1>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    Ok(match (a, b) {
+        (Some(a), Some(b)) => k.equal(a, b)?,
+        (None, None) => true,
+        _ => false,
+    })
+}
