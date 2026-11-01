@@ -51,6 +51,13 @@ fn early_hash_relation_survives_preparation_and_rejects_later_consistent_represe
         declarations: f.projection.declarations.clone(),
         support_types: vec![],
     };
+    check_empty_opaque_scan(
+        &f.request,
+        &inputs,
+        &f.projection.binding,
+        &loan,
+        &structural,
+    );
     let array = base::symbol("Array");
     let result = base::symbol("Result");
     let size_error = base::symbol("SizeError");
@@ -260,6 +267,108 @@ fn early_hash_relation_survives_preparation_and_rejects_later_consistent_represe
             assert!(matches!(result, Err(SourceTypeRenderErrorV1::Rejected(_))));
         } else {
             result.unwrap();
+        }
+    }
+}
+
+// Use the same independently approved Hash relation as the positional positive.
+fn check_empty_opaque_scan(
+    request: &TypeEmissionRequest,
+    inputs: &TargetResourceInputsV1,
+    binding: &TargetRequestBindingV1,
+    loan: &InternalHasherSupportInputsV1<'_>,
+    structural: &TargetRenderOptionsV1,
+) {
+    use crate::semantic::target_resource::internal_hasher::{admit, scan_observer};
+    use std::rc::Rc;
+    for mode in 0..3 {
+        let mut options = structural.clone();
+        let rows = if mode == 0 { 3 } else { 128 };
+        options.opaque = vec![
+            OpaqueBindingV1 {
+                declaration: loan.selected[0].declaration.clone(),
+                role: OpaqueRole::Effect,
+                representation: loan.selected[0].representation_contract.clone(),
+                type_arity: 0,
+                operations: vec![]
+            };
+            rows
+        ];
+        let probe = Rc::new(Probe::continuing());
+        let control = SourceRenderControlV1 {
+            probe: probe.as_ref(),
+            max_work_between_polls: 1,
+        };
+        let mut owner = SourceTargetWorkV1::new(request, &control, None).unwrap();
+        // Expenditure is inherited by the scan; no replacement Work is created.
+        for _ in 0..17 {
+            owner.unit().unwrap();
+        }
+        let spent = owner.performed();
+        let visits = Rc::new(Cell::new(0usize));
+        let previous = Rc::new(Cell::new(None));
+        let counted = visits.clone();
+        let charged = previous.clone();
+        let cancel = probe.clone();
+        scan_observer::set(Some(Box::new(move |k| {
+            let now = k.performed();
+            if let Some(before) = charged.get() {
+                assert!(now > before, "each empty outer row consumes original Work");
+            }
+            charged.set(Some(now));
+            counted.set(counted.get() + 1);
+            if mode == 1 && counted.get() == 1 {
+                k.tighten_steps(now + 3).unwrap();
+            }
+            if mode == 2 && counted.get() == 3 {
+                cancel.state.set(RenderControlStateV1::Cancelled);
+                cancel.at.set(0);
+            }
+        })));
+        let result = owner.with_wire(
+            request,
+            |k| {
+                admit(
+                    request,
+                    &inputs.declarations,
+                    binding,
+                    Some(&options.package.profile),
+                    Some(loan),
+                    Some(&options),
+                    k,
+                )
+            },
+            |error| RenderRejected {
+                code: if error == TargetResourceReadErrorV1::Limit {
+                    RenderRejectCode::Limit
+                } else {
+                    RenderRejectCode::ContractMismatch
+                },
+                issue: ValidationIssue::Steps,
+                diagnostics: vec![],
+            },
+        );
+        scan_observer::set(None);
+        assert!(owner.performed() > spent);
+        if mode == 0 {
+            assert_eq!(visits.get(), rows);
+            drop(result.unwrap());
+        } else {
+            assert!(
+                visits.get() > 0 && visits.get() < rows,
+                "stop occurs within the outer scan, before adoption"
+            );
+            if mode == 1 {
+                assert!(matches!(
+                    result,
+                    Err(SourceTypeRenderErrorV1::Rejected(RenderRejected {
+                        code: RenderRejectCode::Limit,
+                        ..
+                    }))
+                ));
+            } else {
+                assert!(matches!(result, Err(SourceTypeRenderErrorV1::Cancelled)));
+            }
         }
     }
 }

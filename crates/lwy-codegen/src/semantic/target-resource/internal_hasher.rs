@@ -7,3 +7,6 @@ pub use inputs::*;
 pub(in crate::semantic) use uses::{
     api, non_value, reference, reject_reference, reject_symbols, signature,
 };
+
+#[cfg(test)]
+pub(in crate::semantic) mod scan_observer;

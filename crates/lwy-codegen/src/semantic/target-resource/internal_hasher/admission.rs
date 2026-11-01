@@ -178,6 +178,9 @@ pub(in crate::semantic) fn admit(
                 }
             }
             for opaque in &options.opaque {
+                k.unit()?;
+                #[cfg(test)]
+                super::scan_observer::visit(k);
                 for candidate in &opaque.operations {
                     k.unit()?;
                     if k.equal(candidate, issuer)? {
