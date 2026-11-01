@@ -172,6 +172,26 @@ fn check_facts(
 ) -> Result<(), SourceTypeRenderErrorV1> {
     for node in &request.graph.nodes {
         owner.unit()?;
+        if let Some(product) = super::operation_plan::builtin_product_constructor(&node.shape) {
+            require(node.id, Role::Make, None, node.origin, definitions, owner)?;
+            if let super::operation_plan::ConstructorArguments::Tuple(values) = product {
+                for index in 0..values.len() {
+                    let member = owner.with_wire(
+                        request,
+                        |k| super::operation_plan::tuple_member(index, k),
+                        |_| limit(),
+                    )?;
+                    require(
+                        node.id,
+                        Role::Project,
+                        Some(&member),
+                        node.origin,
+                        definitions,
+                        owner,
+                    )?;
+                }
+            }
+        }
         for case in super::builtin_sums::required(&node.shape) {
             require(
                 node.id,
@@ -275,5 +295,7 @@ fn check_facts(
 mod tests;
 #[cfg(test)]
 mod api_tests;
+#[cfg(test)]
+mod product_tests;
 
 mod lifetimes;

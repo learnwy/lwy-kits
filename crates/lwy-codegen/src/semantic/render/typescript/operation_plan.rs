@@ -6,6 +6,7 @@ mod lifecycle;
 mod references;
 mod equality;
 mod signatures;
+pub(super) use constructors::builtin_product_constructor;
 pub(super) use constructors::direct_constructors;
 pub(super) use equality::equality;
 pub(super) use lifecycle::lifecycle;

@@ -10,6 +10,17 @@ use crate::semantic::{
     target_types::ValueOperationRoleV1 as R,
 };
 
+/// Builtin products share their construction contract with admission checks.
+pub(in crate::semantic::render::typescript) fn builtin_product_constructor(
+    shape: &TypeShape,
+) -> Option<ConstructorArguments<'_>> {
+    match shape {
+        TypeShape::Scalar(ScalarKind::Unit) => Some(ConstructorArguments::Empty),
+        TypeShape::Tuple(values) => Some(ConstructorArguments::Tuple(values)),
+        _ => None,
+    }
+}
+
 pub(in crate::semantic::render::typescript) fn direct_constructors<'a>(
     graph: CheckedTargetGraphV1<'a>,
     k: &mut Kernel<'_, '_>,
@@ -19,14 +30,15 @@ pub(in crate::semantic::render::typescript) fn direct_constructors<'a>(
     let mut count = 0usize;
     for node in &request.graph.nodes {
         k.unit()?;
-        let constructors = match &node.shape {
-            TypeShape::Scalar(ScalarKind::Unit)
-            | TypeShape::Tuple(_)
-            | TypeShape::Record { .. }
-            | TypeShape::Newtype { .. } => 1,
-            TypeShape::Enum { cases, .. } => cases.len(),
-            TypeShape::Union { cases, .. } => cases.len(),
-            _ => builtin_sums::required(&node.shape).len(),
+        let constructors = if builtin_product_constructor(&node.shape).is_some() {
+            1
+        } else {
+            match &node.shape {
+                TypeShape::Record { .. } | TypeShape::Newtype { .. } => 1,
+                TypeShape::Enum { cases, .. } => cases.len(),
+                TypeShape::Union { cases, .. } => cases.len(),
+                _ => builtin_sums::required(&node.shape).len(),
+            }
         };
         count = count.checked_add(constructors).ok_or(E::Limit)?;
     }
@@ -49,11 +61,11 @@ pub(in crate::semantic::render::typescript) fn direct_constructors<'a>(
                 return_ownership,
             });
         };
+        if let Some(arguments) = builtin_product_constructor(&node.shape) {
+            append(R::Make, None, arguments);
+            continue;
+        }
         match &node.shape {
-            TypeShape::Scalar(ScalarKind::Unit) => {
-                append(R::Make, None, ConstructorArguments::Empty)
-            }
-            TypeShape::Tuple(values) => append(R::Make, None, ConstructorArguments::Tuple(values)),
             TypeShape::Record { fields, .. } => {
                 append(R::Make, None, ConstructorArguments::Fields(fields))
             }

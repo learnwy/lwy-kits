@@ -1,7 +1,7 @@
 //! H metadata drives genuine canonical Unit construction, without a forged helper.
 use super::*;
 
-fn unit_fixture(
+pub(super) fn unit_fixture(
     run: impl FnOnce(
         &TypeEmissionRequest,
         &TargetGeneratedBoundRenderOptionsV1<'_>,
