@@ -79,6 +79,10 @@ pub(super) fn collect(
             let actual = &mut factories[position].actual;
             let fragment_bytes = actual.file.bytes.len() as u64;
             shift(&mut actual.declaration.span, offset, owner)?;
+            for call in &mut actual.private_hash_calls {
+                owner.unit()?;
+                shift(call.span_mut(), offset, owner)?;
+            }
             for entry in &mut actual.entries {
                 owner.unit()?;
                 shift(&mut entry.compiler_span, offset, owner)?;

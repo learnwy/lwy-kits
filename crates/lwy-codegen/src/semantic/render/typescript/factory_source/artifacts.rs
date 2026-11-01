@@ -19,6 +19,8 @@ pub(super) fn collect<'a, 'f: 'a>(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<ActualFactory<'f>, SourceTypeRenderErrorV1> {
     let request = owner.request();
+    let private_hash_calls =
+        super::private_hash::retain_calls(input, hashes, &text.marked_spans, owner)?;
     let content = owner.digest(&text.bytes)?;
     let declaration = actual_declaration(
         input.export,
@@ -322,6 +324,7 @@ pub(super) fn collect<'a, 'f: 'a>(
     let registration_contract =
         owner.with_wire(request, |k| k.copy(input.registration_contract), rejected)?;
     Ok(ActualFactory {
+        private_hash_calls,
         file,
         declaration,
         entries,

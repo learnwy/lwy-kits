@@ -177,6 +177,7 @@ pub(super) fn run<T>(
         factory_link: Some(&capability),
     };
     let factories = [GeneratedBodyFactoryInputV1 {
+        private_hash_calls: &[],
         export: &f.expected_factory,
         signature_contract: &f.body_contract,
         declaration: &f.factory,

@@ -337,7 +337,26 @@ fn unused_hash_receiver_still_emits_a_real_private_cell_without_fake_consumers()
 
 #[test]
 fn private_hash_final_join_rejects_consistently_forged_emission_and_link_records() {
-    for mutation in 0..10 {
+    forged_records(0..10);
+}
+
+#[test]
+fn private_hash_attachment_rejects_another_collections_statement() {
+    forged_records(10..11);
+}
+
+#[test]
+fn private_hash_attachment_rejects_the_whole_factory_span() {
+    forged_records(11..12);
+}
+
+#[test]
+fn private_hash_attachment_rejects_a_same_signature_replacement_cell_operand() {
+    forged_records(12..13);
+}
+
+fn forged_records(mutations: std::ops::Range<u8>) {
+    for mutation in mutations {
         collections::run(|request, options, validation| {
             struct Continue;
             impl RenderControlProbeV1 for Continue {
@@ -390,6 +409,7 @@ fn private_hash_final_join_rejects_consistently_forged_emission_and_link_records
                 .unwrap()
                 .compiler_span
                 .clone();
+            let factory_span = emitted.factories[0].actual.declaration.span.clone();
             let entry = emitted
                 .factories
                 .iter_mut()
@@ -422,6 +442,9 @@ fn private_hash_final_join_rejects_consistently_forged_emission_and_link_records
                     7 => entry.member_path[0] = "otherHash".into(),
                     8 => hash.registration_span = ordinary_span,
                     9 => {}
+                    10 => hash.consumers[0].span = hash.consumers[1].span.clone(),
+                    11 => hash.consumers[0].span = factory_span,
+                    12 => {}
                     _ => unreachable!(),
                 }
             }
@@ -456,6 +479,9 @@ fn private_hash_final_join_rejects_consistently_forged_emission_and_link_records
                     )
                     .unwrap();
             }
+            if mutation == 12 {
+                replacement_cell(&mut emitted.output, &mut emitted.factories, &mut owner);
+            }
             let assembly = TargetTypeAssemblyOptionsV1 {
                 structural: context.structural,
                 binding: context.binding,
@@ -479,4 +505,94 @@ fn private_hash_final_join_rejects_consistently_forged_emission_and_link_records
             );
         });
     }
+}
+
+fn replacement_cell(
+    output: &mut crate::semantic::render::typescript::output_owner::OutputOwner,
+    factories: &mut [crate::semantic::render::typescript::generated_completion::FactoryEmission<
+        '_,
+    >],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) {
+    // The copied object keeps the same compiler/signature but is a different cell.
+    // Refresh all artifact metadata so rejection must come from the typed call join.
+    let factory = &mut factories[0].actual;
+    let selected = factory
+        .entries
+        .iter()
+        .find_map(|e| e.private_hash.as_ref())
+        .unwrap();
+    let call = selected.consumers.last().unwrap().span.clone();
+    let slice = &factory.file.bytes[call.start as usize..call.end as usize];
+    let relative = slice
+        .windows(b"p0.value".len())
+        .position(|w| w == b"p0.value")
+        .unwrap();
+    let at = call.start as usize + relative;
+    factory
+        .file
+        .bytes
+        .splice(at..at + b"p0.value".len(), b"{...p0.value}".iter().copied());
+    let delta = b"{...p0.value}".len() - b"p0.value".len();
+    let shift = |range: &mut crate::semantic::request::ByteRange| {
+        if range.start >= at as u64 {
+            range.start += delta as u64;
+        }
+        if range.end > at as u64 {
+            range.end += delta as u64;
+        }
+    };
+    shift(&mut factory.declaration.span);
+    for entry in &mut factory.entries {
+        shift(&mut entry.compiler_span);
+        shift(&mut entry.implementation.span);
+        if let Some(hash) = &mut entry.private_hash {
+            shift(&mut hash.registration_span);
+            for consumer in &mut hash.consumers {
+                shift(&mut consumer.span);
+            }
+        }
+    }
+    for call in &mut factory.private_hash_calls {
+        shift(call.span_mut());
+    }
+    factory.file.content = owner.digest(&factory.file.bytes).unwrap();
+    for mapping in &mut factory.mappings {
+        shift(&mut mapping.generated);
+        mapping.artifact_content = factory.file.content.clone();
+    }
+    let (types, projection) = output.read();
+    let mut types = types.clone();
+    let mut projection = projection.clone();
+    let file = types
+        .rendered
+        .files
+        .iter_mut()
+        .find(|f| f.path == factory.file.path)
+        .unwrap();
+    file.bytes = factory.file.bytes.clone();
+    file.content = factory.file.content.clone();
+    for mapping in &mut types.rendered.origins.mappings {
+        if mapping.artifact == file.path {
+            shift(&mut mapping.generated);
+            mapping.artifact_content = file.content.clone();
+        }
+    }
+    for binding in &mut projection.symbol_bindings {
+        if binding.target.artifact == file.path {
+            let mut range = crate::semantic::request::ByteRange {
+                start: binding.declaration_start,
+                end: binding.declaration_end,
+            };
+            shift(&mut range);
+            binding.declaration_start = range.start;
+            binding.declaration_end = range.end;
+        }
+    }
+    *output = crate::semantic::render::typescript::output_owner::OutputOwner::retain(
+        &types,
+        &projection,
+        owner,
+    )
+    .unwrap();
 }

@@ -129,6 +129,7 @@ pub(super) fn finish<'a>(
     for factory in &factories {
         owner.unit()?;
         factory_inputs.push(GeneratedBodyFactoryInputV1 {
+            private_hash_calls: &factory.actual.private_hash_calls,
             export: factory.selected_export,
             signature_contract: &factory.actual.registration_contract,
             declaration: &factory.actual.declaration,

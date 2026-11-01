@@ -246,13 +246,7 @@ pub(super) fn entry(
             &SemanticInputs::from_final(inputs),
             k,
         )?;
-        span(
-            consumer.span,
-            actual.factory,
-            b".usePrivateHash(",
-            inputs,
-            k,
-        )?;
+        attachment_statement(consumer, receiver, expected, admission, inputs, k)?;
     }
     for collection in &data.request.graph.nodes {
         k.unit()?;
@@ -278,6 +272,25 @@ pub(super) fn complete(
     inputs: &TargetBindingInputsV1<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
+    let mut calls = 0usize;
+    for factory in admission.factories {
+        k.unit()?;
+        calls = calls
+            .checked_add(factory.private_hash_calls.len())
+            .ok_or(R::Limit)?;
+    }
+    let mut consumers = 0usize;
+    for emission in admission.emissions {
+        k.unit()?;
+        if let Some(hash) = emission.private_hash {
+            consumers = consumers
+                .checked_add(hash.consumers.len())
+                .ok_or(R::Limit)?;
+        }
+    }
+    if calls != consumers {
+        return Err(R::MissingReference.into());
+    }
     for node in &inputs.resource.admitted_data().request.graph.nodes {
         k.unit()?;
         let receiver = match node.shape {
@@ -297,6 +310,58 @@ pub(super) fn complete(
                 return Err(R::MissingReference.into());
             }
         }
+    }
+    Ok(())
+}
+
+fn attachment_statement(
+    consumer: &GeneratedPrivateHashConsumerEmissionV1<'_>,
+    receiver: TypeId,
+    expected: &GeneratedBodyDefinitionV1<'_>,
+    admission: &GeneratedBodyAdmissionV1<'_>,
+    inputs: &TargetBindingInputsV1<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    let mut found = None;
+    for factory in admission.factories {
+        k.unit()?;
+        if !k.equal(factory.export, expected.factory)?
+            || !compare::declaration(factory.declaration, consumer.factory, k)?
+        {
+            continue;
+        }
+        for call in factory.private_hash_calls {
+            k.unit()?;
+            if call.collection != consumer.collection || call.receiver != receiver {
+                continue;
+            }
+            if found.is_some() {
+                return Err(R::DuplicateKey.into());
+            }
+            found = Some(call);
+        }
+    }
+    let call = found.ok_or(R::MissingReference)?;
+    if call.kind != consumer.kind
+        || !k.equal(&call.factory, expected.factory)?
+        || !compare::path(&call.member_path, expected.member_path, k)?
+        || !k.equal(call.attachment, consumer.attachment)?
+        || !k.equal(&call.span, consumer.span)?
+        || call.span.start < consumer.factory.span.start
+        || call.span.end > consumer.factory.span.end
+        || call.span.start >= call.span.end
+    {
+        return Err(R::SymbolMismatch.into());
+    }
+    let bytes = inputs
+        .artifacts
+        .get(&consumer.factory.emitted.artifact)
+        .ok_or(R::Integrity)?;
+    let start = usize::try_from(call.span.start).map_err(|_| R::Limit)?;
+    let end = usize::try_from(call.span.end).map_err(|_| R::Limit)?;
+    let actual = bytes.get(start..end).ok_or(R::SymbolMismatch)?;
+    if !k.compare_bytes(actual, &call.statement)?.is_eq() {
+        return Err(R::SymbolMismatch.into());
     }
     Ok(())
 }

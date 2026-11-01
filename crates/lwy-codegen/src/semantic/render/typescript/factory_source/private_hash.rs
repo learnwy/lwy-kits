@@ -250,19 +250,94 @@ pub(super) fn attachments<'a, 'f: 'a>(
                 },
                 w,
             )?;
-            t.syntax("{const attached=", w)?;
-            t.identifier(consumer.family.binding, w)?;
-            t.syntax(".value.usePrivateHash(", w)?;
-            t.push(
-                TypeScriptTokenV1::ParameterName(
-                    u32::try_from(node.entry)
-                        .map_err(|_| SourceTypeRenderErrorV1::Rejected(rejected(E::Limit)))?,
-                ),
-                w,
-            )?;
-            t.syntax(".value);if(attached.kind===\"err\")return attached;}\n", w)?;
+            statement(t, node, consumer, w)?;
             t.push(TypeScriptTokenV1::SpanEnd(consumer.label), w)?;
         }
     }
     Ok(())
+}
+
+fn statement<'a>(
+    t: &mut Tokens<'a>,
+    node: &Node<'a, '_>,
+    consumer: &Consumer<'a, '_>,
+    w: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    t.syntax("{const attached=", w)?;
+    t.identifier(consumer.family.binding, w)?;
+    t.syntax(".value.usePrivateHash(", w)?;
+    t.push(
+        TypeScriptTokenV1::ParameterName(
+            u32::try_from(node.entry)
+                .map_err(|_| SourceTypeRenderErrorV1::Rejected(rejected(E::Limit)))?,
+        ),
+        w,
+    )?;
+    t.syntax(".value);if(attached.kind===\"err\")return attached;}\n", w)
+}
+
+pub(super) fn retain_calls<'a, 'f: 'a>(
+    input: &FactoryInput<'a, 'f>,
+    nodes: &[Node<'a, 'f>],
+    spans: &[super::super::text::TypeScriptMarkedSpanV1],
+    w: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Vec<GeneratedPrivateHashCallV1<'f>>, SourceTypeRenderErrorV1> {
+    let mut count = 0usize;
+    for node in nodes {
+        w.unit()?;
+        count = count
+            .checked_add(node.consumers.len())
+            .ok_or_else(|| SourceTypeRenderErrorV1::Rejected(rejected(E::Limit)))?;
+    }
+    w.admit_items(count as u64)?;
+    let mut calls = Vec::new();
+    calls
+        .try_reserve_exact(count)
+        .map_err(|_| SourceTypeRenderErrorV1::Rejected(rejected(E::Limit)))?;
+    for node in nodes {
+        w.unit()?;
+        let entry = &input.entries[node.entry];
+        let FactoryEntryBasis::TypeOperation(operation) = entry.basis else {
+            return w.reject(rejected(E::ProjectionMismatch));
+        };
+        if operation.role != ValueOperationRoleV1::HashInternal {
+            return w.reject(rejected(E::ProjectionMismatch));
+        }
+        for consumer in &node.consumers {
+            w.unit()?;
+            let mut tokens = Tokens::new();
+            statement(&mut tokens, node, consumer, w)?;
+            let tokens = tokens.finish();
+            let text = super::super::text::emit_typescript_declaration_text_with_work_v1(
+                &[super::super::text::TypeScriptDeclarationV1 {
+                    tokens: &tokens,
+                    origin: entry.origin,
+                }],
+                w,
+            )?;
+            let (factory, member_path) = w.with_wire(
+                w.request(),
+                |k| {
+                    k.admit_items(2).map_err(|_| E::Limit)?;
+                    let mut path = Vec::new();
+                    path.try_reserve_exact(2).map_err(|_| E::Limit)?;
+                    path.push(super::artifacts::copy_text(entry.member, k)?);
+                    path.push(super::artifacts::copy_text("compiler", k)?);
+                    Ok((k.copy(input.export)?, path))
+                },
+                rejected,
+            )?;
+            calls.push(GeneratedPrivateHashCallV1::from_emission(
+                consumer.family.source.id,
+                operation.type_id,
+                consumer.kind,
+                factory,
+                member_path,
+                consumer.attachment,
+                super::artifacts::span(consumer.label, spans, w)?,
+                text.bytes,
+            ));
+        }
+    }
+    Ok(calls)
 }

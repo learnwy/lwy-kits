@@ -73,12 +73,14 @@ pub(super) fn emit(
     for group in &groups {
         let batch = {
             let mut declarations = reserve(draft.types().api.operations.len(), owner)?;
+            let mut private_hasher = false;
             for operation in &draft.types().api.operations {
                 owner.unit()?;
                 if owner
                     .compare_bytes(group.path.as_bytes(), operation.target.artifact.as_bytes())?
                     .is_eq()
                 {
+                    private_hasher |= operation.role == ValueOperationRoleV1::HashInternal;
                     declarations.push(OperationDeclaration {
                         operation,
                         origin: origin(operation, owner)?,
@@ -101,10 +103,7 @@ pub(super) fn emit(
                 owner,
             )?;
             let mut imports = prefixes.tokens(owner)?;
-            if declarations
-                .iter()
-                .any(|d| d.operation.role == ValueOperationRoleV1::HashInternal)
-            {
+            if private_hasher {
                 owner.admit_items(1)?;
                 imports
                     .try_reserve_exact(1)

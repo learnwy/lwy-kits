@@ -112,6 +112,8 @@ pub struct GeneratedBodyLinkInputV1<'a> {
 /// Independent selected factory export and actual typed factory emission record.
 #[derive(Clone, Copy)]
 pub struct GeneratedBodyFactoryInputV1<'a> {
+    /// Immutable statements emitted from original typed collection/cell operands.
+    pub private_hash_calls: &'a [GeneratedPrivateHashCallV1<'a>],
     /// Public export selected independently of the candidate.
     pub export: &'a TargetSymbol,
     /// Factory signature/registration contract recorded by the actual typed emitter.

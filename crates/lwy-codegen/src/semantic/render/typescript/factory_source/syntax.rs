@@ -108,18 +108,7 @@ pub(super) fn imports<'a, 'f: 'a>(
         tokens.identifier(input.families.representations_name, owner)?;
         for ty in input.types {
             owner.unit()?;
-            let mut private_hasher = false;
-            for plan in input.native_members {
-                if let super::super::native_members::NativeRecipe::Hash { hasher, .. } = plan.recipe
-                {
-                    private_hasher |= owner.with_wire(
-                        owner.request(),
-                        |k| k.equal(ty.reference, hasher),
-                        rejected,
-                    )?;
-                }
-            }
-            if private_hasher {
+            if private_hasher(input, ty, owner)? {
                 continue;
             }
             tokens.syntax(",", owner)?;
@@ -156,6 +145,22 @@ pub(super) fn imports<'a, 'f: 'a>(
         tokens.syntax(";\n", owner)?;
     }
     Ok(())
+}
+
+pub(super) fn private_hasher(
+    input: &FactoryInput<'_, '_>,
+    ty: &TypeName<'_>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<bool, SourceTypeRenderErrorV1> {
+    let mut found = false;
+    for plan in input.native_members {
+        owner.unit()?;
+        if let super::super::native_members::NativeRecipe::Hash { hasher, .. } = plan.recipe {
+            found |=
+                owner.with_wire(owner.request(), |k| k.equal(ty.reference, hasher), rejected)?;
+        }
+    }
+    Ok(found)
 }
 
 /// The registered release retains both the Source result and the owner's retirement facet.

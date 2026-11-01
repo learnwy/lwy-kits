@@ -143,6 +143,7 @@ pub(in crate::semantic::render::typescript) struct ActualPrivateHashConsumer<'a>
     pub span: ByteRange,
 }
 pub(in crate::semantic::render::typescript) struct ActualFactory<'a> {
+    pub private_hash_calls: Vec<GeneratedPrivateHashCallV1<'a>>,
     pub file: ArtifactFile,
     pub declaration: GeneratedBodyDeclarationV1,
     pub entries: Vec<ActualFactoryEntry<'a>>,
