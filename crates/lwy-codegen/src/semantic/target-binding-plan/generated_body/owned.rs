@@ -4,6 +4,8 @@ use super::*;
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{graph::*, target_resource::*, target_types::*};
 mod values;
+mod private_hash;
+pub use private_hash::{GeneratedPrivateHashConsumerV1, GeneratedPrivateHashEngineV1};
 use values::*;
 
 /// Accepted immutable representation association; metadata does not mint a value owner.
@@ -82,6 +84,7 @@ pub struct GeneratedBodyEntryLinkV1 {
     wrapper: GeneratedBodyAdapterV1,
     helpers: Vec<GeneratedBodyAdapterV1>,
     control: Option<Owned<super::super::BindingControlPlanV1>>,
+    private_hash: Option<GeneratedPrivateHashEngineV1>,
 }
 impl GeneratedBodyEntryLinkV1 {
     /// Existing canonical operation identity and role.
@@ -112,6 +115,10 @@ impl GeneratedBodyEntryLinkV1 {
     pub fn control(&self) -> Option<&super::super::BindingControlPlanV1> {
         self.control.as_ref().map(Owned::get)
     }
+    /// Retained actual private registration and engine edges, never execution authority.
+    pub fn private_hash(&self) -> Option<&GeneratedPrivateHashEngineV1> {
+        self.private_hash.as_ref()
+    }
     fn copy(input: &GeneratedBodyEntryLinkInputV1<'_>, k: &mut Kernel<'_, '_>) -> Result<Self, E> {
         k.unit()?;
         let entry = Entry::copy(input.entry, k)?;
@@ -130,6 +137,10 @@ impl GeneratedBodyEntryLinkV1 {
             member_path.push(super::super::symbols::copy_text(part, k)?);
         }
         Ok(Self {
+            private_hash: input
+                .private_hash
+                .map(|value| GeneratedPrivateHashEngineV1::copy(value, k))
+                .transpose()?,
             implementation: declaration(input.implementation, k)?,
             member_path,
             entry,

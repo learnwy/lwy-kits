@@ -79,6 +79,49 @@ pub(super) fn finish<'a>(
         };
         count = next;
     }
+    let mut consumer_groups = reserved(count, owner)?;
+    for factory in &factories {
+        for entry in &factory.actual.entries {
+            owner.unit()?;
+            let mut consumers = reserved(
+                entry.private_hash.as_ref().map_or(0, |h| h.consumers.len()),
+                owner,
+            )?;
+            if let Some(hash) = &entry.private_hash {
+                for consumer in &hash.consumers {
+                    owner.unit()?;
+                    consumers.push(GeneratedPrivateHashConsumerEmissionV1 {
+                        collection: consumer.collection,
+                        kind: consumer.kind,
+                        factory: &factory.actual.declaration,
+                        member_path: &entry.member_path,
+                        attachment: consumer.attachment,
+                        span: &consumer.span,
+                    });
+                }
+            }
+            consumer_groups.push(consumers);
+        }
+    }
+    let mut private_records = reserved(count, owner)?;
+    let mut private_index = 0;
+    for factory in &factories {
+        for entry in &factory.actual.entries {
+            owner.unit()?;
+            private_records.push(entry.private_hash.as_ref().map(|hash| {
+                GeneratedPrivateHashEngineEmissionV1 {
+                    registration: hash.registration,
+                    receiver: hash.receiver,
+                    issuer: hash.issuer,
+                    contribution: hash.contribution,
+                    registration_span: &hash.registration_span,
+                    consumers: &consumer_groups[private_index],
+                }
+            }));
+            private_index += 1;
+        }
+    }
+    let mut private_index = 0;
     let mut factory_inputs = reserved(factories.len(), owner)?;
     let mut emissions = reserved(count, owner)?;
     let mut groups = reserved(factories.len(), owner)?;
@@ -104,6 +147,7 @@ pub(super) fn finish<'a>(
                 wrapper: ports.wrapper,
                 helpers: ports.helpers,
                 control: None,
+                private_hash: private_records[private_index].as_ref(),
             });
             group.push(GeneratedBodyEntryLinkInputV1 {
                 entry: entry.identity.read(),
@@ -113,7 +157,9 @@ pub(super) fn finish<'a>(
                 wrapper: ports.wrapper,
                 helpers: ports.helpers,
                 control: None,
+                private_hash: private_records[private_index].as_ref(),
             });
+            private_index += 1;
         }
         for declaration in factory.actual.binding_records(owner)? {
             owner.unit()?;
@@ -164,6 +210,8 @@ pub(super) fn finish<'a>(
     drop(links);
     drop(groups);
     drop(emissions);
+    drop(private_records);
+    drop(consumer_groups);
     drop(factory_inputs);
     drop(declarations);
     drop(factories);

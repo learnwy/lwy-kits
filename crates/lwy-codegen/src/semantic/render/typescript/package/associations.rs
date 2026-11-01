@@ -55,12 +55,59 @@ pub(super) fn generated(
                     if !k.equal(target, &entry.compiler_symbol)? {
                         return Err(TargetResourceReadErrorV1::SymbolMismatch);
                     }
+                    let mut helpers = Vec::new();
+                    if let Some(hash) = &entry.private_hash {
+                        let capacity = 5usize
+                            .checked_add(hash.consumers.len())
+                            .ok_or(TargetResourceReadErrorV1::Limit)?;
+                        k.admit_items(capacity as u64)
+                            .map_err(|_| TargetResourceReadErrorV1::Limit)?;
+                        helpers
+                            .try_reserve_exact(capacity)
+                            .map_err(|_| TargetResourceReadErrorV1::Limit)?;
+                        let result = entry
+                            .adapters
+                            .wrapper
+                            .representations
+                            .last()
+                            .ok_or(TargetResourceReadErrorV1::MissingReference)?;
+                        for selected in [
+                            hash.registration.binding,
+                            hash.receiver.binding,
+                            hash.issuer.binding,
+                            hash.contribution.binding,
+                            result.binding,
+                        ]
+                        .into_iter()
+                        .chain(hash.consumers.iter().map(|consumer| consumer.attachment))
+                        {
+                            let key = HelperKeyV1 {
+                                contract_id: k.copy(&selected.requirement.contract_id)?,
+                                revision: k.copy(&selected.requirement.revision)?,
+                                symbol: k.copy(&selected.symbol_id)?,
+                            };
+                            if !k.contains(&helpers, &key)? {
+                                helpers.push(key);
+                            }
+                        }
+                        let order = k.order(&helpers, |key| key)?;
+                        let mut sorted = Vec::new();
+                        k.admit_items(helpers.len() as u64)
+                            .map_err(|_| TargetResourceReadErrorV1::Limit)?;
+                        sorted
+                            .try_reserve_exact(helpers.len())
+                            .map_err(|_| TargetResourceReadErrorV1::Limit)?;
+                        for index in order {
+                            sorted.push(k.copy(&helpers[index])?);
+                        }
+                        helpers = sorted;
+                    }
                     Ok(SymbolBindingV1 {
                         target: k.copy(target)?,
                         declaration_start: entry.compiler_span.start,
                         declaration_end: entry.compiler_span.end,
                         origin: entry.implementation.origin,
-                        helpers: vec![],
+                        helpers,
                     })
                 },
                 rejected,

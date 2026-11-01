@@ -108,6 +108,20 @@ pub(super) fn imports<'a, 'f: 'a>(
         tokens.identifier(input.families.representations_name, owner)?;
         for ty in input.types {
             owner.unit()?;
+            let mut private_hasher = false;
+            for plan in input.native_members {
+                if let super::super::native_members::NativeRecipe::Hash { hasher, .. } = plan.recipe
+                {
+                    private_hasher |= owner.with_wire(
+                        owner.request(),
+                        |k| k.equal(ty.reference, hasher),
+                        rejected,
+                    )?;
+                }
+            }
+            if private_hasher {
+                continue;
+            }
             tokens.syntax(",", owner)?;
             tokens.identifier(ty.local, owner)?;
         }
@@ -152,6 +166,9 @@ pub(super) fn registered<'a, 'f: 'a>(
     input: &FactoryInput<'a, 'f>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
+    if super::private_hash::is_hash(entry) {
+        return super::private_hash::registered(tokens, input, entry, owner);
+    }
     if !is_release(entry) {
         return generic(tokens, "RegisteredLeafV1", role, input, owner);
     }
@@ -184,6 +201,9 @@ pub(super) fn is_release(entry: &LeafFactoryEntry<'_, '_>) -> bool {
 }
 
 pub(super) fn returns_unit_from_void(entry: &LeafFactoryEntry<'_, '_>) -> bool {
+    if super::private_hash::is_hash(entry) {
+        return true;
+    }
     matches!(
         entry.port,
         super::super::family_source::LeafPort::Family {

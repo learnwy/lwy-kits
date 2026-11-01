@@ -14,6 +14,7 @@ use crate::semantic::{
 };
 pub(super) fn emit<'a, 'f: 'a>(
     input: &FactoryInput<'a, 'f>,
+    hashes: &[super::private_hash::Node<'a, 'f>],
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(Vec<RoleIr<'a>>, TypeScriptDeclarationTextV1, u32), SourceTypeRenderErrorV1> {
     owner.admit_items(input.entries.len() as u64)?;
@@ -43,6 +44,24 @@ pub(super) fn emit<'a, 'f: 'a>(
     };
     if !input.omit_imports {
         imports(&mut tokens, input, owner)?;
+        let mut private_types = false;
+        for plan in input.native_members {
+            owner.unit()?;
+            private_types |= matches!(
+                plan.recipe,
+                super::super::native_members::NativeRecipe::Hash { .. }
+            );
+        }
+        if private_types {
+            tokens.syntax("type LwyInternalHasher=", owner)?;
+            ids(
+                &mut tokens,
+                input.imports.runtime_namespace,
+                "InternalHasherV1",
+                owner,
+            )?;
+            tokens.syntax(";\n", owner)?;
+        }
     }
     for token in input.type_source {
         tokens.push(*token, owner)?;
@@ -70,8 +89,37 @@ pub(super) fn emit<'a, 'f: 'a>(
         tokens.string(entry.member, owner)?;
         tokens.syntax(":", owner)?;
         tokens.syntax("Omit<", owner)?;
-        generic(&mut tokens, "LeafBodyDefinitionV1", role, input, owner)?;
-        tokens.syntax(",\"helpers\">;", owner)?;
+        if super::private_hash::is_hash(entry) {
+            ids(
+                &mut tokens,
+                input.imports.runtime_namespace,
+                "PrivateHashDefinitionV1",
+                owner,
+            )?;
+            tokens.syntax("<", owner)?;
+            let FactoryEntryBasis::TypeOperation(operation) = entry.basis else {
+                return owner.reject(rejected(E::ProjectionMismatch));
+            };
+            tokens.identifier(
+                role_text::name(
+                    &operation.signature.parameters[0].r#type,
+                    input.types,
+                    owner,
+                )?,
+                owner,
+            )?;
+            tokens.syntax(">", owner)?;
+        } else {
+            generic(&mut tokens, "LeafBodyDefinitionV1", role, input, owner)?;
+        }
+        tokens.syntax(
+            if super::private_hash::is_hash(entry) {
+                ",\"helpers\"|\"receiver\"|\"issuer\"|\"contribution\"|\"arguments\"|\"result\">;"
+            } else {
+                ",\"helpers\">;"
+            },
+            owner,
+        )?;
     }
     tokens.syntax("};readonly helpers:(representations:", owner)?;
     tokens.identifier(input.families.representations_name, owner)?;
@@ -94,7 +142,9 @@ pub(super) fn emit<'a, 'f: 'a>(
         owner.unit()?;
         // The actual compiler record retains private entries for the admitted
         // loader/member join. Its public declaration exposes only public APIs.
-        if entry.basis.visibility() != TargetVisibilityV1::Public {
+        if entry.basis.visibility() != TargetVisibilityV1::Public
+            && !super::private_hash::is_hash(entry)
+        {
             continue;
         }
         tokens.syntax("readonly ", owner)?;
@@ -173,6 +223,9 @@ pub(super) fn emit<'a, 'f: 'a>(
         family_source::registrations(&mut tokens, input.families, owner)?;
         tokens.syntax("const definitions=profile.definitions(representations);const helpers=profile.helpers(representations);\n",owner)?;
     }
+    if !hashes.is_empty() {
+        tokens.syntax("const lwyHashIssuer=binder.internalHasher();if(lwyHashIssuer.kind===\"err\")return lwyHashIssuer;\n",owner)?;
+    }
     for (index, (entry, role)) in input.entries.iter().zip(&roles).enumerate() {
         owner.unit()?;
         let Ok(index) = u32::try_from(index) else {
@@ -208,11 +261,15 @@ pub(super) fn emit<'a, 'f: 'a>(
                 }
             }
         }
-        tokens.syntax(if matches!(entry.port, LeafPort::Unit) {
+        if super::private_hash::is_hash(entry) {
+            super::private_hash::definition(&mut tokens, input, entry, owner)?;
+        } else {
+            tokens.syntax(if matches!(entry.port, LeafPort::Unit) {
             ";const definition={...selectedDefinition,helpers:[]};const plan=binder.arguments(definition.arguments);if(plan.kind===\"err\")return plan;\n"
         } else {
             ";const definition={...selectedDefinition,helpers:[helper]};const plan=binder.arguments(definition.arguments);if(plan.kind===\"err\")return plan;\n"
         }, owner)?;
+        }
         tokens.push(
             TypeScriptTokenV1::SpanStart {
                 label: registration_label,
@@ -221,9 +278,30 @@ pub(super) fn emit<'a, 'f: 'a>(
             owner,
         )?;
         tokens.syntax("return binder.", owner)?;
-        tokens.syntax(if is_release(entry) { "release" } else { "leaf" }, owner)?;
+        tokens.syntax(
+            if super::private_hash::is_hash(entry) {
+                "privateHash"
+            } else if is_release(entry) {
+                "release"
+            } else {
+                "leaf"
+            },
+            owner,
+        )?;
         tokens.syntax("<", owner)?;
-        if is_release(entry) {
+        if super::private_hash::is_hash(entry) {
+            let FactoryEntryBasis::TypeOperation(operation) = entry.basis else {
+                return owner.reject(rejected(E::ProjectionMismatch));
+            };
+            tokens.identifier(
+                role_text::name(
+                    &operation.signature.parameters[0].r#type,
+                    input.types,
+                    owner,
+                )?,
+                owner,
+            )?;
+        } else if is_release(entry) {
             let [ParameterIr::Source(parameter)] = role.parameters.as_slice() else {
                 return owner.reject(rejected(E::ProjectionMismatch));
             };
@@ -234,8 +312,10 @@ pub(super) fn emit<'a, 'f: 'a>(
         } else {
             tuple(&mut tokens, role, input.types, owner)?;
         }
-        tokens.syntax(",", owner)?;
-        tokens.identifier(result(role, input.types, owner)?, owner)?;
+        if !super::private_hash::is_hash(entry) {
+            tokens.syntax(",", owner)?;
+            tokens.identifier(result(role, input.types, owner)?, owner)?;
+        }
         tokens.syntax(">", owner)?;
         tokens.syntax("(definition,plan.value,", owner)?;
         if is_release(entry) {
@@ -303,6 +383,7 @@ pub(super) fn emit<'a, 'f: 'a>(
         tokens.push(TypeScriptTokenV1::ParameterName(index), owner)?;
         tokens.syntax(";\n", owner)?;
     }
+    super::private_hash::attachments(&mut tokens, input, hashes, owner)?;
     tokens.syntax("return ", owner)?;
     ids(&mut tokens, input.imports.values_namespace, "ok", owner)?;
     tokens.syntax("({", owner)?;

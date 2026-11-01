@@ -220,17 +220,28 @@ fn native_entries<'a>(
     let mut native = Vec::new();
     for node in &inputs.request.graph.nodes {
         owner.unit()?;
-        for role in [V::Compare, V::Debug, V::Project] {
+        for role in [V::HashInternal, V::Compare, V::Debug, V::Project] {
             let required = match role {
-                V::Compare | V::Debug => {
+                V::HashInternal | V::Compare | V::Debug => {
                     let mut found = false;
                     for derive in &node.derives {
                         found |= owner
                             .compare_bytes(
                                 derive.protocol.as_bytes(),
-                                if role == V::Compare { b"Ord" } else { b"Debug" },
+                                match role {
+                                    V::HashInternal => b"Hash",
+                                    V::Compare => b"Ord",
+                                    _ => b"Debug",
+                                },
                             )?
                             .is_eq();
+                    }
+                    if role == V::HashInternal {
+                        for collection in &inputs.request.graph.nodes {
+                            owner.unit()?;
+                            found |= matches!(collection.shape,S::Map {key,..} if key==node.id)
+                                || matches!(collection.shape,S::Set(element) if element==node.id);
+                        }
                     }
                     found
                 }

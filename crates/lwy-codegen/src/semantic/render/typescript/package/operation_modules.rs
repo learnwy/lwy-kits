@@ -100,7 +100,17 @@ pub(super) fn emit(
                     .symbol_bindings,
                 owner,
             )?;
-            let imports = prefixes.tokens(owner)?;
+            let mut imports = prefixes.tokens(owner)?;
+            if declarations
+                .iter()
+                .any(|d| d.operation.role == ValueOperationRoleV1::HashInternal)
+            {
+                owner.admit_items(1)?;
+                imports
+                    .try_reserve_exact(1)
+                    .map_err(|_| SourceTypeRenderErrorV1::Rejected(rejected(E::Limit)))?;
+                imports.push(super::super::text::TypeScriptTokenV1::CompilerSyntax("type LwyInternalHasher=import(\"@learnwy/app-core/runtime\").InternalHasherV1;\n"));
+            }
             operation_declarations::emit(&declarations, types, &RUNTIME, &imports, owner)?
         };
         let bindings = operation_declarations::adopt(batch, &mut draft.output, owner)?;

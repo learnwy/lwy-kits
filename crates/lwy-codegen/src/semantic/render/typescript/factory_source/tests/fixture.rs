@@ -175,6 +175,7 @@ pub(super) fn fixture(run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetW
     let registration_contract = revision("emitted-registration");
     run(
         &FactoryInput {
+            native_options: None,
             native_members: &[],
             shared_types: None,
             omit_imports: false,

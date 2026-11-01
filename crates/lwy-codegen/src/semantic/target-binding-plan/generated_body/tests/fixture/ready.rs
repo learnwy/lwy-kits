@@ -157,6 +157,7 @@ pub(super) fn run<T>(
         origin: OriginId(1),
     }];
     let emissions = [GeneratedBodyEmissionV1 {
+        private_hash: None,
         entry,
         signature: actual_signature,
         factory: &f.factory,
@@ -181,6 +182,7 @@ pub(super) fn run<T>(
         declaration: &f.factory,
     }];
     let entries = [GeneratedBodyEntryLinkInputV1 {
+        private_hash: None,
         entry,
         signature: actual_signature,
         implementation: &f.implementation,

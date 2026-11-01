@@ -8,6 +8,7 @@ pub(in crate::semantic::render::typescript) fn emit<'a, 'f: 'a>(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<ActualFactory<'f>, SourceTypeRenderErrorV1> {
     validation::check(input, owner)?;
-    let (roles, text, type_label) = source::emit(input, owner)?;
-    artifacts::collect(input, &roles, text, type_label, owner)
+    let nodes = super::private_hash::plan(input, owner)?;
+    let (roles, text, type_label) = source::emit(input, &nodes, owner)?;
+    artifacts::collect(input, &roles, text, type_label, &nodes, owner)
 }

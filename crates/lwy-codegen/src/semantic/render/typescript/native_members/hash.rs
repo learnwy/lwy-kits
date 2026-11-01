@@ -36,6 +36,11 @@ pub(in crate::semantic::render::typescript) fn derive<'a>(
                     .compare_bytes(derive.protocol.as_bytes(), b"Hash")?
                     .is_eq();
             }
+        for collection in &inputs.request.graph.nodes {
+            k.unit()?;
+            required |= matches!(collection.shape, TypeShape::Map { key, .. } if key == receiver)
+                || matches!(collection.shape, TypeShape::Set(element) if element == receiver);
+        }
             if !required {
                 return Err(E::ProjectionMismatch);
             }
@@ -45,6 +50,7 @@ pub(in crate::semantic::render::typescript) fn derive<'a>(
     )?;
     let helper = contract::helper(inputs, "ValueProtocolBindingsV1", "hashContribution", owner)?;
     let issuer = contract::helper(inputs, "GeneratedModuleBinderV1", "internalHasher", owner)?;
+    let registration = contract::helper(inputs, "GeneratedModuleBinderV1", "privateHash", owner)?;
     let declaration = &helper.declaration;
     if declaration.parameters.len() != 2
         || declaration.return_ownership != ReturnOwnership::Value
@@ -142,6 +148,7 @@ pub(in crate::semantic::render::typescript) fn derive<'a>(
         hasher,
         unit,
         issuer,
+        registration,
         representation_contract,
     };
     let representations = representations::bindings(inputs, recipe, receiver, owner)?;
@@ -152,4 +159,37 @@ pub(in crate::semantic::render::typescript) fn derive<'a>(
         signature,
         representations,
     })
+}
+
+pub(in crate::semantic::render::typescript) fn names<'a>(
+    plans: &[NativeMemberPlan<'a>],
+    names: &mut Vec<super::super::role_text::TypeName<'a>>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    for plan in plans {
+        owner.unit()?;
+        let NativeRecipe::Hash { hasher, .. } = plan.recipe else {
+            continue;
+        };
+        let mut found = false;
+        for name in names.iter() {
+            found |= owner.with_wire(
+                owner.request(),
+                |k| k.equal(name.reference, hasher),
+                rejected,
+            )?;
+        }
+        if found {
+            continue;
+        }
+        owner.admit_items(1)?;
+        if names.try_reserve_exact(1).is_err() {
+            return owner.reject(rejected(E::Limit));
+        }
+        names.push(super::super::role_text::TypeName {
+            reference: hasher,
+            local: "LwyInternalHasher",
+        });
+    }
+    Ok(())
 }

@@ -25,6 +25,21 @@ pub(super) fn check(
             let [helper] = entry.adapters.helpers else {
                 return owner.reject(rejected(E::HelperMismatch));
             };
+            if let super::super::native_members::NativeRecipe::Hash { registration, .. } =
+                plan.recipe
+            {
+                owner.with_wire(
+                    owner.request(),
+                    |k| {
+                        if k.equal(registration, entry.adapters.wrapper.binding)? {
+                            Ok(())
+                        } else {
+                            Err(E::HelperMismatch)
+                        }
+                    },
+                    rejected,
+                )?;
+            }
             super::super::native_members::check_representations(
                 plan,
                 entry.adapters.wrapper,

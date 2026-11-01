@@ -111,6 +111,7 @@ pub(super) fn emit<'f>(
             local: &name.local,
         });
     }
+    super::super::native_members::hash_names(native_members, &mut type_names, owner)?;
     let images = super::super::support_images::plan(
         &context.resource_inputs.support_types,
         &support_names,
@@ -215,6 +216,7 @@ pub(super) fn emit<'f>(
         )?;
         let actual = super::super::factory_source::emit(
             &FactoryInput {
+                native_options: Some(context.structural),
                 export: factory.export,
                 path: &path,
                 profile_name: &profile_name,

@@ -48,6 +48,7 @@ pub(in crate::semantic::target_binding_plan) fn admit(
         }
     }
     definitions::complete(plan, inputs, admission.definitions, k)?;
+    super::private_hash_engine::complete(admission, inputs, k)?;
     let mut count = 0usize;
     for link in admission.links {
         k.unit()?;
@@ -184,6 +185,7 @@ fn entry_link(
     {
         return Err(R::SymbolMismatch.into());
     }
+    super::private_hash_engine::entry(link, actual, expected, admission, inputs, k)?;
     if link.implementation.kind != GeneratedBodyDeclarationKindV1::Implementation {
         return Err(R::SymbolMismatch.into());
     }

@@ -287,6 +287,32 @@ fn check_facts(
             }
         }
     }
+    for node in &request.graph.nodes {
+        owner.unit()?;
+        let receiver = match node.shape {
+            TypeShape::Map { key, .. } => Some(key),
+            TypeShape::Set(element) => Some(element),
+            _ => None,
+        };
+        if let Some(receiver) = receiver {
+            let mut origin = None;
+            for source in &request.graph.nodes {
+                owner.unit()?;
+                if source.id == receiver {
+                    origin = Some(source.origin);
+                }
+            }
+            let origin = origin.ok_or_else(|| SourceTypeRenderErrorV1::Rejected(invalid()))?;
+            require(
+                receiver,
+                Role::HashInternal,
+                None,
+                origin,
+                definitions,
+                owner,
+            )?;
+        }
+    }
     lifetimes::check(request, definitions, owner)?;
     owner.poll()
 }

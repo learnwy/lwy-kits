@@ -25,6 +25,7 @@ pub(in crate::semantic::render::typescript) enum NativeRecipe<'a> {
         hasher: &'a crate::semantic::target_types::TargetTypeRefV1,
         unit: ReferencePlan<'a>,
         issuer: &'a TargetHelperBindingV1,
+        registration: &'a TargetHelperBindingV1,
         representation_contract: &'a crate::semantic::graph::Revision,
     },
     Compare {

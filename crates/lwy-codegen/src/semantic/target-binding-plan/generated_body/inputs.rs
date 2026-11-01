@@ -67,6 +67,8 @@ pub struct GeneratedBodyEmissionV1<'a> {
     pub helpers: &'a [GeneratedBodyAdapterInputV1<'a>],
     /// Actual emitted control/frame/channel association.
     pub control: Option<&'a BindingControlPlanV1>,
+    /// Actual private engine registration; present exactly for HashInternal.
+    pub private_hash: Option<&'a GeneratedPrivateHashEngineEmissionV1<'a>>,
 }
 
 /// Candidate entry association inside one actual factory module.
@@ -86,6 +88,8 @@ pub struct GeneratedBodyEntryLinkInputV1<'a> {
     pub helpers: &'a [GeneratedBodyAdapterInputV1<'a>],
     /// Complete existing typed control association.
     pub control: Option<&'a BindingControlPlanV1>,
+    /// Actual private engine registration; present exactly for HashInternal.
+    pub private_hash: Option<&'a GeneratedPrivateHashEngineEmissionV1<'a>>,
 }
 
 /// Candidate factory module and its complete ordered entry associations.
@@ -137,4 +141,45 @@ pub struct GeneratedBodyAdmissionV1<'a> {
     pub representations: &'a [GeneratedBodyRepresentationInputV1<'a>],
     /// Complete selected public contracts, already frozen in the original request.
     pub contracts: &'a [HelperContract],
+}
+
+/// Actual collection edge consuming one private receiver Hash cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GeneratedPrivateHashConsumerKindV1 {
+    /// A Map's original key receiver.
+    MapKey,
+    /// A Set's original element receiver.
+    SetElement,
+}
+/// Retained actual call operands and span for one collection attachment.
+#[derive(Clone, Copy)]
+pub struct GeneratedPrivateHashConsumerEmissionV1<'a> {
+    /// Original Graph collection identity.
+    pub collection: TypeId,
+    /// Exact original key/element edge.
+    pub kind: GeneratedPrivateHashConsumerKindV1,
+    /// Actual factory containing the attachment call.
+    pub factory: &'a GeneratedBodyDeclarationV1,
+    /// Exact same private cell compiler path selected for this receiver.
+    pub member_path: &'a [String],
+    /// Frozen actual public usePrivateHash port.
+    pub attachment: &'a TargetHelperBindingV1,
+    /// Actual call span in that factory artifact.
+    pub span: &'a crate::semantic::request::ByteRange,
+}
+/// Actual private registration and its same-cell collection consumers.
+#[derive(Clone, Copy)]
+pub struct GeneratedPrivateHashEngineEmissionV1<'a> {
+    /// Actual privateHash registration adapter.
+    pub registration: GeneratedBodyAdapterInputV1<'a>,
+    /// Actual original borrowed receiver representation.
+    pub receiver: GeneratedBodyRepresentationInputV1<'a>,
+    /// Actual retained borrow-only hasher issuer/revision.
+    pub issuer: GeneratedBodyRepresentationInputV1<'a>,
+    /// Actual sole hashContribution helper.
+    pub contribution: GeneratedBodyAdapterInputV1<'a>,
+    /// Actual private registration span.
+    pub registration_span: &'a crate::semantic::request::ByteRange,
+    /// Complete actual original collection edges for this private receiver.
+    pub consumers: &'a [GeneratedPrivateHashConsumerEmissionV1<'a>],
 }

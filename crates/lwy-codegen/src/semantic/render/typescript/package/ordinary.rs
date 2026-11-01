@@ -94,7 +94,8 @@ pub(super) fn emit_named(
     let count = bindings.len();
     collect::append(&mut draft.parts().1.symbol_bindings, bindings, count, owner)?;
     let references = ReferenceNames::new(graph, &options.resource_inputs.support_types, owner)?;
-    let types = references.borrow(owner)?;
+    let mut types = references.borrow(owner)?;
+    super::super::native_members::hash_names(native, &mut types, owner)?;
     let support_path = support_modules::emit(
         options.structural,
         graph,

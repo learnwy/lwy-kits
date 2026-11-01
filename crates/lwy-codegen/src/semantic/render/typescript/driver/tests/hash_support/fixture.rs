@@ -63,7 +63,7 @@ pub(super) fn run(
         let mut structural = options.bound.structural.clone();
         for package in &mut structural.package.dependencies {
             package.content =
-                Digest("b7fb3bad5628f5c012f86aa7618eaae9b2fea649f144cf20db7d13c768557c6f".into());
+                Digest("3bce35a2fc405fd492d1c71cc3c6a39e7e69a259b5d6458a39378f097f47f4bf".into());
         }
         let runtime = structural
             .package
@@ -118,7 +118,12 @@ pub(super) fn run(
             }
         };
         let bindings = vec![
-            port("H-wrapper", "GeneratedModuleBinderV1", "leaf", &source),
+            port(
+                "H-wrapper",
+                "GeneratedModuleBinderV1",
+                "privateHash",
+                &source,
+            ),
             port(
                 "H-hash",
                 "ValueProtocolBindingsV1",
@@ -160,7 +165,7 @@ pub(super) fn run(
         });
         let mut callable = symbol("HHashCallable");
         callable.kind = DeclarationKind::Function;
-        let inputs = TargetResourceInputsV1 {
+        let mut inputs = TargetResourceInputsV1 {
             declarations: vec![
                 declaration(&boolean),
                 declaration(&unit),
@@ -181,6 +186,15 @@ pub(super) fn run(
                 shape: SupportTypeShapeV1::Scalar(ScalarKind::Unit),
             }],
         };
+        let mut issuer_declaration = symbol("HInternalHasherIssuer");
+        issuer_declaration.kind = DeclarationKind::Function;
+        inputs.declarations.push(DeclarationBindingV1 {
+            symbol: issuer_declaration,
+            origin: OriginId(1),
+            body: DeclarationBodyV1::Callable {
+                signature: issuer_source.clone(),
+            },
+        });
         let key = HelperKeyV1 {
             contract_id: bindings[2].requirement.contract_id.clone(),
             revision: bindings[2].requirement.revision.clone(),

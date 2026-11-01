@@ -83,6 +83,12 @@ pub(super) fn collect(
                 owner.unit()?;
                 shift(&mut entry.compiler_span, offset, owner)?;
                 shift(&mut entry.implementation.span, offset, owner)?;
+                if let Some(hash) = &mut entry.private_hash {
+                    shift(&mut hash.registration_span, offset, owner)?;
+                    for consumer in &mut hash.consumers {
+                        shift(&mut consumer.span, offset, owner)?;
+                    }
+                }
             }
             for mapping in &mut actual.mappings {
                 owner.unit()?;

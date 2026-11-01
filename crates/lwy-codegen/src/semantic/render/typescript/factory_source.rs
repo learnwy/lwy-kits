@@ -8,6 +8,7 @@ mod validation;
 mod unit;
 mod member_signature;
 mod native_helper;
+mod private_hash;
 #[cfg(test)]
 pub(super) use native_helper::hash as hash_tokens;
 mod constructor_signature;

@@ -94,6 +94,8 @@ pub(in crate::semantic::render::typescript) struct FactoryImports<'a> {
 }
 #[derive(Clone, Copy)]
 pub(in crate::semantic::render::typescript) struct FactoryInput<'a, 'f> {
+    /// Original frozen native port selections for actual private collection attachments.
+    pub native_options: Option<&'f TargetRenderOptionsV1>,
     pub export: &'a TargetSymbol,
     pub path: &'a String,
     pub profile_name: &'a str,
@@ -124,6 +126,21 @@ pub(in crate::semantic::render::typescript) struct ActualFactoryEntry<'a> {
     pub implementation: GeneratedBodyDeclarationV1,
     pub member_path: Vec<String>,
     pub adapters: EmittedPorts<'a>,
+    pub private_hash: Option<ActualPrivateHash<'a>>,
+}
+pub(in crate::semantic::render::typescript) struct ActualPrivateHash<'a> {
+    pub registration: GeneratedBodyAdapterInputV1<'a>,
+    pub receiver: GeneratedBodyRepresentationInputV1<'a>,
+    pub issuer: GeneratedBodyRepresentationInputV1<'a>,
+    pub contribution: GeneratedBodyAdapterInputV1<'a>,
+    pub registration_span: ByteRange,
+    pub consumers: Vec<ActualPrivateHashConsumer<'a>>,
+}
+pub(in crate::semantic::render::typescript) struct ActualPrivateHashConsumer<'a> {
+    pub collection: TypeId,
+    pub kind: GeneratedPrivateHashConsumerKindV1,
+    pub attachment: &'a TargetHelperBindingV1,
+    pub span: ByteRange,
 }
 pub(in crate::semantic::render::typescript) struct ActualFactory<'a> {
     pub file: ArtifactFile,

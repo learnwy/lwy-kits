@@ -15,6 +15,7 @@ pub(super) fn collect<'a, 'f: 'a>(
     roles: &[RoleIr<'a>],
     text: TypeScriptDeclarationTextV1,
     type_label: u32,
+    hashes: &[super::private_hash::Node<'_, 'f>],
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<ActualFactory<'f>, SourceTypeRenderErrorV1> {
     let request = owner.request();
@@ -102,6 +103,35 @@ pub(super) fn collect<'a, 'f: 'a>(
             },
             rejected,
         )?;
+        let mut private_hash = None;
+        for node in hashes {
+            owner.unit()?;
+            if node.entry != index as usize {
+                continue;
+            }
+            owner.admit_items(node.consumers.len() as u64)?;
+            let mut consumers = Vec::new();
+            if consumers.try_reserve_exact(node.consumers.len()).is_err() {
+                return owner.reject(rejected(E::Limit));
+            }
+            for consumer in &node.consumers {
+                owner.unit()?;
+                consumers.push(ActualPrivateHashConsumer {
+                    collection: consumer.family.source.id,
+                    kind: consumer.kind,
+                    attachment: consumer.attachment,
+                    span: span(consumer.label, &text.marked_spans, owner)?,
+                });
+            }
+            private_hash = Some(ActualPrivateHash {
+                registration: node.registration,
+                receiver: node.receiver,
+                issuer: node.issuer,
+                contribution: node.contribution,
+                registration_span: registration.clone(),
+                consumers,
+            });
+        }
         entries.push(ActualFactoryEntry {
             identity,
             signature,
@@ -110,6 +140,7 @@ pub(super) fn collect<'a, 'f: 'a>(
             implementation,
             member_path,
             adapters: entry.adapters,
+            private_hash,
         });
     }
     let file = owner.with_wire(

@@ -24,6 +24,9 @@ pub(in crate::semantic::render::typescript) fn derive<'a>(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Option<NativeMemberPlan<'a>>, SourceTypeRenderErrorV1> {
     owner.check(inputs.request, None)?;
+    if role == ValueOperationRoleV1::HashInternal {
+        return super::hash::derive(inputs, receiver, member, owner).map(Some);
+    }
     let mut node = None;
     for candidate in &inputs.request.graph.nodes {
         owner.unit()?;

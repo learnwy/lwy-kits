@@ -19,6 +19,14 @@ pub(super) fn check(
     owner.with_wire(
         request,
         |k| {
+            let mut private_hash = false;
+            for plan in input.native_members {
+                k.unit()?;
+                private_hash |= matches!(
+                    plan.recipe,
+                    super::native_members::NativeRecipe::Hash { .. }
+                );
+            }
             let count = input
                 .families
                 .types
@@ -33,7 +41,7 @@ pub(super) fn check(
                         .and_then(|support| n.checked_add(support))
                 })
                 .and_then(|n| n.checked_add(input.entries.len()))
-                .and_then(|n| n.checked_add(11))
+                .and_then(|n| n.checked_add(if private_hash { 12 } else { 11 }))
                 .ok_or(E::Limit)?;
             k.admit_items(count as u64).map_err(|_| E::Limit)?;
             let mut names = Vec::new();
@@ -53,6 +61,9 @@ pub(super) fn check(
             ] {
                 k.unit()?;
                 names.push((name, input.origin));
+            }
+            if private_hash {
+                names.push(("LwyInternalHasher", input.origin));
             }
             for ty in input.families.types {
                 k.unit()?;
@@ -94,6 +105,8 @@ pub(super) fn check(
                     "selection",
                     "profile",
                     "representations",
+                    "lwyHashIssuer",
+                    "attached",
                     "definitions",
                     "helpers",
                     "selectedDefinition",
