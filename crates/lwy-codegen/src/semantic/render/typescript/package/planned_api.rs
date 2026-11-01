@@ -16,16 +16,20 @@ use crate::semantic::{
 };
 use naming::Naming;
 
-pub(super) struct ApiPlan {
+pub(super) struct ApiPlan<'a> {
+    native: Vec<super::super::native_members::NativeMemberPlan<'a>>,
     api: Option<TargetTypeApiV1>,
     cleanup: Cleanup,
 }
-impl Drop for ApiPlan {
+impl Drop for ApiPlan<'_> {
     fn drop(&mut self) {
         self.api.take().discard(&mut self.cleanup);
     }
 }
-impl ApiPlan {
+impl<'a> ApiPlan<'a> {
+    pub(super) fn native(&self) -> &[super::super::native_members::NativeMemberPlan<'a>] {
+        &self.native
+    }
     pub(super) fn read(&self) -> &TargetTypeApiV1 {
         self.api.as_ref().expect("live semantic API plan")
     }
@@ -38,7 +42,7 @@ pub(super) fn constructors(
     options: &TargetRenderOptionsV1,
     graph: &[GraphName],
     owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<ApiPlan, SourceTypeRenderErrorV1> {
+) -> Result<ApiPlan<'static>, SourceTypeRenderErrorV1> {
     let entries = operation_plan::constructors(view, owner)?;
     emit(
         &entries,
@@ -55,7 +59,7 @@ pub(super) fn products(
     options: &TargetRenderOptionsV1,
     graph: &[GraphName],
     owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<ApiPlan, SourceTypeRenderErrorV1> {
+) -> Result<ApiPlan<'static>, SourceTypeRenderErrorV1> {
     let mut entries = operation_plan::constructors(view, owner)?;
     let members = operation_plan::members(view, owner)?;
     owner.admit_items(members.len() as u64)?;
@@ -76,12 +80,13 @@ pub(super) fn products(
 }
 
 /// Value operations are independently derived before target naming or admission.
-pub(super) fn values(
-    view: &PreparedTargetTypeViewV1,
+pub(super) fn values<'a>(
+    view: &'a PreparedTargetTypeViewV1,
     options: &TargetRenderOptionsV1,
     graph: &[GraphName],
+    native: super::super::native_members::NativeMemberInputs<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<ApiPlan, SourceTypeRenderErrorV1> {
+) -> Result<ApiPlan<'a>, SourceTypeRenderErrorV1> {
     let mut entries = operation_plan::constructors(view, owner)?;
     for stage in [
         operation_plan::members(view, owner)?,
@@ -97,16 +102,19 @@ pub(super) fn values(
             entries.push(entry);
         }
     }
-    emit(&entries, Naming::Semantic, options, graph, owner)
+    let native = native_entries(native, &mut entries, owner)?;
+    let mut result = emit(&entries, Naming::Semantic, options, graph, owner)?;
+    result.native = native;
+    Ok(result)
 }
 
-fn emit(
+fn emit<'a>(
     entries: &[operation_plan::PlannedOperation<'_>],
     naming: Naming<'_>,
     options: &TargetRenderOptionsV1,
     graph: &[GraphName],
     owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<ApiPlan, SourceTypeRenderErrorV1> {
+) -> Result<ApiPlan<'a>, SourceTypeRenderErrorV1> {
     let request = owner.request();
     owner.with_wire(
         request,
@@ -121,6 +129,7 @@ fn emit(
             let capacity = capacity.checked_mul(2).ok_or(E::Limit)?;
             k.admit_items(capacity as u64).map_err(|_| E::Limit)?;
             let mut result = ApiPlan {
+                native: vec![],
                 api: None,
                 cleanup: Cleanup::new(capacity)?,
             };
@@ -200,3 +209,71 @@ mod product_tests;
 mod value_tests;
 #[cfg(test)]
 mod scalar_tests;
+
+fn native_entries<'a>(
+    inputs: super::super::native_members::NativeMemberInputs<'a>,
+    entries: &mut Vec<operation_plan::PlannedOperation<'a>>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Vec<super::super::native_members::NativeMemberPlan<'a>>, SourceTypeRenderErrorV1> {
+    use crate::semantic::graph::TypeShape as S;
+    use crate::semantic::target_types::ValueOperationRoleV1 as V;
+    let mut native = Vec::new();
+    for node in &inputs.request.graph.nodes {
+        owner.unit()?;
+        for role in [V::Compare, V::Debug, V::Project] {
+            let required = match role {
+                V::Compare | V::Debug => {
+                    let mut found = false;
+                    for derive in &node.derives {
+                        found |= owner
+                            .compare_bytes(
+                                derive.protocol.as_bytes(),
+                                if role == V::Compare { b"Ord" } else { b"Debug" },
+                            )?
+                            .is_eq();
+                    }
+                    found
+                }
+                V::Project => matches!(
+                    node.shape,
+                    S::Option(_)
+                        | S::Nullable(_)
+                        | S::Presence(_)
+                        | S::Result { .. }
+                        | S::Enum { .. }
+                        | S::Union { .. }
+                ),
+                _ => unreachable!("fixed ordinary native role"),
+            };
+            if !required {
+                continue;
+            }
+            let Some(plan) =
+                super::super::native_members::derive(inputs, node.id, role, None, owner)?
+            else {
+                return owner.reject(rejected(E::MissingReference));
+            };
+            owner.admit_items(1)?;
+            if entries.try_reserve_exact(1).is_err() {
+                return owner.reject(rejected(E::Limit));
+            }
+            entries.push(operation_plan::PlannedOperation {
+                source: operation_plan::OperationSource {
+                    node,
+                    role,
+                    member: None,
+                },
+                signature: super::super::actual_signature::materialize(
+                    &super::super::role_ir::type_operation_ir(plan.signature.read(), owner)?,
+                    owner,
+                )?,
+            });
+            owner.admit_items(1)?;
+            if native.try_reserve_exact(1).is_err() {
+                return owner.reject(rejected(E::Limit));
+            }
+            native.push(plan);
+        }
+    }
+    Ok(native)
+}

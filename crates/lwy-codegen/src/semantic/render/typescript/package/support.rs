@@ -25,6 +25,18 @@ pub(super) fn declaration<'a>(
     ports: &NativeNamespaces<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
+    if matches!(definition.shape, S::Record { .. } | S::Enum { .. }) {
+        if let Some(id) = super::super::support_images::graph_alias(definition, owner)? {
+            tokens.syntax("export type ", owner)?;
+            reference(tokens, &definition.reference, names, owner)?;
+            tokens.syntax("=", owner)?;
+            reference(tokens, &TargetTypeRefV1::Graph(id), names, owner)?;
+            return tokens.syntax(";\n", owner);
+        }
+    }
+    if super::support_nominal::ambient(tokens, definition, names, owner)? {
+        return Ok(());
+    }
     let success = match &definition.shape {
         S::Option(value) | S::Result { ok: value, .. } => Some(value),
         _ => None,
@@ -235,3 +247,98 @@ fn integer_kind(
 
 #[cfg(test)]
 mod tests;
+
+pub(super) fn runtime_declaration<'a>(
+    tokens: &mut Tokens<'a>,
+    image: &'a super::super::support_images::SupportImage<'a>,
+    names: &'a [TypeName<'a>],
+    definitions: &'a [SupportTypeDefinitionV1],
+    input: &super::super::family_source::FamilyInput<'a>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    if super::support_nominal::runtime(tokens, image, input, owner)? {
+        return Ok(());
+    }
+    declaration(
+        tokens,
+        image.definition,
+        names,
+        definitions,
+        &input.namespaces,
+        owner,
+    )
+}
+
+/// Native view classification comes from the same typed recipe used by its body.
+pub(super) fn native_declaration<'a>(
+    t: &mut Tokens<'a>,
+    definition: &'a SupportTypeDefinitionV1,
+    names: &'a [TypeName<'a>],
+    ports: &NativeNamespaces<'a>,
+    plans: &[super::super::native_members::NativeMemberPlan<'_>],
+    w: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<bool, SourceTypeRenderErrorV1> {
+    use super::super::{native_members::NativeRecipe as N, signature_plan::ReferencePlan as R};
+    for plan in plans {
+        let (result, first, second) = match plan.recipe {
+            N::OptionalProject { result, child, .. } => (result, child, None),
+            N::ResultProject {
+                result,
+                value,
+                error,
+                ..
+            } => (result, value, Some(error)),
+            _ => continue,
+        };
+        let reference = R::Supplied(&definition.reference);
+        if !super::super::native_members::same_reference(result, reference, w)? {
+            continue;
+        }
+        t.syntax("export type ", w)?;
+        reference_name(t, &definition.reference, names, w)?;
+        t.syntax("=", w)?;
+        qualified(
+            t,
+            if second.is_some() {
+                ports.values
+            } else {
+                ports.runtime
+            },
+            if second.is_some() {
+                "Result"
+            } else {
+                "NativeOptionalV1"
+            },
+            w,
+        )?;
+        t.syntax("<", w)?;
+        planned_reference(t, first, names, w)?;
+        if let Some(second) = second {
+            t.syntax(",", w)?;
+            planned_reference(t, second, names, w)?;
+        }
+        t.syntax(">;\n", w)?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+fn reference_name<'a>(
+    t: &mut Tokens<'a>,
+    r: &TargetTypeRefV1,
+    n: &'a [TypeName<'a>],
+    w: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    reference(t, r, n, w)
+}
+fn planned_reference<'a>(
+    t: &mut Tokens<'a>,
+    r: super::super::signature_plan::ReferencePlan<'_>,
+    n: &'a [TypeName<'a>],
+    w: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    use super::super::signature_plan::ReferencePlan as R;
+    match r {
+        R::Graph(id) => reference(t, &TargetTypeRefV1::Graph(id), n, w),
+        R::Supplied(r) => reference(t, r, n, w),
+    }
+}

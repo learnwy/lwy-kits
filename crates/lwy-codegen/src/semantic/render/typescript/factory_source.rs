@@ -7,6 +7,7 @@ mod syntax;
 mod validation;
 mod unit;
 mod member_signature;
+mod native_helper;
 mod constructor_signature;
 pub(super) use emit::emit;
 pub(super) use model::*;

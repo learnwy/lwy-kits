@@ -41,6 +41,7 @@ fn with_validate(
             },
         ];
         let families = FamilyInput {
+            support: &[],
             types: &types,
             namespaces: NativeNamespaces {
                 runtime: input.families.namespaces.runtime,

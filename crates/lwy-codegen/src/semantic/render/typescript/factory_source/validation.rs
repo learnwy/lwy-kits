@@ -15,11 +15,63 @@ pub(super) fn check(
     super::super::factory_names::check(input, owner)?;
     for entry in input.entries {
         owner.unit()?;
+        if let LeafPort::Native(index) = entry.port {
+            let Some(plan) = input.native_members.get(index) else {
+                return owner.reject(rejected(E::MissingReference));
+            };
+            let FactoryEntryBasis::TypeOperation(operation) = entry.basis else {
+                return owner.reject(rejected(E::ProjectionMismatch));
+            };
+            let [helper] = entry.adapters.helpers else {
+                return owner.reject(rejected(E::HelperMismatch));
+            };
+            super::super::native_members::check_representations(
+                plan,
+                entry.adapters.wrapper,
+                owner,
+            )?;
+            super::super::native_members::check_representations(plan, *helper, owner)?;
+            owner.with_wire(
+                owner.request(),
+                |k| {
+                    if plan.receiver != operation.type_id
+                        || plan.role() != operation.role
+                        || operation.member.is_some()
+                        || !k.equal(&operation.signature, plan.signature.read())?
+                        || !k.equal(helper.binding, plan.helper)?
+                    {
+                        return Err(E::ProjectionMismatch);
+                    }
+                    Ok(())
+                },
+                rejected,
+            )?;
+        }
         if matches!(entry.port, LeafPort::Unit) {
             let FactoryEntryBasis::TypeOperation(operation) = entry.basis else {
                 return owner.reject(rejected(E::ProjectionMismatch));
             };
             super::unit::constructor(operation, input, owner)?;
+        }
+        let parameters = match entry.basis {
+            FactoryEntryBasis::TypeOperation(operation) => {
+                operation.signature.parameters.as_slice()
+            }
+            FactoryEntryBasis::Binding { operation, .. } => operation.parameters,
+        };
+        for parameter in parameters {
+            for image in input.families.support {
+                owner.unit()?;
+                if image.kind.is_result_only()
+                    && owner.with_wire(
+                        owner.request(),
+                        |k| k.equal(&parameter.r#type, &image.definition.reference),
+                        rejected,
+                    )?
+                {
+                    return owner.reject(rejected(E::ProjectionMismatch));
+                }
+            }
         }
         if let (FactoryEntryBasis::TypeOperation(operation), LeafPort::Family { ty, member }) =
             (entry.basis, entry.port)

@@ -24,6 +24,14 @@ pub(super) fn check(
                 .types
                 .len()
                 .checked_mul(3)
+                .and_then(|n| {
+                    input
+                        .families
+                        .support
+                        .len()
+                        .checked_mul(2)
+                        .and_then(|support| n.checked_add(support))
+                })
                 .and_then(|n| n.checked_add(input.entries.len()))
                 .and_then(|n| n.checked_add(11))
                 .ok_or(E::Limit)?;
@@ -61,6 +69,17 @@ pub(super) fn check(
                     )
                 ) {
                     names.push((ty.wrapper, ty.source.origin));
+                }
+            }
+            for image in input.families.support {
+                k.unit()?;
+                names.push((image.names.local.as_str(), image.definition.origin));
+                if !matches!(
+                    image.kind,
+                    super::support_images::SupportKind::Metadata
+                        | super::support_images::SupportKind::Alias(_)
+                ) {
+                    names.push((image.names.binding.as_str(), image.definition.origin));
                 }
             }
             for entry in input.entries {

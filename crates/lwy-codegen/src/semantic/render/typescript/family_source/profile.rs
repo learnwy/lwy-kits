@@ -2,7 +2,6 @@
 use super::super::{
     native_types::{self, *},
     representation::*,
-    text::TypeScriptTokenV1 as T,
     tokens::Tokens,
 };
 use crate::semantic::{
@@ -22,45 +21,7 @@ pub(in crate::semantic::render::typescript) fn profile<'a>(
         property(tokens, ty.name, owner)?;
         match &ty.source.storage {
             StorageIr::Scalar(value) => {
-                let definition = match value {
-                    ScalarStorage::Binary32Bits | ScalarStorage::Binary64Words => {
-                        Some("BinaryDefinitionV1")
-                    }
-                    ScalarStorage::LimbRoot => Some("BigIntDefinitionV1"),
-                    ScalarStorage::DecimalRoot => Some("DecimalDefinitionV1"),
-                    ScalarStorage::RegexRoot => Some("RegexDefinitionV1"),
-                    ScalarStorage::JsonRoot => Some("JsonDefinitionV1"),
-                    ScalarStorage::Uninhabited => None,
-                    _ => None,
-                };
-                if let Some(definition) = definition {
-                    if matches!(value, ScalarStorage::RegexRoot) {
-                        tokens.syntax("{readonly type:", owner)?;
-                        type_ref(tokens, &input.namespaces, owner)?;
-                        tokens.syntax(";readonly definition:", owner)?;
-                    }
-                    qualified(tokens, input.namespaces.runtime, definition, owner)?;
-                    if matches!(value, ScalarStorage::RegexRoot) {
-                        tokens.syntax("}", owner)?;
-                    }
-                    if matches!(
-                        value,
-                        ScalarStorage::Binary32Bits | ScalarStorage::Binary64Words
-                    ) {
-                        tokens.syntax("<", owner)?;
-                        tokens.push(
-                            T::Unsigned(if matches!(value, ScalarStorage::Binary32Bits) {
-                                32
-                            } else {
-                                64
-                            }),
-                            owner,
-                        )?;
-                        tokens.syntax(">", owner)?;
-                    }
-                } else {
-                    type_ref(tokens, &input.namespaces, owner)?;
-                }
+                super::scalar::profile(tokens, value, &input.namespaces, owner)?;
             }
             StorageIr::Root(RootPayload::List(_)) => {
                 tokens.syntax("{readonly type:", owner)?;
@@ -96,6 +57,7 @@ pub(in crate::semantic::render::typescript) fn profile<'a>(
         }
         tokens.syntax(";", owner)?;
     }
+    super::support::profile(tokens, input, owner)?;
     tokens.syntax("};readonly optionalFields:{", owner)?;
     for ty in input.types {
         owner.unit()?;
@@ -115,6 +77,7 @@ pub(in crate::semantic::render::typescript) fn profile<'a>(
         }
         tokens.syntax("};", owner)?;
     }
+    super::support::optional_fields(tokens, input, owner)?;
     tokens.syntax("};", owner)?;
     super::sums::optional_profile(tokens, input, owner)
 }
@@ -142,6 +105,7 @@ pub(in crate::semantic::render::typescript) fn declarations<'a>(
         tokens.identifier(ty.name, owner)?;
         tokens.syntax(">;", owner)?;
     }
+    super::support::representations(tokens, input, owner)?;
     tokens.syntax("}\n", owner)
 }
 
@@ -167,5 +131,6 @@ pub(in crate::semantic::render::typescript) fn tuple_names<'a>(
         }
         tokens.syntax("];", owner)?;
     }
+    super::support::tuple_names(tokens, input, owner)?;
     tokens.syntax("};", owner)
 }

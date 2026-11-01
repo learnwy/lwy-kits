@@ -18,6 +18,7 @@ pub(super) fn emit(
     graph: &[GraphName],
     definitions: &[SupportTypeDefinitionV1],
     types: &[TypeName<'_>],
+    native: &[super::super::native_members::NativeMemberPlan<'_>],
     output: &mut TypeDraft,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Option<String>, SourceTypeRenderErrorV1> {
@@ -61,14 +62,17 @@ pub(super) fn emit(
     for definition in definitions {
         owner.unit()?;
         let mut tokens = Tokens::new();
-        support::declaration(
-            &mut tokens,
-            definition,
-            types,
-            definitions,
-            &namespaces,
-            owner,
-        )?;
+        if !support::native_declaration(&mut tokens, definition, types, &namespaces, native, owner)?
+        {
+            support::declaration(
+                &mut tokens,
+                definition,
+                types,
+                definitions,
+                &namespaces,
+                owner,
+            )?;
+        }
         declarations.push(tokens.finish());
     }
     let count = definitions

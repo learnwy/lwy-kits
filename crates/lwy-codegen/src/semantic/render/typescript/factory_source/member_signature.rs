@@ -103,10 +103,11 @@ pub(super) fn check(
         M::Make | M::Case(_) | M::Underlying | M::Empty | M::Present | M::Ok | M::Err => {
             super::constructor_signature::check(input, id, member, signature, owner)?;
         }
-        // These native support images still need their admitted library image
-        // and actual APP representation/conversion owners; see the open F2
-        // correction. They are not validated by agreement between input tables.
-        M::Compare | M::Debug | M::Project | M::Tag => {}
+        // The native path owns these signatures and their real conversion issuers.
+        // A raw family callback cannot substitute for that independently derived plan.
+        M::Compare | M::Debug | M::Project | M::Tag => {
+            return owner.reject(rejected(E::ProjectionMismatch));
+        }
     }
     owner.poll()
 }

@@ -26,6 +26,7 @@ pub(in crate::semantic::render::typescript) fn registrations<'a>(
         declaration(tokens, index, owner)?;
         tokens.syntax(";\n", owner)?;
     }
+    super::support::declarations(tokens, input, owner)?;
     for ty in input.types {
         owner.unit()?;
         tokens.syntax("const ", owner)?;
@@ -38,6 +39,7 @@ pub(in crate::semantic::render::typescript) fn registrations<'a>(
         tokens.identifier(ty.binding, owner)?;
         tokens.syntax(";\n", owner)?;
     }
+    super::support::registrations(tokens, input, false, owner)?;
     for (index, ty) in input.types.iter().enumerate() {
         owner.unit()?;
         tokens.syntax("const ", owner)?;
@@ -52,6 +54,8 @@ pub(in crate::semantic::render::typescript) fn registrations<'a>(
         temporary(tokens, index, owner)?;
         tokens.syntax(";\n", owner)?;
     }
+    super::support::define(tokens, input, owner)?;
+    super::support::registrations(tokens, input, true, owner)?;
     tokens.syntax("const representations:", owner)?;
     tokens.identifier(input.representations_name, owner)?;
     tokens.syntax("={", owner)?;
@@ -64,5 +68,6 @@ pub(in crate::semantic::render::typescript) fn registrations<'a>(
         tokens.syntax(":", owner)?;
         selected_representation(tokens, ty, owner)?;
     }
+    super::support::selected_representations(tokens, input, owner)?;
     tokens.syntax("};\n", owner)
 }

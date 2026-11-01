@@ -29,6 +29,7 @@ fn tuple_port_requires_the_exact_finite_member_even_for_equal_child_types() {
             wrapper: "Pair",
         }];
         let input = FamilyInput {
+            support: &[],
             types: &types,
             namespaces: NativeNamespaces {
                 runtime: "Runtime",

@@ -31,9 +31,29 @@ pub(in crate::semantic::render::typescript) fn bound<'f>(
         resource_inputs: context.resource_inputs,
     };
     let graph = names::for_binding(prepared, context.facts, context.structural, owner)?;
-    let api = planned_api::values(selected.types, context.structural, &graph, owner)?;
-    let (mut draft, support_path) =
-        ordinary::emit_named(selected.types, &options, api.read(), &graph, owner)?;
+    let api = planned_api::values(
+        selected.types,
+        context.structural,
+        &graph,
+        super::super::native_members::NativeMemberInputs {
+            request: context.request,
+            view: selected.types,
+            options: context.structural,
+            support: &context.resource_inputs.support_types,
+            types: context.facts.types,
+            scalars: context.facts.scalars,
+            builtins: context.facts.builtins,
+        },
+        owner,
+    )?;
+    let (mut draft, support_path) = ordinary::emit_named(
+        selected.types,
+        &options,
+        api.read(),
+        &graph,
+        api.native(),
+        owner,
+    )?;
     let references = ReferenceNames::new(&graph, &context.resource_inputs.support_types, owner)?;
     let types = references.borrow(owner)?;
     let locations = bindings::modules(&selected.plan.instances, context.structural, owner)?;

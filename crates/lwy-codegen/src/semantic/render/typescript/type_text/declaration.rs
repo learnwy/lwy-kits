@@ -23,31 +23,7 @@ pub(in crate::semantic::render::typescript) fn declaration_tokens<'r, 'a>(
         tokens.syntax(";\n", owner)?;
         return Ok(tokens.finish());
     }
-    tokens.extend(
-        [
-            T::Keyword(K::Export),
-            T::Punctuation(P::Space),
-            T::Keyword(K::Declare),
-            T::Punctuation(P::Space),
-            T::Keyword(K::Class),
-            T::Punctuation(P::Space),
-            T::Identifier(local),
-            T::Punctuation(P::OpenBrace),
-            T::Keyword(K::Private),
-            T::Punctuation(P::Space),
-            T::Keyword(K::Constructor),
-            T::Punctuation(P::OpenParen),
-            T::Punctuation(P::CloseParen),
-            T::Punctuation(P::Semicolon),
-            T::Keyword(K::Private),
-            T::Punctuation(P::Space),
-            T::Keyword(K::Readonly),
-            T::Punctuation(P::Space),
-            T::Identifier("state"),
-            T::Punctuation(P::Colon),
-        ],
-        owner,
-    )?;
+    super::super::nominal_image::ambient_header(&mut tokens, local, owner)?;
     match &ir.storage {
         StorageIr::Root(body) => {
             tokens.extend(

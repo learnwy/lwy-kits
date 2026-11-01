@@ -17,6 +17,7 @@ mod aggregate;
 mod aliases;
 mod factories;
 mod support;
+mod support_nominal;
 mod factory_modules;
 mod factory_entries;
 mod collect;

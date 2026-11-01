@@ -86,6 +86,20 @@ pub(super) fn emit(
         family_source::binding_type(&mut tokens, ty, input, owner)?;
         tokens.syntax(";", owner)?;
     }
+    for image in input.support {
+        owner.unit()?;
+        if matches!(
+            image.kind,
+            super::super::support_images::SupportKind::Metadata
+        ) {
+            continue;
+        }
+        tokens.syntax("readonly ", owner)?;
+        tokens.string(&image.names.local, owner)?;
+        tokens.syntax(":", owner)?;
+        family_source::support_binding_type(&mut tokens, image, input, owner)?;
+        tokens.syntax(";", owner)?;
+    }
     tokens.syntax("}},", owner)?;
     qualified(
         &mut tokens,
@@ -108,6 +122,28 @@ pub(super) fn emit(
         tokens.identifier(ty.binding, owner)?;
         tokens.syntax(".value", owner)?;
     }
+    let mut support_first = input.types.is_empty();
+    for image in input.support {
+        owner.unit()?;
+        if matches!(
+            image.kind,
+            super::super::support_images::SupportKind::Metadata
+        ) {
+            continue;
+        }
+        if !support_first {
+            tokens.syntax(",", owner)?;
+        }
+        support_first = false;
+        tokens.string(&image.names.local, owner)?;
+        tokens.syntax(":", owner)?;
+        family_source::image_binding(
+            &mut tokens,
+            super::super::signature_plan::ReferencePlan::Supplied(&image.definition.reference),
+            input,
+            owner,
+        )?;
+    }
     tokens.syntax("}});}\nexport type ", owner)?;
     tokens.identifier(OWNERS, owner)?;
     tokens.syntax("=Extract<ReturnType<typeof ", owner)?;
@@ -125,7 +161,7 @@ pub(super) fn emit(
     let path = Json::text(PATH, owner)?;
     let request = owner.request();
     aliases::collect(&aliases, &path, &digest, &text.marked_spans, draft, owner)?;
-    let (symbols, bindings, mappings) = owner.with_wire(
+    let (symbols, bindings, mut mappings) = owner.with_wire(
         request,
         |k| {
             let count = input.types.len();
@@ -199,6 +235,44 @@ pub(super) fn emit(
         }
         if !seen {
             origins.push(ty.source.origin);
+        }
+    }
+    for (index, image) in input.support.iter().enumerate() {
+        owner.unit()?;
+        let mapping = owner.with_wire(
+            request,
+            |k| {
+                let label = input
+                    .types
+                    .len()
+                    .checked_add(request.graph.aliases.len())
+                    .and_then(|n| n.checked_add(index))
+                    .ok_or(E::Limit)?;
+                let label = u32::try_from(label).map_err(|_| E::Limit)?;
+                let span = k
+                    .find(&text.marked_spans, &label, |span| &span.label)?
+                    .ok_or(E::SymbolMismatch)?;
+                Ok(GeneratedMapping {
+                    artifact: k.copy(&path)?,
+                    artifact_content: k.copy(&digest)?,
+                    generated: ByteRange {
+                        start: span.span.start,
+                        end: span.span.end,
+                    },
+                    origins: vec![image.definition.origin],
+                    role: MappingRole::Declaration,
+                })
+            },
+            rejected,
+        )?;
+        collect::append(&mut mappings, [mapping], 1, owner)?;
+        let mut seen = false;
+        for prior in &origins {
+            owner.unit()?;
+            seen |= *prior == image.definition.origin;
+        }
+        if !seen {
+            collect::append(&mut origins, [image.definition.origin], 1, owner)?;
         }
     }
     aliases::origins(&aliases, &mut origins, owner)?;

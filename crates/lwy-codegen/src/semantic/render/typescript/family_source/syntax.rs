@@ -60,6 +60,9 @@ pub(super) fn source_type<'a>(
     ty: &NativeType<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
+    if let StorageIr::Scalar(storage) = &ty.source.storage {
+        return super::scalar::source_type(tokens, ty.name, storage, owner);
+    }
     profile_type(tokens, ty, owner)?;
     match &ty.source.storage {
         StorageIr::Scalar(
@@ -113,42 +116,7 @@ pub(super) fn direct_representation(storage: &StorageIr<'_>) -> bool {
     )
 }
 
-pub(super) fn primitive_method(storage: &ScalarStorage) -> Option<&'static str> {
-    match storage {
-        ScalarStorage::Boolean => Some("boolean"),
-        ScalarStorage::UnitToken => Some("unit"),
-        ScalarStorage::CheckedNumber(ScalarKind::Scalar) => Some("scalar"),
-        ScalarStorage::CheckedNumber(_) | ScalarStorage::CheckedBigInt(_) => Some("integer"),
-        ScalarStorage::DurationNanos => Some("duration"),
-        ScalarStorage::Utf8Root => Some("text"),
-        ScalarStorage::OctetRoot => Some("bytes"),
-        ScalarStorage::Binary32Bits | ScalarStorage::Binary64Words => Some("binary"),
-        ScalarStorage::LimbRoot => Some("bigInt"),
-        ScalarStorage::DecimalRoot => Some("decimal"),
-        ScalarStorage::RegexRoot => Some("regex"),
-        ScalarStorage::JsonRoot => Some("json"),
-        ScalarStorage::Uninhabited => Some("never"),
-    }
-}
-
-pub(in crate::semantic::render::typescript) fn integer_kind(
-    storage: &ScalarStorage,
-) -> Option<&'static str> {
-    let (ScalarStorage::CheckedNumber(kind) | ScalarStorage::CheckedBigInt(kind)) = storage else {
-        return None;
-    };
-    match kind {
-        ScalarKind::Int8 => Some("Int8"),
-        ScalarKind::Int16 => Some("Int16"),
-        ScalarKind::Int32 => Some("Int32"),
-        ScalarKind::Int64 => Some("Int64"),
-        ScalarKind::UInt8 => Some("UInt8"),
-        ScalarKind::UInt16 => Some("UInt16"),
-        ScalarKind::UInt32 => Some("UInt32"),
-        ScalarKind::UInt64 => Some("UInt64"),
-        _ => None,
-    }
-}
+pub(in crate::semantic::render::typescript) use super::super::scalar_image::integer_kind;
 
 pub(super) fn type_ref<'a>(
     tokens: &mut Tokens<'a>,

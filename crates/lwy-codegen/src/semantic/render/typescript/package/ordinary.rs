@@ -35,8 +35,22 @@ pub(super) fn values(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Draft, SourceTypeRenderErrorV1> {
     let graph = names::graph_names(owner.request(), options.structural, owner)?;
-    let api = planned_api::values(view, options.structural, &graph, owner)?;
-    emit(view, options, api.read(), owner)
+    let api = planned_api::values(
+        view,
+        options.structural,
+        &graph,
+        super::super::native_members::NativeMemberInputs {
+            request: owner.request(),
+            view,
+            options: options.structural,
+            support: &options.resource_inputs.support_types,
+            types: &[],
+            scalars: &[],
+            builtins: &[],
+        },
+        owner,
+    )?;
+    emit_named(view, options, api.read(), &graph, api.native(), owner).map(|(draft, _)| draft)
 }
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
@@ -54,7 +68,7 @@ pub(super) fn emit(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Draft, SourceTypeRenderErrorV1> {
     let graph = names::graph_names(owner.request(), options.structural, owner)?;
-    emit_named(view, options, api, &graph, owner).map(|(draft, _)| draft)
+    emit_named(view, options, api, &graph, &[], owner).map(|(draft, _)| draft)
 }
 
 /// Bound callers supply the real common source-name association exactly once.
@@ -63,6 +77,7 @@ pub(super) fn emit_named(
     options: &TargetTypeAssemblyOptionsV1<'_>,
     api: &TargetTypeApiV1,
     graph: &[super::super::names::GraphName],
+    native: &[super::super::native_members::NativeMemberPlan<'_>],
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(Draft, Option<String>), SourceTypeRenderErrorV1> {
     let request = owner.request();
@@ -85,6 +100,7 @@ pub(super) fn emit_named(
         graph,
         &options.resource_inputs.support_types,
         &types,
+        native,
         &mut draft.output,
         owner,
     )?;

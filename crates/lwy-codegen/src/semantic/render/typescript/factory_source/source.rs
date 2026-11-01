@@ -153,6 +153,21 @@ pub(super) fn emit<'a, 'f: 'a>(
             tokens.string(ty.name, owner)?;
             tokens.syntax("]};\n", owner)?;
         }
+        for image in input.families.support {
+            owner.unit()?;
+            if matches!(
+                image.kind,
+                super::super::support_images::SupportKind::Metadata
+                    | super::super::support_images::SupportKind::Alias(_)
+            ) {
+                continue;
+            }
+            tokens.syntax("const ", owner)?;
+            tokens.identifier(&image.names.binding, owner)?;
+            tokens.syntax("={value:selection.owners.bindings[", owner)?;
+            tokens.string(&image.names.local, owner)?;
+            tokens.syntax("]};\n", owner)?;
+        }
         tokens.syntax("const definitions=selection.definitions(representations);const helpers=selection.helpers(representations);\n", owner)?;
     } else {
         family_source::registrations(&mut tokens, input.families, owner)?;
@@ -172,6 +187,11 @@ pub(super) fn emit<'a, 'f: 'a>(
         tokens.syntax("=(()=>{const selectedDefinition=", owner)?;
         at(&mut tokens, "definitions", entry.member, owner)?;
         match entry.port {
+            LeafPort::Native(index) => {
+                tokens.syntax(";const selectedHelper=", owner)?;
+                super::native_helper::emit(&mut tokens, input, index, owner)?;
+                tokens.syntax(";if(selectedHelper.kind===\"err\")return selectedHelper;const helper=selectedHelper.value",owner)?;
+            }
             LeafPort::Unit => {}
             LeafPort::Profile => {
                 tokens.syntax(";const helper=", owner)?;

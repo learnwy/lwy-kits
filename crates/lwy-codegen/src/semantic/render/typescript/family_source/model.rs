@@ -3,6 +3,7 @@ use super::super::native_types::{NativeNamespaces, NativeType};
 use crate::semantic::graph::TypeId;
 pub(in crate::semantic::render::typescript) struct FamilyInput<'a> {
     pub types: &'a [NativeType<'a>],
+    pub support: &'a [super::super::support_images::SupportImage<'a>],
     pub namespaces: NativeNamespaces<'a>,
     pub representations_name: &'a str,
 }
@@ -34,4 +35,5 @@ pub(in crate::semantic::render::typescript) enum LeafPort {
     Profile,
     Unit,
     Family { ty: TypeId, member: FamilyMember },
+    Native(usize),
 }

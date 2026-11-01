@@ -23,7 +23,21 @@ pub(in crate::semantic::render::typescript) fn generated<'a>(
         resource_inputs: context.resource_inputs,
     };
     let mut draft = prepare::draft(selected.types, &options, body, owner)?;
-    operations::generated(body, context.structural, &mut draft, owner)?;
+    let native = operations::generated(
+        body,
+        context.structural,
+        &mut draft,
+        super::super::native_members::NativeMemberInputs {
+            request: context.request,
+            view: selected.types,
+            options: context.structural,
+            support: &context.resource_inputs.support_types,
+            types: context.facts.types,
+            scalars: context.facts.scalars,
+            builtins: context.facts.builtins,
+        },
+        owner,
+    )?;
     draft.parts().1.codec_projections = codecs::projections(selected.types, owner)?;
     imports::helper_imports(
         context.structural,
@@ -40,6 +54,7 @@ pub(in crate::semantic::render::typescript) fn generated<'a>(
         body,
         &ir,
         &graph_names,
+        &native,
         &mut draft,
         owner,
     )?;

@@ -95,6 +95,7 @@ fn a_forward_child_is_declared_before_its_record_recipe() {
             },
         ];
         let families = FamilyInput {
+            support: &[],
             types: &reversed,
             representations_name: input.families.representations_name,
             namespaces: NativeNamespaces {

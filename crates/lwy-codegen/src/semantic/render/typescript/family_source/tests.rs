@@ -15,6 +15,7 @@ fn source(types: &[NativeType<'_>]) -> String {
     };
     let mut owner = SourceTargetWorkV1::new(&request, &control, None).unwrap();
     let input = FamilyInput {
+        support: &[],
         types,
         namespaces: NativeNamespaces {
             runtime: "Runtime",

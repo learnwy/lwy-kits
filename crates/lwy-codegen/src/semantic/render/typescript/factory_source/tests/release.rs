@@ -30,6 +30,7 @@ fn source_release_returns_unit_only_after_the_genuine_void_port_completed() {
             },
         ];
         let families = FamilyInput {
+            support: &[],
             types: &native_types,
             representations_name: input.families.representations_name,
             namespaces: NativeNamespaces {

@@ -17,30 +17,7 @@ pub(in crate::semantic::render::typescript) fn binding_type<'a>(
     let types = input.types;
     match &ty.source.storage {
         StorageIr::Scalar(storage) => {
-            tokens.identifier(
-                primitive_method(storage)
-                    .ok_or_else(|| SourceTypeRenderErrorV1::Rejected(mismatch()))?,
-                owner,
-            )?;
-            if let Some(kind) = integer_kind(storage) {
-                tokens.syntax("<", owner)?;
-                tokens.string(kind, owner)?;
-                tokens.syntax(">", owner)?;
-            } else if matches!(
-                storage,
-                ScalarStorage::Binary32Bits | ScalarStorage::Binary64Words
-            ) {
-                tokens.syntax("<", owner)?;
-                tokens.push(
-                    T::Unsigned(if matches!(storage, ScalarStorage::Binary32Bits) {
-                        32
-                    } else {
-                        64
-                    }),
-                    owner,
-                )?;
-                tokens.syntax(">", owner)?;
-            }
+            super::scalar::method_type(tokens, storage, owner)?;
         }
         StorageIr::Root(RootPayload::Record { fields, .. }) => {
             tokens.syntax("record<", owner)?;

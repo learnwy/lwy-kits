@@ -51,6 +51,7 @@ fn constructor_argument_types_cannot_be_changed_in_both_adapter_tables() {
                 },
             ];
             let families = FamilyInput {
+                support: &[],
                 types: &types,
                 representations_name: input.families.representations_name,
                 namespaces: NativeNamespaces {

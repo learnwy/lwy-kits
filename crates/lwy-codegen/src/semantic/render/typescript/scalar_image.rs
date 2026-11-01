@@ -9,6 +9,40 @@ pub(super) struct ScalarPorts<'a> {
     pub standard: &'a str,
 }
 
+pub(super) fn integer_kind(storage: &ScalarStorage) -> Option<&'static str> {
+    let (ScalarStorage::CheckedNumber(kind) | ScalarStorage::CheckedBigInt(kind)) = storage else {
+        return None;
+    };
+    Some(match kind {
+        ScalarKind::Int8 => "Int8",
+        ScalarKind::Int16 => "Int16",
+        ScalarKind::Int32 => "Int32",
+        ScalarKind::Int64 => "Int64",
+        ScalarKind::UInt8 => "UInt8",
+        ScalarKind::UInt16 => "UInt16",
+        ScalarKind::UInt32 => "UInt32",
+        ScalarKind::UInt64 => "UInt64",
+        _ => return None,
+    })
+}
+pub(super) fn primitive_method(storage: &ScalarStorage) -> &'static str {
+    match storage {
+        ScalarStorage::Boolean => "boolean",
+        ScalarStorage::UnitToken => "unit",
+        ScalarStorage::CheckedNumber(ScalarKind::Scalar) => "scalar",
+        ScalarStorage::CheckedNumber(_) | ScalarStorage::CheckedBigInt(_) => "integer",
+        ScalarStorage::DurationNanos => "duration",
+        ScalarStorage::Utf8Root => "text",
+        ScalarStorage::OctetRoot => "bytes",
+        ScalarStorage::Binary32Bits | ScalarStorage::Binary64Words => "binary",
+        ScalarStorage::LimbRoot => "bigInt",
+        ScalarStorage::DecimalRoot => "decimal",
+        ScalarStorage::RegexRoot => "regex",
+        ScalarStorage::JsonRoot => "json",
+        ScalarStorage::Uninhabited => "never",
+    }
+}
+
 fn named<'r, 'a>(
     tokens: &mut Tokens<'a>,
     namespace: &'a str,

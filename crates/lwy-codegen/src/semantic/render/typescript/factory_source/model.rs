@@ -102,6 +102,7 @@ pub(in crate::semantic::render::typescript) struct FactoryInput<'a, 'f> {
     pub types: &'a [TypeName<'a>],
     pub imports: &'a FactoryImports<'a>,
     pub families: &'a FamilyInput<'a>,
+    pub native_members: &'a [super::super::native_members::NativeMemberPlan<'a>],
     /// Type declarations/imports produced by the same typed module planner.
     pub type_source: &'a [TypeScriptTokenV1<'a>],
     /// Actual prepared support definitions for library result references.

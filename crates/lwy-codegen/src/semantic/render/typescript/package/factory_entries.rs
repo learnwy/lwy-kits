@@ -20,6 +20,7 @@ pub(super) fn emit<'s, 'f: 's>(
     plan: &'s TargetBindingPlanV1,
     operations: &'s [TypeOperationV1],
     types: &'s [NativeType<'s>],
+    native_members: &[super::super::native_members::NativeMemberPlan<'_>],
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<LeafFactoryEntry<'s, 'f>>, SourceTypeRenderErrorV1> {
     let request = owner.request();
@@ -121,7 +122,8 @@ pub(super) fn emit<'s, 'f: 's>(
                 })?;
                 (
                     FactoryEntryBasis::TypeOperation(operation),
-                    member_port(operation, types, owner)?,
+                    native_port(operation, native_members, owner)?
+                        .unwrap_or(member_port(operation, types, owner)?),
                 )
             }
         };
@@ -244,4 +246,29 @@ fn member_port(
         },
         None => LeafPort::Profile,
     })
+}
+
+fn native_port(
+    operation: &TypeOperationV1,
+    plans: &[super::super::native_members::NativeMemberPlan<'_>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Option<LeafPort>, SourceTypeRenderErrorV1> {
+    let mut result = None;
+    for (index, plan) in plans.iter().enumerate() {
+        owner.unit()?;
+        if plan.receiver == operation.type_id && plan.role() == operation.role {
+            if result.is_some() {
+                return owner.reject(rejected(E::DuplicateKey));
+            }
+            if !owner.with_wire(
+                owner.request(),
+                |k| k.equal(&operation.signature, plan.signature.read()),
+                rejected,
+            )? {
+                return owner.reject(rejected(E::ProjectionMismatch));
+            }
+            result = Some(LeafPort::Native(index));
+        }
+    }
+    Ok(result)
 }

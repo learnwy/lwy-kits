@@ -71,6 +71,7 @@ pub(super) fn fixture(run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetW
         },
     ];
     let families = FamilyInput {
+        support: &[],
         types: &native_types,
         namespaces: NativeNamespaces {
             runtime: "Runtime",
@@ -174,6 +175,7 @@ pub(super) fn fixture(run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetW
     let registration_contract = revision("emitted-registration");
     run(
         &FactoryInput {
+            native_members: &[],
             shared_types: None,
             omit_imports: false,
             export: &export,

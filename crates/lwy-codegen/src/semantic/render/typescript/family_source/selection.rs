@@ -37,37 +37,8 @@ pub(super) fn select<'a>(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
     match &ty.source.storage {
-        StorageIr::Scalar(ScalarStorage::RegexRoot) => {
-            tokens.syntax("(()=>{const selectedRegex=binder.regex(", owner)?;
-            profile_type(tokens, ty, owner)?;
-            tokens.syntax(".definition);if(selectedRegex.kind===\"err\")return selectedRegex;const storedRegex=selectedRegex.value.stored(", owner)?;
-            source_type(tokens, ty, owner)?;
-            tokens.syntax(
-                ");if(storedRegex.kind===\"err\")return storedRegex;return ",
-                owner,
-            )?;
-            qualified(tokens, ports.values, "ok", owner)?;
-            return tokens.syntax(
-                "({...selectedRegex.value,storedRepresentation:storedRegex.value});})()",
-                owner,
-            );
-        }
         StorageIr::Scalar(storage) => {
-            let Some(method) = primitive_method(storage) else {
-                return owner.reject(mismatch());
-            };
-            tokens.syntax("binder.", owner)?;
-            tokens.identifier(method, owner)?;
-            tokens.syntax("(", owner)?;
-            if let Some(kind) = integer_kind(storage) {
-                tokens.syntax("{kind:", owner)?;
-                tokens.string(kind, owner)?;
-                tokens.syntax(",type:", owner)?;
-                profile_type(tokens, ty, owner)?;
-                tokens.syntax("}", owner)?;
-            } else {
-                profile_type(tokens, ty, owner)?;
-            }
+            return super::scalar::select(tokens, ty.name, storage, ports, owner);
         }
         StorageIr::Root(RootPayload::Record {
             fields: members, ..

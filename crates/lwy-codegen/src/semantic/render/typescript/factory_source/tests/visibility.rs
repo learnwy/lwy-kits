@@ -68,6 +68,7 @@ fn a_private_record_field_cannot_acquire_a_public_constructor_or_getter() {
                 },
             ];
             let families = FamilyInput {
+                support: &[],
                 types: &native_types,
                 representations_name: input.families.representations_name,
                 namespaces: NativeNamespaces {

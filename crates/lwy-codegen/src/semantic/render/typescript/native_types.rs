@@ -183,27 +183,14 @@ fn nominal<'a>(
     ports: &NativeNamespaces<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
-    tokens.syntax("let ", owner)?;
-    tokens.identifier(ty.wrapper, owner)?;
-    tokens.syntax(":", owner)?;
-    qualified(tokens, ports.runtime, "NominalWrapperV1", owner)?;
-    tokens.syntax("<", owner)?;
-    tokens.identifier(ty.name, owner)?;
-    tokens.syntax(">;\nexport class ", owner)?;
-    tokens.identifier(ty.name, owner)?;
-    tokens.syntax("{#root:", owner)?;
-    qualified(tokens, ports.values, "Value", owner)?;
-    tokens.syntax("<", owner)?;
-    tokens.identifier(ty.name, owner)?;
-    tokens.syntax(">|undefined;private constructor(root:", owner)?;
-    qualified(tokens, ports.values, "Value", owner)?;
-    tokens.syntax("<", owner)?;
-    tokens.identifier(ty.name, owner)?;
-    tokens.syntax(">){this.#root=root;}static{", owner)?;
-    tokens.identifier(ty.wrapper, owner)?;
-    tokens.syntax("={adopt:(root)=>new ", owner)?;
-    tokens.identifier(ty.name, owner)?;
-    tokens.syntax("(root),borrow:(value)=>typeof value===\"object\"&&value!==null&&#root in value?value.#root:undefined,take:(value)=>{if(typeof value!==\"object\"||value===null||!(#root in value))return undefined;const root=value.#root;value.#root=undefined;return root;}};}}\n", owner)
+    super::nominal_image::runtime(
+        tokens,
+        ty.name,
+        ty.wrapper,
+        ports.runtime,
+        ports.values,
+        owner,
+    )
 }
 
 pub(super) fn declarations<'a>(
@@ -257,7 +244,7 @@ pub(super) fn declarations<'a>(
                 let StorageIr::Scalar(storage) = &ty.source.storage else {
                     return owner.reject(mismatch());
                 };
-                let Some(kind) = super::family_source::integer_kind(storage) else {
+                let Some(kind) = super::scalar_image::integer_kind(storage) else {
                     return owner.reject(mismatch());
                 };
                 qualified(tokens, ports.standard, "Range", owner)?;

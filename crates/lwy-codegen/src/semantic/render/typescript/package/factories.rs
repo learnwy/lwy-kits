@@ -23,6 +23,7 @@ pub(super) fn emit<'f>(
     body: &'f GeneratedBodyPreInputsV1<'f>,
     ir: &[TypeIr<'_>],
     graph: &[GraphName],
+    native_members: &[super::super::native_members::NativeMemberPlan<'_>],
     draft: &mut Draft,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<FactoryEmission<'f>>, SourceTypeRenderErrorV1> {
@@ -68,7 +69,14 @@ pub(super) fn emit<'f>(
     for (index, _) in context.resource_inputs.support_types.iter().enumerate() {
         support_names.push(owner.with_wire(
             request,
-            |k| names::indexed("LSupport_S", index, k),
+            |k| {
+                Ok(super::super::support_images::SupportNames {
+                    local: names::indexed("LSupport_S", index, k)?,
+                    binding: names::indexed("lwySupportBinding", index, k)?,
+                    wrapper: names::indexed("lwySupportWrapper", index, k)?,
+                    declaration: names::indexed("lwySupportDeclaration", index, k)?,
+                })
+            },
             rejected,
         )?);
     }
@@ -100,26 +108,54 @@ pub(super) fn emit<'f>(
         owner.unit()?;
         type_names.push(TypeName {
             reference: &definition.reference,
-            local: name,
+            local: &name.local,
         });
     }
-    let mut support = Tokens::new();
-    for definition in &context.resource_inputs.support_types {
-        owner.unit()?;
-        super::support::declaration(
-            &mut support,
-            definition,
-            &type_names,
-            &context.resource_inputs.support_types,
-            &namespaces,
-            owner,
-        )?;
-    }
+    let images = super::super::support_images::plan(
+        &context.resource_inputs.support_types,
+        &support_names,
+        &native,
+        native_members,
+        owner,
+    )?;
     let families = FamilyInput {
         types: &native,
+        support: &images,
         namespaces,
         representations_name: "LwyRepresentations",
     };
+    let mut support = Tokens::new();
+    for (index, image) in images.iter().enumerate() {
+        owner.unit()?;
+        let label = owner.with_wire(
+            request,
+            |_| {
+                let label = native
+                    .len()
+                    .checked_add(request.graph.aliases.len())
+                    .and_then(|n| n.checked_add(index))
+                    .ok_or(E::Limit)?;
+                u32::try_from(label).map_err(|_| E::Limit)
+            },
+            rejected,
+        )?;
+        support.push(
+            super::super::text::TypeScriptTokenV1::SpanStart {
+                label,
+                origin: image.definition.origin,
+            },
+            owner,
+        )?;
+        super::support::runtime_declaration(
+            &mut support,
+            image,
+            &type_names,
+            &context.resource_inputs.support_types,
+            &families,
+            owner,
+        )?;
+        support.push(super::super::text::TypeScriptTokenV1::SpanEnd(label), owner)?;
+    }
     let imports = FactoryImports {
         runtime: imports::package(context.structural, "@learnwy/app-core/runtime", owner)?,
         values: imports::package(context.structural, "@learnwy/app-core/values", owner)?,
@@ -164,6 +200,7 @@ pub(super) fn emit<'f>(
             selected.plan,
             &draft.types().api.operations,
             &native,
+            native_members,
             owner,
         )?;
         let (profile_name, entries_name) = owner.with_wire(
@@ -186,6 +223,7 @@ pub(super) fn emit<'f>(
                 types: &type_names,
                 imports: &imports,
                 families: &families,
+                native_members,
                 type_source: &[],
                 prepared_types: Some(selected.types),
                 omit_imports,
