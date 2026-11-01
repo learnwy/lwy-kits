@@ -54,6 +54,19 @@ pub(super) fn check(
             }
             scalar(&signature.returns, ScalarKind::Bool, input, owner)?;
         }
+        M::Validate => {
+            let ty = super::super::native_types::find(id, input.families.types, owner)?;
+            if !super::super::family_source::supports_validation(&ty.source.storage) {
+                return owner.reject(rejected(E::ProjectionMismatch));
+            }
+            if parameters.len() != 1
+                || !graph(&parameters[0].r#type, id)
+                || parameters[0].ownership != Ownership::Borrow
+            {
+                return owner.reject(rejected(E::ProjectionMismatch));
+            }
+            scalar(&signature.returns, ScalarKind::Bool, input, owner)?;
+        }
         M::Hash => {
             if parameters.len() != 2 || !graph(&parameters[0].r#type, id) {
                 return owner.reject(rejected(E::ProjectionMismatch));
@@ -90,7 +103,10 @@ pub(super) fn check(
         M::Make | M::Case(_) | M::Underlying | M::Empty | M::Present | M::Ok | M::Err => {
             super::constructor_signature::check(input, id, member, signature, owner)?;
         }
-        _ => {}
+        // These native support images still need their admitted library image
+        // and actual APP representation/conversion owners; see the open F2
+        // correction. They are not validated by agreement between input tables.
+        M::Compare | M::Debug | M::Project | M::Tag => {}
     }
     owner.poll()
 }

@@ -19,4 +19,5 @@ mod visibility;
 mod constructors;
 mod builtin_cases;
 mod ownership;
+mod validate;
 use fixture::fixture;

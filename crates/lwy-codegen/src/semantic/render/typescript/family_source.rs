@@ -13,7 +13,7 @@ mod builtin_cases;
 pub(super) use binding_type::binding_type;
 pub(super) use builtin_cases::{case as builtin_case, member as builtin_member};
 pub(super) use model::*;
-pub(super) use operations::{check_operation, helper};
+pub(super) use operations::{check_operation, helper, supports_validation};
 pub(super) use profile::{declarations, profile, tuple_names};
 pub(super) use recursion::registrations;
 pub(super) use syntax::{integer_kind, representation as value_representation};

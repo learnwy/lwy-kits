@@ -224,23 +224,7 @@ pub(in crate::semantic::render::typescript) fn helper<'a>(
                     | SumStorage::Result { .. }
             ))
         ),
-        FamilyMember::Validate => matches!(
-            root,
-            StorageIr::Root(
-                RootPayload::Tuple(_)
-                    | RootPayload::List(_)
-                    | RootPayload::Array { .. }
-                    | RootPayload::Map { .. }
-                    | RootPayload::Set(_)
-                    | RootPayload::Sum(
-                        SumStorage::Option { .. }
-                            | SumStorage::Nullable { .. }
-                            | SumStorage::Presence { .. }
-                            | SumStorage::Result { .. }
-                            | SumStorage::Outcome { .. }
-                    )
-            )
-        ),
+        FamilyMember::Validate => supports_validation(root),
         FamilyMember::Tag => matches!(
             root,
             StorageIr::Root(RootPayload::Enum { .. } | RootPayload::Union { .. })
@@ -285,4 +269,26 @@ pub(in crate::semantic::render::typescript) fn helper<'a>(
         tokens.syntax(")", owner)?;
     }
     Ok(call)
+}
+
+/// Only concrete RootBindings families expose the Boolean validate port.
+pub(in crate::semantic::render::typescript) fn supports_validation(
+    storage: &StorageIr<'_>,
+) -> bool {
+    matches!(
+        storage,
+        StorageIr::Root(
+            RootPayload::Tuple(_)
+                | RootPayload::List(_)
+                | RootPayload::Array { .. }
+                | RootPayload::Map { .. }
+                | RootPayload::Set(_)
+                | RootPayload::Sum(
+                    SumStorage::Option { .. }
+                        | SumStorage::Nullable { .. }
+                        | SumStorage::Presence { .. }
+                        | SumStorage::Result { .. }
+                )
+        )
+    )
 }

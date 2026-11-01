@@ -57,11 +57,7 @@ pub(super) fn with_sum(
             ),
             _ => panic!("ordinary sum fixture"),
         };
-        for (id, shape) in [
-            (17, TypeShape::Scalar(ScalarKind::Bool)),
-            (18, TypeShape::Scalar(ScalarKind::Unit)),
-            (19, shape),
-        ] {
+        for (id, shape) in [(17, TypeShape::Scalar(ScalarKind::Bool)), (19, shape)] {
             request.graph.nodes.push(TypeNode {
                 id: TypeId(id),
                 origin: OriginId(1),
@@ -69,7 +65,7 @@ pub(super) fn with_sum(
                 shape,
             });
         }
-        request.graph.roots = vec![TypeId(19), TypeId(17), TypeId(18)];
+        request.graph.roots = vec![TypeId(19), TypeId(17)];
         let symbol = |name: &str| RenderSymbolId {
             declaration_path: vec![name.into()],
             kind: DeclarationKind::BuiltinType,
@@ -101,7 +97,12 @@ pub(super) fn with_sum(
                 .collect(),
         };
         let graph_bool = TargetTypeRefV1::Graph(TypeId(17));
-        let graph_unit = TargetTypeRefV1::Graph(TypeId(18));
+        // Unit is the real carried support result of Release, not an extra
+        // source graph value with an omitted required Make operation.
+        let graph_unit = TargetTypeRefV1::Library {
+            declaration: unit.clone(),
+            arguments: vec![],
+        };
         let graph_sum = TargetTypeRefV1::Graph(TypeId(19));
         let mut entries = Vec::new();
         for (name, payload) in cases {
@@ -354,7 +355,12 @@ pub(super) fn with_sum(
                 },
             })
             .collect(),
-            support_types: vec![],
+            support_types: vec![SupportTypeDefinitionV1 {
+                reference: graph_unit.clone(),
+                origin: OriginId(1),
+                derives: vec![],
+                shape: SupportTypeShapeV1::Scalar(ScalarKind::Unit),
+            }],
         };
         let bound = TargetBoundRenderOptionsV1 {
             resource_inputs: &inputs,
