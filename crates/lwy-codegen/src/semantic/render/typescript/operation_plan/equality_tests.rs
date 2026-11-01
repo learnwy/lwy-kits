@@ -80,6 +80,7 @@ fn equality_requires_a_requested_derive_and_real_boolean_result() {
                 });
             }
             let options = TargetTypeAssemblyOptionsV1 {
+                internal_hasher: base.internal_hasher,
                 resource_inputs: &inputs,
                 ..*base
             };

@@ -26,6 +26,7 @@ fn ordinary_native_members_keep_generated_signatures_and_nominal_library_declara
             shape: SupportTypeShapeV1::Scalar(ScalarKind::Unit),
         });
         let bound = TargetBoundRenderOptionsV1 {
+            internal_hasher: options.bound.internal_hasher,
             resource_inputs: &inputs,
             binding_input: TargetBindingRenderInputV1 {
                 facts: options.bound.binding_input.facts,

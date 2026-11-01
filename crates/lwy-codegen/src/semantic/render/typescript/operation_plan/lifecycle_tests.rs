@@ -77,6 +77,7 @@ fn ordinary_lifecycle_resolves_real_unit_and_rejects_missing_support() {
                 });
             }
             let options = TargetTypeAssemblyOptionsV1 {
+                internal_hasher: base.internal_hasher,
                 resource_inputs: &inputs,
                 ..*base
             };

@@ -303,6 +303,7 @@ pub fn assemble_fixture(
         support_types: vec![],
     };
     let options = SourceTargetRenderOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &projection.binding,
         resource_inputs: &inputs,

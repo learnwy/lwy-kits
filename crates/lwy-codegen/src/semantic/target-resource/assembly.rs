@@ -40,6 +40,7 @@ pub fn assemble_source_target_types_with_work_v1(
             bytes: request.limits.artifact_bytes,
         };
         let assembly = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: options.internal_hasher,
             structural: options.structural,
             binding: options.binding,
             resource_inputs: options.resource_inputs,
@@ -168,6 +169,16 @@ pub(super) fn prepare(
             return Err(E::ProjectionMismatch);
         }
     }
+    let admitted = super::internal_hasher::admit(
+        request,
+        &projection.declarations,
+        options.binding,
+        Some(&options.structural.package.profile),
+        options.internal_hasher,
+        Some(options.structural),
+        k,
+    )?;
+    super::internal_hasher::bodies(&projection.definitions, &admitted, k)?;
     let mut map = super::key_index::KeyIndex::new(projection.definitions.len())?;
     let mut supports = 0usize;
     for definition in &projection.definitions {
@@ -176,6 +187,7 @@ pub(super) fn prepare(
             DefinitionBodyV1::RequestNode { type_id } => {
                 k.key(&TargetTypeRefV1::Graph(*type_id))?
             }
+            DefinitionBodyV1::InternalHasherBorrow { reference, .. } => k.key(reference)?,
             DefinitionBodyV1::LibraryInstance { reference, .. } => {
                 supports += 1;
                 k.key(reference)?
@@ -290,8 +302,14 @@ pub(super) fn prepare(
     // Consume the owner validated against these same immutable artifact inputs.
     // Its canonical data produced the exact returned bytes; no fresh meter,
     // external callback or second decode/validation pass is needed.
-    let (artifact, resource) =
-        admit::encode_validated_with_work(request, types, projection, k.work)?.into_parts();
+    let (artifact, resource) = admit::encode_validated_with_internal_hasher_work(
+        request,
+        types,
+        projection,
+        options.internal_hasher,
+        k.work,
+    )?
+    .into_parts();
     let mut files = Vec::new();
     files
         .try_reserve_exact(types.rendered.files.len().checked_add(1).ok_or(E::Limit)?)

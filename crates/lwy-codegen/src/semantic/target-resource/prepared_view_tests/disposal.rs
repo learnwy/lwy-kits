@@ -45,6 +45,7 @@ fn deep_and_wide_self_metadata_disposes_after_stop_on_a_small_stack() {
                         },
                     });
                     let options = TargetTypeAssemblyOptionsV1 {
+                        internal_hasher: None,
                         structural: &structural,
                         binding: &binding,
                         resource_inputs: &inputs,
@@ -179,6 +180,7 @@ fn nominal_recursive_support_is_finite_and_missing_body_is_not_postponed() {
     };
     {
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &binding,
             resource_inputs: &inputs,
@@ -208,6 +210,7 @@ fn nominal_recursive_support_is_finite_and_missing_body_is_not_postponed() {
     }
     inputs.support_types.pop();
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,
@@ -243,6 +246,7 @@ fn insufficient_disposal_reserve_rejects_at_real_boundary_before_any_adoption() 
         },
     });
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,

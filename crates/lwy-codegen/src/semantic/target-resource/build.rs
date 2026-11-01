@@ -47,6 +47,40 @@ pub fn target_definition_closure_with_work_v1(
         Err(error) => work.reject(super::source::mapped(error)),
     }
 }
+/// Allocate the complete mixed closure after independent early admission, under the original owner.
+pub fn target_definition_closure_from_assembly_with_work_v1(
+    request: &TypeEmissionRequest,
+    api: &TargetTypeApiV1,
+    options: &TargetTypeAssemblyOptionsV1<'_>,
+    validation: &crate::semantic::validate::RenderValidationContext,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<TargetDefinitionClosureV1, SourceTypeRenderErrorV1> {
+    owner.check(request, None)?;
+    let view = super::prepare_target_type_view_with_work_v1(request, options, validation, owner)?;
+    drop(view);
+    owner.with_wire(
+        request,
+        |k| {
+            let admitted = super::internal_hasher::admit(
+                request,
+                &options.resource_inputs.declarations,
+                options.binding,
+                Some(&options.structural.package.profile),
+                options.internal_hasher,
+                Some(options.structural),
+                k,
+            )?;
+            build_admitted(
+                request,
+                Some(api),
+                options.resource_inputs,
+                &admitted.bodies,
+                k,
+            )
+        },
+        super::source::mapped,
+    )
+}
 struct Draft {
     declarations: Vec<DeclarationBindingV1>,
     definitions: Vec<DefinitionV1>,
@@ -63,6 +97,15 @@ pub(super) fn build(
     request: &TypeEmissionRequest,
     api: Option<&TargetTypeApiV1>,
     inputs: &TargetResourceInputsV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<TargetDefinitionClosureV1, E> {
+    build_admitted(request, api, inputs, &[], k)
+}
+pub(super) fn build_admitted(
+    request: &TypeEmissionRequest,
+    api: Option<&TargetTypeApiV1>,
+    inputs: &TargetResourceInputsV1,
+    non_values: &[DefinitionBodyV1],
     k: &mut Kernel<'_, '_>,
 ) -> Result<TargetDefinitionClosureV1, E> {
     let mut ids = Vec::new();
@@ -89,13 +132,40 @@ pub(super) fn build(
             at -= 1;
         }
     }
-    let order = k.order(&inputs.support_types, |support| &support.reference)?;
+    let mut support_refs = Vec::new();
+    let support_count = inputs
+        .support_types
+        .len()
+        .checked_add(non_values.len())
+        .ok_or(E::Limit)?;
+    k.work
+        .admit_items(support_count as u64)
+        .map_err(|_| E::Limit)?;
+    support_refs
+        .try_reserve_exact(support_count)
+        .map_err(|_| E::Limit)?;
+    for support in &inputs.support_types {
+        k.unit()?;
+        support_refs.push(&support.reference);
+    }
+    for body in non_values {
+        k.unit()?;
+        support_refs.push(super::internal_hasher::reference(body));
+    }
+    let order = k.order(&support_refs, |reference| *reference)?;
     let capacity = ids.len().checked_add(order.len()).ok_or(E::Limit)?;
-    if capacity as u64 > request.limits.type_nodes {
+    if capacity as u64 > request.limits.type_nodes || u32::try_from(capacity).is_err() {
         return Err(E::Limit);
     }
-    let bytes = k.key(inputs)?;
-    let cleanup = Cleanup::new(bytes.len().checked_mul(2).ok_or(E::Limit)?)?;
+    let mut bytes = k.key(inputs)?.len();
+    for body in non_values {
+        bytes = bytes.checked_add(k.key(body)?.len()).ok_or(E::Limit)?;
+    }
+    let cleanup_capacity = bytes.checked_mul(2).ok_or(E::Limit)?;
+    k.work
+        .admit_items(cleanup_capacity as u64)
+        .map_err(|_| E::Limit)?;
+    let cleanup = Cleanup::new(cleanup_capacity)?;
     let mut draft = Draft {
         declarations: Vec::new(),
         definitions: Vec::new(),
@@ -129,16 +199,26 @@ pub(super) fn build(
     }
     for index in &order {
         k.unit()?;
-        let support = &inputs.support_types[*index];
-        if !matches!(support.reference, TargetTypeRefV1::Library { .. }) {
+        let reference = support_refs[*index];
+        if !matches!(reference, TargetTypeRefV1::Library { .. }) {
             return Err(E::GraphInvalid);
         }
         let id = DefinitionIdV1(u32::try_from(map.len()).map_err(|_| E::Limit)?);
-        let key = k.key(&support.reference)?;
+        let key = k.key(reference)?;
         map.insert(key, id, k.work)?;
     }
     for index in order {
         k.unit()?;
+        if index >= inputs.support_types.len() {
+            let body = &non_values[index - inputs.support_types.len()];
+            let key = k.key(super::internal_hasher::reference(body))?;
+            let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
+            definitions.push(DefinitionV1 {
+                id,
+                body: k.copy(body)?,
+            });
+            continue;
+        }
         let support = &inputs.support_types[index];
         let key = k.key(&support.reference)?;
         let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;

@@ -219,6 +219,7 @@ pub fn assert_prepared(
         opaque_declarations: vec![],
     };
     let context = TargetBindingPreContextV1 {
+        internal_hasher: None,
         request,
         structural: &structural,
         binding: input.binding,

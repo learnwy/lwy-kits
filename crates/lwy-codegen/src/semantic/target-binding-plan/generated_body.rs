@@ -8,6 +8,7 @@ mod artifacts;
 mod definitions;
 mod adapters;
 mod references;
+mod hash_joins;
 mod pre_inputs;
 pub use inputs::*;
 pub use model::*;

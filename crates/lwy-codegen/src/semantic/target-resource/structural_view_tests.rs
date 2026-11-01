@@ -281,6 +281,7 @@ fn structural_signature_metadata_does_not_weaken_bound_external_body_checks() {
         max_work_between_polls: 256,
     };
     let assembly = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &options,
         binding: &binding,
         resource_inputs: &inputs,
@@ -314,6 +315,7 @@ fn structural_signature_metadata_does_not_weaken_bound_external_body_checks() {
     bad_options.bindings[0].declaration.returns = bad_return.clone();
     bad_options.opaque[0].operations[0].declaration.returns = bad_return;
     let bad_assembly = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &bad_options,
         binding: &binding,
         resource_inputs: &inputs,
@@ -334,6 +336,7 @@ fn structural_signature_metadata_does_not_weaken_bound_external_body_checks() {
     drop(bad_owner);
     inputs.declarations.pop();
     let assembly = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &options,
         binding: &binding,
         resource_inputs: &inputs,

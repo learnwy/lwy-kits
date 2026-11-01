@@ -100,6 +100,27 @@ pub(super) fn validate_core(
                 E::ProjectionMismatch
             });
         }
+        if let DefinitionBodyV1::LibraryInstance { reference, .. }
+        | DefinitionBodyV1::InternalHasherBorrow { reference, .. } = &definition.body
+        {
+            if index < resource.type_map.len()
+                || !matches!(reference, TargetTypeRefV1::Library { .. })
+            {
+                return Err(E::ProjectionMismatch);
+            }
+            let key = k.key(reference)?;
+            if let Some(previous) = library_keys.last() {
+                let order = k.work.compare_bytes(previous, &key).map_err(|_| E::Limit)?;
+                if order.is_eq() {
+                    return Err(E::DuplicateKey);
+                }
+                if order.is_gt() {
+                    return Err(E::Encoding);
+                }
+            }
+            library_keys.push(key);
+            references.insert(k.key(reference)?, definition.id, k.work)?;
+        }
         match &definition.body {
             DefinitionBodyV1::RequestNode { type_id } => {
                 if index >= resource.type_map.len() || *type_id != resource.type_map[index].type_id
@@ -111,29 +132,18 @@ pub(super) fn validate_core(
                 super::graph::rewrite(&mut node.shape, &original_to_dense, k)?;
                 nodes.push(node);
             }
+            DefinitionBodyV1::InternalHasherBorrow { reference, .. } => {
+                if !matches!(reference, TargetTypeRefV1::Library { arguments, .. } if arguments.is_empty())
+                {
+                    return Err(E::GraphInvalid);
+                }
+            }
             DefinitionBodyV1::LibraryInstance {
-                reference,
+                reference: _,
                 origin,
                 derives,
                 shape,
             } => {
-                if index < resource.type_map.len()
-                    || !matches!(reference, TargetTypeRefV1::Library { .. })
-                {
-                    return Err(E::ProjectionMismatch);
-                }
-                let key = k.key(reference)?;
-                if let Some(previous) = library_keys.last() {
-                    let order = k.work.compare_bytes(previous, &key).map_err(|_| E::Limit)?;
-                    if order.is_eq() {
-                        return Err(E::DuplicateKey);
-                    }
-                    if order.is_gt() {
-                        return Err(E::Encoding);
-                    }
-                }
-                library_keys.push(key);
-                references.insert(k.key(reference)?, definition.id, k.work)?;
                 let bytes = k.key(shape)?;
                 let document = super::wire_parse::parse(&bytes, k.work)?;
                 let shape =
@@ -152,6 +162,17 @@ pub(super) fn validate_core(
             reference, shape, ..
         } = &definition.body
         {
+            super::internal_hasher::reject_reference(reference, resource.definitions, k)?;
+            for non_value in resource.definitions {
+                k.unit()?;
+                if let DefinitionBodyV1::InternalHasherBorrow {
+                    reference: TargetTypeRefV1::Library { declaration, .. },
+                    ..
+                } = &non_value.body
+                {
+                    super::internal_hasher::reject_symbols(shape, declaration, k)?;
+                }
+            }
             super::shape_map::bind(reference, shape, references, resource.declarations, k)?;
         }
     }

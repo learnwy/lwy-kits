@@ -28,6 +28,7 @@ fn phases_fit_separately_but_the_shared_total_cannot_publish_an_owner() {
         support_types: vec![],
     };
     let options = SourceTargetRenderOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &projection.binding,
         resource_inputs: &inputs,
@@ -166,6 +167,7 @@ fn mismatched_request_control_and_attempted_budget_widening_cannot_publish() {
         },
     ] {
         let options = SourceTargetRenderOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &projection.binding,
             resource_inputs: &inputs,

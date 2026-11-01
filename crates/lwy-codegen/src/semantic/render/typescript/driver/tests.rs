@@ -137,6 +137,7 @@ fn fixture(
         support_types: vec![],
     };
     let bound = TargetBoundRenderOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,
@@ -265,6 +266,7 @@ fn public_with_work_guard_rejects_foreign_control_before_profile_work() {
     fixture(|request, options, validation| {
         let probe = Continue;
         let source = SourceTargetRenderOptionsV1 {
+            internal_hasher: options.bound.internal_hasher,
             structural: options.bound.structural,
             binding: options.bound.binding,
             resource_inputs: options.bound.resource_inputs,
@@ -316,6 +318,7 @@ fn public_with_work_preserves_spent_budget_and_sticky_invalidation() {
     fixture(|request, options, validation| {
         let probe = Stop(Cell::new(RenderControlStateV1::Continue));
         let source = SourceTargetRenderOptionsV1 {
+            internal_hasher: options.bound.internal_hasher,
             structural: options.bound.structural,
             binding: options.bound.binding,
             resource_inputs: options.bound.resource_inputs,

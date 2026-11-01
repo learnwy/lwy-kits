@@ -114,6 +114,7 @@ fn every_work_path_and_shared_stage_preserves_the_first_retained_terminal() {
                         support_types: vec![],
                     };
                     let options = SourceTargetRenderOptionsV1 {
+                        internal_hasher: None,
                         structural: &structural,
                         binding: &projection.binding,
                         resource_inputs: &inputs,

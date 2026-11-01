@@ -59,6 +59,7 @@ pub(super) fn source_binding_context<'a>(
     }
     Ok(
         crate::semantic::target_binding_plan::TargetBindingPreContextV1 {
+            internal_hasher: options.source.internal_hasher,
             request,
             structural: options.source.structural,
             binding: options.source.binding,

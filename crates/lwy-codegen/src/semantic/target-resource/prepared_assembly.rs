@@ -15,6 +15,8 @@ pub struct TargetTypeAssemblyOptionsV1<'a> {
     pub binding: &'a TargetRequestBindingV1,
     /// Complete finite declaration and support inputs.
     pub resource_inputs: &'a TargetResourceInputsV1,
+    /// Independently approved, call-scoped non-value support selection.
+    pub internal_hasher: Option<&'a InternalHasherSupportInputsV1<'a>>,
 }
 /// Owned provisional output; every read requires its original work owner.
 pub struct PreparedTargetTypesV1 {

@@ -110,6 +110,8 @@ pub struct TargetBoundRenderOptionsV1<'a> {
     pub binding: &'a TargetRequestBindingV1,
     /// Complete supplied declarations and support bodies.
     pub resource_inputs: &'a TargetResourceInputsV1,
+    /// Original independently approved non-value support selection.
+    pub internal_hasher: Option<&'a InternalHasherSupportInputsV1<'a>>,
     /// Required complete neutral binding input.
     pub binding_input: TargetBindingRenderInputV1<'a>,
 }
@@ -130,6 +132,8 @@ pub struct TargetBindingPreContextV1<'a> {
     pub binding: &'a TargetRequestBindingV1,
     /// Supplied declaration/support closure.
     pub resource_inputs: &'a TargetResourceInputsV1,
+    /// Same original selection, admitted before definition allocation.
+    pub internal_hasher: Option<&'a InternalHasherSupportInputsV1<'a>>,
     /// Existing trusted validation metadata.
     pub validation: &'a RenderValidationContext,
     /// Independent pre-emission facts.

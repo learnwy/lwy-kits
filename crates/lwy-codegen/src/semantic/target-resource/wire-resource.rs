@@ -37,7 +37,7 @@ wire_enum!(DeclarationBodyV1; Type{type_parameters:Vec<TypeParameterDecl>,const_
 wire_record!(DeclarationBindingV1; symbol:RenderSymbolId,origin:OriginId,body:DeclarationBodyV1);
 wire_record!(SupportTypeDefinitionV1; reference:TargetTypeRefV1,origin:OriginId,derives:Vec<Derive>,shape:SupportTypeShapeV1);
 wire_record!(TargetResourceInputsV1; declarations:Vec<DeclarationBindingV1>,support_types:Vec<SupportTypeDefinitionV1>);
-wire_enum!(DefinitionBodyV1; RequestNode{type_id:TypeId},LibraryInstance{reference:TargetTypeRefV1,origin:OriginId,derives:Vec<Derive>,shape:ResourceTypeShapeV1});
+wire_enum!(DefinitionBodyV1; RequestNode{type_id:TypeId},LibraryInstance{reference:TargetTypeRefV1,origin:OriginId,derives:Vec<Derive>,shape:ResourceTypeShapeV1},InternalHasherBorrow => "internal_hasher_borrow" {reference:TargetTypeRefV1,origin:OriginId,representation_contract:Revision,argument_issuer:HelperKeyV1});
 wire_record!(DefinitionV1; id:DefinitionIdV1,body:DefinitionBodyV1);
 wire_record!(TypeMapEntryV1; type_id:TypeId,definition:DefinitionIdV1);
 wire_record!(ArtifactRefV1; path:String,kind:ArtifactKind,media_type:String,bytes:u64,content:Digest,origin_ids:Vec<OriginId>);

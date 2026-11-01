@@ -66,6 +66,7 @@ fn all_scalar_images_reach_real_package_symbols_without_a_second_brand() {
         })
         .collect();
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: base.internal_hasher,
             structural: &structural,
             ..*base
         };

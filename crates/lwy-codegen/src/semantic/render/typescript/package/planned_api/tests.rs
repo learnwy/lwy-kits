@@ -58,6 +58,7 @@ fn graph_derived_unit_constructor_reaches_actual_shared_package_resource() {
         })
         .collect();
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: base.internal_hasher,
             structural: &structural,
             ..*base
         };

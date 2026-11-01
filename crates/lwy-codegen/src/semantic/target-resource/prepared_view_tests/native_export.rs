@@ -78,6 +78,7 @@ fn native_export_identity_marker_rejects_before_checked_pre_view_publication() {
     };
     {
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &binding,
             resource_inputs: &inputs,
@@ -96,6 +97,7 @@ fn native_export_identity_marker_rejects_before_checked_pre_view_publication() {
     // Change only the body role; retain the exact Function symbol/Callable graph/ABI.
     inputs.declarations[0].body = DeclarationBodyV1::IdentityOnly;
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,

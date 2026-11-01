@@ -40,6 +40,7 @@ fn wide_nonopaque_scan_debits_real_inspections_and_bounds_actual_poll_gaps() {
         support_types: vec![],
     };
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,
@@ -84,6 +85,7 @@ fn nonopaque_scan_stop_is_observed_inside_the_real_pass() {
         support_types: vec![],
     };
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,
@@ -149,6 +151,7 @@ fn one_less_cumulative_work_rejects_at_the_nonopaque_scan_boundary() {
         support_types: vec![],
     };
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,

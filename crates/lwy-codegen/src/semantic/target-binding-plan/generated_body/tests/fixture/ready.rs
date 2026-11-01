@@ -64,6 +64,7 @@ pub(super) fn run<T>(
         opaque_declarations: vec![],
     };
     let context = TargetBindingPreContextV1 {
+        internal_hasher: None,
         request: &f.request,
         structural: &structural,
         binding: &f.projection.binding,
@@ -84,6 +85,7 @@ pub(super) fn run<T>(
         .files
         .push(prepared.plan_artifact_with_work_v1(&mut owner).unwrap());
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &f.projection.binding,
         resource_inputs: &resource_inputs,

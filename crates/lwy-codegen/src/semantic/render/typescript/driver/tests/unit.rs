@@ -119,6 +119,7 @@ pub(super) fn unit_fixture(
             support_types: vec![],
         };
         let bound = TargetBoundRenderOptionsV1 {
+            internal_hasher: None,
             structural: options.bound.structural,
             binding: options.bound.binding,
             resource_inputs: &inputs,
@@ -267,6 +268,7 @@ fn controlled_unit_package_keeps_original_work_and_sticky_output_invalidation() 
     unit_fixture(|request, options, validation| {
         let probe = Stop(Cell::new(RenderControlStateV1::Continue));
         let source = SourceTargetRenderOptionsV1 {
+            internal_hasher: options.bound.internal_hasher,
             structural: options.bound.structural,
             binding: options.bound.binding,
             resource_inputs: options.bound.resource_inputs,

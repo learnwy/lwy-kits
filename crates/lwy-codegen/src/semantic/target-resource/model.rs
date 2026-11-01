@@ -57,6 +57,17 @@ record!(TargetResourceInputsV1, "Finite authenticated metadata supplied by the c
     reason = "The accepted definition DTO owns the complete support body directly; its allocation and disposal are controlled by the resource owner."
 )]
 pub enum DefinitionBodyV1 {
+    /// Call-scoped engine loan metadata; never a value or source graph node.
+    InternalHasherBorrow {
+        /// Exact zero-argument library reference.
+        reference: TargetTypeRefV1,
+        /// Genuine original declaration origin.
+        origin: OriginId,
+        /// Independently approved representation contract.
+        representation_contract: Revision,
+        /// Exact independently approved argument issuer.
+        argument_issuer: HelperKeyV1,
+    },
     /// One original node, stored in full in request.graph.
     RequestNode {
         /// Exact original request-local ID.
@@ -157,7 +168,7 @@ record!(TargetResourceProjectionV1, "Explicit missing structural projection; nev
 record!(TargetTypeResourceV1, "Complete closed structural metadata for one request instance.";
     schema: String => "Must be lwy.target-type-resource.",
     major: u32 => "Must be one.",
-    minor: u32 => "Must be zero.",
+    minor: u32 => "Zero for value-only resources; one for admitted non-value Hash support.",
     binding: TargetRequestBindingV1 => "Exact host-issued request/input agreement.",
     request: TypeEmissionRequest => "Complete original request DTO.",
     declarations: Vec<DeclarationBindingV1> => "Total declaration closure.",

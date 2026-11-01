@@ -52,6 +52,7 @@ fn structural_and_source_range_preparation_keep_the_original_attachment_and_spen
             instances: vec![],
         };
         let context = TargetBindingPreContextV1 {
+            internal_hasher: None,
             request: &request,
             structural: &structural,
             binding: &projection.binding,

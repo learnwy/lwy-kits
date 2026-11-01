@@ -99,6 +99,36 @@ pub(super) fn prepared(
         if !compare::value(representation.value, expected, k)? {
             return Err(R::HelperMismatch.into());
         }
+        if let GeneratedBodyValueV1::TypeParameter(parameter) = representation.value {
+            if let Some(DefinitionBodyV1::InternalHasherBorrow {
+                representation_contract,
+                argument_issuer,
+                ..
+            }) = internal_hasher::non_value(&parameter.r#type, inputs.view.definitions, k)?
+            {
+                let GeneratedBodySignatureV1::TypeOperation(signature) = value.signature else {
+                    return Err(R::GraphInvalid.into());
+                };
+                if index != 1
+                    || parameter.ownership != crate::semantic::graph::Ownership::Borrow
+                    || signature.parameters.len() != 2
+                    || signature.context != TargetContextV1::Call
+                    || signature.convention != TargetConventionV1::Leaf
+                    || !k.equal(representation.revision, representation_contract)?
+                    || !k.equal(
+                        &representation.binding.requirement.contract_id,
+                        &argument_issuer.contract_id,
+                    )?
+                    || !k.equal(
+                        &representation.binding.requirement.revision,
+                        &argument_issuer.revision,
+                    )?
+                    || !k.equal(&representation.binding.symbol_id, &argument_issuer.symbol)?
+                {
+                    return Err(R::HelperMismatch.into());
+                }
+            }
+        }
         super::references::prepared_value(representation.value, inputs, k)?;
         let mut found = 0;
         for approved in representations {

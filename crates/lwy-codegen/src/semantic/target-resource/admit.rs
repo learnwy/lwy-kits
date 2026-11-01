@@ -45,13 +45,14 @@ pub(super) fn validate(
     owner: &mut ResolvedTargetTypeResourceV1,
     bundle: &super::artifact_source::ArtifactSource<'_>,
     resource_bytes: u64,
+    internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     {
         let resource = owner.data.as_ref().ok_or(E::Encoding)?;
         if resource.schema != "lwy.target-type-resource"
             || resource.major != 1
-            || resource.minor != 0
+            || resource.minor != if internal_hasher.is_some() { 1 } else { 0 }
         {
             return Err(E::Encoding);
         }
@@ -88,6 +89,17 @@ pub(super) fn validate(
         super::provenance::validate(resource, k)?;
     }
     k.work.poll().map_err(|_| E::Limit)?;
+    let resource = owner.data.as_ref().ok_or(E::Encoding)?;
+    let admitted = super::internal_hasher::admit(
+        &resource.request,
+        &resource.declarations,
+        &resource.binding,
+        None,
+        internal_hasher,
+        None,
+        k,
+    )?;
+    super::internal_hasher::bodies(&resource.definitions, &admitted, k)?;
     super::definitions::validate(owner, k)?;
     let resource = owner.data.as_ref().ok_or(E::Encoding)?;
     k.work.poll().map_err(|_| E::Limit)?;
@@ -101,6 +113,10 @@ pub(super) fn validate(
     k.work.poll().map_err(|_| E::Limit)?;
     owner.range = super::ranges::companion(resource, bundle, k)?;
     super::joins::validate(resource, owner.range.as_ref(), k)?;
+    super::internal_hasher::api(resource, &admitted, k)?;
+    if let Some(input) = internal_hasher {
+        super::internal_hasher::imports(resource, input, k)?;
+    }
     owner.binding_key = k.key(&resource.binding)?;
     k.work.poll().map_err(|_| E::Limit)?;
     Ok(())
@@ -109,6 +125,16 @@ pub(super) fn read_with_work(
     bytes: &[u8],
     admission: &TargetResourceAdmissionV1,
     bundle: &dyn TargetArtifactBytesV1,
+    work: &mut RenderWorkV1<'_>,
+) -> Result<ResolvedTargetTypeResourceV1, E> {
+    read_with_internal_hasher_work(bytes, admission, bundle, None, None, work)
+}
+pub(super) fn read_with_internal_hasher_work(
+    bytes: &[u8],
+    admission: &TargetResourceAdmissionV1,
+    bundle: &dyn TargetArtifactBytesV1,
+    internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
+    expected_request: Option<&TypeEmissionRequest>,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<ResolvedTargetTypeResourceV1, E> {
     limits(&admission.limits)?;
@@ -140,9 +166,14 @@ pub(super) fn read_with_work(
         let resource = owner.data.as_ref().ok_or(E::Encoding)?;
         if resource.schema != "lwy.target-type-resource"
             || resource.major != 1
-            || resource.minor != 0
+            || resource.minor != if internal_hasher.is_some() { 1 } else { 0 }
         {
             return Err(E::Encoding);
+        }
+        if let Some(request) = expected_request {
+            if !super::request_identity::equal(request, &resource.request, &mut k)? {
+                return Err(E::RequestMismatch);
+            }
         }
         if !k.equal(&resource.binding, &admission.expected_binding)? {
             return Err(E::RequestMismatch);
@@ -159,6 +190,7 @@ pub(super) fn read_with_work(
         &mut owner,
         &super::artifact_source::ArtifactSource::External(bundle),
         bytes.len() as u64,
+        internal_hasher,
         &mut k,
     )?;
     Ok(owner)
@@ -209,6 +241,15 @@ pub(super) fn encode_validated_with_work(
     projection: &TargetResourceProjectionV1,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<ValidatedEncoding, E> {
+    encode_validated_with_internal_hasher_work(request, types, projection, None, work)
+}
+pub(super) fn encode_validated_with_internal_hasher_work(
+    request: &TypeEmissionRequest,
+    types: &TargetTypesV1,
+    projection: &TargetResourceProjectionV1,
+    internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
+    work: &mut RenderWorkV1<'_>,
+) -> Result<ValidatedEncoding, E> {
     limits(&request.limits)?;
     let mut k = Kernel {
         work,
@@ -235,7 +276,16 @@ pub(super) fn encode_validated_with_work(
     k.sort(&mut artifacts, |artifact| &artifact.path)?;
     let schema = String::from("lwy.target-type-resource");
     let major = 1u32;
-    let minor = 0u32;
+    let mut minor = 0u32;
+    for definition in &projection.definitions {
+        k.unit()?;
+        if matches!(
+            definition.body,
+            DefinitionBodyV1::InternalHasherBorrow { .. }
+        ) {
+            minor = 1;
+        }
+    }
     let bytes = wire_write::encode_record(
         &[
             ("schema", &schema),
@@ -270,6 +320,7 @@ pub(super) fn encode_validated_with_work(
         &mut owner,
         &super::artifact_source::ArtifactSource::Owned(&types.rendered.files),
         bytes.len() as u64,
+        internal_hasher,
         &mut k,
     )?;
     let content = render_digest_v1(&bytes, k.work).map_err(|_| E::Limit)?;

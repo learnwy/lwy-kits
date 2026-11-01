@@ -140,6 +140,7 @@ fn with_view(run: impl FnOnce(&PreparedTargetTypeViewV1, &Probe, &mut SourceTarg
     let view = prepare_target_type_view_with_work_v1(
         &request,
         &TargetTypeAssemblyOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &binding,
             resource_inputs: &inputs,

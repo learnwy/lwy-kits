@@ -20,6 +20,7 @@ fn composed_output_survives_inputs_and_keeps_structural_resource_bytes() {
             support_types: vec![],
         };
         let options = SourceTargetRenderOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &projection.binding,
             resource_inputs: &inputs,
@@ -103,6 +104,7 @@ fn authenticated_range_work_is_imported_once_across_all_shared_stages() {
         support_types: vec![],
     };
     let options = SourceTargetRenderOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &projection.binding,
         resource_inputs: &inputs,
@@ -221,6 +223,7 @@ fn canonical_range_handoff_matches_final_bytes_and_fresh_reader_after_inputs_dro
             support_types: vec![],
         };
         let options = SourceTargetRenderOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &projection.binding,
             resource_inputs: &inputs,

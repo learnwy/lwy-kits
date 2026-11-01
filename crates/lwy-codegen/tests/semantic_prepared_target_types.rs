@@ -12,6 +12,7 @@ fn retained_assembly_requires_original_moved_owner_and_preserves_real_bytes() {
         support_types: vec![],
     };
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &projection.binding,
         resource_inputs: &inputs,
@@ -154,6 +155,7 @@ fn copied_request_cannot_enter_prepared_assembly_and_pending_stop_wins_rejection
         support_types: vec![],
     };
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &projection.binding,
         resource_inputs: &inputs,

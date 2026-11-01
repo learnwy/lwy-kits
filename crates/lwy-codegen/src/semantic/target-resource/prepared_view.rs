@@ -185,6 +185,26 @@ fn prepare(
     {
         return Err(E::RequestMismatch);
     }
+    let admitted = super::internal_hasher::admit(
+        request,
+        &options.resource_inputs.declarations,
+        options.binding,
+        Some(&options.structural.package.profile),
+        options.internal_hasher,
+        Some(options.structural),
+        k,
+    )?;
+    for body in &admitted.bodies {
+        if let DefinitionBodyV1::InternalHasherBorrow {
+            reference: TargetTypeRefV1::Library { declaration, .. },
+            ..
+        } = body
+        {
+            for support in &options.resource_inputs.support_types {
+                super::internal_hasher::reject_symbols(support, declaration, k)?;
+            }
+        }
+    }
     let capacity = k
         .key(request)?
         .len()
@@ -199,6 +219,12 @@ fn prepare(
                 .ok_or(E::Limit)?,
         )
         .ok_or(E::Limit)?;
+    let mut capacity = capacity;
+    for body in &admitted.bodies {
+        capacity = capacity
+            .checked_add(k.key(body)?.len().checked_mul(2).ok_or(E::Limit)?)
+            .ok_or(E::Limit)?;
+    }
     #[cfg(test)]
     super::preparation_observer::attempting(k.work.performed(), capacity);
     k.work.admit_items(capacity as u64).map_err(|_| E::Limit)?;
@@ -229,10 +255,11 @@ fn prepare(
             at -= 1;
         }
     }
-    result.closure = Some(super::build::build(
+    result.closure = Some(super::build::build_admitted(
         request,
         None,
         options.resource_inputs,
+        &admitted.bodies,
         k,
     )?);
     #[cfg(test)]

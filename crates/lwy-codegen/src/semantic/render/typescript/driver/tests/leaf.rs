@@ -163,6 +163,7 @@ pub(super) fn leaf_fixture(
             support_types: vec![],
         };
         let bound = TargetBoundRenderOptionsV1 {
+            internal_hasher: None,
             resource_inputs: &inputs,
             binding_input: TargetBindingRenderInputV1 {
                 facts: &facts,

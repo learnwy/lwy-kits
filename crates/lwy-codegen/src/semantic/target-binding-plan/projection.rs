@@ -19,11 +19,17 @@ pub(super) fn resolve_reference(
 ) -> Result<(), E> {
     let id = definition(Ref::Target(reference), inputs, k)?;
     k.unit()?;
-    inputs
+    let definition = inputs
         .view
         .definitions
         .get(id.0 as usize)
         .ok_or(R::MissingReference)?;
+    if matches!(
+        definition.body,
+        crate::semantic::target_resource::DefinitionBodyV1::InternalHasherBorrow { .. }
+    ) {
+        return Err(R::GraphInvalid.into());
+    }
     Ok(())
 }
 fn source_target<'a>(
@@ -248,12 +254,34 @@ fn compare_callable<'a>(
     tasks.push((&s.returns, args[ownership.len()]));
     Ok(())
 }
+fn source_value<T: Wire>(
+    value: &T,
+    inputs: &SemanticInputs<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    for definition in inputs.view.definitions {
+        k.unit()?;
+        if let crate::semantic::target_resource::DefinitionBodyV1::InternalHasherBorrow {
+            reference: TargetTypeRefV1::Library { declaration, .. },
+            ..
+        } = &definition.body
+        {
+            crate::semantic::target_resource::internal_hasher::reject_symbols(
+                value,
+                declaration,
+                k,
+            )?;
+        }
+    }
+    Ok(())
+}
 pub(super) fn matches<'a>(
     source: &'a DeclType,
     target: &'a TargetTypeRefV1,
     inputs: &SemanticInputs<'a>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
+    source_value(source, inputs, k)?;
     let expected = source_target(source, inputs, k)?;
     if !k.equal(expected, target)? {
         return Err(E::SignatureMismatch);
@@ -266,6 +294,7 @@ pub(super) fn callable<'a>(
     inputs: &SemanticInputs<'a>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
+    source_value(signature, inputs, k)?;
     let actual = shape(Ref::Target(target), inputs, k)?;
     let Kind::Callable(mode, ownership, returns, effects) = actual.kind else {
         return Err(E::SignatureMismatch);
@@ -292,6 +321,7 @@ pub(super) fn contains_callable(
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<bool, E> {
+    source_value(source, inputs, k)?;
     let start = source_target(source, inputs, k)?;
     let mut tasks = Stack::new();
     tasks.push(Ref::Target(start));

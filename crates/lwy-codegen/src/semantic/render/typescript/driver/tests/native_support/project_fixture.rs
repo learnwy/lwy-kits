@@ -349,6 +349,7 @@ fn with_mode(
             },
         });
         let bound = TargetBoundRenderOptionsV1 {
+            internal_hasher: options.bound.internal_hasher,
             resource_inputs: &inputs,
             structural: &structural,
             binding_input: TargetBindingRenderInputV1 {

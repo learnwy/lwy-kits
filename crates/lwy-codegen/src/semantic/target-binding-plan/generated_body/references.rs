@@ -39,6 +39,22 @@ pub(super) fn prepared_value(
         GeneratedBodyValueV1::TypeReturn { r#type, .. } => Some(r#type),
     };
     if let Some(reference) = reference {
+        if crate::semantic::target_resource::internal_hasher::non_value(
+            reference,
+            semantic.view.definitions,
+            k,
+        )?
+        .is_some()
+        {
+            return match value {
+                GeneratedBodyValueV1::TypeParameter(parameter)
+                    if parameter.ownership == crate::semantic::graph::Ownership::Borrow =>
+                {
+                    Ok(())
+                }
+                _ => Err(R::GraphInvalid.into()),
+            };
+        }
         super::super::projection::resolve_reference(reference, semantic, k)?;
     }
     Ok(())

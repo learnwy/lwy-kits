@@ -13,6 +13,7 @@ pub(super) fn bound<'a>(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<TargetBoundTypesV1, SourceTypeRenderErrorV1> {
     let context = TargetBindingPreContextV1 {
+        internal_hasher: options.internal_hasher,
         request,
         structural: options.structural,
         binding: options.binding,
@@ -32,6 +33,7 @@ pub(super) fn source_bound<'a>(
 ) -> Result<TargetBoundTypesV1, SourceTypeRenderErrorV1> {
     owner.check(request, Some(&options.source.control))?;
     let context = TargetBindingPreContextV1 {
+        internal_hasher: options.source.internal_hasher,
         request,
         structural: options.source.structural,
         binding: options.source.binding,
@@ -52,6 +54,7 @@ fn finish<'a>(
     let prepared = attempt::prepare_generated_binding(context, candidate, body, owner)?;
     let emission = package::generated(&prepared, context, body, owner)?;
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: context.internal_hasher,
         structural: context.structural,
         binding: context.binding,
         resource_inputs: context.resource_inputs,

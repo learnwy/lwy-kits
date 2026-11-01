@@ -127,6 +127,7 @@ fn stage_unit(location: OperationModule) {
             }],
         };
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: base.internal_hasher,
             structural: &structural,
             resource_inputs: if matches!(location, OperationModule::LibraryResult) {
                 &resources

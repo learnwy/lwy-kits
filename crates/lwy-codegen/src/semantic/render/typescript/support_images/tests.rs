@@ -112,6 +112,7 @@ fn library_nominal_reuses_only_the_same_prepared_graph_owner() {
         };
         with_assembly(&request, &control, |base, validation, owner| {
             let options = TargetTypeAssemblyOptionsV1 {
+                internal_hasher: base.internal_hasher,
                 resource_inputs: &inputs,
                 ..*base
             };

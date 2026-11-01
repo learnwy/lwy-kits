@@ -110,6 +110,7 @@ fn derived_product_members_keep_semantic_names_private_access_and_field_origins(
         })
         .collect();
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: base.internal_hasher,
             structural: &structural,
             resource_inputs: &inputs,
             ..*base

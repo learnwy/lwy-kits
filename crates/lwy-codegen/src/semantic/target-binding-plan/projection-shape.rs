@@ -228,6 +228,9 @@ pub(super) fn definition(
                 k.unit()?;
                 if let DefinitionBodyV1::LibraryInstance {
                     reference: actual, ..
+                }
+                | DefinitionBodyV1::InternalHasherBorrow {
+                    reference: actual, ..
                 } = &d.body
                 {
                     if k.equal(reference, actual)? {
@@ -252,6 +255,7 @@ pub(super) fn shape<'a>(
         .ok_or(R::MissingReference)?;
     k.unit()?;
     match &d.body {
+        DefinitionBodyV1::InternalHasherBorrow { .. } => Err(R::GraphInvalid.into()),
         DefinitionBodyV1::RequestNode { type_id } => {
             let node = k
                 .find(&r.request.graph.nodes, type_id, |n| &n.id)?

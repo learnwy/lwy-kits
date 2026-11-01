@@ -38,6 +38,7 @@ fn preparation_first_middle_last_stops_and_prior_work_cannot_be_reset() {
             opaque_declarations: vec![],
         };
         let context = TargetBindingPreContextV1 {
+            internal_hasher: None,
             request: &f.request,
             structural: &structural,
             binding: &f.projection.binding,

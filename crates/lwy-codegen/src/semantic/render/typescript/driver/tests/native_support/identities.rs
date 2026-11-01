@@ -6,6 +6,7 @@ fn with_inputs(
     run: impl FnOnce(&TargetGeneratedBoundRenderOptionsV1<'_>),
 ) {
     let bound = TargetBoundRenderOptionsV1 {
+        internal_hasher: options.bound.internal_hasher,
         resource_inputs: inputs,
         binding_input: TargetBindingRenderInputV1 {
             facts: options.bound.binding_input.facts,
@@ -103,6 +104,7 @@ fn native_function_cannot_be_relabelled_as_a_static_function_in_every_selected_t
             ..*options.bound.binding_input.facts
         };
         let bound = TargetBoundRenderOptionsV1 {
+            internal_hasher: options.bound.internal_hasher,
             structural: &structural,
             binding_input: TargetBindingRenderInputV1 {
                 facts: &facts,

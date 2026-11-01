@@ -17,6 +17,8 @@ pub struct SourceTargetRenderOptionsV1<'a> {
     pub binding: &'a TargetRequestBindingV1,
     /// Complete admitted public declaration and support metadata.
     pub resource_inputs: &'a TargetResourceInputsV1,
+    /// Independently approved non-value support, retained through this original call.
+    pub internal_hasher: Option<&'a InternalHasherSupportInputsV1<'a>>,
     /// Call-bounded control, never retained by the output owner.
     pub control: SourceRenderControlV1<'a>,
 }

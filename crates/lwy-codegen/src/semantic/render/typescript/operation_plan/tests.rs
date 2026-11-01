@@ -204,6 +204,7 @@ fn optional_fields_use_real_presence_references_and_missing_support_rejects() {
                 });
             }
             let options = TargetTypeAssemblyOptionsV1 {
+                internal_hasher: base.internal_hasher,
                 resource_inputs: &inputs,
                 ..*base
             };

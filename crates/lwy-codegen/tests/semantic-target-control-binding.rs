@@ -35,6 +35,7 @@ fn overlapping_zst_probes_and_copied_controls_cannot_replace_the_borrowed_contro
         support_types: vec![],
     };
     let options = SourceTargetRenderOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &projection.binding,
         resource_inputs: &inputs,
@@ -60,6 +61,7 @@ fn overlapping_zst_probes_and_copied_controls_cannot_replace_the_borrowed_contro
         },
     ] {
         let replacement = SourceTargetRenderOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &projection.binding,
             resource_inputs: &inputs,

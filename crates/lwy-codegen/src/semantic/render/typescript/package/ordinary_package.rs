@@ -26,6 +26,7 @@ pub(in crate::semantic::render::typescript) fn bound<'f>(
 ) -> Result<Emission<'f>, SourceTypeRenderErrorV1> {
     let selected = prepared.read_with_work(owner)?;
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: context.internal_hasher,
         structural: context.structural,
         binding: context.binding,
         resource_inputs: context.resource_inputs,

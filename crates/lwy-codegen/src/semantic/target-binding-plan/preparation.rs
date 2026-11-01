@@ -47,10 +47,46 @@ impl PreparedTargetBindingV1<'_> {
                     },
                     final_input: None,
                 };
+                self.hasher_representations(body.representations, k)?;
                 super::generated_body::validate_pre(body, self.plan.get(), &inputs, k)
             },
             super::error::rejected,
         )
+    }
+    fn hasher_representations(
+        &self,
+        representations: &[GeneratedBodyRepresentationInputV1<'_>],
+        k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    ) -> Result<(), TargetBindingReadErrorV1> {
+        if let Some(expected) = self.context.internal_hasher {
+            for representation in representations {
+                k.unit()?;
+                if let GeneratedBodyValueV1::TypeParameter(parameter) = representation.value {
+                    for approval in expected.admission.approved {
+                        k.unit()?;
+                        if let crate::semantic::target_types::TargetTypeRefV1::Library {
+                            declaration,
+                            arguments,
+                        } = &parameter.r#type
+                        {
+                            if arguments.is_empty()
+                                && k.equal(declaration, &approval.declaration.symbol)?
+                            {
+                                if !k.equal(
+                                    representation.revision,
+                                    approval.representation_contract,
+                                )? || !k
+                                    .equal(representation.binding, approval.argument_issuer)?
+                                {
+                                    return Err(R::HelperMismatch.into());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
     }
     /// Join independent factory targets, origins and contracts to actual emission
     /// before calling the unchanged generated finalizer on this same owner.
@@ -151,6 +187,7 @@ pub fn prepare_target_binding_plan_with_work_v1<'a>(
     let types = prepare_target_type_view_with_work_v1(
         context.request,
         &TargetTypeAssemblyOptionsV1 {
+            internal_hasher: context.internal_hasher,
             structural: context.structural,
             binding: context.binding,
             resource_inputs: context.resource_inputs,
@@ -276,6 +313,22 @@ pub fn finalize_target_bound_types_with_work_v1(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<FinalizedTargetBoundTypesV1, SourceTypeRenderErrorV1> {
     owner.check_identity(&prepared.identity)?;
+    let actual = assembly.read_with_work(owner)?;
+    prepared.types.with_checked_metadata(
+        owner,
+        |_, closure, _, k| {
+            let resource = actual.resource.admitted_data();
+            if !k.equal(&closure.definitions, &resource.definitions)?
+                || !k.equal(&closure.declarations, &resource.declarations)?
+                || !k.equal(&closure.type_map, &resource.type_map)?
+                || !k.equal(prepared.context.binding, &resource.binding)?
+            {
+                return Err(R::ProjectionMismatch);
+            }
+            Ok(())
+        },
+        |error: R| super::error::rejected(error.into()),
+    )?;
     super::bound_final::finalize_inputs_with_work(
         prepared.context.request,
         prepared.plan.get(),
@@ -300,6 +353,27 @@ pub fn finalize_generated_target_bound_types_with_work_v1(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<FinalizedTargetBoundTypesV1, SourceTypeRenderErrorV1> {
     owner.check_identity(&prepared.identity)?;
+    owner.with_wire(
+        prepared.context.request,
+        |k| prepared.hasher_representations(body.representations, k),
+        super::error::rejected,
+    )?;
+    let actual = assembly.read_with_work(owner)?;
+    prepared.types.with_checked_metadata(
+        owner,
+        |_, closure, _, k| {
+            let resource = actual.resource.admitted_data();
+            if !k.equal(&closure.definitions, &resource.definitions)?
+                || !k.equal(&closure.declarations, &resource.declarations)?
+                || !k.equal(&closure.type_map, &resource.type_map)?
+                || !k.equal(prepared.context.binding, &resource.binding)?
+            {
+                return Err(R::ProjectionMismatch);
+            }
+            Ok(())
+        },
+        |error: R| super::error::rejected(error.into()),
+    )?;
     super::bound_final::finalize_inputs_with_work(
         prepared.context.request,
         prepared.plan.get(),

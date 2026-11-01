@@ -145,6 +145,7 @@ fn public_package_retains_forward_library_support_after_input_owners_are_gone() 
             ..options.body.definitions[0]
         }];
         let bound = TargetBoundRenderOptionsV1 {
+            internal_hasher: None,
             structural: options.bound.structural,
             binding: options.bound.binding,
             resource_inputs: &inputs,

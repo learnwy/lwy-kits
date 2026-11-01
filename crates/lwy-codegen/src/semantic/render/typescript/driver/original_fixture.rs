@@ -267,6 +267,7 @@ pub(super) fn fixture(
             dependency_artifacts: &Empty,
         };
         let source = SourceTargetRenderOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: base.binding,
             resource_inputs: &resource,
@@ -276,6 +277,7 @@ pub(super) fn fixture(
             },
         };
         let options = TargetBoundRenderOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: base.binding,
             resource_inputs: &resource,

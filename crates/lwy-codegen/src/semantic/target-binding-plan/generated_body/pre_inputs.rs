@@ -86,6 +86,7 @@ pub(in crate::semantic::target_binding_plan) fn validate(
     for representation in body.representations {
         artifacts::revision(representation.revision, k)?;
         super::references::prepared_value(representation.value, inputs, k)?;
+        super::hash_joins::representation(*representation, body, inputs, k)?;
         adapters::selected(representation.binding, body.contracts, inputs, k)?;
     }
     for (i, factory) in body.factories.iter().enumerate() {
@@ -179,7 +180,11 @@ pub(in crate::semantic::target_binding_plan) fn validate(
                     return Err(R::MissingReference.into());
                 }
             }
-            GeneratedBodyEntryV1::TypeOperation { type_id, .. } => {
+            GeneratedBodyEntryV1::TypeOperation {
+                type_id,
+                role,
+                member,
+            } => {
                 if k.find(&inputs.view.request.graph.nodes, &type_id, |n| &n.id)?
                     .is_none()
                 {
@@ -189,6 +194,15 @@ pub(in crate::semantic::target_binding_plan) fn validate(
                 else {
                     return Err(R::HelperMismatch.into());
                 };
+                crate::semantic::target_resource::internal_hasher::signature(
+                    type_id,
+                    role,
+                    member,
+                    signature,
+                    inputs.view.request,
+                    inputs.view.definitions,
+                    k,
+                )?;
                 match (signature.convention, definition.control) {
                     (TargetConventionV1::Leaf, None) => {}
                     (
@@ -247,6 +261,7 @@ pub(in crate::semantic::target_binding_plan) fn validate(
             }
         }
     }
+    super::hash_joins::required(body, inputs, k)?;
     // Target55 must independently verify the complete semantic type-operation set.
     Ok(())
 }

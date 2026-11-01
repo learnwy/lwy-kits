@@ -107,6 +107,7 @@ fn newtype_lifecycle_package_keeps_private_getter_and_names_across_renumbering()
             })
             .collect();
             let options = TargetTypeAssemblyOptionsV1 {
+                internal_hasher: base.internal_hasher,
                 structural: &structural,
                 resource_inputs: &inputs,
                 ..*base

@@ -1,7 +1,15 @@
 //! Closed request-bound resource, strict admission and owned resolution.
 mod binding;
+mod request_identity;
+mod internal_hasher_reader;
+pub use internal_hasher_reader::*;
 mod shape;
 mod model;
+pub(in crate::semantic) mod internal_hasher;
+pub use internal_hasher::{
+    InternalHasherAdmissionContextV1, InternalHasherRepresentationApprovalV1,
+    InternalHasherSupportInputsV1, InternalHasherSupportSelectionV1,
+};
 mod wire;
 #[path = "wire-stack.rs"]
 mod wire_stack;

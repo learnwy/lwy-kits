@@ -62,6 +62,7 @@ fn pre_view_resolves_real_graph_and_supplied_library_before_any_api_exists() {
     let structural = structural(&binding);
     let inputs = inputs();
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,
@@ -169,6 +170,7 @@ fn every_supplied_support_is_checked_even_without_final_api_reachability() {
             _ => unreachable!(),
         }
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &binding,
             resource_inputs: &inputs,
@@ -198,6 +200,7 @@ fn cumulative_preparation_limits_and_every_poll_preserve_first_terminal() {
     let structural = structural(&binding);
     let inputs = inputs();
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,
@@ -320,6 +323,7 @@ fn numeric_original_ids_across_decimal_widths_keep_dense_numeric_order() {
         support_types: vec![],
     };
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,

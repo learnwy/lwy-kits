@@ -122,6 +122,7 @@ pub(super) fn with_assembly(
     let mut owner = SourceTargetWorkV1::new(request, control, None).unwrap();
     run(
         &TargetTypeAssemblyOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &binding,
             resource_inputs: &inputs,

@@ -114,6 +114,7 @@ fn original_bound_with_work_rejects_a_copied_control_object() {
         Placement::SameModule,
         |request, options, source, validation, owner| {
             let copied = SourceTargetRenderOptionsV1 {
+                internal_hasher: source.internal_hasher,
                 structural: source.structural,
                 binding: source.binding,
                 resource_inputs: source.resource_inputs,

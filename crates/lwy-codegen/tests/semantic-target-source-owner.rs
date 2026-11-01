@@ -51,6 +51,7 @@ fn source_output_has_a_complete_resource_and_a_controlled_post_success_read() {
         max_work_between_polls: 1,
     };
     let options = SourceTargetRenderOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &projection.binding,
         resource_inputs: &inputs,

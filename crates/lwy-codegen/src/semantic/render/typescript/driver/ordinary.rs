@@ -12,6 +12,7 @@ pub(super) fn bound(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<TargetBoundTypesV1, SourceTypeRenderErrorV1> {
     let context = TargetBindingPreContextV1 {
+        internal_hasher: options.internal_hasher,
         request,
         structural: options.structural,
         binding: options.binding,
@@ -30,6 +31,7 @@ pub(super) fn source_bound(
 ) -> Result<TargetBoundTypesV1, SourceTypeRenderErrorV1> {
     // The public sibling has already checked the original control before all work.
     let context = TargetBindingPreContextV1 {
+        internal_hasher: options.source.internal_hasher,
         request,
         structural: options.source.structural,
         binding: options.source.binding,
@@ -49,6 +51,7 @@ fn finish(
     let prepared = attempt::prepare_binding(context, candidate, owner)?;
     let emission = package::bound(&prepared, context, owner)?;
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: context.internal_hasher,
         structural: context.structural,
         binding: context.binding,
         resource_inputs: context.resource_inputs,
@@ -70,6 +73,7 @@ pub(super) fn source(
 ) -> Result<SourceTargetTypesV1, SourceTypeRenderErrorV1> {
     owner.check(request, Some(&options.control))?;
     let assembly = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: options.internal_hasher,
         structural: options.structural,
         binding: options.binding,
         resource_inputs: options.resource_inputs,

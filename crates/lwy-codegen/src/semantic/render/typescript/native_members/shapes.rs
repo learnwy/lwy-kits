@@ -34,6 +34,7 @@ pub(super) fn definition<'a>(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<R<'a>, SourceTypeRenderErrorV1> {
     match &inputs.view.definition_by_id_with_work(id, owner)?.body {
+        DefinitionBodyV1::InternalHasherBorrow { .. } => owner.reject(rejected(E::GraphInvalid)),
         DefinitionBodyV1::RequestNode { type_id } => Ok(R::Graph(*type_id)),
         DefinitionBodyV1::LibraryInstance { reference, .. } => Ok(R::Supplied(reference)),
     }
@@ -46,6 +47,9 @@ pub(super) fn shape<'a>(
     let id = match reference {
         R::Graph(id) => Some(id),
         R::Supplied(reference) => match &inputs.view.definition_with_work(reference, owner)?.body {
+            DefinitionBodyV1::InternalHasherBorrow { .. } => {
+                return owner.reject(rejected(E::GraphInvalid));
+            }
             DefinitionBodyV1::RequestNode { type_id } => Some(*type_id),
             DefinitionBodyV1::LibraryInstance { shape, .. } => return Ok(Shape::Library(shape)),
         },

@@ -22,6 +22,7 @@ fn prepared(
         }],
     });
     let options = TargetTypeAssemblyOptionsV1 {
+        internal_hasher: None,
         structural: &structural,
         binding: &binding,
         resource_inputs: &inputs,

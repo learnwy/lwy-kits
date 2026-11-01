@@ -363,6 +363,7 @@ pub(super) fn with_sum(
             }],
         };
         let bound = TargetBoundRenderOptionsV1 {
+            internal_hasher: options.bound.internal_hasher,
             resource_inputs: &inputs,
             binding_input: TargetBindingRenderInputV1 {
                 facts: &facts,

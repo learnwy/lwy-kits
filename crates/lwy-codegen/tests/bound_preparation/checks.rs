@@ -54,6 +54,7 @@ fn prepare_without_generated_bytes_guards_the_original_ledger_and_rejects_bad_fa
             opaque_declarations: vec![],
         };
         let context = TargetBindingPreContextV1 {
+            internal_hasher: None,
             request: &f.request,
             structural: &structural,
             binding: &f.projection.binding,
@@ -84,6 +85,7 @@ fn prepare_without_generated_bytes_guards_the_original_ledger_and_rejects_bad_fa
             ..facts
         };
         let missing_context = TargetBindingPreContextV1 {
+            internal_hasher: context.internal_hasher,
             facts: &missing,
             ..context
         };
@@ -97,6 +99,7 @@ fn prepare_without_generated_bytes_guards_the_original_ledger_and_rejects_bad_fa
             ..facts
         };
         let bad_context = TargetBindingPreContextV1 {
+            internal_hasher: context.internal_hasher,
             facts: &bad,
             ..context
         };
@@ -109,6 +112,7 @@ fn prepare_without_generated_bytes_guards_the_original_ledger_and_rejects_bad_fa
             ..facts
         };
         let bad_context = TargetBindingPreContextV1 {
+            internal_hasher: context.internal_hasher,
             facts: &bad,
             ..context
         };
@@ -142,6 +146,7 @@ fn finalization_requires_the_prepared_plan_to_be_indexed_in_the_actual_assembly(
             opaque_declarations: vec![],
         };
         let context = TargetBindingPreContextV1 {
+            internal_hasher: None,
             request: &f.request,
             structural: &structural,
             binding: &f.projection.binding,
@@ -159,6 +164,7 @@ fn finalization_requires_the_prepared_plan_to_be_indexed_in_the_actual_assembly(
         let prepared =
             prepare_target_binding_plan_with_work_v1(&f.plan, &context, &mut owner).unwrap();
         let options = TargetTypeAssemblyOptionsV1 {
+            internal_hasher: None,
             structural: &structural,
             binding: &f.projection.binding,
             resource_inputs: &resource_inputs,

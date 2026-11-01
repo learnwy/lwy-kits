@@ -281,6 +281,7 @@ pub(super) fn with_case(
         opaque_declarations: vec![],
     };
     let context = TargetBindingPreContextV1 {
+        internal_hasher: None,
         request: &request,
         structural: &structural,
         binding: &projection.binding,
