@@ -21,6 +21,12 @@ pub(in crate::semantic::render::typescript) struct NativeMemberInputs<'a> {
 
 #[derive(Clone, Copy)]
 pub(in crate::semantic::render::typescript) enum NativeRecipe<'a> {
+    Hash {
+        hasher: &'a crate::semantic::target_types::TargetTypeRefV1,
+        unit: ReferencePlan<'a>,
+        issuer: &'a TargetHelperBindingV1,
+        representation_contract: &'a crate::semantic::graph::Revision,
+    },
     Compare {
         order: ReferencePlan<'a>,
     },
@@ -60,6 +66,7 @@ impl NativeMemberPlan<'_> {
     ) -> crate::semantic::target_types::ValueOperationRoleV1 {
         use crate::semantic::target_types::ValueOperationRoleV1 as V;
         match self.recipe {
+            NativeRecipe::Hash { .. } => V::HashInternal,
             NativeRecipe::Compare { .. } => V::Compare,
             NativeRecipe::Debug { .. } => V::Debug,
             _ => V::Project,

@@ -93,6 +93,9 @@ pub(in crate::semantic::render::typescript) fn plan<'a>(
     for member in native {
         owner.unit()?;
         match member.recipe {
+            NativeRecipe::Hash { unit, .. } => {
+                mark(unit, definitions, &mut kinds, &mut pending, owner)?
+            }
             NativeRecipe::Compare { order } => {
                 mark(order, definitions, &mut kinds, &mut pending, owner)?
             }

@@ -24,6 +24,11 @@ pub(super) fn bindings<'a>(
 ) -> Result<Vec<&'a TargetHelperBindingV1>, SourceTypeRenderErrorV1> {
     let mut refs = [R::Graph(receiver); 3];
     let count = match recipe {
+        NativeRecipe::Hash { hasher, unit, .. } => {
+            refs[1] = R::Supplied(hasher);
+            refs[2] = unit;
+            3
+        }
         NativeRecipe::Compare { order } => {
             refs[2] = order;
             3
@@ -50,6 +55,12 @@ pub(super) fn bindings<'a>(
     }
     for (index, reference) in refs[..count].iter().enumerate() {
         w.unit()?;
+        if let NativeRecipe::Hash { issuer, .. } = recipe {
+            if index == 1 {
+                result.push(issuer);
+                continue;
+            }
+        }
         let native = if index == count - 1 {
             match recipe {
                 NativeRecipe::OptionalProject { issuer, .. }
@@ -110,8 +121,15 @@ pub(in crate::semantic::render::typescript) fn check(
         .zip(&plan.representations)
         .enumerate()
     {
+        let revision = match plan.recipe {
+            NativeRecipe::Hash {
+                representation_contract,
+                ..
+            } if index == 1 => representation_contract,
+            _ => &expected.contract,
+        };
         w.with_wire(w.request(),|k|{
-   if !k.equal(actual.binding,*expected)?||!k.equal(actual.revision,&expected.contract)?{return Err(E::HelperMismatch);}
+   if !k.equal(actual.binding,*expected)?||!k.equal(actual.revision,revision)?{return Err(E::HelperMismatch);}
    let valid=if let Some(parameter)=signature.parameters.get(index){
     matches!(actual.value,GeneratedBodyValueV1::TypeParameter(value) if k.equal(value,parameter)?)
    }else{

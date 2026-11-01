@@ -13,3 +13,7 @@ mod representations;
 pub(super) use representations::check as check_representations;
 
 mod contract;
+mod hash;
+// Keep Hash's admitted typed IR separate from the host-leaf factory selector.
+// Its executable integration needs the real private registration/engine owner.
+pub(super) use hash::derive as derive_hash;

@@ -21,6 +21,7 @@ pub(super) fn emit<'a, 'f: 'a>(
     };
     let f = input.families;
     match plan.recipe {
+        N::Hash { .. } => hash(t, plan.receiver, f, w),
         N::Compare { order } => {
             t.syntax("(()=>{const sourceOrder=binder.sourceOrder(", w)?;
             family_source::image_binding(t, order, f, w)?;
@@ -76,4 +77,15 @@ pub(super) fn emit<'a, 'f: 'a>(
             t.syntax(")", w)
         }
     }
+}
+
+pub(in crate::semantic::render::typescript) fn hash<'a>(
+    t: &mut Tokens<'a>,
+    receiver: crate::semantic::graph::TypeId,
+    families: &family_source::FamilyInput<'a>,
+    w: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    t.syntax("(()=>{const protocol=binder.protocol(", w)?;
+    family_source::image_representation(t, R::Graph(receiver), families, U::SelectedValue, w)?;
+    t.syntax(");if(protocol.kind===\"err\")return protocol;return protocol.value.hashContribution();})()",w)
 }

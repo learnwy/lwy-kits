@@ -372,3 +372,4 @@ mod sums;
 mod omissions;
 
 mod native_support;
+mod hash_support;
