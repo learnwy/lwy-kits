@@ -1,0 +1,14 @@
+//! Real registered leaf factories. Every body calls its own scope-resolved port.
+mod artifacts;
+mod emit;
+mod model;
+mod source;
+mod syntax;
+mod validation;
+mod unit;
+mod member_signature;
+mod constructor_signature;
+pub(super) use emit::emit;
+pub(super) use model::*;
+#[cfg(test)]
+mod tests;

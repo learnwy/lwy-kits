@@ -1,0 +1,114 @@
+//! Actual operation ABI comes from the selected typed port, before expected-link matching.
+use super::{model::*, placements};
+use crate::semantic::{
+    graph::*,
+    render_control::SourceTypeRenderErrorV1,
+    symbol::EmittedSymbol,
+    target_binding_plan::*,
+    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
+    target_types::*,
+};
+
+pub(super) fn generated(
+    body: &GeneratedBodyPreInputsV1<'_>,
+    options: &TargetRenderOptionsV1,
+    draft: &mut Draft,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    let request = owner.request();
+    draft.parts().0.api.operations = reserve(body.definitions.len(), owner)?;
+    for definition in body.definitions {
+        owner.unit()?;
+        let GeneratedBodyEntryV1::TypeOperation {
+            type_id,
+            role,
+            member,
+        } = definition.entry
+        else {
+            continue;
+        };
+        // The expected definition signature never supplies the actual ABI. The
+        // selected public helper's typed projection is independently admitted.
+        let constant;
+        let signature = match definition.helpers {
+            [] => {
+                let unit = owner.with_wire(request, |k| {
+                    let node = k.find(&request.graph.nodes, &type_id, |node| &node.id)?.ok_or(E::MissingReference)?;
+                    Ok(role == ValueOperationRoleV1::Make && member.is_none() &&
+                        (matches!(node.shape, TypeShape::Scalar(ScalarKind::Unit)) || matches!(&node.shape, TypeShape::Tuple(elements) if elements.is_empty())))
+                }, rejected)?;
+                if !unit {
+                    return owner.reject(rejected(E::HelperMismatch));
+                }
+                constant = ConcreteTargetSignatureV1 {
+                    context: TargetContextV1::Call,
+                    parameters: vec![],
+                    returns: TargetTypeRefV1::Graph(type_id),
+                    return_ownership: ReturnOwnership::Value,
+                    convention: TargetConventionV1::Leaf,
+                };
+                &constant
+            }
+            [helper] => {
+                let GeneratedBodySignatureV1::TypeOperation(signature) = helper.signature else {
+                    return owner.reject(rejected(E::ProjectionMismatch));
+                };
+                signature
+            }
+            _ => return owner.reject(rejected(E::HelperMismatch)),
+        };
+        let [registered, compiler] = definition.member_path else {
+            return owner.reject(rejected(E::SymbolMismatch));
+        };
+        if !owner
+            .compare_bytes(compiler.as_bytes(), b"compiler")?
+            .is_eq()
+        {
+            return owner.reject(rejected(E::SymbolMismatch));
+        }
+        let path = placements::factory_path(definition.factory, options, owner)?;
+        owner.with_wire(
+            request,
+            |k| {
+                k.find(&request.graph.nodes, &type_id, |node| &node.id)?
+                    .ok_or(E::MissingReference)?;
+                let mut ownership = Vec::new();
+                k.admit_items(signature.parameters.len() as u64)
+                    .map_err(|_| E::Limit)?;
+                ownership
+                    .try_reserve_exact(signature.parameters.len())
+                    .map_err(|_| E::Limit)?;
+                for parameter in &signature.parameters {
+                    k.unit()?;
+                    ownership.push(parameter.ownership);
+                }
+                let visibility = super::visibility::operation(request, type_id, role, member, k)?;
+                let member = match member {
+                    Some(member) => Some(super::super::names::own_text(member, k)?),
+                    None => None,
+                };
+                let target = EmittedSymbol {
+                    module: k.copy(&definition.factory.module)?,
+                    name: k.copy(registered)?,
+                    artifact: path,
+                };
+                // The recursive signature is copied last and immediately adopted.
+                let signature = k.copy(signature)?;
+                let return_ownership = signature.return_ownership;
+                draft.parts().0.api.operations.push(TypeOperationV1 {
+                    type_id,
+                    role,
+                    member,
+                    target,
+                    signature,
+                    visibility,
+                    ownership,
+                    return_ownership,
+                });
+                Ok(())
+            },
+            rejected,
+        )?;
+    }
+    Ok(())
+}

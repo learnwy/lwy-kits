@@ -1,0 +1,195 @@
+//! Real registered leaf factories. Every body calls its own scope-resolved port.
+use super::super::{
+    role_ir::*,
+    role_text::{self, TypeName},
+    tokens::Tokens,
+};
+use super::model::*;
+use crate::semantic::{
+    render_control::SourceTypeRenderErrorV1,
+    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
+    validate::*,
+};
+pub(super) fn rejected(error: E) -> RenderRejected {
+    RenderRejected {
+        code: if error == E::Limit {
+            RenderRejectCode::Limit
+        } else {
+            RenderRejectCode::ContractMismatch
+        },
+        issue: ValidationIssue::Symbol,
+        diagnostics: vec![],
+    }
+}
+pub(super) fn ids<'a>(
+    tokens: &mut Tokens<'a>,
+    namespace: &'a str,
+    name: &'a str,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    tokens.identifier(namespace, owner)?;
+    tokens.syntax(".", owner)?;
+    tokens.identifier(name, owner)
+}
+pub(super) fn at<'a>(
+    tokens: &mut Tokens<'a>,
+    base: &'static str,
+    member: &'a str,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    tokens.syntax(base, owner)?;
+    tokens.syntax("[", owner)?;
+    tokens.string(member, owner)?;
+    tokens.syntax("]", owner)
+}
+pub(super) fn tuple<'a>(
+    tokens: &mut Tokens<'a>,
+    role: &RoleIr<'a>,
+    types: &'a [TypeName<'a>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    tokens.syntax("readonly [", owner)?;
+    for (index, parameter) in role.parameters.iter().enumerate() {
+        owner.unit()?;
+        let ParameterIr::Source(parameter) = parameter else {
+            return owner.reject(rejected(E::ProjectionMismatch));
+        };
+        if index != 0 {
+            tokens.syntax(",", owner)?;
+        }
+        tokens.identifier(role_text::name(&parameter.r#type, types, owner)?, owner)?;
+    }
+    tokens.syntax("]", owner)
+}
+pub(super) fn result<'a>(
+    role: &RoleIr<'a>,
+    types: &'a [TypeName<'a>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<&'a str, SourceTypeRenderErrorV1> {
+    let ReturnIr::Call { result, .. } = &role.returns else {
+        return owner.reject(rejected(E::ProjectionMismatch));
+    };
+    role_text::name(result, types, owner)
+}
+pub(super) fn generic<'a, 'f: 'a>(
+    tokens: &mut Tokens<'a>,
+    kind: &'static str,
+    role: &RoleIr<'a>,
+    input: &FactoryInput<'a, 'f>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    ids(tokens, input.imports.runtime_namespace, kind, owner)?;
+    tokens.syntax("<", owner)?;
+    tuple(tokens, role, input.types, owner)?;
+    tokens.syntax(",", owner)?;
+    tokens.identifier(result(role, input.types, owner)?, owner)?;
+    tokens.syntax(">", owner)
+}
+pub(super) fn imports<'a, 'f: 'a>(
+    tokens: &mut Tokens<'a>,
+    input: &FactoryInput<'a, 'f>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    for (namespace, package) in [
+        (input.imports.runtime_namespace, input.imports.runtime),
+        (input.imports.values_namespace, input.imports.values),
+        (input.imports.standard_namespace, input.imports.standard),
+    ] {
+        tokens.syntax("import * as ", owner)?;
+        tokens.identifier(namespace, owner)?;
+        tokens.syntax(" from ", owner)?;
+        tokens.string(&package.public_entry, owner)?;
+        tokens.syntax(";\n", owner)?;
+    }
+    if let Some(shared) = input.shared_types {
+        tokens.syntax("import type {", owner)?;
+        tokens.identifier(shared.owners, owner)?;
+        tokens.syntax(",", owner)?;
+        tokens.identifier(input.families.representations_name, owner)?;
+        for ty in input.types {
+            owner.unit()?;
+            tokens.syntax(",", owner)?;
+            tokens.identifier(ty.local, owner)?;
+        }
+        tokens.syntax("} from ", owner)?;
+        tokens.string(shared.module, owner)?;
+        tokens.syntax(";\n", owner)?;
+    }
+    for (export, local, package) in [
+        (
+            "CallContextV1",
+            input.imports.names.context,
+            input.imports.runtime,
+        ),
+        (
+            "CleanupStep",
+            input.imports.names.cleanup,
+            input.imports.runtime,
+        ),
+        (
+            "FrameAction",
+            input.imports.names.action,
+            input.imports.runtime,
+        ),
+        ("Call", input.imports.names.call, input.imports.values),
+    ] {
+        tokens.syntax("import type {", owner)?;
+        tokens.identifier(export, owner)?;
+        tokens.syntax(" as ", owner)?;
+        tokens.identifier(local, owner)?;
+        tokens.syntax("} from ", owner)?;
+        tokens.string(&package.public_entry, owner)?;
+        tokens.syntax(";\n", owner)?;
+    }
+    Ok(())
+}
+
+/// The registered release retains both the Source result and the owner's retirement facet.
+pub(super) fn registered<'a, 'f: 'a>(
+    tokens: &mut Tokens<'a>,
+    entry: &LeafFactoryEntry<'a, 'f>,
+    role: &RoleIr<'a>,
+    input: &FactoryInput<'a, 'f>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    if !is_release(entry) {
+        return generic(tokens, "RegisteredLeafV1", role, input, owner);
+    }
+    let [ParameterIr::Source(parameter)] = role.parameters.as_slice() else {
+        return owner.reject(rejected(E::ProjectionMismatch));
+    };
+    ids(
+        tokens,
+        input.imports.runtime_namespace,
+        "RegisteredReleaseV1",
+        owner,
+    )?;
+    tokens.syntax("<", owner)?;
+    tokens.identifier(
+        role_text::name(&parameter.r#type, input.types, owner)?,
+        owner,
+    )?;
+    tokens.syntax(",", owner)?;
+    tokens.identifier(result(role, input.types, owner)?, owner)?;
+    tokens.syntax(">", owner)
+}
+pub(super) fn is_release(entry: &LeafFactoryEntry<'_, '_>) -> bool {
+    matches!(
+        entry.port,
+        super::super::family_source::LeafPort::Family {
+            member: super::super::family_source::FamilyMember::Release,
+            ..
+        }
+    )
+}
+
+pub(super) fn returns_unit_from_void(entry: &LeafFactoryEntry<'_, '_>) -> bool {
+    matches!(
+        entry.port,
+        super::super::family_source::LeafPort::Family {
+            member: super::super::family_source::FamilyMember::Release
+                | super::super::family_source::FamilyMember::Hash,
+            ..
+        }
+    )
+}

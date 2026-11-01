@@ -1,0 +1,68 @@
+//! Original-owner declarations join productive graphs before any entry is registered.
+use super::super::tokens::Tokens;
+use super::{model::*, selection::select, syntax::*};
+use crate::semantic::{
+    render_control::SourceTypeRenderErrorV1, target_resource::SourceTargetWorkV1,
+};
+
+pub(in crate::semantic::render::typescript) fn registrations<'a>(
+    tokens: &mut Tokens<'a>,
+    input: &FamilyInput<'a>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    // All declarations exist before any child recipe is selected. The APP owner
+    // rejects unresolved definitions during module seal and revokes failed groups.
+    for (index, ty) in input.types.iter().enumerate() {
+        owner.unit()?;
+        tokens.syntax("const ", owner)?;
+        declaration(tokens, index, owner)?;
+        tokens.syntax("=binder.declareValue<", owner)?;
+        tokens.identifier(ty.name, owner)?;
+        tokens.syntax(">(", owner)?;
+        source_type(tokens, ty, owner)?;
+        tokens.syntax(");if(", owner)?;
+        declaration(tokens, index, owner)?;
+        tokens.syntax(".kind===\"err\")return ", owner)?;
+        declaration(tokens, index, owner)?;
+        tokens.syntax(";\n", owner)?;
+    }
+    for ty in input.types {
+        owner.unit()?;
+        tokens.syntax("const ", owner)?;
+        tokens.identifier(ty.binding, owner)?;
+        tokens.syntax("=", owner)?;
+        select(tokens, ty, input.types, &input.namespaces, owner)?;
+        tokens.syntax(";if(", owner)?;
+        tokens.identifier(ty.binding, owner)?;
+        tokens.syntax(".kind===\"err\")return ", owner)?;
+        tokens.identifier(ty.binding, owner)?;
+        tokens.syntax(";\n", owner)?;
+    }
+    for (index, ty) in input.types.iter().enumerate() {
+        owner.unit()?;
+        tokens.syntax("const ", owner)?;
+        temporary(tokens, index, owner)?;
+        tokens.syntax("=", owner)?;
+        declaration(tokens, index, owner)?;
+        tokens.syntax(".value.define(", owner)?;
+        selected_representation(tokens, ty, owner)?;
+        tokens.syntax(");if(", owner)?;
+        temporary(tokens, index, owner)?;
+        tokens.syntax(".kind===\"err\")return ", owner)?;
+        temporary(tokens, index, owner)?;
+        tokens.syntax(";\n", owner)?;
+    }
+    tokens.syntax("const representations:", owner)?;
+    tokens.identifier(input.representations_name, owner)?;
+    tokens.syntax("={", owner)?;
+    for (index, ty) in input.types.iter().enumerate() {
+        owner.unit()?;
+        if index != 0 {
+            tokens.syntax(",", owner)?;
+        }
+        tokens.string(ty.name, owner)?;
+        tokens.syntax(":", owner)?;
+        selected_representation(tokens, ty, owner)?;
+    }
+    tokens.syntax("};\n", owner)
+}

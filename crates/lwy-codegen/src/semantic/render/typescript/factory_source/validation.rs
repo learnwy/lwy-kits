@@ -1,0 +1,216 @@
+//! Real registered leaf factories. Every body calls its own scope-resolved port.
+use super::super::family_source::{self, LeafPort};
+use super::{model::*, syntax::rejected};
+use crate::semantic::{
+    render_control::SourceTypeRenderErrorV1,
+    target_binding_plan::*,
+    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
+    target_types::*,
+};
+pub(super) fn check(
+    input: &FactoryInput<'_, '_>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    owner.poll()?;
+    super::super::factory_names::check(input, owner)?;
+    for entry in input.entries {
+        owner.unit()?;
+        if matches!(entry.port, LeafPort::Unit) {
+            let FactoryEntryBasis::TypeOperation(operation) = entry.basis else {
+                return owner.reject(rejected(E::ProjectionMismatch));
+            };
+            super::unit::constructor(operation, input, owner)?;
+        }
+        if let (FactoryEntryBasis::TypeOperation(operation), LeafPort::Family { ty, member }) =
+            (entry.basis, entry.port)
+        {
+            family_source::check_operation(input.families, ty, member, operation, owner)?;
+            super::member_signature::check(input, ty, member, operation, owner)?;
+        }
+    }
+    let request = owner.request();
+    owner.with_wire(
+        request,
+        |k| {
+            k.path(input.path)?;
+            if input.export.kind != TargetSymbolKindV1::Function {
+                return Err(E::SymbolMismatch);
+            }
+            for package in [
+                input.imports.runtime,
+                input.imports.values,
+                input.imports.standard,
+                &input.export.package,
+            ] {
+                if package.ecosystem != PackageEcosystemV1::Npm {
+                    return Err(E::HelperMismatch);
+                }
+            }
+            if !k
+                .compare_bytes(
+                    input.imports.runtime.public_entry.as_bytes(),
+                    b"@learnwy/app-core/runtime",
+                )
+                .map_err(|_| E::Limit)?
+                .is_eq()
+                || !k
+                    .compare_bytes(
+                        input.imports.values.public_entry.as_bytes(),
+                        b"@learnwy/app-core/values",
+                    )
+                    .map_err(|_| E::Limit)?
+                    .is_eq()
+                || !k.equal(
+                    &input.imports.runtime.identity,
+                    &input.imports.values.identity,
+                )?
+                || !k.equal(
+                    &input.imports.runtime.version,
+                    &input.imports.values.version,
+                )?
+                || !k.equal(
+                    &input.imports.runtime.content,
+                    &input.imports.values.content,
+                )?
+                || !k
+                    .compare_bytes(
+                        input.imports.standard.public_entry.as_bytes(),
+                        b"@learnwy/app-core/std",
+                    )
+                    .map_err(|_| E::Limit)?
+                    .is_eq()
+                || !k.equal(
+                    &input.imports.runtime.identity,
+                    &input.imports.standard.identity,
+                )?
+                || !k.equal(
+                    &input.imports.runtime.version,
+                    &input.imports.standard.version,
+                )?
+                || !k.equal(
+                    &input.imports.runtime.content,
+                    &input.imports.standard.content,
+                )?
+            {
+                return Err(E::HelperMismatch);
+            }
+            for (actual, expected) in [
+                (
+                    input.families.namespaces.runtime,
+                    input.imports.runtime_namespace,
+                ),
+                (
+                    input.families.namespaces.values,
+                    input.imports.values_namespace,
+                ),
+                (
+                    input.families.namespaces.standard,
+                    input.imports.standard_namespace,
+                ),
+            ] {
+                if !k
+                    .compare_bytes(actual.as_bytes(), expected.as_bytes())
+                    .map_err(|_| E::Limit)?
+                    .is_eq()
+                {
+                    return Err(E::HelperMismatch);
+                }
+            }
+            for (index, entry) in input.entries.iter().enumerate() {
+                k.unit()?;
+                let helper_count = if matches!(entry.port, LeafPort::Unit) {
+                    0
+                } else {
+                    1
+                };
+                if entry.adapters.helpers.len() != helper_count {
+                    return Err(E::HelperMismatch);
+                }
+                k.ident(entry.member)?;
+                let compiler_package = match entry.basis {
+                    FactoryEntryBasis::Binding {
+                        operation,
+                        compiler,
+                    } => {
+                        if compiler.role != BindingRoleKindV1::Call {
+                            return Err(E::ProjectionMismatch);
+                        }
+                        if operation.runtime_required
+                            || operation.accepts_callable
+                            || operation.control.is_some()
+                        {
+                            return Err(E::ProjectionMismatch);
+                        }
+                        &compiler.target.package
+                    }
+                    FactoryEntryBasis::TypeOperation(operation) => {
+                        if !k.equal(&operation.target.artifact, input.path)? {
+                            return Err(E::SymbolMismatch);
+                        }
+                        &input.export.package
+                    }
+                };
+                if entry.implementation.kind != TargetSymbolKindV1::Function
+                    || !k.equal(&entry.implementation.package, &input.export.package)?
+                    || !k.equal(&entry.implementation.module, &input.export.module)?
+                    || !k.equal(compiler_package, &input.export.package)?
+                {
+                    return Err(E::SymbolMismatch);
+                }
+                let (module, name) = match entry.basis {
+                    FactoryEntryBasis::Binding { compiler, .. } => {
+                        (&compiler.target.module, &compiler.target.name)
+                    }
+                    FactoryEntryBasis::TypeOperation(operation) => {
+                        (&operation.target.module, &operation.target.name)
+                    }
+                };
+                if !k.equal(module, &input.export.module)?
+                    || !k
+                        .compare_bytes(name.as_bytes(), entry.member.as_bytes())
+                        .map_err(|_| E::Limit)?
+                        .is_eq()
+                {
+                    return Err(E::SymbolMismatch);
+                }
+                for previous in &input.entries[..index] {
+                    k.unit()?;
+                    // A returned member is an actual fixed property, never dispatch text.
+                    if k.compare_bytes(entry.member.as_bytes(), previous.member.as_bytes())
+                        .map_err(|_| E::Limit)?
+                        .is_eq()
+                        || k.equal(entry.implementation, previous.implementation)?
+                    {
+                        return Err(E::DuplicateKey);
+                    }
+                }
+            }
+            for name in input.types {
+                k.unit()?;
+                let TargetTypeRefV1::Graph(id) = name.reference else {
+                    continue;
+                };
+                let mut found = false;
+                for ty in input.families.types {
+                    k.unit()?;
+                    if ty.source.id == *id {
+                        found = true;
+                        if !k
+                            .compare_bytes(name.local.as_bytes(), ty.name.as_bytes())
+                            .map_err(|_| E::Limit)?
+                            .is_eq()
+                        {
+                            return Err(E::SymbolMismatch);
+                        }
+                    }
+                }
+                if !found {
+                    return Err(E::MissingReference);
+                }
+            }
+            Ok(())
+        },
+        rejected,
+    )?;
+    Ok(())
+}

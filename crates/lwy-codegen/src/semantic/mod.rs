@@ -6,6 +6,7 @@ pub mod symbol;
 #[path = "codec-plan/mod.rs"]
 pub mod codec_plan;
 pub mod legacy;
+pub mod render;
 #[path = "render-control/mod.rs"]
 pub mod render_control;
 #[path = "target-types/mod.rs"]

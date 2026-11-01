@@ -1,0 +1,79 @@
+//! All provisional recursive metadata owns a pre-admitted iterative cleanup reserve.
+use super::super::{
+    binding_batch::BindingDeclarations, generated_completion::FactoryEmission,
+    output_owner::OutputOwner,
+};
+use crate::semantic::{
+    target_resource::{closed_wire::*, *},
+    target_types::*,
+    validate::*,
+};
+
+pub(in crate::semantic::render::typescript) struct Emission<'a> {
+    pub output: OutputOwner,
+    pub bindings: Vec<BindingDeclarations<'a>>,
+    pub factories: Vec<FactoryEmission<'a>>,
+}
+pub(super) struct Draft {
+    pub output: super::output::TypeDraft,
+    pub projection: Option<TargetResourceProjectionV1>,
+}
+impl Drop for Draft {
+    fn drop(&mut self) {
+        self.projection.take().discard(&mut self.output.cleanup);
+    }
+}
+impl Draft {
+    pub(super) fn new(binding: TargetRequestBindingV1, cleanup: Cleanup) -> Self {
+        Self {
+            output: super::output::TypeDraft::empty(cleanup),
+            projection: Some(TargetResourceProjectionV1 {
+                binding,
+                declarations: vec![],
+                definitions: vec![],
+                type_map: vec![],
+                layouts: vec![],
+                operation_links: vec![],
+                symbol_bindings: vec![],
+                helper_imports: vec![],
+                codec_projections: vec![],
+                range_bindings: vec![],
+                range_companion: None,
+            }),
+        }
+    }
+    pub(super) fn types(&self) -> &TargetTypesV1 {
+        self.output.read()
+    }
+    pub(super) fn parts(&mut self) -> (&mut TargetTypesV1, &mut TargetResourceProjectionV1) {
+        (
+            self.output.write(),
+            self.projection.as_mut().expect("live projection draft"),
+        )
+    }
+}
+pub(super) fn rejected(error: TargetResourceReadErrorV1) -> RenderRejected {
+    RenderRejected {
+        code: match error {
+            TargetResourceReadErrorV1::Limit => RenderRejectCode::Limit,
+            TargetResourceReadErrorV1::MissingReference => RenderRejectCode::MissingHelper,
+            TargetResourceReadErrorV1::DuplicateKey | TargetResourceReadErrorV1::SymbolMismatch => {
+                RenderRejectCode::NameCollision
+            }
+            _ => RenderRejectCode::ContractMismatch,
+        },
+        issue: ValidationIssue::Symbol,
+        diagnostics: vec![],
+    }
+}
+pub(super) fn reserve<'r, T>(
+    count: usize,
+    owner: &mut impl super::super::work::EmissionWork<'r>,
+) -> Result<Vec<T>, crate::semantic::render_control::SourceTypeRenderErrorV1> {
+    owner.admit_items(count as u64)?;
+    let mut values = Vec::new();
+    if values.try_reserve_exact(count).is_err() {
+        return owner.reject(rejected(TargetResourceReadErrorV1::Limit));
+    }
+    Ok(values)
+}

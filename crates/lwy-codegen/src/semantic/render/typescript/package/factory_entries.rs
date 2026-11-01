@@ -1,0 +1,247 @@
+//! Original binding facts and semantic members choose actual fixed factory registrations.
+use super::super::{
+    factory_source::*,
+    family_source::{FamilyMember as M, LeafPort},
+    native_types::NativeType,
+    representation::*,
+};
+use super::model::*;
+use crate::semantic::{
+    render_control::SourceTypeRenderErrorV1,
+    target_binding_plan::*,
+    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
+    target_types::*,
+};
+
+pub(super) fn emit<'s, 'f: 's>(
+    export: &TargetSymbol,
+    body: &'f GeneratedBodyPreInputsV1<'f>,
+    facts: &'f TargetBindingPreInputsV1<'f>,
+    plan: &'s TargetBindingPlanV1,
+    operations: &'s [TypeOperationV1],
+    types: &'s [NativeType<'s>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Vec<LeafFactoryEntry<'s, 'f>>, SourceTypeRenderErrorV1> {
+    let request = owner.request();
+    let mut entries = reserve(body.definitions.len(), owner)?;
+    for definition in body.definitions {
+        owner.unit()?;
+        if !owner.with_wire(request, |k| k.equal(definition.factory, export), rejected)? {
+            continue;
+        }
+        let [member, compiler] = definition.member_path else {
+            return owner.reject(rejected(E::SymbolMismatch));
+        };
+        if !owner
+            .compare_bytes(compiler.as_bytes(), b"compiler")?
+            .is_eq()
+        {
+            return owner.reject(rejected(E::SymbolMismatch));
+        }
+        let (basis, port) = match definition.entry {
+            GeneratedBodyEntryV1::Binding { leaf, key, role } => {
+                let (operation, compiler) = owner.with_wire(
+                    request,
+                    |k| {
+                        let mut operation = None;
+                        for value in facts.operations {
+                            k.unit()?;
+                            if k.equal(value.key, key)?
+                                && k.compare_bytes(value.leaf.as_bytes(), leaf.as_bytes())
+                                    .map_err(|_| E::Limit)?
+                                    .is_eq()
+                            {
+                                if operation.is_some() {
+                                    return Err(E::DuplicateKey);
+                                }
+                                operation = Some(value);
+                            }
+                        }
+                        let mut compiler = None;
+                        for instance in &plan.instances {
+                            k.unit()?;
+                            if k.equal(&instance.key, key)?
+                                && k.compare_bytes(instance.leaf.as_bytes(), leaf.as_bytes())
+                                    .map_err(|_| E::Limit)?
+                                    .is_eq()
+                            {
+                                for value in &instance.roles {
+                                    k.unit()?;
+                                    if value.role == role {
+                                        if compiler.is_some() {
+                                            return Err(E::DuplicateKey);
+                                        }
+                                        compiler = Some(value);
+                                    }
+                                }
+                            }
+                        }
+                        Ok((
+                            operation.ok_or(E::MissingReference)?,
+                            compiler.ok_or(E::MissingReference)?,
+                        ))
+                    },
+                    rejected,
+                )?;
+                (
+                    FactoryEntryBasis::Binding {
+                        operation,
+                        compiler,
+                    },
+                    LeafPort::Profile,
+                )
+            }
+            GeneratedBodyEntryV1::TypeOperation {
+                type_id,
+                role,
+                member: semantic_member,
+            } => {
+                let mut operation = None;
+                for value in operations {
+                    owner.unit()?;
+                    if value.type_id != type_id || value.role != role {
+                        continue;
+                    }
+                    let same = match (value.member.as_deref(), semantic_member) {
+                        (Some(a), Some(b)) => {
+                            owner.compare_bytes(a.as_bytes(), b.as_bytes())?.is_eq()
+                        }
+                        (None, None) => true,
+                        _ => false,
+                    };
+                    if same {
+                        if operation.is_some() {
+                            return owner.reject(rejected(E::DuplicateKey));
+                        }
+                        operation = Some(value);
+                    }
+                }
+                let operation = operation.ok_or_else(|| {
+                    SourceTypeRenderErrorV1::Rejected(rejected(E::MissingReference))
+                })?;
+                (
+                    FactoryEntryBasis::TypeOperation(operation),
+                    member_port(operation, types, owner)?,
+                )
+            }
+        };
+        entries.push(LeafFactoryEntry {
+            basis,
+            port,
+            implementation: definition.implementation,
+            member,
+            origin: definition.origin,
+            adapters: EmittedPorts {
+                wrapper: definition.wrapper,
+                helpers: definition.helpers,
+            },
+        });
+    }
+    Ok(entries)
+}
+
+fn member_port(
+    operation: &TypeOperationV1,
+    types: &[NativeType<'_>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<LeafPort, SourceTypeRenderErrorV1> {
+    use ValueOperationRoleV1 as R;
+    let ty = super::super::native_types::find(operation.type_id, types, owner)?;
+    if operation.role == R::Make
+        && matches!(
+            ty.source.storage,
+            StorageIr::Scalar(ScalarStorage::UnitToken)
+        )
+    {
+        return Ok(LeafPort::Unit);
+    }
+    let member = match operation.role {
+        R::Make => Some(M::Make),
+        R::Clone => Some(M::Clone),
+        R::Release => Some(M::Release),
+        R::Equal => Some(M::Equal),
+        R::HashInternal => Some(M::Hash),
+        R::Compare => Some(M::Compare),
+        R::Debug => Some(M::Debug),
+        R::Validate => Some(M::Validate),
+        R::Project | R::Update => match &ty.source.storage {
+            StorageIr::Root(RootPayload::Record { fields, .. }) => {
+                let Some(name) = &operation.member else {
+                    return owner.reject(rejected(E::SymbolMismatch));
+                };
+                let mut selected = None;
+                for (index, field) in fields.iter().enumerate() {
+                    owner.unit()?;
+                    if owner
+                        .compare_bytes(field.name.as_bytes(), name.as_bytes())?
+                        .is_eq()
+                    {
+                        let Ok(index) = u32::try_from(index) else {
+                            return owner.reject(rejected(E::Limit));
+                        };
+                        selected = Some(if operation.role == R::Update {
+                            M::Update(index)
+                        } else {
+                            M::Field(index)
+                        });
+                    }
+                }
+                Some(selected.ok_or_else(|| {
+                    SourceTypeRenderErrorV1::Rejected(rejected(E::MissingReference))
+                })?)
+            }
+            StorageIr::Root(RootPayload::Newtype { .. }) => Some(M::Underlying),
+            StorageIr::Root(RootPayload::Enum { .. } | RootPayload::Union { .. }) => Some(M::Tag),
+            StorageIr::Root(RootPayload::Sum(_)) => Some(M::Project),
+            _ => None,
+        },
+        R::CaseMake => match &ty.source.storage {
+            StorageIr::Root(RootPayload::Sum(_)) => super::super::family_source::builtin_member(
+                &ty.source.storage,
+                operation.member.as_deref(),
+                owner,
+            )?,
+            StorageIr::Root(RootPayload::Enum { cases, .. }) => {
+                let mut selected = None;
+                for (index, case) in cases.iter().enumerate() {
+                    owner.unit()?;
+                    if let Some(name) = &operation.member {
+                        if owner
+                            .compare_bytes(case.name.as_bytes(), name.as_bytes())?
+                            .is_eq()
+                        {
+                            selected = u32::try_from(index).ok().map(M::Case);
+                        }
+                    }
+                }
+                selected
+            }
+            StorageIr::Root(RootPayload::Union { cases, .. }) => {
+                let mut selected = None;
+                for (index, case) in cases.iter().enumerate() {
+                    owner.unit()?;
+                    if let Some(name) = &operation.member {
+                        if owner
+                            .compare_bytes(case.name.as_bytes(), name.as_bytes())?
+                            .is_eq()
+                        {
+                            selected = u32::try_from(index).ok().map(M::Case);
+                        }
+                    }
+                }
+                selected
+            }
+            _ => None,
+        },
+        // These ports are independently supplied code/image owners; choosing
+        // one never invents a Callable, affine or Codec representation issuer.
+        _ => None,
+    };
+    Ok(match member {
+        Some(member) => LeafPort::Family {
+            ty: operation.type_id,
+            member,
+        },
+        None => LeafPort::Profile,
+    })
+}
