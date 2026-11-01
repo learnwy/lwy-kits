@@ -1,6 +1,7 @@
 use super::*;
 use crate::semantic::target_binding_plan::bound_output_checks as base;
 mod ready;
+mod hash;
 
 pub(super) fn digest(bytes: &[u8]) -> Digest {
     use sha2::{Digest as _, Sha256};
