@@ -43,6 +43,14 @@ pub fn inputs() -> (
         },
     });
     request.graph.roots.push(TypeId(400));
+    request.graph.nodes.push(TypeNode {
+        id: TypeId(471),
+        origin: OriginId(1),
+        derives: vec![],
+        shape: TypeShape::Tuple(vec![TypeId(7), TypeId(7)]),
+    });
+    request.graph.roots.push(TypeId(471));
+    let pair_holder = support::symbol("LibraryPairHolder", DeclarationKind::Record);
     let record = support::symbol("LibraryRecord", DeclarationKind::Record);
     let tree = support::symbol("LibraryTree", DeclarationKind::Union);
     let list = support::symbol("List", DeclarationKind::BuiltinType);
@@ -156,6 +164,13 @@ pub fn inputs() -> (
         },
     ));
     let mut declarations = Vec::new();
+    bodies.push((
+        concrete(&pair_holder),
+        SupportTypeShapeV1::Record {
+            identity: identity(&pair_holder),
+            fields: vec![field("pair", TargetTypeRefV1::Graph(TypeId(471)), false)],
+        },
+    ));
     for (symbol, generic) in [
         (mirror, false),
         (record, false),
@@ -165,6 +180,7 @@ pub fn inputs() -> (
         (hidden, false),
         (presence, true),
         (foreign, false),
+        (pair_holder, false),
     ] {
         declarations.push(DeclarationBindingV1 {
             symbol,

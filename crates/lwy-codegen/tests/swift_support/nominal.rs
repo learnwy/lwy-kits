@@ -127,6 +127,28 @@ pub fn inputs() -> (
                 fields: vec![field("empty", "empty", 440, false)],
             },
         ),
+        (
+            461,
+            TypeShape::Outcome {
+                success: TypeId(7),
+                error: TypeId(81),
+            },
+        ),
+        (
+            460,
+            TypeShape::Record {
+                identity: identity("SumHolder", DeclarationKind::Record),
+                fields: vec![field("value", "value", 461, false)],
+            },
+        ),
+        (471, TypeShape::Tuple(vec![TypeId(7), TypeId(7)])),
+        (
+            470,
+            TypeShape::Record {
+                identity: identity("PairHolder", DeclarationKind::Record),
+                fields: vec![field("pair", "pair", 471, false)],
+            },
+        ),
     ] {
         request.graph.nodes.push(TypeNode {
             id: TypeId(id),

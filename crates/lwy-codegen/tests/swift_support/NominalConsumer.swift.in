@@ -2,6 +2,20 @@ import LwyAppCore
 import SwiftSemanticFixture
 
 struct NominalConsumerFailure: Error {}
+struct ForeignBudgetMutation: Error { let consumedBefore: UInt64; let consumedAfter: UInt64; let remainingBefore: UInt64; let remainingAfter: UInt64 }
+func rejectForeign(_ work: CoreWork, _ memory: CoreMemory, _ action: () throws -> Void) throws {
+    let consumed = work.consumed, remaining = work.remaining, stop = work.stop
+    let bytes = memory.liveBytes, items = memory.liveItems
+    do { try action(); throw NominalConsumerFailure() }
+    catch let error as CoreCollectionError {
+        guard case .value(.foreignStore) = error else { throw error }
+    }
+    guard work.consumed == consumed && work.remaining == remaining else {
+        throw ForeignBudgetMutation(consumedBefore: consumed, consumedAfter: work.consumed, remainingBefore: remaining, remainingAfter: work.remaining)
+    }
+    try require(work.stop == stop)
+    try require(memory.liveBytes == bytes && memory.liveItems == items)
+}
 func require(_ condition: @autoclosure () throws -> Bool) throws {
     guard try condition() else { throw NominalConsumerFailure() }
 }
@@ -35,6 +49,45 @@ struct NominalConsumer {
         let patch = try b.make400_0(LUInt64(UInt64.max), absent, noPayload)
         let clone = try @PATCH@(patch)
         try patch.release()
+        let foreignWork = CoreWork(allowance: 100_000, cancellation: { false })
+        let foreignMemory = CoreMemory(byteLimit: 1_000_000, itemLimit: 10_000)
+        let foreignValues = CoreValues(work: foreignWork, memory: foreignMemory,
+            profile: CoreStorageProfile(nodeBytes: 16, rootBytes: 16, edgeBytes: 16))
+        let foreignCollections = try CoreCollections(values: foreignValues, limit: 1000, slotBytes: 64)
+        let foreignOptional = try foreignCollections.absent(of: CoreNullableShape<LString>.self)
+        let foreignSum = try foreignCollections.outcome(.denied, success: LUInt64.self, error: LString.self)
+        let localSum = try c.outcome(.cancelled, success: LUInt64.self, error: LString.self)
+        let foreignElement = try foreignCollections.index(LUInt64(8))
+        let foreignPair = try foreignCollections.pair(foreignElement, foreignElement)
+        try foreignElement.release()
+        let localElement = try c.index(LUInt64(9)), localPair = try c.pair(localElement, localElement)
+        try localElement.release()
+        let pairHolder = try b.make470_0(localPair), pairUpdated = try b.update470_0(pairHolder, localPair)
+        let pairProjection = try b.project470_0(pairUpdated), firstElement = try pairProjection.first()
+        try require(c.indexValue(firstElement).hostValue == 9)
+        try firstElement.release(); try pairProjection.release(); try pairUpdated.release()
+        let holder = try b.make460_0(localSum), updatedHolder = try b.update460_0(holder, localSum)
+        let projectedSum = try b.project460_0(updatedHolder)
+        guard case .unit(.cancelled) = try c.outcomePayload(projectedSum) else { throw NominalConsumerFailure() }
+        try projectedSum.release(); try updatedHolder.release()
+        for exhausted in [false, true] {
+            if exhausted { try require(foreignWork.take(foreignWork.remaining, kind: .value)); try require(foreignWork.stop == nil) }
+            try rejectForeign(foreignWork, foreignMemory) { let unexpected = try b.make400_0(LUInt64(1), foreignOptional, noPayload); try unexpected.release() }
+            try rejectForeign(foreignWork, foreignMemory) { let unexpected = try @PATCH_NAME_UPDATE@(clone, foreignOptional); try unexpected.release() }
+            try rejectForeign(foreignWork, foreignMemory) { let unexpected = try b.make460_0(foreignSum); try unexpected.release() }
+            try rejectForeign(foreignWork, foreignMemory) { let unexpected = try b.update460_0(holder, foreignSum); try unexpected.release() }
+            try rejectForeign(foreignWork, foreignMemory) { let unexpected = try b.make470_0(foreignPair); try unexpected.release() }
+            try rejectForeign(foreignWork, foreignMemory) { let unexpected = try b.update470_0(pairHolder, foreignPair); try unexpected.release() }
+            if !exhausted {
+                let optionalCopy = try foreignOptional.clone(), sumCopy = try foreignSum.clone()
+                try optionalCopy.release(); try sumCopy.release()
+                let copy = try foreignPair.clone(); try copy.release()
+            }
+        }
+        try holder.release(); try localSum.release()
+        try foreignOptional.release(); try foreignSum.release()
+        try foreignPair.release(); try pairHolder.release(); try localPair.release()
+        try require(foreignMemory.liveBytes == 0 && foreignMemory.liveItems == 0 && foreignWork.stop == nil)
         try require(@PATCH_COUNT@(clone).hostValue == UInt64.max)
         try require(@PATCH_VALIDATE@(clone).hostValue)
         let oldName = try b.project400_1(clone)

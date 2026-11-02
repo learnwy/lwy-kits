@@ -151,17 +151,22 @@ fn make(
     for (i, field) in fields.iter().enumerate() {
         k.unit()?;
         let field_start = out.position();
-        out.push("        let p", k)?;
-        out.unsigned(i as u64, k)?;
-        out.push(" = try ", k)?;
         let variable = super::super::text::string(k, |out, k| {
             out.push("v", k)?;
             out.unsigned(i as u64, k)
         })?;
-        conversion::expression(model, &field, &variable, true, out, k)?;
-        out.push("\n        defer { try? p", k)?;
+        let borrowed = conversion::borrowed(model, &field, k)?;
+        conversion::validate_pack(model, &field, &variable, out, k)?;
+        out.push("        let p", k)?;
         out.unsigned(i as u64, k)?;
-        out.push(".release() }\n", k)?;
+        out.push(if borrowed { " = " } else { " = try " }, k)?;
+        conversion::expression(model, &field, &variable, true, out, k)?;
+        out.push("\n", k)?;
+        if !borrowed {
+            out.push("        defer { try? p", k)?;
+            out.unsigned(i as u64, k)?;
+            out.push(".release() }\n", k)?;
+        }
         marks.glue(field.origin, field_start, out, k)?;
     }
     out.push("        let root = try ", k)?;
@@ -217,8 +222,20 @@ fn accessor(
         conversion::value_type(model, &field, out, k)?;
     }
     out.push(" {\n", k)?;
+    let borrowed = update && conversion::borrowed(model, field, k)?;
     if update {
-        out.push("        let item = try ", k)?;
+        out.push("        try ", k)?;
+        token("d", n.id, out, k)?;
+        out.push(".witness.validate(value.root)\n", k)?;
+        conversion::validate_pack(model, field, "replacement", out, k)?;
+        out.push(
+            if borrowed {
+                "        let item = "
+            } else {
+                "        let item = try "
+            },
+            k,
+        )?;
         conversion::expression(model, &field, "replacement", true, out, k)?;
     } else {
         out.push("        let item = try ", k)?;
@@ -227,10 +244,11 @@ fn accessor(
         members::name("m", n.id, case, index, out, k)?;
         out.push(")", k)?;
     }
-    out.push(
-        "\n        defer { try? item.release() }\n        return try ",
-        k,
-    )?;
+    out.push("\n", k)?;
+    if !borrowed {
+        out.push("        defer { try? item.release() }\n", k)?;
+    }
+    out.push("        return try ", k)?;
     if update {
         value::name(n.id, out, k)?;
         out.push("(self, ", k)?;

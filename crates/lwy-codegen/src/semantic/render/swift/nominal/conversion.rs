@@ -1,6 +1,45 @@
 //! Consumer-owned translations use only concrete public APP factory/projection ports.
 use super::*;
 
+pub(super) fn borrowed(
+    model: &Model<'_>,
+    field: &Field<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
+    Ok(field.optional
+        || matches!(
+            model.get(model.resolve(field.ty, k)?, k)?.shape,
+            Shape::Option(_)
+                | Shape::Nullable(_)
+                | Shape::Presence(_)
+                | Shape::Result { .. }
+                | Shape::Outcome { .. }
+        ))
+}
+
+pub(super) fn validate_pack(
+    model: &Model<'_>,
+    field: &Field<'_>,
+    variable: &str,
+    out: &mut Text,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    if !field.optional
+        && model
+            .get(model.resolve(field.ty, k)?, k)?
+            .shape
+            .identity()
+            .is_some()
+    {
+        out.push("        try ", k)?;
+        token("d", model.resolve(field.ty, k)?, out, k)?;
+        out.push(".witness.validate(", k)?;
+        out.push(variable, k)?;
+        out.push(".root)\n", k)?;
+    }
+    Ok(())
+}
+
 pub(super) fn value_type(
     model: &Model<'_>,
     field: &Field<'_>,
@@ -31,7 +70,11 @@ pub(super) fn expression(
 ) -> Result<(), E> {
     if field.optional {
         out.push(variable, k)?;
-        return out.push(".clone()", k);
+        return if pack {
+            Ok(())
+        } else {
+            out.push(".clone()", k)
+        };
     }
     let shape = model.get(model.resolve(field.ty, k)?, k)?.shape;
     if shape.identity().is_some() {
@@ -108,8 +151,9 @@ pub(super) fn expression(
             }
         }
         Shape::Tuple(_) if pack => {
+            out.push("collections.pairValue(", k)?;
             out.push(variable, k)?;
-            return out.push(".value()", k);
+            return out.push(")", k);
         }
         Shape::Tuple(_) => "pairProjection",
         Shape::List(_) => {
@@ -135,7 +179,11 @@ pub(super) fn expression(
         | Shape::Result { .. }
         | Shape::Outcome { .. } => {
             out.push(variable, k)?;
-            return out.push(".clone()", k);
+            return if pack {
+                Ok(())
+            } else {
+                out.push(".clone()", k)
+            };
         }
         _ => return Err(E::ProjectionMismatch),
     };

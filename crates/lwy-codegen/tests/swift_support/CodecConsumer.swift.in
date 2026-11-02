@@ -2,6 +2,14 @@ import LwyAppCore
 import SwiftSemanticFixture
 
 struct CodecConsumerFailure: Error {}
+func rejectForeignCodec(_ work: CoreWork, _ memory: CoreMemory, _ action: () throws -> Void) throws {
+    let consumed = work.consumed, remaining = work.remaining, stop = work.stop
+    let bytes = memory.liveBytes, items = memory.liveItems
+    do { try action(); throw CodecConsumerFailure() }
+    catch let error as CoreCollectionError { guard case .value(.foreignStore) = error else { throw error } }
+    try require(work.consumed == consumed && work.remaining == remaining && work.stop == stop)
+    try require(memory.liveBytes == bytes && memory.liveItems == items)
+}
 func require(_ condition: @autoclosure () throws -> Bool) throws {
     guard try condition() else { throw CodecConsumerFailure() }
 }
@@ -118,6 +126,19 @@ struct CodecConsumer {
         try scalar(checked.schema(), checked.schema().root, .int32)
 
         let first = try Fixture(), second = try Fixture()
+        let foreign = try Fixture()
+        let foreignText = try foreign.values.string(utf8: [0x78]).get()
+        let foreignLeft = try foreign.collections.index(LUInt64(9)), foreignRight = try foreign.collections.string(foreignText)
+        let foreignPair = try foreign.collections.pair(foreignLeft, foreignRight)
+        try foreignLeft.release(); try foreignRight.release(); _ = try foreignText.release().get()
+        for exhausted in [false, true] {
+            if exhausted { try require(foreign.work.take(foreign.work.remaining, kind: .value)); try require(foreign.work.stop == nil) }
+            try rejectForeignCodec(foreign.work, foreign.memory) { let unexpected = try pair.toJson(using: first.json, collections: first.collections, foreignPair); try unexpected.release() }
+            try rejectForeignCodec(foreign.work, foreign.memory) { let unexpected = try pair.encode(using: first.json, collections: first.collections, foreignPair, limits: first.encode); _ = try unexpected.release().get() }
+            if !exhausted { let copy = try foreignPair.clone(); try copy.release() }
+        }
+        try foreignPair.release()
+        try require(foreign.work.stop == nil && foreign.memory.liveBytes == 0 && foreign.memory.liveItems == 0)
         for f in [first, second] {
             let c = f.collections, j = f.json
             let firstText = try f.values.string(utf8: [0x65, 0xcc, 0x81]).get()

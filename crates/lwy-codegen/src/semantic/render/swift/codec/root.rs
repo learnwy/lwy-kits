@@ -58,7 +58,7 @@ pub(super) fn shape(
 pub(super) fn pack(shape: &TypeShape, out: &mut Text, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     out.push("        let item = try ", k)?;
     match shape {
-        TypeShape::Tuple(_) => out.push("value.value()", k)?,
+        TypeShape::Tuple(_) => out.push("collections.pairValue(value)", k)?,
         TypeShape::List(_) => out.push("collections.listValue(value)", k)?,
         TypeShape::Array { .. } => out.push("value.boxed(using: collections)", k)?,
         _ => return Err(E::ProjectionMismatch),
