@@ -1,7 +1,7 @@
 //! S1–S3 preparation and the final bridge retain the same private work identity.
 use super::{
     owner::Owned,
-    semantic_inputs::{Metadata, SemanticInputs},
+    semantic_inputs::{Metadata, Origins, SemanticInputs},
     *,
 };
 use crate::semantic::{render_control::*, symbol::*, target_resource::*};
@@ -43,7 +43,7 @@ impl PreparedTargetBindingV1<'_> {
                         definitions: &closure.definitions,
                         type_map: &closure.type_map,
                         layouts,
-                        origins: &request.origins,
+                        origins: Origins::new(&request.origins),
                     },
                     final_input: None,
                 };
@@ -227,7 +227,7 @@ pub fn prepare_target_binding_plan_with_work_v1<'a>(
                     definitions: &closure.definitions,
                     type_map: &closure.type_map,
                     layouts,
-                    origins: &request.origins,
+                    origins: Origins::new(&request.origins),
                 },
                 final_input: None,
             };

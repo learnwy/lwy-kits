@@ -2,13 +2,15 @@
 use super::*;
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{request::*, target_resource::*, target_types::*};
+mod origins;
+pub(super) use origins::Origins;
 pub(super) struct Metadata<'a> {
     pub request: &'a TypeEmissionRequest,
     pub declarations: &'a [DeclarationBindingV1],
     pub definitions: &'a [DefinitionV1],
     pub type_map: &'a [TypeMapEntryV1],
     pub layouts: &'a [FrameLayoutV1],
-    pub origins: &'a OriginTable,
+    pub origins: Origins<'a>,
 }
 pub(super) struct SemanticInputs<'a> {
     pub facts: TargetBindingPreInputsV1<'a>,
@@ -58,7 +60,7 @@ impl<'a> SemanticInputs<'a> {
                 definitions: &resource.definitions,
                 type_map: &resource.type_map,
                 layouts: &resource.layouts,
-                origins: &resource.origins,
+                origins: Origins::new(&resource.origins),
             },
             final_input: Some(input),
         }

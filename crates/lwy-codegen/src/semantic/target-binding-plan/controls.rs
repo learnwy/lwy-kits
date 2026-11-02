@@ -4,7 +4,7 @@ use super::*;
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{closed_wire::*, TargetResourceReadErrorV1 as R},
     target_types::*,
 };
 use TargetBindingReadErrorV1 as E;
@@ -255,10 +255,7 @@ pub(super) fn channels_for_convention(
     let mut callbacks = false;
     for (index, channel) in control.channels.iter().enumerate() {
         k.unit()?;
-        if channel.index as usize != index
-            || k.find(&resource.origins.entries, &channel.origin, |o| &o.id)?
-                .is_none()
-        {
+        if channel.index as usize != index || resource.origins.find(channel.origin, k)?.is_none() {
             return Err(E::ControlMismatch);
         }
         match &channel.payload {

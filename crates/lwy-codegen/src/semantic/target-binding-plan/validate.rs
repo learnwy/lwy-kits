@@ -5,7 +5,7 @@ use super::*;
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{closed_wire::*, TargetResourceReadErrorV1 as R},
 };
 use TargetBindingReadErrorV1 as E;
 pub(super) fn keyed_equal<T: Wire, K: Wire>(
@@ -83,8 +83,7 @@ fn index(
             || !k.equal(&row.source, raw.source)?
             || !k.equal(&row.semantics, raw.semantics)?
             || !requirements_equal(&row.requirements, raw.requirements, k)?
-            || k.find(&resource.origins.entries, &row.origin, |o| &o.id)?
-                .is_none()
+            || resource.origins.find(row.origin, k)?.is_none()
         {
             return Err(E::IndexMismatch);
         }
@@ -242,8 +241,7 @@ fn operations(
         for origin in &instance.origins {
             k.unit()?;
             if prior.is_some_and(|p| p >= *origin)
-                || k.find(&inputs.view.origins.entries, origin, |o| &o.id)?
-                    .is_none()
+                || inputs.view.origins.find(*origin, k)?.is_none()
             {
                 return Err(R::MissingReference.into());
             }

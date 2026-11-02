@@ -151,7 +151,10 @@ fn early_hash_relation_survives_preparation_and_rejects_later_consistent_represe
                             definitions: &closure.definitions,
                             type_map: &closure.type_map,
                             layouts,
-                            origins: &request.origins,
+                            origins:
+                                crate::semantic::target_binding_plan::semantic_inputs::Origins::new(
+                                    &request.origins,
+                                ),
                         },
                         final_input: None,
                     };
