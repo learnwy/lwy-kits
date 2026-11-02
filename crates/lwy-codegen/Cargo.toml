@@ -13,6 +13,7 @@ workspace = true
 [features]
 default = ["semantic-typescript"]
 semantic-typescript = []
+semantic-c-source = []
 
 [dependencies]
 schemars = { workspace = true }
