@@ -1,0 +1,107 @@
+import LwyAppCore
+import SwiftSemanticFixture
+
+struct NominalConsumerFailure: Error {}
+func require(_ condition: @autoclosure () throws -> Bool) throws {
+    guard try condition() else { throw NominalConsumerFailure() }
+}
+func reject(_ expected: CoreNominalError, _ operation: () throws -> Void) throws {
+    do { try operation() }
+    catch let actual as CoreNominalError {
+        try require(actual == expected)
+        return
+    }
+    throw NominalConsumerFailure()
+}
+
+@main
+struct NominalConsumer {
+    static func main() throws {
+        let work = CoreWork(allowance: 20_000_000, cancellation: { false })
+        let memory = CoreMemory(byteLimit: 10_000_000, itemLimit: 100_000)
+        let values = CoreValues(work: work, memory: memory,
+            profile: CoreStorageProfile(nodeBytes: 16, rootBytes: 16, edgeBytes: 16))
+        let c = try CoreCollections(values: values, limit: 100_000, slotBytes: 64)
+        let numbers = try CoreNumbers(values: values, digits: 1000, outputBytes: 100_000, slotBytes: 64)
+        let text = try CoreText(values: values, limits: CoreTextLimits(scalars: 100_000, bytes: 100_000,
+            items: 20000, regexNodes: 32, regexStates: 32, captures: 4, nesting: 64, slotBytes: 64))
+        let json = try CoreJson(values: values, numbers: numbers, collections: c, text: text,
+            decodeLimits: CoreDecodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20000, maxNumberDigits: 1000),
+            encodeLimits: CoreEncodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20000), slotBytes: 64)
+        let b = try LwyNominalBindings(collections: c, costs: CoreNominalProfileCosts(limit: 100_000, slotBytes: 64), json: json)
+
+        let absent = try c.absent(of: CoreNullableShape<LString>.self)
+        let noPayload = try c.absent(of: LJson.self)
+        let patch = try b.make400_0(LUInt64(UInt64.max), absent, noPayload)
+        let clone = try @PATCH@(patch)
+        try patch.release()
+        try require(@PATCH_COUNT@(clone).hostValue == UInt64.max)
+        try require(@PATCH_VALIDATE@(clone).hostValue)
+        let oldName = try b.project400_1(clone)
+        let oldOption = try c.presenceToOption(oldName)
+        try require(c.optionPayload(oldOption) == nil)
+        try oldName.release(); try oldOption.release()
+        let null = try c.null(of: LString.self), presentNull = try c.present(null)
+        let changed = try @PATCH_NAME_UPDATE@(clone, presentNull)
+        let changedName = try b.project400_1(changed), changedOption = try c.presenceToOption(changedName)
+        guard let nullable = try c.optionPayload(changedOption) else { throw NominalConsumerFailure() }
+        let nullOption = try c.nullableToOption(nullable)
+        try require(c.optionPayload(nullOption) == nil)
+        let semanticNull = try json.null(), jsonItem = try c.json(semanticNull), payload = try c.present(jsonItem)
+        let withPayload = try b.update400_2(changed, payload)
+        let projectedPayload = try b.project400_2(withPayload), projectedOption = try c.presenceToOption(projectedPayload)
+        guard let projectedJson = try c.optionPayload(projectedOption) else { throw NominalConsumerFailure() }
+        let projectedValue = try c.jsonValue(projectedJson, using: json)
+        try require(json.kind(projectedValue) == .null)
+        try projectedValue.release(); try projectedJson.release(); try projectedOption.release(); try projectedPayload.release()
+        try withPayload.release(); try payload.release(); try jsonItem.release(); try semanticNull.release()
+        try nullOption.release(); try nullable.release(); try changedOption.release(); try changedName.release()
+        try null.release(); try presentNull.release(); try absent.release(); try noPayload.release()
+        try clone.release(); try changed.release()
+
+        let composed = try b.make420c0_0(), decomposed = try b.make420c1_0()
+        try require(b.matches420_0(composed) && !b.matches420_1(composed))
+        try require(b.matches420_1(decomposed))
+        try composed.release(); try decomposed.release()
+        try reject(.privateAccess) { _ = try b.witness430().make { _ in } }
+
+        let emptyList = try c.list([CoreItem<LUInt64>]()), emptyArray = try c.array(from: emptyList, length: 0)
+        let fixed = try LwyType440(emptyArray)
+        let arrayHolder = try b.make450_0(fixed), projectedArray = try b.project450_0(arrayHolder)
+        try require(projectedArray.length == 0 && projectedArray.count() == 0)
+        try projectedArray.release(); try arrayHolder.release(); try fixed.release(); try emptyArray.release(); try emptyList.release()
+
+        let singleItem = try c.index(LUInt64(1)), singleList = try c.list([singleItem])
+        let wrongLength = try c.array(from: singleList, length: 1)
+        do { _ = try LwyType440(wrongLength); throw NominalConsumerFailure() }
+        catch CoreCollectionError.range {}
+        try wrongLength.release(); try singleList.release(); try singleItem.release()
+
+        var tree = try b.make410c0_0(LUInt64(0x8000_0000_0000_0001))
+        for _ in 0 ..< 4096 {
+            let item = try tree.value(), children = try c.list([item])
+            let parent = try b.make410c1_0(children)
+            try children.release(); try item.release(); try tree.release()
+            tree = parent
+        }
+        let retained = try @TREE@(tree)
+        let children = try b.project410c1_0(tree)
+        guard let child = try children.get(0) else { throw NominalConsumerFailure() }
+        let subtree = try b.adopt410(child)
+        try child.release(); try children.release(); _ = try @TREE_RELEASE@(tree)
+        try require(@TREE_MATCH_BRANCH@(subtree).hostValue)
+        let empty = try c.list([CoreItem<CoreNominalShape<LwyNominal410>>]())
+        let updated = try b.update410c1_0(retained, empty)
+        let updatedChildren = try b.project410c1_0(updated), oldChildren = try b.project410c1_0(retained)
+        try require(updatedChildren.count() == 0 && oldChildren.count() == 1)
+        try reject(.wrongMember) { _ = try b.project410c0_0(retained) }
+        try updatedChildren.release(); try oldChildren.release(); try empty.release()
+        try require(!work.take(work.remaining + 1, kind: .value))
+        let consumed = work.consumed
+        b.close()
+        try require(memory.liveBytes > 0)
+        try retained.release(); try subtree.release(); try updated.release()
+        try require(work.stop == .budgetExceeded && work.consumed == consumed)
+        try require(memory.liveBytes == 0 && memory.liveItems == 0)
+    }
+}

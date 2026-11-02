@@ -1,0 +1,263 @@
+import LwyAppCore
+import SwiftSemanticFixture
+
+struct CodecConsumerFailure: Error {}
+func require(_ condition: @autoclosure () throws -> Bool) throws {
+    guard try condition() else { throw CodecConsumerFailure() }
+}
+func scalar(_ schema: CoreSchemaDescriptor, _ id: UInt32, _ expected: CoreSchemaScalar) throws {
+    guard case let .scalar(actual) = schema.definitions[Int(id)], actual == expected else { throw CodecConsumerFailure() }
+}
+func pairSchema(_ schema: CoreSchemaDescriptor, _ id: UInt32) throws {
+    guard case let .tuple(children) = schema.definitions[Int(id)], children.count == 2 else { throw CodecConsumerFailure() }
+    try scalar(schema, children[0], .uint64); try scalar(schema, children[1], .string)
+}
+func identity(_ value: CoreCodecIdentity, _ root: String, _ profile: CoreCodecProfile) throws {
+    try require(value.edition == "L1" && value.package == "synthetic" && value.module == "fixture")
+    try require(value.rootType == root && value.schemaVersion == 7 && value.profile == profile)
+}
+func stringPairChildren(_ schema: CoreSchemaDescriptor) throws -> [UInt32] {
+    guard case let .tuple(children) = schema.definitions[Int(schema.root)], children.count == 2 else { throw CodecConsumerFailure() }
+    for child in children { try scalar(schema, child, .string) }
+    return children
+}
+
+final class Fixture {
+    let work = CoreWork(allowance: 4_000_000, cancellation: { false })
+    let memory = CoreMemory(byteLimit: 4_000_000, itemLimit: 40_000)
+    let values: CoreValues
+    let collections: CoreCollections
+    let json: CoreJson
+    let encode = CoreEncodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20_000)
+    let decode = CoreDecodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20_000, maxNumberDigits: 1000)
+
+    init() throws {
+        values = CoreValues(work: work, memory: memory,
+            profile: CoreStorageProfile(nodeBytes: 16, rootBytes: 16, edgeBytes: 16))
+        collections = try CoreCollections(values: values, limit: 20_000, slotBytes: 64)
+        let numbers = try CoreNumbers(values: values, digits: 1000, outputBytes: 100_000, slotBytes: 64)
+        let text = try CoreText(values: values, limits: CoreTextLimits(scalars: 100_000, bytes: 100_000,
+            items: 20_000, regexNodes: 32, regexStates: 32, captures: 4, nesting: 64, slotBytes: 64))
+        json = try CoreJson(values: values, numbers: numbers, collections: collections, text: text,
+            decodeLimits: decode, encodeLimits: encode, slotBytes: 64)
+    }
+}
+
+@main
+struct CodecConsumer {
+    static func main() throws {
+        // No live values/Work exist when the same immutable workers are derived.
+        let wide = try LwyCodec0.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let presence = try LwyCodec1.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let pair = try LwyCodec2.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let list = try LwyCodec3.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let array = try LwyCodec4.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let outcome = try LwyCodec5.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let semanticJson = try LwyCodec6.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let legacy = try LwyCodec7.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let checked = try LwyCodec8.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let repeated = try LwyCodec9.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let legacyList = try LwyCodec10.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let checkedList = try LwyCodec11.derive(maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let duplicateShape = try CoreCodecs.pair(CoreCodecs.stringItem, CoreCodecs.stringItem)
+        let hostIdentity = try CoreCodecIdentity(edition: "L1", package: "synthetic", module: "fixture",
+            rootType: "HostDuplicated", profile: .portableJsonV1, schemaVersion: 7)
+        let duplicated = try CoreCodecs.derive(duplicateShape, profile: .portable, identity: hostIdentity,
+            maxSchemaNodes: 256, maxSchemaEdges: 1000)
+        let sharedChildren = try stringPairChildren(repeated.schema()), hostChildren = try stringPairChildren(duplicated.schema())
+        try require(sharedChildren[0] == sharedChildren[1] && hostChildren[0] != hostChildren[1])
+        try require(repeated.schema().root != duplicated.schema().root)
+        try require(repeated.schema().definitions.count < duplicated.schema().definitions.count)
+        let adopted = try CoreCodecs.withDescriptor(duplicateShape, descriptor: repeated.schema())
+        let illegalLegacyIdentity = try CoreCodecIdentity(edition: "L1", package: "synthetic", module: "fixture",
+            rootType: "PairRemainsPortable", profile: .legacyDeclV1, schemaVersion: 7)
+        do {
+            _ = try CoreCodecs.derive(adopted, profile: .legacy, identity: illegalLegacyIdentity, maxSchemaNodes: 256, maxSchemaEdges: 1000)
+            throw CodecConsumerFailure()
+        } catch let error as CoreCodecFailure {
+            guard case .configuration = error else { throw error }
+        }
+        try require(wide.version().edition == "L1" && wide.version().package == "synthetic")
+        try require(wide.version().rootType == "Wire7" && wide.version().schemaVersion == 7)
+        try require(wide.version().profile == .portableJsonV1)
+        try require(legacy.version().profile == .legacyDeclV1)
+        try require(checked.version().profile == .checkedLegacyV1)
+        guard case .scalar(.uint64) = wide.schema().definitions[Int(wide.schema().root)] else {
+            throw CodecConsumerFailure()
+        }
+        try identity(wide.version(), "Wire7", .portableJsonV1)
+        try identity(presence.version(), "Wire400", .portableJsonV1)
+        try identity(pair.version(), "Wire410", .portableJsonV1)
+        try identity(list.version(), "Wire420", .portableJsonV1)
+        try identity(array.version(), "Wire430", .portableJsonV1)
+        try identity(outcome.version(), "Wire440", .portableJsonV1)
+        try identity(semanticJson.version(), "Wire450", .portableJsonV1)
+        try identity(legacy.version(), "Wire90", .legacyDeclV1)
+        try identity(checked.version(), "Wire90", .checkedLegacyV1)
+        try identity(repeated.version(), "Wire470", .portableJsonV1)
+        try identity(legacyList.version(), "Wire5", .legacyDeclV1)
+        try identity(checkedList.version(), "Wire5", .checkedLegacyV1)
+        for schema in [legacyList.schema(), checkedList.schema()] {
+            guard case let .array(child, length) = schema.definitions[Int(schema.root)], length == nil else { throw CodecConsumerFailure() }
+            try require(schema.root < child)
+            try scalar(schema, child, .string)
+        }
+        let p = presence.schema(), a = array.schema(), l = list.schema(), o = outcome.schema()
+        guard case let .presence(nullable) = p.definitions[Int(p.root)],
+              case let .nullable(string) = p.definitions[Int(nullable)] else { throw CodecConsumerFailure() }
+        try scalar(p, string, .string)
+        try pairSchema(pair.schema(), pair.schema().root)
+        guard case let .array(listElement, listLength) = l.definitions[Int(l.root)], listLength == nil else { throw CodecConsumerFailure() }
+        try pairSchema(l, listElement)
+        guard case let .array(arrayElement, arrayLength) = a.definitions[Int(a.root)], arrayLength == 0 else { throw CodecConsumerFailure() }
+        try scalar(a, arrayElement, .string)
+        guard case let .outcome(success, error) = o.definitions[Int(o.root)] else { throw CodecConsumerFailure() }
+        try scalar(o, success, .uint64); try scalar(o, error, .string)
+        try scalar(semanticJson.schema(), semanticJson.schema().root, .json)
+        try scalar(legacy.schema(), legacy.schema().root, .int32)
+        try scalar(checked.schema(), checked.schema().root, .int32)
+
+        let first = try Fixture(), second = try Fixture()
+        for f in [first, second] {
+            let c = f.collections, j = f.json
+            let firstText = try f.values.string(utf8: [0x65, 0xcc, 0x81]).get()
+            let secondText = try f.values.string(utf8: [0xc3, 0xa9]).get()
+            let firstItem = try c.string(firstText), secondItem = try c.string(secondText)
+            let stringPair = try c.pair(firstItem, secondItem), pairRoot = try stringPair.value()
+            let sharedWire = try repeated.encode(using: j, collections: c, stringPair, limits: f.encode)
+            let duplicatedWire = try duplicated.encode(using: j, pairRoot, limits: f.encode)
+            let expectedWire: [UInt8] = [0x5b, 0x22, 0x65, 0xcc, 0x81, 0x22, 0x2c, 0x22, 0xc3, 0xa9, 0x22, 0x5d]
+            try require(sharedWire.copyToHost().get() == expectedWire)
+            try require(duplicatedWire.copyToHost().get() == expectedWire)
+            let sharedCopy = try repeated.decode(using: j, collections: c, sharedWire, limits: f.decode)
+            try stringPair.release(); try pairRoot.release()
+            for (index, item) in [try sharedCopy.first(), try sharedCopy.second()].enumerated() {
+                let text = try c.stringValue(item)
+                let bytes = try text.copyUTF8ToHost().get()
+                try require(bytes == (index == 0 ? [0x65, 0xcc, 0x81] : [0xc3, 0xa9]))
+                _ = try text.release().get(); try item.release()
+            }
+            let strings = try c.list([firstItem, secondItem])
+            let legacyWire = try legacyList.encode(using: j, collections: c, strings, limits: f.encode)
+            try require(legacyWire.copyToHost().get() == expectedWire)
+            let legacyCopy = try legacyList.decode(using: j, collections: c, legacyWire, limits: f.decode)
+            let checkedCopy = try checkedList.decode(using: j, collections: c, legacyWire, limits: f.decode)
+            try strings.release(); try require(legacyCopy.count() == 2 && checkedCopy.count() == 2)
+            for copy in [legacyCopy, checkedCopy] {
+                for index in UInt64(0)..<UInt64(2) {
+                    guard let item = try copy.get(index) else { throw CodecConsumerFailure() }
+                    let text = try c.stringValue(item)
+                    try require(text.copyUTF8ToHost().get() == (index == 0 ? [0x65, 0xcc, 0x81] : [0xc3, 0xa9]))
+                    _ = try text.release().get(); try item.release()
+                }
+            }
+            try legacyCopy.release(); try checkedCopy.release(); _ = try legacyWire.release().get()
+            try sharedCopy.release(); _ = try sharedWire.release().get(); _ = try duplicatedWire.release().get()
+            try firstItem.release(); try secondItem.release()
+            _ = try firstText.release().get(); _ = try secondText.release().get()
+            let projected = try wide.toJson(using: j, LUInt64(UInt64.max))
+            try require(j.kind(projected) == .string)
+            let restored = try wide.fromJson(using: j, projected)
+            try require(restored.hostValue == UInt64.max)
+            try projected.release()
+            let bytes = try wide.encode(using: j, restored, limits: f.encode)
+            let decoded = try wide.decode(using: j, bytes, limits: f.decode)
+            try require(decoded.hostValue == UInt64.max)
+            _ = try bytes.release().get()
+
+            let null = try c.null(of: LString.self), present = try c.present(null)
+            let missing = try c.absent(of: CoreNullableShape<LString>.self)
+            for value in [present, missing] {
+                let wire = try presence.encode(using: j, value, limits: f.encode)
+                let copy = try presence.decode(using: j, wire, limits: f.decode)
+                let option = try c.presenceToOption(copy)
+                let payload = try c.optionPayload(option)
+                if let payload {
+                    let nullable = try c.nullableToOption(payload)
+                    try require(c.optionPayload(nullable) == nil)
+                    try nullable.release(); try payload.release()
+                } else { try require(value === missing) }
+                try option.release(); try copy.release(); _ = try wire.release().get()
+            }
+            try present.release(); try missing.release(); try null.release()
+
+            let text = try f.values.string(utf8: [0x65, 0xcc, 0x81]).get()
+            let left = try c.index(LUInt64(UInt64.max)), right = try c.string(text)
+            let original = try c.pair(left, right), originalItem = try original.value()
+            let pairs = try c.list([originalItem]); try originalItem.release()
+            let pairWire = try pair.encode(using: j, collections: c, original, limits: f.encode)
+            let pairCopy = try pair.decode(using: j, collections: c, pairWire, limits: f.decode)
+            let copiedFirst = try pairCopy.first()
+            try require(c.indexValue(copiedFirst).hostValue == UInt64.max)
+            try copiedFirst.release()
+            let pairItem = try pairCopy.value()
+            try pairCopy.release(); try pairItem.release(); _ = try pairWire.release().get()
+            let listWire = try list.toJson(using: j, collections: c, pairs)
+            let listCopy = try list.fromJson(using: j, collections: c, listWire)
+            try pairs.release(); try original.release()
+            try require(listCopy.count() == 1)
+            guard let keptPair = try listCopy.get(0) else { throw CodecConsumerFailure() }
+            let projectedPair = try c.pairProjection(keptPair), keptText = try projectedPair.second()
+            let projectedText = try c.stringValue(keptText)
+            try require(projectedText.copyUTF8ToHost().get() == [0x65, 0xcc, 0x81])
+            _ = try projectedText.release().get(); try keptText.release(); try projectedPair.release()
+            try keptPair.release(); try listCopy.release(); try listWire.release()
+            try left.release(); try right.release(); _ = try text.release().get()
+
+            let empty = try c.list([CoreItem<LString>]()), fixed = try c.array(from: empty, length: 0)
+            let wrapped = try LwyType430(fixed)
+            let arrayWire = try array.encode(using: j, collections: c, wrapped, limits: f.encode)
+            let arrayCopy = try array.decode(using: j, collections: c, arrayWire, limits: f.decode)
+            try wrapped.release(); try fixed.release(); try empty.release()
+            try require(arrayCopy.length == 0 && arrayCopy.count() == 0)
+            try arrayCopy.release(); _ = try arrayWire.release().get()
+
+            let raw = try j.null(), jsonBytes = try semanticJson.encode(using: j, raw, limits: f.encode)
+            let jsonCopy = try semanticJson.decode(using: j, jsonBytes, limits: f.decode)
+            try raw.release(); try require(j.kind(jsonCopy) == .null)
+            try jsonCopy.release(); _ = try jsonBytes.release().get()
+
+            let successItem = try c.index(LUInt64(42))
+            let success = try c.success(successItem, error: LString.self)
+            let stopped = try c.outcome(.denied, success: LUInt64.self, error: LString.self)
+            for (index, value) in [success, stopped].enumerated() {
+                let wire = try outcome.toJson(using: j, value)
+                let copy = try outcome.fromJson(using: j, wire)
+                switch try c.outcomePayload(copy) {
+                case let .success(payload):
+                    try require(index == 0 && c.indexValue(payload).hostValue == 42)
+                    try payload.release()
+                case let .unit(unit): try require(index == 1 && unit == .denied)
+                case let .failure(payload): try payload.release(); throw CodecConsumerFailure()
+                }
+                try copy.release(); try wire.release()
+            }
+            try success.release(); try stopped.release(); try successItem.release()
+            let old = try legacy.encode(using: j, LInt32(.min), limits: f.encode)
+            try require(legacy.decode(using: j, old, limits: f.decode).hostValue == Int32.min)
+            _ = try old.release().get()
+            let checkedWire = try checked.toJson(using: j, LInt32(.max))
+            try require(checked.fromJson(using: j, checkedWire).hostValue == Int32.max)
+            try checkedWire.release()
+            let wrongKind = try j.null()
+            do {
+                _ = try checked.fromJson(using: j, wrongKind)
+                throw CodecConsumerFailure()
+            } catch let error as CoreDecodeError { try require(error.reason == .wrongType) }
+            try wrongKind.release()
+            try require(f.memory.liveBytes == 0 && f.memory.liveItems == 0)
+            if f === first {
+                try require(!f.work.take(f.work.remaining + 1, kind: .value))
+                let consumed = f.work.consumed
+                do {
+                    let unexpected = try wide.toJson(using: j, LUInt64(1))
+                    try? unexpected.release(); throw CodecConsumerFailure()
+                } catch let error as CoreCodecFailure {
+                    guard case .value(.stopped(.budgetExceeded)) = error else { throw error }
+                }
+                try require(f.work.stop == .budgetExceeded && f.work.consumed == consumed)
+                try require(f.memory.liveBytes == 0 && f.memory.liveItems == 0)
+            }
+        }
+    }
+}

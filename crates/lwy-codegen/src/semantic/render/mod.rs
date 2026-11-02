@@ -2,3 +2,5 @@
 pub mod c;
 #[cfg(feature = "semantic-typescript")]
 pub mod typescript;
+#[cfg(feature = "semantic-swift")]
+pub mod swift;

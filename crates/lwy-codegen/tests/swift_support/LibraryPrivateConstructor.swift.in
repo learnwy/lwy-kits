@@ -1,0 +1,6 @@
+import LwyAppCore
+import SwiftSemanticFixture
+
+func forbidden(_ bindings: LwyNominalBindings) throws {
+    _ = try bindings.makeSupport4_0(LUInt64(1))
+}

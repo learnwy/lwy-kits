@@ -1,0 +1,6 @@
+import LwyAppCore
+import SwiftSemanticFixture
+
+func foreignPackage(_ value: LwySupport7) -> LwySupport6 {
+    value
+}

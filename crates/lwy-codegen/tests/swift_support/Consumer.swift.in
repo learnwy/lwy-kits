@@ -1,0 +1,147 @@
+import SwiftSemanticFixture
+import LwyAppCore
+
+struct ConsumerFailure: Error {}
+
+@main
+struct Consumer {
+    static func main() throws {
+        let work = CoreWork(allowance: 1_000_000, cancellation: { false })
+        let memory = CoreMemory(byteLimit: 1_000_000, itemLimit: 10_000)
+        let values = CoreValues(work: work, memory: memory,
+            profile: CoreStorageProfile(nodeBytes: 8, rootBytes: 8, edgeBytes: 8))
+        let collections = try CoreCollections(values: values, limit: 1_000, slotBytes: 8)
+        let wide = @U64_TYPE@(UInt64.max)
+        precondition(wide.hostValue == UInt64.max)
+        let i8 = try @RANGE_I8_TYPE@.new(LInt8(.min), LInt8(.min + 2), step: LInt64(1)).get()
+        let i16 = try @RANGE_I16_TYPE@.new(LInt16(.min), LInt16(.min + 2), step: LInt64(1)).get()
+        let i32 = try @RANGE_I32_TYPE@.new(LInt32(.min), LInt32(.min + 2), step: LInt64(1)).get()
+        let i64 = try @RANGE_I64_TYPE@.new(LInt64(.max), LInt64(.min), step: LInt64(.min)).get()
+        let u8 = try @RANGE_U8_TYPE@.new(LUInt8(.max - 2), LUInt8(.max), step: LInt64(1)).get()
+        let u16 = try @RANGE_U16_TYPE@.new(LUInt16(.max - 2), LUInt16(.max), step: LInt64(1)).get()
+        let u32 = try @RANGE_U32_TYPE@.new(LUInt32(.max - 2), LUInt32(.max), step: LInt64(1)).get()
+        let u64 = try @RANGE_U64_TYPE@.new(LUInt64(.max - 2), LUInt64(.max), step: LInt64(1)).get()
+        precondition(i8.count.hostValue == 2 && i8.reversed().element(at: LIndex(0))?.hostValue == Int8.min + 1)
+        precondition(i16.count.hostValue == 2 && i16.reversed().element(at: LIndex(0))?.hostValue == Int16.min + 1)
+        precondition(i32.count.hostValue == 2 && i32.reversed().element(at: LIndex(0))?.hostValue == Int32.min + 1)
+        precondition(i64.count.hostValue == 2 && i64.reversed().element(at: LIndex(0))?.hostValue == -1)
+        precondition(u8.count.hostValue == 2 && u8.reversed().element(at: LIndex(0))?.hostValue == UInt8.max - 1)
+        precondition(u16.count.hostValue == 2 && u16.reversed().element(at: LIndex(0))?.hostValue == UInt16.max - 1)
+        precondition(u32.count.hostValue == 2 && u32.reversed().element(at: LIndex(0))?.hostValue == UInt32.max - 1)
+        precondition(u64.count.hostValue == 2 && u64.reversed().element(at: LIndex(0))?.hostValue == UInt64.max - 1)
+
+        let composed: @STRING_TYPE@ = try values.string(utf8: [0xc3, 0xa9]).get()
+        let decomposed: @STRING_TYPE@ = try values.string(utf8: [0x65, 0xcc, 0x81]).get()
+        let same = try @STRING_EQUAL@(composed, decomposed)
+        precondition(!same.hostValue)
+        let cloned = try @STRING_CLONE@(composed)
+        _ = try @STRING_RELEASE@(composed)
+        let retainedBytes = try cloned.copyUTF8ToHost().get()
+        precondition(retainedBytes == [0xc3, 0xa9])
+
+        let item = try collections.string(cloned)
+        let list: @LIST_TYPE@ = try collections.list([item])
+        let retainedList = try @LIST_CLONE@(list)
+        _ = try @LIST_RELEASE@(list)
+        guard let element = try retainedList.get(0) else { throw ConsumerFailure() }
+        let text = try collections.stringValue(element)
+        let elementBytes = try text.copyUTF8ToHost().get()
+        precondition(elementBytes == [0xc3, 0xa9])
+        _ = try text.release().get()
+        try element.release()
+        _ = try @LIST_RELEASE@(retainedList)
+
+        let null: @NULLABLE_TYPE@ = try collections.null(of: LString.self)
+        let presentNull: @PRESENCE_TYPE@ = try collections.present(null)
+        let absent: @PRESENCE_TYPE@ = try collections.absent(of: CoreNullableShape<LString>.self)
+        let retainedPresence = try @PRESENCE_CLONE@(presentNull)
+        _ = try @PRESENCE_RELEASE@(presentNull)
+        let some = try collections.presenceToOption(retainedPresence)
+        guard let nullPayload = try collections.optionPayload(some) else { throw ConsumerFailure() }
+        let nullOption = try collections.nullableToOption(nullPayload)
+        let nullValue = try collections.optionPayload(nullOption)
+        precondition(nullValue == nil)
+        let absentOption = try collections.presenceToOption(absent)
+        let absentValue = try collections.optionPayload(absentOption)
+        precondition(absentValue == nil)
+        try absentOption.release()
+        try nullOption.release()
+        try nullPayload.release()
+        try some.release()
+        _ = try @PRESENCE_RELEASE@(absent)
+        _ = try @PRESENCE_RELEASE@(retainedPresence)
+        try null.release()
+
+        let boxedWide = try collections.index(wide)
+        let result: @RESULT_TYPE@ = try collections.ok(boxedWide, error: LString.self)
+        let retainedResult = try @RESULT_CLONE@(result)
+        _ = try @RESULT_RELEASE@(result)
+        switch try collections.resultPayload(retainedResult) {
+        case let .ok(payload):
+            let exact = try collections.indexValue(payload)
+            precondition(exact.hostValue == UInt64.max)
+            try payload.release()
+        case let .err(payload):
+            try payload.release()
+            throw ConsumerFailure()
+        }
+        _ = try @RESULT_RELEASE@(retainedResult)
+        let success: @OUTCOME_TYPE@ = try collections.success(boxedWide, error: LString.self)
+        let retainedSuccess = try @OUTCOME_CLONE@(success)
+        _ = try @OUTCOME_RELEASE@(success)
+        switch try collections.outcomePayload(retainedSuccess) {
+        case let .success(payload):
+            let exact = try collections.indexValue(payload)
+            precondition(exact.hostValue == UInt64.max)
+            try payload.release()
+        case let .failure(payload):
+            try payload.release()
+            throw ConsumerFailure()
+        case .unit:
+            throw ConsumerFailure()
+        }
+        _ = try @OUTCOME_RELEASE@(retainedSuccess)
+        let failure: @OUTCOME_TYPE@ = try collections.failure(item, success: LUInt64.self)
+        switch try collections.outcomePayload(failure) {
+        case let .failure(payload):
+            let message = try collections.stringValue(payload)
+            let bytes = try message.copyUTF8ToHost().get()
+            precondition(bytes == [0xc3, 0xa9])
+            _ = try message.release().get()
+            try payload.release()
+        case let .success(payload):
+            try payload.release()
+            throw ConsumerFailure()
+        case .unit:
+            throw ConsumerFailure()
+        }
+        _ = try @OUTCOME_RELEASE@(failure)
+        for expected in [CoreOutcomeUnitCase.denied, .cancelled, .deadline, .unavailable] {
+            let outcome: @OUTCOME_TYPE@ = try collections.outcome(expected, success: LUInt64.self, error: LString.self)
+            switch try collections.outcomePayload(outcome) {
+            case let .unit(actual):
+                precondition(actual == expected)
+            case let .success(payload):
+                try payload.release()
+                throw ConsumerFailure()
+            case let .failure(payload):
+                try payload.release()
+                throw ConsumerFailure()
+            }
+            _ = try @OUTCOME_RELEASE@(outcome)
+        }
+        let pair: @PAIR_TYPE@ = try collections.pair(item, boxedWide)
+        let retainedPair = try @PAIR_CLONE@(pair)
+        _ = try @PAIR_RELEASE@(pair)
+        let second = try retainedPair.second()
+        let exact = try collections.indexValue(second)
+        precondition(exact.hostValue == UInt64.max)
+        try second.release()
+        _ = try @PAIR_RELEASE@(retainedPair)
+        try boxedWide.release()
+        try item.release()
+        _ = try @STRING_RELEASE@(cloned)
+        _ = try @STRING_RELEASE@(decomposed)
+        precondition(memory.liveItems == 0 && memory.liveBytes == 0)
+    }
+}
