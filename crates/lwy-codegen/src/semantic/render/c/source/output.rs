@@ -11,6 +11,24 @@ pub(super) struct Text<'a, 'r, 'p> {
     count: u64,
     error: Option<E>,
 }
+impl<'a, 'r, 'p> Text<'a, 'r, 'p> {
+    /// Run non-output work on the same pass owner and preserve its exact failure.
+    pub(super) fn checked<T>(
+        &mut self,
+        run: impl FnOnce(&mut SourceTargetWorkV1<'r, 'p>) -> Result<T, E>,
+    ) -> Result<T, fmt::Error> {
+        if self.error.is_some() {
+            return Err(fmt::Error);
+        }
+        match run(self.owner) {
+            Ok(value) => Ok(value),
+            Err(error) => {
+                self.error = Some(error);
+                Err(fmt::Error)
+            }
+        }
+    }
+}
 impl fmt::Write for Text<'_, '_, '_> {
     fn write_str(&mut self, s: &str) -> fmt::Result {
         if self.error.is_some() {

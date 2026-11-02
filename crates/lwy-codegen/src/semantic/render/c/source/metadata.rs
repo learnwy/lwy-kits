@@ -1,5 +1,5 @@
 //! Controlled source-family wire and strict emitted-file read-back.
-use super::model::*;
+use super::{model::*, search};
 use crate::semantic::native_declarations::admission::{mapped, same, unit, wire_rejection};
 use crate::semantic::{
     graph::*,
@@ -86,8 +86,27 @@ pub fn read_c_source_module_candidate(
     let mut manifest = None;
     let mut header = None;
     let mut source = None;
-    for file in files {
+    for (index, file) in files.iter().enumerate() {
         unit(owner)?;
+        for previous in &files[..index] {
+            if owner
+                .compare_bytes(previous.path.as_bytes(), file.path.as_bytes())
+                .map_err(mapped)?
+                .is_eq()
+            {
+                return Err(E::Duplicate);
+            }
+        }
+        let original = search::find(&rendered.files, owner, |original, w| {
+            search::scalar(original.kind, file.kind, w)
+        })?
+        .ok_or(E::MissingDeclaration)?;
+        same(
+            owner,
+            file.path.as_bytes(),
+            original.path.as_bytes(),
+            E::SourceAssociationMismatch,
+        )?;
         let hash = owner.digest(&file.bytes).map_err(mapped)?;
         same(
             owner,
@@ -187,18 +206,18 @@ pub fn read_c_source_module_candidate(
             }
         }
         prior = Some(projection.native_id.as_bytes());
-        let selected = required
-            .uses
-            .iter()
-            .any(|u| u.function.spelling() == projection.native_id)
-            || required
-                .callbacks
-                .iter()
-                .any(|c| c.spelling() == projection.native_id)
-            || required
-                .data_types
-                .iter()
-                .any(|t| t.spelling() == projection.native_id);
+        let selected = search::find(&required.uses, owner, |u, w| {
+            search::text(u.function.spelling(), &projection.native_id, w)
+        })?
+        .is_some()
+            || search::find(&required.callbacks, owner, |c, w| {
+                search::text(c.spelling(), &projection.native_id, w)
+            })?
+            .is_some()
+            || search::find(&required.data_types, owner, |t, w| {
+                search::text(t.spelling(), &projection.native_id, w)
+            })?
+            .is_some();
         if !selected {
             return Err(E::SelectionMismatch);
         }

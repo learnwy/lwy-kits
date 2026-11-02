@@ -1,6 +1,6 @@
 //! Real C type/frame/schema artifacts; body/export implementation remains with P8.
 use super::symbols::{name, symbol, tag};
-use super::{contract, metadata, model::*, output};
+use super::{contract, metadata, model::*, output, search};
 use crate::semantic::native_declarations::admission::{mapped, unit};
 use crate::semantic::{
     graph::*,
@@ -73,20 +73,30 @@ fn render_inner(
     owner
         .admit_items((declarations.keys.len() + declarations.types.len()) as u64)
         .map_err(mapped)?;
+    api.symbols
+        .try_reserve_exact(declarations.keys.len())
+        .map_err(|_| E::Limit)?;
+    api.types
+        .try_reserve_exact(declarations.types.len())
+        .map_err(|_| E::Limit)?;
     for row in &declarations.keys {
         unit(owner)?;
-        let role = if declarations.types.iter().any(|t| t.shape == row.key) {
+        let role = if search::find(&declarations.types, owner, |t, w| {
+            search::key(t.shape, row.key, w)
+        })?
+        .is_some()
+        {
             CSourceSymbolRoleV1::ValueType
-        } else if declarations
-            .frames
-            .iter()
-            .any(|f| f.frame_layout == row.key)
+        } else if search::find(&declarations.frames, owner, |f, w| {
+            search::key(f.frame_layout, row.key, w)
+        })?
+        .is_some()
         {
             CSourceSymbolRoleV1::ControlLayout
-        } else if declarations
-            .frames
-            .iter()
-            .any(|f| f.entry == row.key || f.resume == row.key)
+        } else if search::find(&declarations.frames, owner, |f, w| {
+            Ok(search::key(f.entry, row.key, w)? || search::key(f.resume, row.key, w)?)
+        })?
+        .is_some()
         {
             CSourceSymbolRoleV1::CallbackType
         } else {
@@ -112,12 +122,10 @@ fn render_inner(
     let mut native_types = Vec::new();
     for id in FunctionId::ALL {
         unit(owner)?;
-        if options
-            .helpers
-            .requirements
-            .uses
-            .iter()
-            .any(|u| u.function == *id)
+        if search::find(&options.helpers.requirements.uses, owner, |u, w| {
+            search::scalar(u.function, *id, w)
+        })?
+        .is_some()
         {
             native_functions.push(options.helpers.native.function(
                 *id,
@@ -182,24 +190,34 @@ fn render_inner(
             "_Static_assert(LWY_SOURCE_COMPOSITION_REVISION == 1u && LWY_VALUE_COMPOSITION_ABI_REVISION == 1u, \"C36 composition ABI\");"
         )?;
         for projection in &api.native {
-            if let Some(p) = native_functions
-                .iter()
-                .find(|f| f.id.spelling() == projection.native_id)
-                .map(|f| &f.prototype)
-                .or_else(|| {
-                    native_callbacks
-                        .iter()
-                        .find(|c| c.id.spelling() == projection.native_id)
-                        .map(|c| &c.prototype)
+            let function = out.checked(|w| {
+                search::find(&native_functions, w, |f, w| {
+                    search::text(f.id.spelling(), &projection.native_id, w)
                 })
+            })?;
+            let callback = if function.is_none() {
+                out.checked(|w| {
+                    search::find(&native_callbacks, w, |c, w| {
+                        search::text(c.id.spelling(), &projection.native_id, w)
+                    })
+                })?
+            } else {
+                None
+            };
+            if let Some(p) = function
+                .map(|f| &f.prototype)
+                .or_else(|| callback.map(|c| &c.prototype))
             {
                 out.write_str("typedef ")?;
                 output::prototype(p, &projection.target.name, out)?;
                 out.write_str(";\n")?;
             } else {
-                let nominal = native_types
-                    .iter()
-                    .find(|t| t.id.spelling() == projection.native_id)
+                let nominal = out
+                    .checked(|w| {
+                        search::find(&native_types, w, |t, w| {
+                            search::text(t.id.spelling(), &projection.native_id, w)
+                        })
+                    })?
                     .expect("selected finite native type");
                 writeln!(
                     out,
@@ -210,26 +228,18 @@ fn render_inner(
             }
         }
         for s in &api.symbols {
-            let shape = declarations.types.iter().any(|t| t.shape == s.key);
-            let frame = declarations
-                .frames
-                .iter()
-                .any(|f| f.frame_layout == s.key || f.entry == s.key || f.resume == s.key);
-            if !shape && !frame {
+            out.checked(unit)?;
+            if s.role == CSourceSymbolRoleV1::KeyType {
                 writeln!(out, "typedef lwy_call_key {};", s.target.name)?;
             }
         }
-        for t in &api.types {
+        for (t, logical) in api.types.iter().zip(&declarations.types) {
+            out.checked(unit)?;
             writeln!(
                 out,
                 "typedef struct {{ lwy_value handle; }} {};",
                 t.value.name
             )?;
-            let logical = declarations
-                .types
-                .iter()
-                .find(|d| d.ty == t.ty)
-                .expect("type symbol projection");
             writeln!(
                 out,
                 "{} {}(void);",
@@ -242,9 +252,11 @@ fn render_inner(
             )?;
         }
         for f in &declarations.frames {
+            out.checked(unit)?;
             let layout = name(image, 'l', f.frame_layout.id);
             writeln!(out, "typedef struct {{")?;
             for field in &f.fields {
+                out.checked(unit)?;
                 writeln!(
                     out,
                     "    {} f_{}[{}];",
@@ -276,30 +288,30 @@ fn render_inner(
     })?;
     let source_bytes = output::bytes(owner, |out| {
         writeln!(out, "#include \"{header}\"")?;
-        for t in &api.types {
-            let d = declarations
-                .types
-                .iter()
-                .find(|d| d.ty == t.ty)
-                .expect("type symbol projection");
+        for (t, d) in api.types.iter().zip(&declarations.types) {
+            out.checked(unit)?;
             if let Some(signature) = d.signature {
                 writeln!(out, "lwy_value_link_schema {}(void) {{", t.schema.name)?;
                 if !d.widen_to.is_empty() {
                     writeln!(out, "    static const lwy_value_type widen[] = {{")?;
                     for target in &d.widen_to {
-                        let dst = declarations
-                            .types
-                            .iter()
-                            .find(|x| x.ty == *target)
+                        let dst = out
+                            .checked(|w| {
+                                search::find(&declarations.types, w, |x, w| {
+                                    search::scalar(x.ty, *target, w)
+                                })
+                            })?
                             .expect("checked widen target");
                         writeln!(out, "        {{{}u, {}u}},", dst.value_id, dst.revision)?;
                     }
                     writeln!(out, "    }};")?;
                 }
-                let rev = declarations
-                    .keys
-                    .iter()
-                    .find(|k| k.key == signature)
+                let rev = out
+                    .checked(|w| {
+                        search::find(&declarations.keys, w, |k, w| {
+                            search::key(k.key, signature, w)
+                        })
+                    })?
                     .expect("checked key")
                     .native_revision;
                 writeln!(
@@ -316,12 +328,7 @@ fn render_inner(
                     d.widen_to.len()
                 )?;
             } else {
-                let node = request
-                    .graph
-                    .nodes
-                    .iter()
-                    .find(|n| n.id == t.ty)
-                    .expect("checked type");
+                let node = out.checked(|w| contract::node(t.ty, w))?;
                 writeln!(
                     out,
                     "lwy_value_work_schema_v1 {}(void) {{\n    lwy_value_work_schema_v1 result = {{0}};\n    result.schema.type = (lwy_value_type){{{}u,{}u}};",

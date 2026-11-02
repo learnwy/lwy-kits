@@ -94,6 +94,30 @@ fn actual_app_prototypes_reach_source_frame_schema_files_and_strict_readback() {
         );
         std::fs::write(directory.join("public-consumer.c"), c).unwrap();
     }
+    // Path-only mutations retain every original byte/hash, so they isolate file binding.
+    for (destination, error) in [
+        (
+            "renamed-manifest.json",
+            CNativeDeclarationErrorV1::SourceAssociationMismatch,
+        ),
+        (api.header.as_str(), CNativeDeclarationErrorV1::Duplicate),
+        (api.source.as_str(), CNativeDeclarationErrorV1::Duplicate),
+    ] {
+        let mut changed = files.to_vec();
+        changed
+            .iter_mut()
+            .find(|f| f.kind == lwy_codegen::semantic::symbol::ArtifactKind::Manifest)
+            .unwrap()
+            .path = destination.into();
+        assert_eq!(
+            read_c_source_module_candidate(&rendered, &changed, &options, &mut work).map(|_| ()),
+            Err(error)
+        );
+    }
+    assert_eq!(
+        c_source_module_api(&rendered, &options, &mut work).unwrap(),
+        api
+    );
     // A self-rehashed changed companion cannot replace the private emitted witness.
     let mut changed = files.to_vec();
     let file = changed.iter_mut().find(|f| f.path == api.header).unwrap();

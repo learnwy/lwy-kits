@@ -247,3 +247,53 @@ impl Fixture {
         }
     }
 }
+
+impl Fixture {
+    /// Same graph for baseline and widening cases: only the explicitly selected
+    /// widening edges change, so each edge must additionally inspect all parameters.
+    pub fn long_callable(parameters: usize, views: u32) -> Self {
+        let mut fixture = Self::new();
+        for node in &mut fixture.request.graph.nodes {
+            if let TypeShape::Callable(call) = &mut node.shape {
+                call.parameters = vec![
+                    Parameter {
+                        ty: TypeId(1),
+                        ownership: Ownership::Value
+                    };
+                    parameters
+                ];
+            }
+        }
+        let shape = fixture.request.graph.nodes[3].shape.clone();
+        for offset in 0..views {
+            let id = 5 + offset;
+            fixture.request.graph.nodes.push(node(id, shape.clone()));
+            fixture.request.graph.roots.push(TypeId(id));
+            let shape_key = key(CSourceKeyCategoryV1::Shape, 12 + offset * 2);
+            let signature_key = key(CSourceKeyCategoryV1::Signature, 13 + offset * 2);
+            for key in [shape_key, signature_key] {
+                fixture.declarations.keys.push(CSourceKeyEntry {
+                    key,
+                    declaration: None,
+                    type_arguments: vec![],
+                    origin: OriginId(0),
+                    owner: revision(),
+                    native_revision: 1,
+                    parent: None,
+                    member: 0,
+                });
+            }
+            fixture.declarations.types.push(CSourceTypeDeclaration {
+                ty: TypeId(id),
+                shape: shape_key,
+                value_id: u64::from(100 + id),
+                revision: 1,
+                signature: Some(signature_key),
+                widen_to: vec![],
+            });
+        }
+        fixture.declarations.keys.sort_by_key(|row| row.key);
+        fixture
+    }
+}
+mod render_regressions;

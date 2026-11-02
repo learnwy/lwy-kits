@@ -1,5 +1,5 @@
 //! Closed structural checks. Source facts remain the producer's responsibility.
-use super::{metadata::c_source_key_inventory, model::*};
+use super::{metadata::c_source_key_inventory, model::*, search};
 use crate::semantic::native_declarations::admission::{
     mapped, same, unit, validate_digest, wire_rejection,
 };
@@ -195,10 +195,10 @@ pub(super) fn validate(
                 if call.mode != CallMode::Sync
                     || !call.effects.is_empty()
                     || call.return_ownership != ReturnOwnership::Value
-                    || call
-                        .parameters
-                        .iter()
-                        .any(|p| p.ownership != Ownership::Value)
+                    || search::find(&call.parameters, w, |p, w| {
+                        Ok(!search::scalar(p.ownership, Ownership::Value, w)?)
+                    })?
+                    .is_some()
                 {
                     return Err(E::UnsupportedSelection);
                 }
@@ -210,7 +210,15 @@ pub(super) fn validate(
                 )?;
                 for target in &ty.widen_to {
                     unit(w)?;
-                    if node(*target, w)?.shape != n.shape {
+                    let target = node(*target, w)?;
+                    let equal = w
+                        .with_wire(
+                            request,
+                            |k| k.equal(&target.shape, &n.shape),
+                            wire_rejection,
+                        )
+                        .map_err(mapped)?;
+                    if !equal {
                         return Err(E::SourceAssociationMismatch);
                     }
                 }
