@@ -72,6 +72,9 @@ pub(super) fn text(s: &str, ledger: &mut Ledger<'_>) -> Result<String, RenderRej
     ))
 }
 pub(super) fn native_ident(s: &str) -> bool {
+    // The unconditional prelude imports limits.h and Value's
+    // stdbool.h/stddef.h/stdint.h closure. These exact C17 macro spellings
+    // expand in an export declaration; ordinary uppercase names remain legal.
     crate::semantic::validate::valid_ident(s)
         && !s.starts_with('_')
         && !s.starts_with("LWY_")
@@ -96,6 +99,22 @@ pub(super) fn native_ident(s: &str) -> bool {
                 | "false"
                 | "NULL"
                 | "CHAR_BIT"
+                | "SCHAR_MIN"
+                | "SCHAR_MAX"
+                | "UCHAR_MAX"
+                | "CHAR_MIN"
+                | "CHAR_MAX"
+                | "MB_LEN_MAX"
+                | "SHRT_MIN"
+                | "SHRT_MAX"
+                | "USHRT_MAX"
+                | "LONG_MIN"
+                | "LONG_MAX"
+                | "ULONG_MAX"
+                | "LLONG_MIN"
+                | "LLONG_MAX"
+                | "ULLONG_MAX"
+                | "offsetof"
                 | "auto"
                 | "break"
                 | "case"

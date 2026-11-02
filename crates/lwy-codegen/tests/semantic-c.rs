@@ -234,6 +234,31 @@ fn hostile_wire_names_remain_data_and_reserved_native_exports_reject() {
         "LWY_VALUE_OK",
         "_private",
         "UINT64_MAX",
+        "CHAR_MAX",
+        "LONG_MAX",
+        "CHAR_BIT",
+        "SCHAR_MIN",
+        "SCHAR_MAX",
+        "UCHAR_MAX",
+        "CHAR_MIN",
+        "MB_LEN_MAX",
+        "SHRT_MIN",
+        "SHRT_MAX",
+        "USHRT_MAX",
+        "INT_MIN",
+        "INT_MAX",
+        "UINT_MAX",
+        "LONG_MIN",
+        "ULONG_MAX",
+        "LLONG_MIN",
+        "LLONG_MAX",
+        "ULLONG_MAX",
+        "offsetof",
+        "PTRDIFF_MIN",
+        "SIZE_MAX",
+        "WCHAR_MAX",
+        "SIG_ATOMIC_MAX",
+        "INTMAX_C",
     ] {
         let mut r = admitted(request(
             vec![
@@ -250,9 +275,38 @@ fn hostile_wire_names_remain_data_and_reserved_native_exports_reject() {
             name: name.into(),
             abi: c_abi(),
         });
+        match render_c(&r, &options()) {
+            Err(error) => assert_eq!(error.issue, ValidationIssue::Export),
+            Ok(_) => panic!("reserved native export was accepted: {name}"),
+        }
+    }
+    // C-owned macro rejection is exact; do not ban ordinary uppercase exports.
+    for name in [
+        "model_export",
+        "MODEL_EXPORT",
+        "CHAR_MAXIMUM",
+        "LONG_REPORT_MAX",
+        "offsetof_value",
+    ] {
+        let mut r = admitted(request(
+            vec![
+                node(1, TypeShape::Scalar(ScalarKind::Unit)),
+                node(2, TypeShape::Callable(callable())),
+            ],
+            2,
+        ));
+        r.native_exports.push(RenderExport {
+            function: symbol("f", DeclarationKind::Function),
+            callable: TypeId(2),
+            type_arguments: vec![],
+            const_arguments: vec![],
+            name: name.into(),
+            abi: c_abi(),
+        });
+        let rendered = render_c(&r, &options()).unwrap();
         assert_eq!(
-            render_c(&r, &options()).unwrap_err().issue,
-            ValidationIssue::Export
+            c_module_api(&rendered).unwrap().native_exports[0].name,
+            name
         );
     }
 }
