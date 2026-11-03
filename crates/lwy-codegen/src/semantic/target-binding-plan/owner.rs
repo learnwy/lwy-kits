@@ -29,8 +29,11 @@ impl<T: Wire> Owned<T> {
         value: &T,
         k: &mut Kernel<'_, '_>,
     ) -> Result<Self, TargetBindingReadErrorV1> {
-        let bytes = k.key(value)?;
-        Self::decode(&bytes, k)
+        let (value, cleanup) = k.materialize_with_cleanup(value)?;
+        Ok(Self {
+            value: Some(value),
+            cleanup,
+        })
     }
 }
 impl<T: Wire> Drop for Owned<T> {

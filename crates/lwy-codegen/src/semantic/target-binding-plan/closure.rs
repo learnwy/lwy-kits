@@ -24,9 +24,7 @@ pub(super) fn requirement<'a>(
         }
     }
     let (index, contract) = found.ok_or(R::HelperMismatch)?;
-    if !k.equal(&requirement.revision, &contract.revision)?
-        || !k.equal(&contract.id, &contract.revision.component)?
-    {
+    if !k.equal(&requirement.revision, &contract.revision)? {
         return Err(R::HelperMismatch.into());
     }
     k.order(&contract.symbols, |symbol| &symbol.id)?;
@@ -136,3 +134,6 @@ pub(super) fn complete(
     }
     Ok(used)
 }
+
+#[cfg(test)]
+mod tests;

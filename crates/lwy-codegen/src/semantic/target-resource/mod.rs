@@ -1,71 +1,90 @@
 //! Closed request-bound resource, strict admission and owned resolution.
 mod binding;
-mod request_identity;
 mod internal_hasher_reader;
+mod request_identity;
 pub use internal_hasher_reader::*;
-mod shape;
-mod model;
 pub(in crate::semantic) mod internal_hasher;
+mod model;
+mod shape;
 pub use internal_hasher::{
     InternalHasherAdmissionContextV1, InternalHasherRepresentationApprovalV1,
     InternalHasherSupportInputsV1, InternalHasherSupportSelectionV1,
 };
+mod kernel;
+mod kernel_scope;
+#[cfg(test)]
+mod kernel_sort_tests;
+mod ordered_keys;
 mod wire;
-#[path = "wire-stack.rs"]
-mod wire_stack;
-#[path = "wire-write.rs"]
-mod wire_write;
+mod wire_compare;
+#[cfg(test)]
+mod wire_copy_tests;
+#[cfg(test)]
+mod wire_comparison_tests;
+#[path = "wire-map.rs"]
+mod wire_map;
+#[cfg(test)]
+mod wire_materialization_tests;
+mod wire_materialize;
 #[path = "wire-parse.rs"]
 mod wire_parse;
 #[path = "wire-read.rs"]
 mod wire_read;
-#[path = "wire-schema.rs"]
-mod wire_schema;
-#[path = "wire-shapes.rs"]
-mod wire_shapes;
-#[path = "wire-map.rs"]
-mod wire_map;
+mod wire_record_sequence;
+#[cfg(test)]
+mod wire_record_sequence_tests;
 #[path = "wire-resource.rs"]
 mod wire_resource;
-mod kernel;
-mod kernel_scope;
+#[path = "wire-schema.rs"]
+mod wire_schema;
+mod wire_sequence;
+#[path = "wire-shapes.rs"]
+mod wire_shapes;
+#[cfg(test)]
+mod wire_size_tests;
+#[path = "wire-stack.rs"]
+mod wire_stack;
+#[cfg(test)]
+mod wire_static_field_tests;
+#[path = "wire-write.rs"]
+mod wire_write;
 pub(in crate::semantic) use kernel_scope::with_independent_kernel;
-mod graph;
-mod topology;
-mod declarations;
-#[path = "declaration-expressions.rs"]
-mod declaration_expressions;
-mod definitions;
-mod equivalence;
-mod provenance;
-#[path = "provenance-table.rs"]
-mod provenance_table;
 mod artifacts;
-mod helpers;
-#[path = "helper-metadata.rs"]
-mod helper_metadata;
 #[path = "codec-shape.rs"]
 mod codec_shape;
 mod codecs;
+#[path = "declaration-expressions.rs"]
+mod declaration_expressions;
+mod declarations;
+mod definitions;
+mod equivalence;
+mod graph;
+#[path = "helper-metadata.rs"]
+mod helper_metadata;
+mod helpers;
+mod provenance;
+#[path = "provenance-table.rs"]
+mod provenance_table;
+mod topology;
 pub(in crate::semantic) use codecs::plan as plan_codec_projection_with_kernel_v1;
-mod ranges;
-mod joins;
-mod resolver;
 mod admit;
-mod source;
-#[path = "shape-map.rs"]
-mod shape_map;
+#[path = "artifact-source.rs"]
+mod artifact_source;
+mod assembly;
 mod build;
 mod companion;
-mod assembly;
-mod work;
 #[cfg(test)]
 #[path = "companion-polling-tests.rs"]
 mod companion_polling_tests;
+mod joins;
 #[path = "key-index.rs"]
 mod key_index;
-#[path = "artifact-source.rs"]
-mod artifact_source;
+mod ranges;
+mod resolver;
+#[path = "shape-map.rs"]
+mod shape_map;
+mod source;
+mod work;
 pub use admit::{read_target_type_resource_v1, target_type_resource_v1};
 pub use assembly::*;
 pub use binding::*;
@@ -80,9 +99,9 @@ pub use work::*;
 #[path = "closed-wire.rs"]
 pub(in crate::semantic) mod closed_wire;
 
-mod prepared_view;
 mod preparation_checks;
 mod prepared_assembly;
+mod prepared_view;
 pub use prepared_assembly::*;
 pub use prepared_view::PreparedTargetTypeViewV1;
 pub(in crate::semantic) use prepared_view::prepare_target_type_view_with_work_v1;
@@ -103,8 +122,8 @@ mod preparation_observer;
 mod preparation_scan_observer;
 
 mod checked_graph;
-mod structural_view;
 mod structural_checks;
+mod structural_view;
 mod structural_work;
 pub(in crate::semantic) use checked_graph::CheckedTargetGraphV1;
 pub(in crate::semantic) use structural_view::{

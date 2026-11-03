@@ -14,6 +14,11 @@ impl<T: Any> Inspect for T {
 }
 pub(in crate::semantic) trait Wire: Any + Inspect {
     fn write<'a>(&'a self, writer: &mut Writer<'a, '_, '_>) -> Result<(), E>;
+    /// Default retains every custom semantic writer check. Closed records only
+    /// override queue layout; payload Value visits remain independent.
+    fn write_sequence<'a>(&'a self, writer: &mut Writer<'a, '_, '_>) -> Result<(), E> {
+        self.write(writer)
+    }
     fn read(reader: &mut Reader<'_, '_>, node: usize, slot: usize) -> Result<(), E>
     where
         Self: Sized;
@@ -224,7 +229,10 @@ impl<T: Wire> Wire for Box<T> {
 macro_rules! wire_record {
     ($ty:ty; $($field:ident: $ft:ty),* $(,)?) => { impl Wire for $ty {
         fn write<'a>(&'a self, writer: &mut Writer<'a, '_, '_>) -> Result<(), E> {
-            writer.record(&[$((stringify!($field), &self.$field as &dyn Wire)),*])
+            writer.record_static(&[$((stringify!($field), const { Writer::field_bytes(stringify!($field)) }, &self.$field as &dyn Wire)),*])
+        }
+        fn write_sequence<'a>(&'a self, writer: &mut Writer<'a, '_, '_>) -> Result<(), E> {
+            writer.record_sequence(&[$((stringify!($field), const { Writer::field_bytes(stringify!($field)) }, &self.$field as &dyn Wire)),*])
         }
         fn read(reader: &mut Reader<'_, '_>, node: usize, slot: usize) -> Result<(), E> {
             let fields = reader.record(node, &[$(stringify!($field)),*])?;

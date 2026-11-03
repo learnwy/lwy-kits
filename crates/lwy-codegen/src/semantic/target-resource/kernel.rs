@@ -75,31 +75,48 @@ impl Kernel<'_, '_> {
         let value = reader.decode::<T>()?;
         Ok((value, reader.take_cleanup()))
     }
+    /// Copy typed metadata through the same schema and guarded Reader, without
+    /// serializing and parsing bytes that are already a closed typed value.
+    pub(in crate::semantic) fn materialize_with_cleanup<T: Wire>(
+        &mut self,
+        value: &T,
+    ) -> Result<(T, super::wire::Cleanup), E> {
+        let document = super::wire_materialize::materialize(value, self.bytes, self.work)?;
+        let mut reader = Reader::new(document, self.work)?;
+        let value = reader.decode::<T>()?;
+        Ok((value, reader.take_cleanup()))
+    }
     pub(in crate::semantic) fn unit(&mut self) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)
     }
     pub(in crate::semantic) fn key<T: Wire>(&mut self, value: &T) -> Result<Vec<u8>, E> {
         wire_write::encode(value, self.bytes, self.work)
     }
+    /// Validate and measure the same canonical bytes without allocating their output.
+    pub(in crate::semantic) fn encoded_len<T: Wire>(&mut self, value: &T) -> Result<usize, E> {
+        wire_write::measure(value, self.bytes, self.work)
+    }
     pub(in crate::semantic) fn equal<T: Wire>(&mut self, a: &T, b: &T) -> Result<bool, E> {
-        let a = self.key(a)?;
-        let b = self.key(b)?;
-        Ok(self
-            .work
-            .compare_bytes(&a, &b)
-            .map_err(|_| E::Limit)?
-            .is_eq())
+        super::wire_compare::equal(a, b, self.bytes, self.work)
     }
     pub(in crate::semantic) fn copy<T: Wire>(&mut self, value: &T) -> Result<T, E> {
-        let bytes = self.key(value)?;
-        let document = wire_parse::parse(&bytes, self.work)?;
+        let document = super::wire_materialize::materialize(value, self.bytes, self.work)?;
+        // Preserve encoding's final control check before Reader reconstruction.
+        self.poll()?;
         Reader::new(document, self.work)?.decode::<T>()
     }
     pub(in crate::semantic) fn order<T, K: Wire>(
         &mut self,
         values: &[T],
-        mut key: impl FnMut(&T) -> &K,
+        key: impl FnMut(&T) -> &K,
     ) -> Result<Vec<usize>, E> {
+        Ok(self.ordered_keys(values, key)?.into_order())
+    }
+    pub(in crate::semantic) fn ordered_keys<'a, T, K: Wire>(
+        &mut self,
+        values: &'a [T],
+        mut key: impl FnMut(&T) -> &K,
+    ) -> Result<super::ordered_keys::OrderedKeys<'a, T>, E> {
         self.work
             .admit_items(values.len() as u64)
             .map_err(|_| E::Limit)?;
@@ -130,7 +147,7 @@ impl Kernel<'_, '_> {
                 at -= 1;
             }
         }
-        Ok(indexes)
+        Ok(super::ordered_keys::OrderedKeys::new(values, keys, indexes))
     }
     pub(in crate::semantic) fn canonical<T, K: Wire>(
         &mut self,
@@ -159,24 +176,48 @@ impl Kernel<'_, '_> {
         for value in values.iter() {
             keys.push(self.key(key(value))?);
         }
-        for index in 1..values.len() {
-            let mut at = index;
-            while at > 0 {
-                let order = self
-                    .work
-                    .compare_bytes(&keys[at - 1], &keys[at])
-                    .map_err(|_| E::Limit)?;
-                if order.is_eq() {
-                    return Err(E::DuplicateKey);
-                }
-                if order.is_lt() {
-                    break;
-                }
-                self.unit()?;
-                keys.swap(at - 1, at);
-                values.swap(at - 1, at);
-                at -= 1;
+        // Heap ordering bounds comparisons for complete, long shared identities.
+        // Only flat key buffers are allocated; every comparison and value move
+        // remains controlled by this original work owner.
+        let length = values.len();
+        for root in (0..length / 2).rev() {
+            self.unit()?;
+            self.sift(values, &mut keys, root, length)?;
+        }
+        for end in (1..length).rev() {
+            self.unit()?;
+            keys.swap(0, end);
+            values.swap(0, end);
+            self.sift(values, &mut keys, 0, end)?;
+        }
+        for pair in keys.windows(2) {
+            self.unit()?;
+            if self.compare_bytes(&pair[0], &pair[1])?.is_eq() {
+                return Err(E::DuplicateKey);
             }
+        }
+        Ok(())
+    }
+    fn sift<T>(
+        &mut self,
+        values: &mut [T],
+        keys: &mut [Vec<u8>],
+        mut root: usize,
+        end: usize,
+    ) -> Result<(), E> {
+        while root < end / 2 {
+            self.unit()?;
+            let mut child = root * 2 + 1;
+            if child + 1 < end && self.compare_bytes(&keys[child], &keys[child + 1])?.is_lt() {
+                child += 1;
+            }
+            if !self.compare_bytes(&keys[root], &keys[child])?.is_lt() {
+                break;
+            }
+            self.unit()?;
+            keys.swap(root, child);
+            values.swap(root, child);
+            root = child;
         }
         Ok(())
     }

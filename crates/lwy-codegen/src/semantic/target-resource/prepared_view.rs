@@ -206,15 +206,13 @@ fn prepare(
         }
     }
     let capacity = k
-        .key(request)?
-        .len()
-        .checked_add(k.key(options.resource_inputs)?.len())
+        .encoded_len(request)?
+        .checked_add(k.encoded_len(options.resource_inputs)?)
         .and_then(|n| n.checked_mul(2))
         .ok_or(E::Limit)?;
     let capacity = capacity
         .checked_add(
-            k.key(&options.structural.layouts)?
-                .len()
+            k.encoded_len(&options.structural.layouts)?
                 .checked_mul(2)
                 .ok_or(E::Limit)?,
         )
@@ -222,7 +220,7 @@ fn prepare(
     let mut capacity = capacity;
     for body in &admitted.bodies {
         capacity = capacity
-            .checked_add(k.key(body)?.len().checked_mul(2).ok_or(E::Limit)?)
+            .checked_add(k.encoded_len(body)?.checked_mul(2).ok_or(E::Limit)?)
             .ok_or(E::Limit)?;
     }
     #[cfg(test)]

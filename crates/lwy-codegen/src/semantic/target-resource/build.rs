@@ -157,9 +157,9 @@ pub(super) fn build_admitted(
     if capacity as u64 > request.limits.type_nodes || u32::try_from(capacity).is_err() {
         return Err(E::Limit);
     }
-    let mut bytes = k.key(inputs)?.len();
+    let mut bytes = k.encoded_len(inputs)?;
     for body in non_values {
-        bytes = bytes.checked_add(k.key(body)?.len()).ok_or(E::Limit)?;
+        bytes = bytes.checked_add(k.encoded_len(body)?).ok_or(E::Limit)?;
     }
     let cleanup_capacity = bytes.checked_mul(2).ok_or(E::Limit)?;
     k.work

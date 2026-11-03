@@ -84,7 +84,7 @@ pub(super) fn copy_output(
     plan: ResolvedTargetBindingPlanV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<TargetBoundTypesV1, TargetBindingReadErrorV1> {
-    let capacity = k.key(&types.api)?.len().checked_mul(2).ok_or(R::Limit)?;
+    let capacity = k.encoded_len(&types.api)?.checked_mul(2).ok_or(R::Limit)?;
     k.admit_items(capacity as u64).map_err(|_| R::Limit)?;
     let cleanup = Cleanup::new(capacity)?;
     let binding = k.copy(binding)?;

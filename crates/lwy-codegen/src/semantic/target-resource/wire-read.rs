@@ -170,14 +170,26 @@ impl<'w, 'p> Reader<'w, 'p> {
             .try_reserve_exact(fields.len())
             .map_err(|_| E::Limit)?;
         for (pair, name) in children.chunks_exact(2).zip(fields) {
-            let actual = self.text(pair[0])?;
             let name = name.strip_prefix("r#").unwrap_or(name);
-            if !self
-                .work
-                .compare_bytes(actual.as_bytes(), name.as_bytes())
-                .map_err(|_| E::Limit)?
-                .is_eq()
-            {
+            let equal = match self.document.tokens.get(pair[0]).map(|token| &token.kind) {
+                Some(Kind::StaticField(actual)) => {
+                    // Match the original text-node observation, then compare
+                    // the actual schema key. No pointer/alias shortcut.
+                    self.work.unit().map_err(|_| E::Limit)?;
+                    self.work
+                        .compare_bytes(actual.as_bytes(), name.as_bytes())
+                        .map_err(|_| E::Limit)?
+                        .is_eq()
+                }
+                _ => {
+                    let actual = self.text(pair[0])?;
+                    self.work
+                        .compare_bytes(actual.as_bytes(), name.as_bytes())
+                        .map_err(|_| E::Limit)?
+                        .is_eq()
+                }
+            };
+            if !equal {
                 return Err(E::Encoding);
             }
             values.push(pair[1]);

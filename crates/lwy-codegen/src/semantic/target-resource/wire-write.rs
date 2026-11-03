@@ -4,17 +4,26 @@ use crate::semantic::render_control::{RenderBufferV1, RenderWorkV1};
 pub(super) enum Task<'a> {
     Raw(&'static [u8]),
     String(&'a str),
+    Field {
+        name: &'static str,
+        bytes: u64,
+    },
+    RecordField {
+        name: &'static str,
+        bytes: u64,
+        comma: bool,
+    },
     Value(&'a dyn Wire),
     Unsigned(u64),
     Editor(i32),
 }
 pub(in crate::semantic) struct Writer<'a, 'w, 'p> {
-    tasks: Stack<Task<'a>>,
-    pending: Stack<Task<'a>>,
-    work: &'w mut RenderWorkV1<'p>,
-    output: Option<RenderBufferV1>,
-    length: u64,
-    limit: u64,
+    pub(super) tasks: Stack<Task<'a>>,
+    pub(super) pending: Stack<Task<'a>>,
+    pub(super) work: &'w mut RenderWorkV1<'p>,
+    pub(super) output: Option<RenderBufferV1>,
+    pub(super) length: u64,
+    pub(super) limit: u64,
 }
 impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
     pub(super) fn unit(&mut self) -> Result<(), E> {
@@ -63,6 +72,45 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::Editor(value));
         Ok(())
+    }
+    /// Canonical JSON size of one immutable schema key, evaluated by the
+    /// schema macro at compile time. Payload strings never use this path.
+    pub(in crate::semantic) const fn field_bytes(name: &str) -> u64 {
+        let bytes = name.as_bytes();
+        let mut at = if bytes.len() >= 2 && bytes[0] == b'r' && bytes[1] == b'#' {
+            2
+        } else {
+            0
+        };
+        let mut length = 2;
+        while at < bytes.len() {
+            length += match bytes[at] {
+                b'"' | b'\\' => 2,
+                0..=31 => 6,
+                _ => 1,
+            };
+            at += 1;
+        }
+        length
+    }
+    pub(in crate::semantic) fn record_static(
+        &mut self,
+        fields: &[(&'static str, u64, &'a dyn Wire)],
+    ) -> Result<(), E> {
+        self.raw(b"{")?;
+        for (index, (name, bytes, value)) in fields.iter().enumerate() {
+            if index != 0 {
+                self.raw(b",")?;
+            }
+            self.work.unit().map_err(|_| E::Limit)?;
+            self.pending.push(Task::Field {
+                name: name.strip_prefix("r#").unwrap_or(name),
+                bytes: *bytes,
+            });
+            self.raw(b":")?;
+            self.value(*value)?;
+        }
+        self.raw(b"}")
     }
     pub(in crate::semantic) fn record(
         &mut self,
@@ -137,6 +185,10 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
     fn run(&mut self, value: &'a dyn Wire) -> Result<(), E> {
         self.run_visit(value, &mut |_, _| Ok(()))
     }
+    #[cfg(test)]
+    pub(super) fn run_for_test(&mut self, value: &'a dyn Wire) -> Result<(), E> {
+        self.run(value)
+    }
     fn run_visit(
         &mut self,
         value: &'a dyn Wire,
@@ -154,6 +206,24 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
             match task {
                 Task::Raw(bytes) => self.bytes(bytes)?,
                 Task::String(text) => self.string(text)?,
+                Task::Field { name, bytes } => {
+                    if self.output.is_some() {
+                        self.string(name)?;
+                    } else {
+                        self.length = self
+                            .length
+                            .checked_add(bytes)
+                            .filter(|length| *length <= self.limit)
+                            .ok_or(E::Limit)?;
+                    }
+                }
+                Task::RecordField { name, comma, .. } => {
+                    if comma {
+                        self.bytes(b",")?;
+                    }
+                    self.string(name)?;
+                    self.bytes(b":")?;
+                }
                 Task::Unsigned(number) => self.decimal(number, false)?,
                 Task::Editor(number) => {
                     self.decimal(u64::from(number.unsigned_abs()), number < 0)?
@@ -231,37 +301,73 @@ pub(super) fn visit(
     };
     writer.run_visit(value, visitor)
 }
+pub(super) fn measure(
+    value: &dyn Wire,
+    limit: u64,
+    work: &mut RenderWorkV1<'_>,
+) -> Result<usize, E> {
+    let mut writer = Writer {
+        tasks: Stack::new(),
+        pending: Stack::new(),
+        work,
+        output: None,
+        length: 0,
+        limit,
+    };
+    writer.run(value)?;
+    writer.work.poll().map_err(|_| E::Limit)?;
+    usize::try_from(writer.length).map_err(|_| E::Limit)
+}
 pub(super) fn encode(
     value: &dyn Wire,
     limit: u64,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<Vec<u8>, E> {
-    let length = {
-        let mut writer = Writer {
-            tasks: Stack::new(),
-            pending: Stack::new(),
-            work,
-            output: None,
-            length: 0,
-            limit,
-        };
-        writer.run(value)?;
-        writer.length
-    };
-    let output = RenderBufferV1::new(length, limit, work).map_err(|_| E::Limit)?;
+    let mut sequence = sequence(value, limit, work)?;
+    let length = sequence.exact_len(work)?;
+    let mut output = RenderBufferV1::new(length, limit, work).map_err(|_| E::Limit)?;
+    for byte in sequence.iter() {
+        output.append(&[byte], limit, work).map_err(|_| E::Limit)?;
+    }
+    output.finish(work).map_err(|_| E::Limit)
+}
+
+/// Fully visit one independent typed value before exposing its canonical stream.
+pub(super) fn sequence<'a>(
+    value: &'a dyn Wire,
+    limit: u64,
+    work: &mut RenderWorkV1<'_>,
+) -> Result<super::wire_sequence::Sequence<'a>, E> {
+    use super::wire_sequence::{Atom, Sequence};
     let mut writer = Writer {
         tasks: Stack::new(),
         pending: Stack::new(),
         work,
-        output: Some(output),
+        output: None,
         length: 0,
         limit,
     };
-    writer.run(value)?;
-    writer
-        .output
-        .take()
-        .ok_or(E::Encoding)?
-        .finish(writer.work)
-        .map_err(|_| E::Limit)
+    let mut sequence = Sequence::new(limit);
+    writer.tasks.push(Task::Value(value));
+    while let Some(task) = writer.tasks.pop() {
+        writer.work.unit().map_err(|_| E::Limit)?;
+        let atom = match task {
+            Task::Raw(raw) => Atom::Raw(raw),
+            Task::String(text) => Atom::Text(text),
+            Task::Field { name, bytes } => Atom::Field { name, bytes },
+            Task::RecordField { name, bytes, comma } => Atom::RecordField { name, bytes, comma },
+            Task::Unsigned(value) => Atom::Unsigned(value),
+            Task::Editor(value) => Atom::Editor(value),
+            Task::Value(value) => {
+                value.write_sequence(&mut writer)?;
+                while let Some(task) = writer.pending.pop() {
+                    writer.work.unit().map_err(|_| E::Limit)?;
+                    writer.tasks.push(task);
+                }
+                continue;
+            }
+        };
+        sequence.push(atom, writer.work)?;
+    }
+    Ok(sequence)
 }

@@ -5,6 +5,8 @@ pub(super) enum Kind {
     Object,
     Array,
     Text(String),
+    // Only compile-time schema keys in typed materialization; never a payload alias.
+    StaticField(&'static str),
     Bool(bool),
     Null,
 }

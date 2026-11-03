@@ -195,13 +195,13 @@ pub(in crate::semantic) fn admit(
         // An original graph nominal cannot claim this non-value declaration.
         reject_symbols(&request.graph, selection.declaration, k)?;
         capacity = capacity
-            .checked_add(k.key(selection.declaration)?.len())
+            .checked_add(k.encoded_len(selection.declaration)?)
             .ok_or(E::Limit)?;
         capacity = capacity
-            .checked_add(k.key(selection.argument_issuer)?.len())
+            .checked_add(k.encoded_len(selection.argument_issuer)?)
             .ok_or(E::Limit)?;
         capacity = capacity
-            .checked_add(k.key(selection.representation_contract)?.len())
+            .checked_add(k.encoded_len(selection.representation_contract)?)
             .ok_or(E::Limit)?;
     }
     capacity = capacity
