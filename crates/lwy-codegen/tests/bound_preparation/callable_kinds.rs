@@ -1,6 +1,6 @@
 use super::super::*;
 use lwy_codegen::semantic::target_types::*;
-mod fixture;
+pub(super) mod fixture;
 use fixture::with_case;
 
 fn accepts_selected_kind(kind: TargetSymbolKindV1) {

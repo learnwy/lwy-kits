@@ -9,7 +9,7 @@ impl TargetArtifactBytesV1 for NoGeneratedArtifacts {
     }
 }
 
-pub(super) fn with_case(
+pub(in crate::bound_preparation) fn with_case(
     kind: TargetSymbolKindV1,
     run: impl FnOnce(
         &TargetBindingPlanV1,

@@ -93,6 +93,7 @@ pub(in crate::semantic::render::swift) enum Shape<'a> {
         identity: Identity<'a>,
         underlying: Reference<'a>,
     },
+    Callable(&'a Callable),
     Unavailable(&'static str),
 }
 impl<'a> Shape<'a> {
@@ -146,6 +147,7 @@ impl<'a> Shape<'a> {
                 identity: Identity::graph(identity),
                 underlying: Reference::Graph(*underlying),
             },
+            TypeShape::Callable(signature) => Self::Callable(signature),
             _ => Self::Unavailable(
                 "Swift callable/affine/codec/opaque representation requires its selected public adapter",
             ),

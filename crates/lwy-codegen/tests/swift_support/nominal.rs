@@ -218,6 +218,96 @@ pub fn export_if_selected(types: &TargetTypesV1) {
             .unwrap();
         consumer = consumer.replace(&format!("@{tag}@"), &op.target.name);
     }
+    let mut registered = include_str!("RegisteredFactoryConsumer.swift.in")
+        .replace("@SOURCE@", &support::package().source.0);
+    for (tag, id, role, member) in [
+        ("PATCH_COUNT", 400, ValueOperationRoleV1::Project, "count"),
+        ("PATCH_NAME", 400, ValueOperationRoleV1::Project, "name"),
+        (
+            "PATCH_PAYLOAD",
+            400,
+            ValueOperationRoleV1::Project,
+            "payload",
+        ),
+        (
+            "TREE_VALUE",
+            410,
+            ValueOperationRoleV1::Project,
+            "leaf.value",
+        ),
+        (
+            "ENUM_COMPOSED",
+            420,
+            ValueOperationRoleV1::MatchView,
+            "composed",
+        ),
+        (
+            "ENUM_DECOMPOSED",
+            420,
+            ValueOperationRoleV1::MatchView,
+            "decomposed",
+        ),
+    ] {
+        let operation = types
+            .api
+            .operations
+            .iter()
+            .find(|op| {
+                op.type_id == TypeId(id) && op.role == role && op.member.as_deref() == Some(member)
+            })
+            .expect("actual Graph member operation");
+        registered = registered.replace(&format!("@{tag}@"), &operation.target.name);
+    }
+    for unresolved in [
+        "@SOURCE@",
+        "@PATCH_COUNT@",
+        "@PATCH_NAME@",
+        "@PATCH_PAYLOAD@",
+        "@TREE_VALUE@",
+        "@ENUM_COMPOSED@",
+        "@ENUM_DECOMPOSED@",
+    ] {
+        assert!(!registered.contains(unresolved));
+    }
+    std::fs::create_dir_all(destination.join("registered-consumer")).unwrap();
+    std::fs::write(
+        destination.join("registered-consumer/Consumer.swift"),
+        registered,
+    )
+    .unwrap();
+    std::fs::write(
+        destination.join("registered-consumer/Boundary.swift"),
+        include_str!("RegisteredWrapperBoundary.swift.in"),
+    )
+    .unwrap();
+    let mut list = include_str!("RegisteredListConsumer.swift.in")
+        .replace("@SOURCE@", &support::package().source.0);
+    for (tag, role, member) in [
+        ("TREE_VALUE", ValueOperationRoleV1::Project, "leaf.value"),
+        (
+            "TREE_CHILDREN",
+            ValueOperationRoleV1::Project,
+            "branch.children",
+        ),
+        (
+            "TREE_MATCH_BRANCH",
+            ValueOperationRoleV1::MatchView,
+            "branch",
+        ),
+    ] {
+        let op = types
+            .api
+            .operations
+            .iter()
+            .find(|op| {
+                op.type_id == TypeId(410) && op.role == role && op.member.as_deref() == Some(member)
+            })
+            .expect("actual Tree member operation");
+        list = list.replace(&format!("@{tag}@"), &op.target.name);
+    }
+    assert!(!list.contains("@TREE") && !list.contains("@SOURCE@"));
+    std::fs::create_dir_all(destination.join("list-consumer")).unwrap();
+    std::fs::write(destination.join("list-consumer/Consumer.swift"), list).unwrap();
     assert!(!consumer.contains("@TREE") && !consumer.contains("@PATCH"));
     std::fs::create_dir_all(destination.join("consumer")).unwrap();
     std::fs::write(destination.join("consumer/Consumer.swift"), consumer).unwrap();

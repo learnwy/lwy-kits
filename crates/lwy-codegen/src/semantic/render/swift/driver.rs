@@ -66,6 +66,17 @@ pub fn render_swift_source_types_v1(
     let mut owner = SourceTargetWorkV1::new(request, &options.control, None)?;
     completion::source(request, options, validation, &mut owner)
 }
+/// Keep actual Swift declarations and their validated operation spans on the
+/// original attempt for LANG's checked body writer. This does not admit a Source image.
+pub fn prepare_swift_source_declarations_with_work_v1(
+    request: &TypeEmissionRequest,
+    options: &SourceTargetRenderOptionsV1<'_>,
+    validation: &RenderValidationContext,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<PreparedTargetTypesV1, SourceTypeRenderErrorV1> {
+    completion::prepare_declarations(request, options, validation, owner)
+}
+
 /// Render with the exact original controlled Range attachment.
 pub fn render_swift_source_range_types_v1(
     range: &SourceValidatedRangeRequestV1<'_>,

@@ -34,7 +34,7 @@ pub(super) fn fields(
     }
     Ok(())
 }
-pub(super) fn name(
+pub(in crate::semantic::render::swift) fn name(
     prefix: &str,
     id: Id,
     case: Option<usize>,
@@ -91,7 +91,17 @@ pub(super) fn declarations(
         out.push(", ", k)?;
         field_type(model, field, out, k)?;
         out.push(">\n", k)?;
-        marks.declaration(field.origin, start, out, k)
+        marks.declaration(field.origin, start, out, k)?;
+        if field.optional || list_members::element(model, field, k)?.is_some() {
+            let start = out.position();
+            out.push("    private let ", k)?;
+            name("a", n.id, case, i, out, k)?;
+            out.push(": CoreNominalType<", k)?;
+            field_type(model, field, out, k)?;
+            out.push(">\n", k)?;
+            marks.glue(field.origin, start, out, k)?;
+        }
+        Ok(())
     })
 }
 pub(super) fn cases(
@@ -141,6 +151,24 @@ pub(super) fn registration(
     fields(n, |case, i, field| {
         k.unit()?;
         let start = out.position();
+        if field.optional {
+            out.push("            let ", k)?;
+            name("a", n.id, case, i, out, k)?;
+            out.push(" = try r.presence(", k)?;
+            token("t", _model.resolve(field.ty, k)?, out, k)?;
+            out.push(")\n            self.", k)?;
+            name("a", n.id, case, i, out, k)?;
+            out.push(" = ", k)?;
+            name("a", n.id, case, i, out, k)?;
+            out.push("\n", k)?;
+        }
+        if list_members::element(_model, field, k)?.is_some() {
+            out.push("            self.", k)?;
+            name("a", n.id, case, i, out, k)?;
+            out.push(" = ", k)?;
+            token("t", _model.resolve(field.ty, k)?, out, k)?;
+            out.push("\n", k)?;
+        }
         out.push("            self.", k)?;
         name("m", n.id, case, i, out, k)?;
         out.push(" = try ", k)?;
@@ -157,11 +185,9 @@ pub(super) fn registration(
         )?;
         out.push(", type: ", k)?;
         if field.optional {
-            out.push("r.presence(", k)?;
-        }
-        token("t", _model.resolve(field.ty, k)?, out, k)?;
-        if field.optional {
-            out.push(")", k)?;
+            name("a", n.id, case, i, out, k)?;
+        } else {
+            token("t", _model.resolve(field.ty, k)?, out, k)?;
         }
         if let Some(case) = case {
             out.push(", in: ", k)?;

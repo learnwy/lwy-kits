@@ -6,19 +6,26 @@ use crate::semantic::{
     target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
 };
 mod identity;
+mod list_members;
 mod registration;
-mod members;
+pub(super) mod members;
 mod operations;
 mod conversion;
 mod value;
 mod naming;
+mod product;
+mod sequence;
+mod body_storage;
+mod body_callable;
+mod body_decision;
+mod body_staging;
 pub(super) use value::name as value_name;
 
 use super::value::{Field, Fields, Id, Model, Node, Reference, Shape};
-fn marker(id: Id, out: &mut Text, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(super) fn marker(id: Id, out: &mut Text, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     super::value::token("LwyNominal", id, out, k)
 }
-fn token(prefix: &str, id: Id, out: &mut Text, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(super) fn token(prefix: &str, id: Id, out: &mut Text, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     super::value::token(prefix, id, out, k)
 }
 fn ty(
@@ -52,6 +59,23 @@ pub(super) fn source(
         let n = model.get(id, k)?;
         k.unit()?;
         json |= matches!(n.shape, Shape::Scalar(ScalarKind::Json));
+        any |= sequence::supported(n.shape) || body_storage::supported(n.shape);
+        if matches!(n.shape, Shape::Callable(_)) {
+            let start = out.position();
+            out.push("public enum ", k)?;
+            token("LwySourceCallableKey", n.id, out, k)?;
+            out.push(" {}\n", k)?;
+            marks.declaration(n.origin, start, out, k)?;
+        }
+        if product::fields(n.shape).is_some() {
+            any = true;
+            let start = out.position();
+            out.push("public enum ", k)?;
+            token("LwyProduct", n.id, out, k)?;
+            out.push(" {}\n", k)?;
+            product::wrapper(n.id, out, k)?;
+            marks.declaration(n.origin, start, out, k)?;
+        }
         if n.shape.identity().is_some() {
             any = true;
             let start = out.position();
@@ -60,12 +84,13 @@ pub(super) fn source(
             out.push(" {}\n", k)?;
             value::source(&n, out, k)?;
             marks.declaration(n.origin, start, out, k)?;
+            list_members::source(model, &n, marks, out, k)?;
         }
     }
     if !any {
         return Ok(());
     }
-    out.push("\npublic final class LwyNominalBindings {\n    private let registry: CoreNominals\n    private let collections: CoreCollections\n", k)?;
+    out.push("\npublic final class LwyNominalBindings {\n    private let registry: CoreNominals\n    private let ownsRegistry: Bool\n    private let collections: CoreCollections\n", k)?;
     if json {
         out.push("    private let json: CoreJson\n", k)?;
     }
@@ -76,6 +101,11 @@ pub(super) fn source(
         }
         let n = model.get(id, k)?;
         k.unit()?;
+        if let Some(fields) = product::fields(n.shape) {
+            product::declaration(model, n.id, fields, out, k)?;
+        } else if sequence::supported(n.shape) || matches!(n.shape, Shape::Callable(_)) {
+            sequence::declaration(model, n.id, out, k)?;
+        }
         if n.shape.identity().is_none() {
             continue;
         }
@@ -87,17 +117,31 @@ pub(super) fn source(
         members::declarations(model, &n, marks, out, k)?;
     }
     out.push(
-        "    public init(collections: CoreCollections, costs: CoreNominalProfileCosts",
+        "    public convenience init(collections: CoreCollections, costs: CoreNominalProfileCosts",
         k,
     )?;
     if json {
         out.push(", json: CoreJson", k)?;
     }
-    out.push(") throws {\n", k)?;
+    out.push(") throws {\n        let r = try CoreNominals(collections: collections, costs: costs)\n        try self.init(registry: r, collections: collections", k)?;
+    if json {
+        out.push(", json: json", k)?;
+    }
+    out.push(", ownsRegistry: true)\n    }\n    fileprivate init(registry r: CoreNominals, collections: CoreCollections", k)?;
+    if json {
+        out.push(", json: CoreJson", k)?;
+    }
+    out.push(
+        ", ownsRegistry: Bool) throws {\n        self.ownsRegistry = ownsRegistry\n",
+        k,
+    )?;
     if json {
         out.push("        self.json = json\n", k)?;
     }
-    out.push("        self.collections = collections\n        let r = try CoreNominals(collections: collections, costs: costs)\n        self.registry = r\n        do {\n", k)?;
+    out.push(
+        "        self.collections = collections\n        self.registry = r\n        do {\n",
+        k,
+    )?;
     registration::source(model, marks, out, k)?;
     for id in model.ids() {
         if model.canonical(id) != id {
@@ -106,6 +150,11 @@ pub(super) fn source(
         }
         let n = model.get(id, k)?;
         k.unit()?;
+        if let Some(fields) = product::fields(n.shape) {
+            product::retain(model, n.id, fields, out, k)?;
+        } else if sequence::supported(n.shape) || matches!(n.shape, Shape::Callable(_)) {
+            sequence::retain(n.id, out, k)?;
+        }
         if n.shape.identity().is_none() {
             continue;
         }
@@ -119,7 +168,7 @@ pub(super) fn source(
         token("d", n.id, out, k)?;
         out.push("\n", k)?;
     }
-    out.push("            try r.seal()\n        } catch { r.close(); throw error }\n    }\n    public func close() { registry.close() }\n    deinit { registry.close() }\n", k)?;
+    out.push("            if ownsRegistry { try r.seal() }\n        } catch { if ownsRegistry { r.close() }; throw error }\n    }\n    public func close() { if ownsRegistry { registry.close() } }\n    deinit { if ownsRegistry { registry.close() } }\n", k)?;
     for id in model.ids() {
         if model.canonical(id) != id {
             k.unit()?;
@@ -127,6 +176,14 @@ pub(super) fn source(
         }
         let n = model.get(id, k)?;
         k.unit()?;
+        body_storage::emit(model, &n, marks, out, k)?;
+        body_decision::emit(model, &n, marks, out, k)?;
+        body_staging::emit(model, &n, marks, out, k)?;
+        if let Some(fields) = product::fields(n.shape) {
+            product::methods(model, n.id, fields, n.origin, marks, out, k)?;
+        } else if sequence::supported(n.shape) {
+            sequence::methods(model, &n, marks, out, k)?;
+        }
         if n.shape.identity().is_some() {
             let start = out.position();
             value::owner_methods(&n, out, k)?;
@@ -134,6 +191,8 @@ pub(super) fn source(
             operations::source(model, &n, marks, out, k)?;
         }
     }
+    out.push("    internal func sourceCheck(_ context: borrowing CallContextV1) throws { try context.sourceCheckRegistry(registry) }\n", k)?;
+    super::registered_factory::source(model, json, marks, out, k)?;
     out.push("}\n\n", k)
 }
 
@@ -163,12 +222,6 @@ pub(super) fn validate(
                     Some(n.origin),
                 ));
             }
-            Shape::Tuple(v) if v.len() != 0 && v.len() != 2 => {
-                return Err(rejection::incomplete(
-                    "Swift arbitrary tuple emission needs concrete heterogeneous tuple boxing/witness ports; existing APP pair is binary",
-                    Some(n.origin),
-                ));
-            }
             _ => {}
         }
         if matches!(id, Id::Library(i) if model.canonical(id) == id && !model.support[i].derives.is_empty())
@@ -193,12 +246,6 @@ pub(super) fn validate(
             let child = model
                 .get(model.resolve(reference, k).map_err(rejection::resource)?, k)
                 .map_err(rejection::resource)?;
-            if matches!(child.shape, Shape::Range(_)) {
-                return Err(rejection::missing(
-                    "APP public typed CoreItem<LRange<I>> projection to validated LRange<I> is required; public packing already exists",
-                    Some(child.origin),
-                ));
-            }
             if matches!(child.shape, Shape::Scalar(ScalarKind::Regex)) {
                 return Err(rejection::missing(
                     "APP public typed CoreItem<CoreRegex> boxing/projection is required",
@@ -208,15 +255,36 @@ pub(super) fn validate(
         }
         let mut missing = None;
         let mut missing_presence = None;
+        if let Shape::Tuple(fields) = n.shape {
+            for field in fields.iter() {
+                let child = model
+                    .get(model.resolve(field, k).map_err(rejection::resource)?, k)
+                    .map_err(rejection::resource)?;
+                if matches!(child.shape, Shape::Scalar(ScalarKind::Regex)) {
+                    missing =
+                        Some("APP public typed CoreItem<CoreRegex> boxing/projection is required");
+                }
+            }
+        }
         members::fields(&n, |_, _, f| {
-            if matches!(id, Id::Graph(_)) && f.optional && match super::member_api::field_reference(&model, *f, k) {
-                Ok(_) => false, Err(E::MissingReference) => true, Err(error) => return Err(error),
-            } { missing_presence = Some(f.origin); }
+            if matches!(id, Id::Graph(_))
+                && f.optional
+                && match super::member_api::field_reference(&model, *f, k) {
+                    Ok(_) => false,
+                    Err(E::MissingReference) => true,
+                    Err(error) => return Err(error),
+                }
+            {
+                missing_presence = Some(f.origin);
+            }
             let child = model.get(model.resolve(f.ty, k)?, k)?;
-            if matches!(child.shape, Shape::Range(_)) { missing = Some("APP public typed CoreItem<LRange<I>> projection to validated LRange<I> is required; public packing already exists"); }
-            if matches!(child.shape, Shape::Scalar(ScalarKind::Regex)) { missing = Some("APP public typed CoreItem<CoreRegex> boxing/projection is required"); }
+            if matches!(child.shape, Shape::Scalar(ScalarKind::Regex)) {
+                missing =
+                    Some("APP public typed CoreItem<CoreRegex> boxing/projection is required");
+            }
             Ok(())
-        }).map_err(rejection::resource)?;
+        })
+        .map_err(rejection::resource)?;
         if let Some(origin) = missing_presence {
             return Err(rejection::incomplete(
                 "Swift indexed optional member result requires its actual admitted Graph Presence or full Library Presence support body; no synthetic Graph ID is allocated",

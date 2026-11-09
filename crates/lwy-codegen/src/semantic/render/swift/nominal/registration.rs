@@ -70,7 +70,7 @@ pub(super) fn source(
                 out.push("            let ", k)?;
                 token("t", n.id, out, k)?;
                 out.push(" = try r.", k)?;
-                expression(model, n.shape, out, k)?;
+                expression(model, n, out, k)?;
                 out.push("\n", k)?;
             }
             marks.glue(n.origin, start, out, k)?;
@@ -96,7 +96,11 @@ fn needed(model: &Model<'_>, k: &mut Kernel<'_, '_>) -> Result<Vec<bool>, E> {
     for id in model.ids() {
         k.unit()?;
         let n = model.get(id, k)?;
-        if n.shape.identity().is_some() {
+        if n.shape.identity().is_some()
+            || super::product::fields(n.shape).is_some()
+            || super::sequence::supported(n.shape)
+            || matches!(n.shape, Shape::Callable(_))
+        {
             needed[model.index(n.id, k)?] = true;
         }
     }
@@ -156,11 +160,11 @@ fn ready(model: &Model<'_>, n: Node<'_>, done: &[bool], k: &mut Kernel<'_, '_>) 
 }
 fn expression(
     model: &Model<'_>,
-    shape: Shape<'_>,
+    n: Node<'_>,
     out: &mut Text,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    match shape {
+    match n.shape {
         Shape::Scalar(kind) => out.push(
             match kind {
                 ScalarKind::Bool => "bool()",
@@ -187,6 +191,18 @@ fn expression(
             },
             k,
         ),
+        Shape::Callable(_) => {
+            out.push("sourceCallableType(", k)?;
+            token("LwySourceCallableKey", n.id, out, k)?;
+            out.push(".self, entry: ", k)?;
+            if super::body_callable::supported(model, n.id, k)? {
+                token("LwySourceEntry", n.id, out, k)?;
+            } else {
+                // The structural marker can appear in an uninhabited or unselected position.
+                out.push("Never", k)?;
+            }
+            out.push(".self)", k)
+        }
         Shape::Tuple(ids) if ids.len() == 0 => out.push("unit()", k),
         Shape::Tuple(ids) if ids.len() == 2 => {
             let mut ids = ids.iter();
@@ -194,6 +210,7 @@ fn expression(
             let b = ids.next().ok_or(E::MissingReference)?;
             binary(model, "pair(", a, b, out, k)
         }
+        Shape::Tuple(fields) => super::product::registration(model, n.id, fields, out, k),
         Shape::Result { ok, error } => binary(model, "result(", ok, error, out, k),
         Shape::Outcome { success, error } => binary(model, "outcome(", success, error, out, k),
         Shape::List(id) => unary(model, "list(", id, out, k),

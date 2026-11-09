@@ -224,6 +224,7 @@ fn composed_resource_join_keeps_prior_debits_and_latched_control() {
 }
 
 mod bound_preparation {
+    mod declaration_association;
     mod callable_kinds;
     mod checks;
     mod range_checks;

@@ -9,7 +9,8 @@ pub(super) fn borrowed(
     Ok(field.optional
         || matches!(
             model.get(model.resolve(field.ty, k)?, k)?.shape,
-            Shape::Option(_)
+            Shape::Callable(_)
+                | Shape::Option(_)
                 | Shape::Nullable(_)
                 | Shape::Presence(_)
                 | Shape::Result { .. }
@@ -54,7 +55,7 @@ pub(super) fn value_type(
         representation::value(
             model,
             model.resolve(field.ty, k)?,
-            representation::Position::Value,
+            representation::Position::StoredMember,
             out,
             k,
         )
@@ -150,12 +151,29 @@ pub(super) fn expression(
                 ""
             }
         }
+        Shape::Tuple(ids) if ids.len() != 2 => {
+            if pack {
+                out.push(variable, k)?;
+                return out.push(".value()", k);
+            }
+            token("adoptProduct", model.resolve(field.ty, k)?, out, k)?;
+            out.push("(", k)?;
+            out.push(variable, k)?;
+            return out.push(")", k);
+        }
         Shape::Tuple(_) if pack => {
             out.push("collections.pairValue(", k)?;
             out.push(variable, k)?;
             return out.push(")", k);
         }
         Shape::Tuple(_) => "pairProjection",
+        Shape::Range(_) => {
+            if pack {
+                "range"
+            } else {
+                "rangeValue"
+            }
+        }
         Shape::List(_) => {
             if pack {
                 "listValue"
@@ -173,7 +191,8 @@ pub(super) fn expression(
             out.push(variable, k)?;
             return out.push(", using: collections)", k);
         }
-        Shape::Option(_)
+        Shape::Callable(_)
+        | Shape::Option(_)
         | Shape::Nullable(_)
         | Shape::Presence(_)
         | Shape::Result { .. }

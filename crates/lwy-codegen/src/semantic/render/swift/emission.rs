@@ -343,7 +343,7 @@ fn lease(node: &TypeNode) -> Lease {
             ScalarKind::String | ScalarKind::Bytes | ScalarKind::BigInt | ScalarKind::Decimal,
         ) => Lease::Result,
         TypeShape::Scalar(ScalarKind::Json | ScalarKind::Regex) => Lease::Throwing,
-        TypeShape::Range(_) | TypeShape::Scalar(_) => Lease::Inline,
+        TypeShape::Range(_) | TypeShape::Scalar(_) | TypeShape::Callable(_) => Lease::Inline,
         TypeShape::Tuple(ref fields) if fields.is_empty() => Lease::Inline,
         _ => Lease::Throwing,
     }

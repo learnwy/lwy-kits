@@ -19,6 +19,36 @@ pub(super) fn validate(model: &Model<'_>, limit: u32, k: &mut Kernel<'_, '_>) ->
                 super::super::array::value_name(id, out, k)
             })?;
         }
+        if super::sequence::supported(n.shape) {
+            nominal = true;
+            for prefix in ["t", "openSequence"] {
+                check(limit, k, |out, k| token(prefix, id, out, k))?;
+            }
+            if matches!(n.shape, Shape::Array { .. }) {
+                check(limit, k, |out, k| token("finishSequence", id, out, k))?;
+            }
+        }
+        if let Some(fields) = super::product::fields(n.shape) {
+            nominal = true;
+            for prefix in [
+                "LwyProduct",
+                "LwyProductValue",
+                "t",
+                "openProduct",
+                "adoptProduct",
+                "finishProduct",
+            ] {
+                check(limit, k, |out, k| token(prefix, id, out, k))?;
+            }
+            for (index, _) in fields.iter().enumerate() {
+                k.unit()?;
+                for prefix in ["pField", "productField"] {
+                    check(limit, k, |out, k| {
+                        members::name(prefix, id, None, index, out, k)
+                    })?;
+                }
+            }
+        }
         if n.shape.identity().is_none() {
             continue;
         }
@@ -28,11 +58,18 @@ pub(super) fn validate(model: &Model<'_>, limit: u32, k: &mut Kernel<'_, '_>) ->
         for prefix in ["d", "t", "witness", "adopt", "validate"] {
             check(limit, k, |out, k| token(prefix, id, out, k))?;
         }
-        members::fields(&n, |case, index, _| {
+        members::fields(&n, |case, index, field| {
             for prefix in ["m", "project", "update"] {
                 check(limit, k, |out, k| {
                     members::name(prefix, id, case, index, out, k)
                 })?;
+            }
+            if list_members::element(model, field, k)?.is_some() {
+                for prefix in ["a", "element"] {
+                    check(limit, k, |out, k| {
+                        members::name(prefix, id, case, index, out, k)
+                    })?;
+                }
             }
             Ok(())
         })?;

@@ -14,6 +14,7 @@ workspace = true
 default = ["semantic-typescript"]
 semantic-typescript = []
 semantic-swift = []
+semantic-rust = []
 semantic-kotlin = []
 semantic-cpp = []
 

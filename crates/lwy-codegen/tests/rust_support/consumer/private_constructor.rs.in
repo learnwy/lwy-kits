@@ -1,0 +1,4 @@
+use rust_semantic_fixture::*;
+fn main() {
+    let _ = {{hidden_type}} { inner: panic!("private construction must not compile") };
+}

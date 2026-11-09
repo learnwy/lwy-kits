@@ -10,6 +10,7 @@ mod completion;
 mod driver;
 mod representation;
 mod nominal;
+mod registered_factory;
 mod support;
 mod array;
 mod value;

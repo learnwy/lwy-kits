@@ -18,6 +18,8 @@ pub(super) use source::emit;
 #[derive(Clone, Copy)]
 pub(super) enum Body {
     Project { case: Option<usize>, index: usize },
+    ProductProject(usize),
+    PairProject(usize),
     Update { case: Option<usize>, index: usize },
     Matches(usize),
     Validate,
@@ -41,10 +43,13 @@ pub(super) fn plan(
     for graph in &request.graph.nodes {
         k.unit()?;
         let node = model.get(Id::Graph(graph.id), k)?;
-        if node.shape.identity().is_none() {
+        let product = match node.shape {
+            Shape::Tuple(fields) if !fields.is_empty() => Some(fields),
+            _ => None,
+        };
+        if node.shape.identity().is_none() && product.is_none() {
             continue;
         }
-        let boolean = scalar_reference(&model, ScalarKind::Bool, k)?.ok_or(E::MissingReference)?;
         let mut add = |body: Body,
                        role,
                        member,
@@ -105,6 +110,45 @@ pub(super) fn plan(
             });
             Ok(())
         };
+        if let Some(fields) = product {
+            for (index, field) in fields.iter().enumerate() {
+                k.unit()?;
+                let shape = model.get(model.resolve(field, k)?, k)?.shape;
+                let pair = fields.len() == 2;
+                if matches!(shape, Shape::Scalar(ScalarKind::Never))
+                    || pair && !matches!(shape, Shape::Callable(_))
+                {
+                    continue;
+                }
+                let member = text::string(k, |out, k| out.unsigned(index as u64, k))?;
+                let suffix = text::string(k, |out, k| {
+                    out.push("project_t", k)?;
+                    out.unsigned(index as u64, k)
+                })?;
+                add(
+                    if pair {
+                        Body::PairProject(index)
+                    } else {
+                        Body::ProductProject(index)
+                    },
+                    ValueOperationRoleV1::Project,
+                    Some(member),
+                    reference(&model, field, k)?,
+                    vec![TargetTypeRefV1::Graph(graph.id)],
+                    node.origin,
+                    TargetVisibilityV1::Public,
+                    if owned(&model, field, false, k)? {
+                        ReturnOwnership::Owned
+                    } else {
+                        ReturnOwnership::Value
+                    },
+                    &suffix,
+                    k,
+                )?;
+            }
+            continue;
+        }
+        let boolean = scalar_reference(&model, ScalarKind::Bool, k)?.ok_or(E::MissingReference)?;
         node_fields(node, |case, index, field, member| {
             let field_reference = field_reference(&model, field, k)?;
             for update in [false, true] {

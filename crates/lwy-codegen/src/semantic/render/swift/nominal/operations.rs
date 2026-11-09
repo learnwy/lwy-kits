@@ -148,6 +148,14 @@ fn make(
     out.push(") throws -> ", k)?;
     representation::value(model, n.id, representation::Position::Value, out, k)?;
     out.push(" {\n", k)?;
+    out.push("        let construction = try ", k)?;
+    token("d", n.id, out, k)?;
+    out.push(".openConstruction(", k)?;
+    if let Some(case) = case {
+        out.push("variant: ", k)?;
+        members::name("c", n.id, None, case, out, k)?;
+    }
+    out.push(")\n        defer { construction.abandon() }\n", k)?;
     for (i, field) in fields.iter().enumerate() {
         k.unit()?;
         let field_start = out.position();
@@ -156,36 +164,30 @@ fn make(
             out.unsigned(i as u64, k)
         })?;
         let borrowed = conversion::borrowed(model, &field, k)?;
+        out.push("        do {\n", k)?;
         conversion::validate_pack(model, &field, &variable, out, k)?;
-        out.push("        let p", k)?;
-        out.unsigned(i as u64, k)?;
-        out.push(if borrowed { " = " } else { " = try " }, k)?;
+        out.push(
+            if borrowed {
+                "            let item = "
+            } else {
+                "            let item = try "
+            },
+            k,
+        )?;
         conversion::expression(model, &field, &variable, true, out, k)?;
         out.push("\n", k)?;
         if !borrowed {
-            out.push("        defer { try? p", k)?;
-            out.unsigned(i as u64, k)?;
-            out.push(".release() }\n", k)?;
+            out.push("            defer { try? item.release() }\n", k)?;
         }
+        out.push("            try construction.stage(", k)?;
+        members::name("m", n.id, case, i, out, k)?;
+        out.push(", item)\n        }\n", k)?;
         marks.glue(field.origin, field_start, out, k)?;
     }
-    out.push("        let root = try ", k)?;
-    token("d", n.id, out, k)?;
-    out.push(".make(", k)?;
-    if let Some(case) = case {
-        out.push("variant: ", k)?;
-        members::name("c", n.id, None, case, out, k)?;
-    }
-    out.push(") { args in\n", k)?;
-    for (i, _) in fields.iter().enumerate() {
-        k.unit()?;
-        out.push("            try args.set(", k)?;
-        members::name("m", n.id, case, i, out, k)?;
-        out.push(", to: p", k)?;
-        out.unsigned(i as u64, k)?;
-        out.push(")\n", k)?;
-    }
-    out.push("        }\n        return ", k)?;
+    out.push(
+        "        let root = try construction.finish()\n        return ",
+        k,
+    )?;
     value::name(n.id, out, k)?;
     out.push("(self, root)\n    }\n", k)?;
     marks.glue(n.origin, start, out, k)

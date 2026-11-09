@@ -1,0 +1,31 @@
+// Compile with the actual generated Graph module. The default is a positive named witness.
+import LwyAppCore
+import SwiftSemanticFixture
+
+#if LWY_EXPECT_UNSUPPORTED_NAMED_CORE_PLAN
+// A raw-Core nominal law still cannot claim the generated named result association.
+func unsupportedAssociation(_ definitions: LwyNominalBindings) {
+    let invalid: GeneratedResultPlanV1<LwyNominalValue410> = .nominal(definitions.witness410())
+    _ = invalid
+}
+#else
+func namedResultBoundary(_ entries: LwyNominalBindings.RegisteredFactories) {
+    let entry: RegisteredLeafV1<LUInt64, LwyNominalValue410> = entries.entry410c0_0
+    let compiler: (borrowing CallContextV1, LUInt64) throws -> Call<LwyNominalValue410> = entries.call410c0_0
+    let empty: (borrowing CallContextV1) throws -> Call<LwyNominalValue420> = entries.call420c0_0
+    _ = entry; _ = compiler; _ = empty
+}
+#endif
+
+func retainedListResultBoundary(_ entries: LwyNominalBindings.RegisteredFactories) {
+    #if LWY_EXPECT_RAW_LIST_RESULT
+    let compiler: (borrowing CallContextV1, CoreList<CoreNominalShape<LwyNominal410>>) throws -> Call<CoreNominalValue<LwyNominal410>> = { context, children in
+        try entries.call410c1_0(context, children)
+    }
+    #else
+    let compiler: (borrowing CallContextV1, CoreList<CoreNominalShape<LwyNominal410>>) throws -> Call<LwyNominalValue410> = { context, children in
+        try entries.call410c1_0(context, children)
+    }
+    #endif
+    _ = compiler
+}

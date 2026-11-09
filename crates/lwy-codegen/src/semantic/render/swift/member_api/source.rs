@@ -41,6 +41,21 @@ pub(in crate::semantic::render::swift) fn emit(
             token("validate", Id::Graph(operation.type_id), out, k)?;
             out.push("(value)\n    return LBool(true)", k)?;
         }
+        Body::PairProject(index) => {
+            out.push(
+                if index == 0 {
+                    "return try value.first()"
+                } else {
+                    "return try value.second()"
+                },
+                k,
+            )?;
+        }
+        Body::ProductProject(index) => {
+            out.push("return try value.owner.", k)?;
+            method("productField", operation.type_id, None, index, out, k)?;
+            out.push("(value)", k)?;
+        }
         Body::Matches(case) => {
             out.push("return LBool(try value.owner.", k)?;
             method("matches", operation.type_id, None, case, out, k)?;
@@ -94,7 +109,7 @@ fn type_ref(
     super::super::representation::value(
         model,
         model.resolve(Reference::Supplied(reference), k)?,
-        super::super::representation::Position::Value,
+        super::super::representation::Position::StoredMember,
         out,
         k,
     )

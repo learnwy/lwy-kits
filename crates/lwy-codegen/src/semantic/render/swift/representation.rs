@@ -13,9 +13,11 @@ use crate::semantic::{
 pub(super) enum Position {
     Value,
     Item,
+    StoredMember,
 }
 enum Part {
     Node(Id, Position),
+    CallableParameter(TypeId),
     Token(&'static str),
 }
 
@@ -44,6 +46,13 @@ pub(super) fn value(
     out: &mut Text,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
+    let position = if matches!(position, Position::StoredMember)
+        && !matches!(model.get(id, k)?.shape, Shape::Callable(_))
+    {
+        Position::Value
+    } else {
+        position
+    };
     let capacity = model
         .len()
         .checked_mul(3)
@@ -57,6 +66,10 @@ pub(super) fn value(
         k.unit()?;
         match part {
             Part::Token(token) => out.push(token, k)?,
+            Part::CallableParameter(id) => {
+                let name = super::names::type_name(id, u32::MAX, k)?;
+                out.push(&name, k)?;
+            }
             Part::Node(id, position) => {
                 let node = model.get(id, k)?;
                 match node.shape {
@@ -69,6 +82,32 @@ pub(super) fn value(
                             super::value::token("LwyNominal", node.id, out, k)?;
                             out.push(">", k)?;
                         }
+                    }
+                    Shape::Callable(signature) if matches!(position, Position::Value) => {
+                        out.push("(borrowing CallContextV1", k)?;
+                        for parameter in &signature.parameters {
+                            k.unit()?;
+                            out.push(", ", k)?;
+                            let name = super::names::type_name(parameter.ty, u32::MAX, k)?;
+                            out.push(&name, k)?;
+                        }
+                        out.push(") throws -> ", k)?;
+                        pending.push(Part::CallableParameter(signature.returns));
+                    }
+                    Shape::Callable(_) => {
+                        if matches!(position, Position::StoredMember) {
+                            out.push("CoreItem<", k)?;
+                        }
+                        out.push("CoreSourceCallableShape<", k)?;
+                        super::value::token("LwySourceCallableKey", node.id, out, k)?;
+                        out.push(
+                            if matches!(position, Position::StoredMember) {
+                                ">>"
+                            } else {
+                                ">"
+                            },
+                            k,
+                        )?;
                     }
                     Shape::Tuple(fields) if fields.len() == 0 => out.push("LUnit", k)?,
                     Shape::Tuple(fields) if fields.len() == 2 => {
@@ -86,6 +125,15 @@ pub(super) fn value(
                             out,
                             k,
                         )?;
+                    }
+                    Shape::Tuple(_) => {
+                        if matches!(position, Position::Value) {
+                            super::value::token("LwyProductValue", node.id, out, k)?;
+                        } else {
+                            out.push("CoreProductShape<", k)?;
+                            super::value::token("LwyProduct", node.id, out, k)?;
+                            out.push(">", k)?;
+                        }
                     }
                     Shape::Array { element, .. } => {
                         if matches!(position, Position::Value) {

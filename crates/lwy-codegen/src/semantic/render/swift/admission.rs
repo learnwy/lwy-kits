@@ -63,27 +63,28 @@ pub(super) fn validate(
             TypeShape::Record { .. }
             | TypeShape::Enum { .. }
             | TypeShape::Union { .. }
-            | TypeShape::Newtype { .. } => {}
-            TypeShape::Tuple(fields) if fields.is_empty() || fields.len() == 2 => {}
-            TypeShape::List(_)
+            | TypeShape::Newtype { .. }
+            | TypeShape::Tuple(_)
+            | TypeShape::List(_)
+            | TypeShape::Array { .. }
             | TypeShape::Option(_)
             | TypeShape::Nullable(_)
             | TypeShape::Presence(_)
             | TypeShape::Result { .. }
             | TypeShape::Outcome { .. } => {}
-            TypeShape::Array { .. } => {}
-            TypeShape::Tuple(_) => {
-                return Err(rejection::incomplete(
-                    "Swift concrete arbitrary tuple identity wrapper and typed operation emission is required",
-                    Some(node.origin),
-                ));
-            }
             TypeShape::Map { .. } | TypeShape::Set(_) => {
                 return Err(rejection::missing(
                     "Swift keyed aggregate emission requires the actual approved private Hash callable and engine loan adapter",
                     Some(node.origin),
                 ));
             }
+            TypeShape::Callable(signature)
+                if signature.mode == CallMode::Sync
+                    && signature.effects.is_empty()
+                    && signature
+                        .parameters
+                        .iter()
+                        .all(|p| p.ownership != Ownership::Own) => {}
             TypeShape::Callable(_)
             | TypeShape::Task { .. }
             | TypeShape::Resource(_)
@@ -120,12 +121,6 @@ pub(super) fn validate(
         {
             let child = k.find(&request.graph.nodes, &child, |node| &node.id).map_err(rejection::resource)?
                 .ok_or_else(|| rejection::resource(crate::semantic::target_resource::TargetResourceReadErrorV1::MissingReference))?;
-            if matches!(child.shape, TypeShape::Range(_)) {
-                return Err(rejection::missing(
-                    "APP public typed CoreItem<LRange<I>> projection to validated LRange<I> is required; public packing already exists",
-                    Some(child.origin),
-                ));
-            }
             if matches!(child.shape, TypeShape::Scalar(ScalarKind::Regex)) {
                 return Err(rejection::missing(
                     "APP public typed CoreItem<CoreRegex> boxing/projection is required",

@@ -241,3 +241,62 @@ fn admitted_plain_range_route_preserves_the_ordinary_images_for_all_integer_fami
         render_swift_v1(&request, &options, &validation).unwrap()
     );
 }
+
+#[test]
+fn registered_host_companions_follow_actual_graph_constructor_visibility() {
+    let (mut request, options, validation) = nominal::inputs();
+    let support = nominal::resource_inputs(&request);
+    let probe = Probe(RenderControlStateV1::Continue);
+    let render = |request: &TypeEmissionRequest| {
+        let options = SourceTargetRenderOptionsV1 {
+            structural: &options,
+            binding: &support::binding(),
+            resource_inputs: &support,
+            internal_hasher: None,
+            control: SourceRenderControlV1 {
+                probe: &probe,
+                max_work_between_polls: 256,
+            },
+        };
+        let owned = render_swift_source_types_v1(request, &options, &validation).unwrap();
+        let output = owned.read(&options.control).unwrap();
+        let source = output
+            .rendered
+            .files
+            .iter()
+            .find(|f| f.path.ends_with("Types.swift"))
+            .unwrap();
+        String::from_utf8(source.bytes.clone()).unwrap()
+    };
+    let public = render(&request);
+    assert!(
+        public.contains("public let entry410c0_0: RegisteredLeafV1<LUInt64, LwyNominalValue410>")
+    );
+    assert!(public.contains("public func call420c0_0(_ context: borrowing CallContextV1) throws -> Call<LwyNominalValue420>"));
+    assert!(!public.contains("public let entry420c2_0"));
+    assert!(public.contains("public let entry410c1_0: RegisteredLeafV1<CoreList<CoreNominalShape<LwyNominal410>>, LwyNominalValue410>"));
+    assert!(public.contains("public func call410c1_0(_ context: borrowing CallContextV1, _ value: CoreList<CoreNominalShape<LwyNominal410>>) throws -> Call<LwyNominalValue410>"));
+    assert!(public.contains("operation: 5, body: 5, role: .caseMake, helpers: [5]"));
+    assert!(public.contains("helper: 5, module: 1, body: 5"));
+    assert!(public.contains("operation: 2, body: 2, role: .caseMake, helpers: [2]"));
+    assert!(public.contains("operation: 4, body: 4, role: .caseMake, helpers: [4]"));
+    assert!(public.contains("func element410c1_0(_ index: LUInt64) throws -> LwyNominalValue410?"));
+    assert!(public.contains(
+        "binder.nominalListArgument(definitions.a410c1_0, element: definitions.witness410())"
+    ));
+    let node = request
+        .graph
+        .nodes
+        .iter_mut()
+        .find(|n| n.id == TypeId(410))
+        .unwrap();
+    let TypeShape::Union { cases, .. } = &mut node.shape else {
+        panic!("Tree union")
+    };
+    cases[0].constructor_visibility = Visibility::Private;
+    cases[1].constructor_visibility = Visibility::Private;
+    let private = render(&request);
+    assert!(!private.contains("public let entry410c0_0"));
+    assert!(!private.contains("public let entry410c1_0"));
+    assert!(private.contains("public let entry420c0_0"));
+}

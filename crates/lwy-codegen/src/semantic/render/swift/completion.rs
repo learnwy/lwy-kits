@@ -60,6 +60,34 @@ pub(super) fn source(
     Ok(result)
 }
 
+pub(super) fn prepare_declarations(
+    request: &TypeEmissionRequest,
+    options: &SourceTargetRenderOptionsV1<'_>,
+    validation: &RenderValidationContext,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<PreparedTargetTypesV1, SourceTypeRenderErrorV1> {
+    owner.check(request, Some(&options.control))?;
+    let assembly = TargetTypeAssemblyOptionsV1 {
+        structural: options.structural,
+        binding: options.binding,
+        resource_inputs: options.resource_inputs,
+        internal_hasher: options.internal_hasher,
+    };
+    let plan = prepare_target_type_view_with_work_v1(request, &assembly, validation, owner)?;
+    let range = owner.range_inputs()?;
+    let (types, projection) = render(&plan, &assembly, range.as_ref(), owner)?;
+    let output = prepare_target_types_with_work_v1(
+        request,
+        &types,
+        &projection,
+        &assembly,
+        validation,
+        owner,
+    )?;
+    owner.poll()?;
+    Ok(output)
+}
+
 pub(super) fn bound(
     context: &TargetBindingPreContextV1<'_>,
     candidate: &TargetBindingPlanV1,
@@ -71,12 +99,12 @@ pub(super) fn bound(
     if let Some(body) = generated {
         prepared.validate_generated_pre_inputs_with_work_v1(body, owner)?;
         return owner.reject(rejection::missing(
-            "APP public Swift generated module builder/seal, typed C-first registration, offer and borrowed-context continuation adapters are required", None));
+            "APP ordinary module registration is available; generated named-wrapper result plans, concrete argument/affine plans and Source body/image/continuation joins are still required", None));
     }
     let view = prepared.read_with_work(owner)?;
     if !view.plan.instances.is_empty() {
         return owner.reject(rejection::missing(
-            "APP public Swift registered C-first leaf/callback/runtime entry adapters are required for selected binding instances", None));
+            "APP registered C-first entry foundation exists; selected instances require exact generated value result/argument plans and their actual defining-module associations", None));
     }
     let options = TargetTypeAssemblyOptionsV1 {
         structural: context.structural,
