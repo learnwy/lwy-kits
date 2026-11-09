@@ -28,10 +28,10 @@ pub fn pinned_collection_size(code: &str, previous: &str) -> bool {
         return false;
     }
     let line = without_comment(code);
-    if let Some(args) = macro_args(line, "assert_eq!(")
-        && let [a, b, ..] = args.as_slice()
-    {
-        return pinned(a, b);
+    if let Some(args) = macro_args(line, "assert_eq!(") {
+        if let [a, b, ..] = args.as_slice() {
+            return pinned(a, b);
+        }
     }
     let in_assert = line.contains("assert!(") || previous.ends_with("assert!(");
     if in_assert {
