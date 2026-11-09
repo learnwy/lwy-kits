@@ -38,7 +38,7 @@ struct ExtensionFeatureNavigationTests {
         }
     }
 
-    private let origin = URL(string: "http://127.0.0.1:3456")!
+    private let origin = URL(string: "https://daemon.example:443")!
 
     @Test("Today selects the registered destination; its original sensitive scope remains denied")
     func todayTransition() async throws {
@@ -57,7 +57,11 @@ struct ExtensionFeatureNavigationTests {
         #expect(calls.summaries.isEmpty, "Today discovery performs no summary call")
         #expect(!controller.activateFeature(at: origin.appendingPathComponent("ai-usage"), navigationType: .other))
         #expect(!controller.activateFeature(at: URL(string: "https://foreign.invalid/ai-usage"), navigationType: .linkActivated))
-        #expect(controller.activateFeature(at: origin.appendingPathComponent("ai-usage"), navigationType: .linkActivated))
+        #expect(!controller.activateFeature(at: URL(string: "https://daemon.example:444/ai-usage"),
+                                            navigationType: .linkActivated))
+        #expect(host.requestedFeature == nil)
+        try #require(controller.activateFeature(at: URL(string: "https://daemon.example/ai-usage"),
+                                                navigationType: .linkActivated))
         let requested = try #require(host.requestedFeature)
         let navigation = ClientNavigation(selection: "today")
         let session = ClientSession(featureAliases: [:], credentials: NoCredentialStore())

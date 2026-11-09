@@ -75,7 +75,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     /// Classifies a requested navigation.
     public func route(for url: URL?, navigationType: WKNavigationType) -> BundledReaderRoute {
         guard let url else { return .blocked }
-        if sameOrigin(url) || insideFileRoot(url) { return .document }
+        if url.hasSameExtensionOrigin(as: origin) || insideFileRoot(url) { return .document }
         if navigationType == .linkActivated, isPublicHTTPS(url) { return .externalLink }
         return .blocked
     }
@@ -203,7 +203,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     /// bundle only, so an embedded foreign frame cannot raise the app's alerts.
     public func admitsDialog(from url: URL?) -> Bool {
         guard let url else { return false }
-        return sameOrigin(url) || insideFileRoot(url)
+        return url.hasSameExtensionOrigin(as: origin) || insideFileRoot(url)
     }
 
     /// Shows `dialog` from a frame at `frameURL` and returns the answer; a foreign frame, or a
@@ -269,23 +269,6 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         let failure = error as NSError
         if failure.domain == NSURLErrorDomain, failure.code == NSURLErrorCancelled { return }
         onFailure()
-    }
-
-    private func sameOrigin(_ url: URL) -> Bool {
-        // A file URL is never "the origin"; offline documents are admitted by the file root only.
-        !url.isFileURL && !origin.isFileURL
-            && url.scheme?.lowercased() == origin.scheme?.lowercased()
-            && url.host?.lowercased() == origin.host?.lowercased()
-            && (url.port ?? defaultPort(url.scheme)) == (origin.port ?? defaultPort(origin.scheme))
-            && url.user == nil && url.password == nil
-    }
-
-    private func defaultPort(_ scheme: String?) -> Int? {
-        switch scheme?.lowercased() {
-        case "https": 443
-        case "http": 80
-        default: nil
-        }
     }
 
     private func isPublicHTTPS(_ url: URL) -> Bool {
