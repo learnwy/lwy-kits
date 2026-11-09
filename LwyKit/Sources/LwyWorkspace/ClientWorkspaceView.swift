@@ -88,6 +88,12 @@ public struct ClientWorkspaceView: View {
             columns = Self.columns(for: AppLayout(rawValue: value) ?? .workspace)
         }
         .onChange(of: navigation.selection) { _, _ in browsedGroup = nil }
+        .onChange(of: hostsExtensions ? session.attachment(ExtensionHostAttachment.self).requestedFeature : nil) { _, requested in
+            let host = session.attachment(ExtensionHostAttachment.self)
+            host.requestedFeature = nil
+            guard let requested, let id = registry?.canonicalID(for: requested) else { return }
+            navigation.select(id, session: session)
+        }
         .onChange(of: requestedFeature) { _, _ in selectRequestedFeature() }
         .task(id: session.generation) {
             if hostsExtensions, session.connected {

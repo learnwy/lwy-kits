@@ -28,6 +28,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     private let callOwner: ExtensionHostCallOwner
     private let ownsCalls: Bool
     private var generation: UUID
+    let navigateFeature: @MainActor (URL) -> Bool
     private let onFailure: @MainActor () -> Void
     private let openExternal: @MainActor (URL) -> Void
     private let presentDialog: WebDialogPresenter
@@ -42,10 +43,12 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     ///   - page: The first page to load (already carrying the presentation hint).
     ///   - services: What the page may ask of its host.
     ///   - fileRoot: A cached bundle directory; file URLs inside it are navigable (offline).
+    ///   - navigateFeature: Handles a registered feature link through the workspace selection guard.
     ///   - onFailure: Called when a load fails (a load cancelled by a newer one is not a failure).
     ///   - openExternal: Opens an admitted external link; the system browser by default.
     ///   - presentDialog: Shows a page's dialog; the native alert by default.
     public init(origin: URL, page: URL, services: ExtensionHostServices, fileRoot: URL? = nil,
+                navigateFeature: @escaping @MainActor (URL) -> Bool = { _ in false },
                 onFailure: @escaping @MainActor () -> Void = {},
                 openExternal: @escaping @MainActor (URL) -> Void = BundledReaderController.openInSystemBrowser,
                 presentDialog: @escaping WebDialogPresenter = WebDialog.presentNative) {
@@ -57,6 +60,7 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         callOwner = owner
         ownsCalls = services.callOwner == nil
         generation = owner.open()
+        self.navigateFeature = navigateFeature
         self.onFailure = onFailure
         self.openExternal = openExternal
         self.presentDialog = presentDialog
@@ -149,10 +153,15 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
         callOwner.receive(body, generation: generation, services: services, deliver: deliver)
     }
 
-    func replaceDocument() {
+    func retireDocument() {
         callOwner.retire(generation)
-        generation = callOwner.open()
         eventForwarding?.cancel()
+        eventForwarding = nil
+    }
+
+    func replaceDocument() {
+        retireDocument()
+        generation = callOwner.open()
         let current = generation
         eventForwarding = Self.forwardEvents(from: services) { [weak self] script in
             guard let self, generation == current, let view = attachedView else { return }
@@ -234,6 +243,11 @@ public final class WebExtensionController: NSObject, WKNavigationDelegate, WKScr
     public func webView(_: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                         decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         let url = navigationAction.request.url
+        if navigationAction.targetFrame?.isMainFrame == true,
+           activateFeature(at: url, navigationType: navigationAction.navigationType) {
+            decisionHandler(.cancel)
+            return
+        }
         switch route(for: url, navigationType: navigationAction.navigationType) {
         case .document:
             decisionHandler(.allow)
@@ -325,7 +339,8 @@ public struct WebExtensionView: View {
         Group {
             if let source, !failed {
                 WebExtensionWebView(origin: source.origin, page: source.page, fileRoot: source.fileRoot,
-                                    services: host.services(for: extensionID), failed: $failed)
+                                    services: host.services(for: extensionID),
+                                    navigateFeature: { host.navigate(to: $0, from: feature.id) }, failed: $failed)
             } else {
                 ContentUnavailableView {
                     Label { Text(L.key(.workspaceExtensionUnavailable)) } icon: { AppIcon.networkOffline.image }
@@ -342,47 +357,3 @@ public struct WebExtensionView: View {
         }
     }
 }
-
-#if os(macOS)
-private struct WebExtensionWebView: NSViewRepresentable {
-    let origin: URL
-    let page: URL
-    let fileRoot: URL?
-    let services: ExtensionHostServices
-    @Binding var failed: Bool
-
-    func makeCoordinator() -> WebExtensionController {
-        let failed = $failed
-        return WebExtensionController(origin: origin, page: page, services: services, fileRoot: fileRoot) {
-            failed.wrappedValue = true
-        }
-    }
-
-    func makeNSView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
-
-    func updateNSView(_ view: WKWebView, context: Context) { context.coordinator.apply(page: page, to: view) }
-
-    static func dismantleNSView(_ view: WKWebView, coordinator: WebExtensionController) { coordinator.detach(view) }
-}
-#else
-private struct WebExtensionWebView: UIViewRepresentable {
-    let origin: URL
-    let page: URL
-    let fileRoot: URL?
-    let services: ExtensionHostServices
-    @Binding var failed: Bool
-
-    func makeCoordinator() -> WebExtensionController {
-        let failed = $failed
-        return WebExtensionController(origin: origin, page: page, services: services, fileRoot: fileRoot) {
-            failed.wrappedValue = true
-        }
-    }
-
-    func makeUIView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
-
-    func updateUIView(_ view: WKWebView, context: Context) { context.coordinator.apply(page: page, to: view) }
-
-    static func dismantleUIView(_ view: WKWebView, coordinator: WebExtensionController) { coordinator.detach(view) }
-}
-#endif

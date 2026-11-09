@@ -3,6 +3,7 @@ import LwyDaemon
 import LwyUI
 @testable import LwyWorkspace
 import Testing
+import WebKit
 
 @MainActor
 private final class HeldHostServices: ExtensionHostServices {
@@ -75,6 +76,47 @@ struct ExtensionHostCancellationTests {
         while services.pending.isEmpty { await Task.yield() }
         services.finish()
         while reply?.ok != true { await Task.yield() }
+        #expect(oldReplies.isEmpty)
+        owner.close()
+    }
+
+    @Test("Feature navigation keeps calls live until native view teardown, then cancels late delivery", .timeLimit(.minutes(1)))
+    func featureNavigationCancellation() async {
+        let owner = ExtensionHostCallOwner(capacity: 2)
+        let services = HeldHostServices(owner: owner)
+        let origin = URL(string: "https://fixture.invalid")!
+        let first = WebExtensionController(origin: origin, page: origin, services: services,
+                                           navigateFeature: { $0.path == "/destination" })
+        var oldReplies: [HostReply] = []
+        first.receive(request("outgoing:1")) { oldReplies.append($0) }
+        while services.pending.isEmpty { await Task.yield() }
+        #expect(first.activateFeature(at: origin.appendingPathComponent("destination"), navigationType: .linkActivated))
+        // A native unsaved-draft decision may keep this document selected after the link.
+        var sameDocument = request("still-selected:1")
+        sameDocument["id"] = 2
+        first.receive(sameDocument) { oldReplies.append($0) }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while services.pending.count < 2, ContinuousClock.now < deadline { await Task.yield() }
+        #expect(services.pending.count == 2)
+        first.detach(WKWebView(frame: .zero))
+        while !services.cancelled { await Task.yield() }
+        while !services.pending.isEmpty { services.finish() }
+        let next = controller(services)
+        var reply: HostReply?
+        // Retired noncooperative handlers retain capacity until their actual settlement.
+        let settled = ContinuousClock.now.advanced(by: .seconds(2))
+        while services.started < 3, ContinuousClock.now < settled {
+            next.receive(request("destination:1")) { if $0.ok { reply = $0 } }
+            await Task.yield()
+        }
+        guard !services.pending.isEmpty else {
+            Issue.record("destination was not admitted after outgoing settlement")
+            owner.close()
+            return
+        }
+        services.finish()
+        while reply == nil { await Task.yield() }
+        #expect(reply?.ok == true)
         #expect(oldReplies.isEmpty)
         owner.close()
     }

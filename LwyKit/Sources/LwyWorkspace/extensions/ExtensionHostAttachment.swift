@@ -31,6 +31,9 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
     /// The daemon refused the session's token (401) on the last registry refresh, so the shell
     /// can send the user to the connection settings; `false` for any other outcome.
     public private(set) var credentialRefused = false
+    /// A registered destination selected by an activated page link; the workspace owns selection.
+    var requestedFeature: String?
+
     /// Notices pages asked the host to show, newest last; the hosting view presents them.
     public var notices: [ExtensionNotice] = []
 
@@ -87,6 +90,7 @@ public final class ExtensionHostAttachment: ClientSessionAttachment {
         }
         eventPumps = [:]
         tokens = [:]
+        requestedFeature = nil
         entries = []
         features = []
         menu = nil
