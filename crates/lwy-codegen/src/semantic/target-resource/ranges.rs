@@ -20,6 +20,7 @@ pub(super) fn bindings(
         if !matches!(node.shape,TypeShape::Range(integer) if integer==binding.integer)
             || binding.identity.type_arguments != [binding.integer]
             || !binding.identity.const_arguments.is_empty()
+            || binding.identity.argument_order != [NominalArgumentV1::Type]
             || binding.factory_revision == 0
             || binding.contract.major == 0
         {
@@ -43,6 +44,7 @@ pub(super) fn bindings(
         if fields.len() != 4
             || !identity.type_arguments.is_empty()
             || !identity.const_arguments.is_empty()
+            || !identity.argument_order.is_empty()
             || !k.equal(
                 &identity.declaration.module,
                 &binding.identity.declaration.module,
@@ -132,6 +134,7 @@ pub(super) fn bindings(
 pub(super) fn companion(
     resource: &TargetTypeResourceV1,
     bundle: &super::artifact_source::ArtifactSource<'_>,
+    symbols: &super::artifacts::SymbolIndex<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<Option<RangeModuleApiV1>, E> {
     bindings(&resource.request, &resource.range_bindings, k)?;
@@ -205,7 +208,7 @@ pub(super) fn companion(
             }
             keys.push((operation.role, k.copy(&operation.codec_identity)?));
             let (_, symbol) =
-                super::artifacts::symbol(resource, &operation.target, k).map_err(range_error)?;
+                super::artifacts::symbol(symbols, &operation.target, k).map_err(range_error)?;
             for requirement in &operation.helper_requirements {
                 let selected = k
                     .find(

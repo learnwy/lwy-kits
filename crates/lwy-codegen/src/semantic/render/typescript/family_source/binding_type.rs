@@ -136,6 +136,12 @@ pub(in crate::semantic::render::typescript) fn binding_type<'a>(
             tokens.string(kind, owner)?;
             tokens.syntax(">", owner)?;
         }
+        StorageIr::Codec { value, profile } => {
+            tokens.syntax("codecValueFamily<", owner)?;
+            child(tokens, *value, types, owner)?;
+            codec_profile_argument(tokens, profile, owner)?;
+            tokens.syntax(">", owner)?;
+        }
         _ => return owner.reject(mismatch()),
     }
     tokens.syntax(">,{kind:\"ok\"}>[\"value\"]", owner)?;

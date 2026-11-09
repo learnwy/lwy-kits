@@ -43,7 +43,8 @@ pub(in crate::semantic::render::typescript) fn registrations<'a>(
     for image in input.support {
         w.unit()?;
         if matches!(image.kind, SupportKind::Metadata | SupportKind::Alias(_))
-            || image.kind.is_result_only() != result_only
+            || (image.kind.is_result_only() && !matches!(image.kind, SupportKind::CodecNative(_)))
+                != result_only
         {
             continue;
         }

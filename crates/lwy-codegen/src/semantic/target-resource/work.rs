@@ -2,6 +2,8 @@
 use super::{SourceValidatedRangeRequestV1, TargetResourceReadErrorV1 as E, source::mapped};
 use crate::semantic::{graph::Digest, render_control::*, request::TypeEmissionRequest};
 
+use crate::semantic::validate::{RenderDiagnostic, RenderRejected, Severity};
+
 /// A call-local meter bound to the exact borrowed request and control.
 ///
 /// Construct this before target planning or emission. Prior authenticated Range
@@ -55,6 +57,15 @@ impl<'a, 'p> SourceTargetWorkV1<'a, 'p> {
         owner.structural_range = Some(range);
         owner.poll()?;
         Ok(owner)
+    }
+    pub(super) fn range_attachment(&self) -> RangeAttachment<'a> {
+        if let Some(source) = self.range {
+            RangeAttachment::Source(source)
+        } else if let Some(structural) = self.structural_range {
+            RangeAttachment::Structural(structural)
+        } else {
+            RangeAttachment::None
+        }
     }
     /// Borrow original authenticated Range inputs without creating another read meter.
     pub fn range_inputs(
@@ -242,6 +253,22 @@ impl<'a, 'p> SourceTargetWorkV1<'a, 'p> {
     }
 }
 
+pub(super) enum RangeAttachment<'a> {
+    None,
+    Source(&'a SourceValidatedRangeRequestV1<'a>),
+    Structural(&'a super::ValidatedRangeRequestV1<'a>),
+}
+impl RangeAttachment<'_> {
+    pub(super) fn same(&self, other: &RangeAttachment<'_>) -> bool {
+        match (self, other) {
+            (Self::None, RangeAttachment::None) => true,
+            (Self::Source(a), RangeAttachment::Source(b)) => std::ptr::eq(*a, *b),
+            (Self::Structural(a), RangeAttachment::Structural(b)) => std::ptr::eq(*a, *b),
+            _ => false,
+        }
+    }
+}
+
 // Only a work owner can allocate this identity. No request address or caller ID is stored.
 pub(in crate::semantic) struct WorkIdentity(std::rc::Rc<()>);
 /// Original borrowed Range inputs; structural admission conveys no source proof.
@@ -254,4 +281,42 @@ pub struct RangeRenderInputsV1<'a> {
     pub bindings: &'a [crate::semantic::range_protocol::RangeProtocolBindingV1],
     /// Original admitted codec projections.
     pub codecs: &'a [super::CodecProjectionV1],
+}
+
+/// Carry one closed numeric limit observation through the existing rejection envelope.
+pub(super) fn with_resource_limits<T>(
+    k: &mut super::kernel::Kernel<'_, '_>,
+    run: impl FnOnce(&mut super::kernel::Kernel<'_, '_>) -> Result<T, E>,
+) -> Result<T, RenderRejected> {
+    k.work.begin_resource_limits("assembly_join");
+    let result = run(k);
+    let (stage, bound) = k.work.take_resource_limit();
+    result.map_err(|error| {
+        let (stage, stage_start) = stage.unwrap_or(("assembly_join", k.work.performed()));
+        let mut rejected = super::source::mapped_at(error, stage);
+        if error == E::Limit {
+            let performed = k.work.performed();
+            let stage_work = performed - stage_start;
+            let (code, message) = if let Some((dimension, required, available)) = bound {
+                // Fixed wire shape for consumers; the numeric tuple carries no source data.
+                (
+                    format!("render.resource.bound.{dimension}"),
+                    format!("{stage},{performed},{stage_work},{required},{available}"),
+                )
+            } else {
+                (
+                    "render.resource.bound.unclassified".into(),
+                    format!("{stage},{performed},{stage_work}"),
+                )
+            };
+            rejected.diagnostics.push(RenderDiagnostic {
+                code,
+                severity: Severity::Error,
+                message,
+                origin: None,
+                related: vec![],
+            });
+        }
+        rejected
+    })
 }

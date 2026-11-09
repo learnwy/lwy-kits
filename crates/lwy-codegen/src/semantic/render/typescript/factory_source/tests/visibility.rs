@@ -51,7 +51,6 @@ fn a_private_record_field_cannot_acquire_a_public_constructor_or_getter() {
                 }),
                 id: original[1].source.id,
                 origin: original[1].source.origin,
-                derives: &[],
             };
             let native_types = [
                 NativeType {

@@ -19,7 +19,6 @@ fn tuple_port_requires_the_exact_finite_member_even_for_equal_child_types() {
         let source = TypeIr {
             id: TypeId(2),
             origin: OriginId(1),
-            derives: &[],
             storage: StorageIr::Root(RootPayload::Tuple(&children)),
         };
         let types = [NativeType {

@@ -6,6 +6,8 @@ use crate::semantic::{
     graph::Digest,
     render_control::{RenderBufferV1, RenderWorkV1, render_digest_v1},
 };
+mod limit_capture;
+
 pub(in crate::semantic) struct Kernel<'w, 'p> {
     pub(super) work: &'w mut RenderWorkV1<'p>,
     pub(super) bytes: u64,
@@ -117,6 +119,13 @@ impl Kernel<'_, '_> {
         values: &'a [T],
         mut key: impl FnMut(&T) -> &K,
     ) -> Result<super::ordered_keys::OrderedKeys<'a, T>, E> {
+        self.ordered_keys_by(values, |value, k| k.key(key(value)))
+    }
+    pub(in crate::semantic) fn ordered_keys_by<'a, T, X: From<E>>(
+        &mut self,
+        values: &'a [T],
+        mut key: impl FnMut(&T, &mut Self) -> Result<Vec<u8>, X>,
+    ) -> Result<super::ordered_keys::OrderedKeys<'a, T>, X> {
         self.work
             .admit_items(values.len() as u64)
             .map_err(|_| E::Limit)?;
@@ -128,7 +137,7 @@ impl Kernel<'_, '_> {
             .map_err(|_| E::Limit)?;
         for (index, value) in values.iter().enumerate() {
             self.unit()?;
-            keys.push(self.key(key(value))?);
+            keys.push(key(value, self)?);
             indexes.push(index);
             let mut at = indexes.len() - 1;
             while at > 0 {
@@ -137,7 +146,7 @@ impl Kernel<'_, '_> {
                     .compare_bytes(&keys[indexes[at - 1]], &keys[indexes[at]])
                     .map_err(|_| E::Limit)?;
                 if order.is_eq() {
-                    return Err(E::DuplicateKey);
+                    return Err(E::DuplicateKey.into());
                 }
                 if order.is_lt() {
                     break;
@@ -154,14 +163,21 @@ impl Kernel<'_, '_> {
         values: &[T],
         key: impl FnMut(&T) -> &K,
     ) -> Result<(), E> {
-        let order = self.order(values, key)?;
-        for (expected, actual) in order.into_iter().enumerate() {
+        self.canonical_keys(values, key).map(drop)
+    }
+    pub(super) fn canonical_keys<'a, T, K: Wire>(
+        &mut self,
+        values: &'a [T],
+        key: impl FnMut(&T) -> &K,
+    ) -> Result<super::ordered_keys::OrderedKeys<'a, T>, E> {
+        let keys = self.ordered_keys(values, key)?;
+        for (expected, actual) in keys.order().iter().copied().enumerate() {
             self.unit()?;
             if expected != actual {
                 return Err(E::Encoding);
             }
         }
-        Ok(())
+        Ok(keys)
     }
     pub(in crate::semantic) fn sort<T, K: Wire>(
         &mut self,
@@ -176,25 +192,38 @@ impl Kernel<'_, '_> {
         for value in values.iter() {
             keys.push(self.key(key(value))?);
         }
+        self.sort_keyed_rows(values, &mut keys)?;
+        for pair in keys.windows(2) {
+            self.unit()?;
+            if self.compare_bytes(&pair[0], &pair[1])?.is_eq() {
+                return Err(E::DuplicateKey);
+            }
+        }
+        Ok(())
+    }
+    /// Reorder actual rows with their already encoded keys, preserving multiplicity.
+    /// Callers own the meaning of equal keys and use the original Work to encode them.
+    pub(in crate::semantic) fn sort_keyed_rows<T>(
+        &mut self,
+        values: &mut [T],
+        keys: &mut [Vec<u8>],
+    ) -> Result<(), E> {
+        if values.len() != keys.len() {
+            return Err(E::Encoding);
+        }
         // Heap ordering bounds comparisons for complete, long shared identities.
         // Only flat key buffers are allocated; every comparison and value move
         // remains controlled by this original work owner.
         let length = values.len();
         for root in (0..length / 2).rev() {
             self.unit()?;
-            self.sift(values, &mut keys, root, length)?;
+            self.sift(values, keys, root, length)?;
         }
         for end in (1..length).rev() {
             self.unit()?;
             keys.swap(0, end);
             values.swap(0, end);
-            self.sift(values, &mut keys, 0, end)?;
-        }
-        for pair in keys.windows(2) {
-            self.unit()?;
-            if self.compare_bytes(&pair[0], &pair[1])?.is_eq() {
-                return Err(E::DuplicateKey);
-            }
+            self.sift(values, keys, 0, end)?;
         }
         Ok(())
     }

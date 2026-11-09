@@ -13,6 +13,11 @@ pub(in crate::semantic::render::typescript) struct SupportNames {
 #[derive(Clone, Copy)]
 pub(in crate::semantic::render::typescript) enum SupportKind<'a> {
     Metadata,
+    CodecNative(crate::semantic::target_resource::CodecRepresentationOwnerV1),
+    CodecHostResult {
+        value: &'a TargetTypeRefV1,
+        error: &'a TargetTypeRefV1,
+    },
     Stored,
     Alias(TypeId),
     OptionalResult {
@@ -32,6 +37,22 @@ pub(in crate::semantic::render::typescript) struct SupportImage<'a> {
 }
 impl SupportKind<'_> {
     pub(in crate::semantic::render::typescript) fn is_result_only(&self) -> bool {
-        matches!(self, Self::OptionalResult { .. } | Self::HostResult { .. })
+        matches!(
+            self,
+            Self::OptionalResult { .. } | Self::HostResult { .. } | Self::CodecHostResult { .. }
+        ) || matches!(self,Self::CodecNative(owner) if super::codec::member(*owner).is_some_and(|(_,_,result)|result))
     }
+}
+
+/// Original selected operation support, represented without borrowing provisional output.
+#[derive(Clone, Copy)]
+pub(in crate::semantic::render::typescript) enum CodecReference {
+    Graph(TypeId),
+    Support(usize),
+}
+#[derive(Clone, Copy)]
+pub(in crate::semantic::render::typescript) struct CodecSupport {
+    pub request_index: usize,
+    pub bytes: CodecReference,
+    pub json: CodecReference,
 }

@@ -1,36 +1,52 @@
 //! Actual package/type/operation/factory assembly for TypeScript executable routes.
-mod model;
-mod output;
-mod names;
-mod operations;
-mod operation_declarations;
-mod operation_modules;
-mod module_imports;
-mod reference_names;
-mod support_modules;
-mod ordinary;
-mod ordinary_package;
-mod planned_api;
-mod visibility;
-mod imports;
 mod aggregate;
+mod body;
 mod aliases;
-mod factories;
-mod support;
-mod support_nominal;
-mod factory_modules;
-mod factory_entries;
-mod collect;
-mod json;
-mod fragments;
-mod canonical;
-mod prepare;
-mod type_modules;
-mod binding_modules;
-mod bindings;
-mod placements;
 mod associations;
+#[cfg(test)]
+mod binding_modules;
+#[cfg(test)]
+mod bindings;
+mod canonical;
+mod codec_programs;
+mod codec_support;
+mod codec_resource;
+mod collect;
+mod factories;
+mod factory_entries;
+mod factory_modules;
+mod fragments;
+mod imports;
 mod index;
+mod json;
+pub(super) mod model;
+#[cfg(test)]
+mod module_imports;
+mod names;
+#[cfg(test)]
+mod operation_declarations;
+#[cfg(test)]
+mod operation_modules;
+mod operations;
+#[cfg(test)]
+mod ordinary;
+#[cfg(test)]
+mod ordinary_package;
+mod output;
+mod placements;
+#[cfg(test)]
+mod planned_api;
+mod prepare;
+#[cfg(test)]
+mod reference_names;
 mod requirements;
-pub(super) use aggregate::generated;
+mod support;
+#[cfg(test)]
+mod support_modules;
+mod support_nominal;
+#[cfg(test)]
+mod type_modules;
+mod visibility;
+pub(super) use aggregate::{generated, generated_v2};
+#[cfg(test)]
 pub(super) use ordinary_package::{bound, source};

@@ -53,6 +53,14 @@ pub(in crate::semantic::render::typescript) fn profile<'a>(
                 type_ref(tokens, &input.namespaces, owner)?;
             }
             StorageIr::Range { .. } => type_ref(tokens, &input.namespaces, owner)?,
+            StorageIr::Codec { value, profile } => {
+                qualified(tokens, input.namespaces.runtime, "CodecValueTypeV1", owner)?;
+                tokens.syntax("<", owner)?;
+                let child = native_types::find(*value, input.types, owner)?;
+                tokens.identifier(child.name, owner)?;
+                native_types::codec_profile_argument(tokens, profile, owner)?;
+                tokens.syntax(">", owner)?;
+            }
             _ => return owner.reject(mismatch()),
         }
         tokens.syntax(";", owner)?;

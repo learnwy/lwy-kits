@@ -20,6 +20,7 @@ fn request_with_field(visibility: Visibility) -> TypeEmissionRequest {
                     declaration: frame(),
                     type_arguments: vec![],
                     const_arguments: vec![],
+                    argument_order: vec![],
                 },
                 fields: vec![RenderedField {
                     name: "flag".into(),

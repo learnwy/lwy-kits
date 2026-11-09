@@ -16,6 +16,26 @@ pub(in crate::semantic::render::typescript) fn generated<'a>(
     body: &'a GeneratedBodyPreInputsV1<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Emission<'a>, SourceTypeRenderErrorV1> {
+    generated_body(prepared, context, super::body::Body::V1(body), owner)
+}
+pub(in crate::semantic::render::typescript) fn generated_v2<'a>(
+    prepared: &PreparedTargetBindingV1<'_>,
+    context: &TargetBindingPreContextV1<'a>,
+    body: &'a GeneratedBodyPreInputsV2<'a>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Emission<'a>, SourceTypeRenderErrorV1> {
+    let mut emission = generated_body(prepared, context, super::body::Body::V2(body), owner)?;
+    let (resource, imports) = super::codec_resource::prepare(body, &emission, owner)?;
+    emission.codec_runtime = Some(resource);
+    emission.codec_imports = imports;
+    Ok(emission)
+}
+pub(in crate::semantic::render::typescript) fn generated_body<'a>(
+    prepared: &PreparedTargetBindingV1<'_>,
+    context: &TargetBindingPreContextV1<'a>,
+    body: super::body::Body<'a, 'a>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Emission<'a>, SourceTypeRenderErrorV1> {
     let selected = prepared.read_with_work(owner)?;
     let options = TargetTypeAssemblyOptionsV1 {
         internal_hasher: context.internal_hasher,
@@ -39,7 +59,10 @@ pub(in crate::semantic::render::typescript) fn generated<'a>(
         },
         owner,
     )?;
-    draft.parts().1.codec_projections = codecs::projections(selected.types, owner)?;
+    // This finite schema graph is independently planned from the original request.
+    // Keep it outside the mutable output while the actual source is emitted; its
+    // nodes are flat ID edges, never recursively owned source/type trees.
+    let codec_projections = codecs::projections(selected.types, owner)?;
     imports::helper_imports(
         context.structural,
         context.resource_inputs,
@@ -53,27 +76,36 @@ pub(in crate::semantic::render::typescript) fn generated<'a>(
         prepared,
         context,
         body,
-        &ir,
-        &graph_names,
-        &native,
+        factories::FactoryGraph {
+            ir: &ir,
+            graph: &graph_names,
+            native_members: &native,
+            codec_projections: &codec_projections,
+        },
         &mut draft,
         owner,
     )?;
+    draft.parts().1.codec_projections = codec_projections;
     associations::generated(&factories, &mut draft, owner)?;
     associations::operation_links(&mut draft, owner)?;
     for file in artifacts::binding_resources(prepared, owner)? {
         collect::append(&mut draft.parts().0.rendered.files, [file], 1, owner)?;
     }
-    let origin = body.factories[0].origin;
+    let origin = body.factories()[0].origin;
     index::emit(body, context.structural, &mut draft, owner)?;
     fragments::emit(context.structural, &mut draft, origin, owner)?;
     let (types, projection) = draft.parts();
     let output = OutputOwner::retain(types, projection, owner)?;
+    let codec_functions = std::mem::take(&mut draft.codec_functions);
     drop(draft);
     owner.poll()?;
     Ok(Emission {
         output,
+        codec_runtime: None,
+        codec_imports: vec![],
+        #[cfg(test)]
         bindings: vec![],
         factories,
+        codec_functions,
     })
 }

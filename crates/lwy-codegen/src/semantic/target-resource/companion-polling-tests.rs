@@ -60,6 +60,7 @@ fn api() -> RangeModuleApiV1 {
                 },
                 type_arguments: vec![TypeId(2)],
                 const_arguments: vec![],
+                argument_order: vec![crate::semantic::graph::NominalArgumentV1::Type],
             },
             protocol: revision(),
             operations: vec![],

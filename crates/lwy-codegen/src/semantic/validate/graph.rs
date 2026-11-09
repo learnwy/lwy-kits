@@ -26,11 +26,23 @@ pub(super) fn validate<'a>(
         if let Some(i) = node.shape.identity() {
             budget.charge(i.type_arguments.len())?;
             budget.charge(i.const_arguments.len())?;
+            budget.charge(i.argument_order.len())?;
+            require(
+                nominal_arguments_valid(
+                    &i.argument_order,
+                    i.type_arguments.len(),
+                    i.const_arguments.len(),
+                ),
+                ValidationIssue::Specialization,
+            )?;
             require(symbol(&i.declaration), ValidationIssue::Identity)?;
             require(identities.insert(i), ValidationIssue::Specialization)?;
-            let arity = (i.type_arguments.len(), i.const_arguments.len());
-            if let Some(prior) = arities.insert(&i.declaration, arity) {
-                require(prior == arity, ValidationIssue::Specialization)?;
+            if let Some(prior) = arities.insert(&i.declaration, &i.argument_order) {
+                budget.charge(prior.len())?;
+                require(
+                    same_nominal_formals(prior, &i.argument_order),
+                    ValidationIssue::Specialization,
+                )?;
             }
             let kind = match node.shape {
                 TypeShape::Record { .. } => DeclarationKind::Record,

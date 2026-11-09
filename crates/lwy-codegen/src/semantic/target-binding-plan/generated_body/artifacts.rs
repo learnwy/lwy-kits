@@ -4,7 +4,7 @@ use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{request::*, symbol::*, target_resource::*, target_types::*};
 use TargetResourceReadErrorV1 as R;
 
-pub(super) fn revision(
+pub(in crate::semantic::target_binding_plan) fn revision(
     value: &crate::semantic::graph::Revision,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
@@ -26,7 +26,7 @@ pub(super) fn revision(
     Ok(())
 }
 
-pub(super) fn declaration(
+pub(in crate::semantic::target_binding_plan) fn declaration(
     value: &GeneratedBodyDeclarationV1,
     inputs: &TargetBindingInputsV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -119,7 +119,7 @@ fn utf8(bytes: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
     }
     Ok(())
 }
-pub(super) fn member(
+pub(in crate::semantic::target_binding_plan) fn member(
     path: &[String],
     limits: super::super::BindingNameLimitsV1,
     k: &mut Kernel<'_, '_>,
@@ -143,14 +143,14 @@ pub(super) fn member(
     }
     Ok(())
 }
-pub(super) fn same_namespace(
+pub(in crate::semantic::target_binding_plan) fn same_namespace(
     a: &TargetSymbol,
     b: &TargetSymbol,
     k: &mut Kernel<'_, '_>,
 ) -> Result<bool, E> {
     same_parts(a, &b.package, &b.module, &b.name, k)
 }
-pub(super) fn same_parts(
+pub(in crate::semantic::target_binding_plan) fn same_parts(
     a: &TargetSymbol,
     package: &NativePackageRef,
     module: &[String],
@@ -180,7 +180,7 @@ pub(super) fn same_parts(
     }
     Ok(true)
 }
-pub(super) fn namespace(
+pub(in crate::semantic::target_binding_plan) fn namespace(
     value: &GeneratedBodyDeclarationV1,
     inputs: &TargetBindingInputsV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -237,7 +237,11 @@ pub(super) fn namespace(
     }
     Ok(())
 }
-pub(super) fn same_member(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result<bool, E> {
+pub(in crate::semantic::target_binding_plan) fn same_member(
+    a: &[String],
+    b: &[String],
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
     if a.len() != b.len() {
         return Ok(false);
     }

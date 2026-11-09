@@ -30,7 +30,13 @@ pub enum DeclarationFiniteKindV1 {
     SlotCancel,
 }
 /// Total classification; source signatures remain exclusive to declarations.
+// Remove when a compatible compact or approved versioned row preserves Wire, minor,
+// checked A77 facts, original Work, borrowed reads and fallible cleanup.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "The inline public A77 template preserves the existing guarded row ownership."
+)]
 pub enum LeafDispositionKindV1 {
     /// No concrete operation may select this row.
     IdentityOnly(IdentityReasonV1),
@@ -49,6 +55,17 @@ pub enum LeafDispositionKindV1 {
         signature: DeclSignature,
         /// Exact finite relation.
         kind: DeclarationFiniteKindV1,
+    },
+    /// Distinct catalogue declaration and checked intrinsic implementations (A77).
+    AssociatedDeclarationTemplate {
+        /// Exact independently accepted A77 revision.
+        association_contract: Revision,
+        /// Actual catalogue-facing declaration, never aliased to an intrinsic.
+        public: BindingSourceTemplateV1,
+        /// Existing finite rule, or ordinary semantics.
+        finite: Option<DeclarationFiniteKindV1>,
+        /// Distinct implementations in canonical full-symbol Wire order.
+        implementations: Vec<BindingImplementationAssociationV1>,
     },
     /// Signature-free syntax with precisely its admitted rules.
     SyntaxTemplate {
@@ -119,7 +136,7 @@ pub struct TargetBindingPlanV1 {
     pub schema: String,
     /// Must be one.
     pub major: u32,
-    /// Must be zero.
+    /// One exactly for a checked associated-declaration index; otherwise zero.
     pub minor: u32,
     /// Exact independently accepted target-binding revision.
     pub contract: Revision,

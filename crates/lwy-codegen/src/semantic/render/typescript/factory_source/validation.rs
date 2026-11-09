@@ -22,16 +22,21 @@ pub(super) fn check(
             let FactoryEntryBasis::TypeOperation(operation) = entry.basis else {
                 return owner.reject(rejected(E::ProjectionMismatch));
             };
-            let [helper] = entry.adapters.helpers else {
-                return owner.reject(rejected(E::HelperMismatch));
-            };
+            let helper = entry.adapters.direct_helper()?;
             if let super::super::native_members::NativeRecipe::Hash { registration, .. } =
                 plan.recipe
             {
                 owner.with_wire(
                     owner.request(),
                     |k| {
-                        if k.equal(registration, entry.adapters.wrapper.binding)? {
+                        if k.equal(
+                            registration,
+                            entry
+                                .adapters
+                                .direct_wrapper()
+                                .map_err(|_| E::HelperMismatch)?
+                                .binding,
+                        )? {
                             Ok(())
                         } else {
                             Err(E::HelperMismatch)
@@ -42,10 +47,10 @@ pub(super) fn check(
             }
             super::super::native_members::check_representations(
                 plan,
-                entry.adapters.wrapper,
+                entry.adapters.direct_wrapper()?,
                 owner,
             )?;
-            super::super::native_members::check_representations(plan, *helper, owner)?;
+            super::super::native_members::check_representations(plan, helper, owner)?;
             owner.with_wire(
                 owner.request(),
                 |k| {
@@ -69,7 +74,8 @@ pub(super) fn check(
             super::unit::constructor(operation, input, owner)?;
         }
         let parameters = match entry.basis {
-            FactoryEntryBasis::TypeOperation(operation) => {
+            FactoryEntryBasis::TypeOperation(operation)
+            | FactoryEntryBasis::CodecOperation(operation, _) => {
                 operation.signature.parameters.as_slice()
             }
             FactoryEntryBasis::Binding { operation, .. } => operation.parameters,
@@ -190,7 +196,10 @@ pub(super) fn check(
                 } else {
                     1
                 };
-                if entry.adapters.helpers.len() != helper_count {
+                if match entry.adapters {
+                    EmittedPorts::Direct { helpers, .. } => helpers.len() != helper_count,
+                    EmittedPorts::V2 { helpers, .. } => helpers.len() != helper_count,
+                } {
                     return Err(E::HelperMismatch);
                 }
                 k.ident(entry.member)?;
@@ -210,7 +219,8 @@ pub(super) fn check(
                         }
                         &compiler.target.package
                     }
-                    FactoryEntryBasis::TypeOperation(operation) => {
+                    FactoryEntryBasis::TypeOperation(operation)
+                    | FactoryEntryBasis::CodecOperation(operation, _) => {
                         if !k.equal(&operation.target.artifact, input.path)? {
                             return Err(E::SymbolMismatch);
                         }
@@ -228,7 +238,8 @@ pub(super) fn check(
                     FactoryEntryBasis::Binding { compiler, .. } => {
                         (&compiler.target.module, &compiler.target.name)
                     }
-                    FactoryEntryBasis::TypeOperation(operation) => {
+                    FactoryEntryBasis::TypeOperation(operation)
+                    | FactoryEntryBasis::CodecOperation(operation, _) => {
                         (&operation.target.module, &operation.target.name)
                     }
                 };

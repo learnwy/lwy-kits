@@ -56,7 +56,7 @@ fn type_declaration(
 ) -> Result<(), E> {
     let r = &inputs.view;
     let d = k
-        .find(&r.declarations, symbol, |d| &d.symbol)?
+        .find(r.declarations, symbol, |d| &d.symbol)?
         .ok_or(R::MissingReference)?;
     if !matches!(d.body, DeclarationBodyV1::Type { .. }) {
         return Err(E::SignatureMismatch);
@@ -138,27 +138,31 @@ fn compare<'a>(
                             return Err(E::SignatureMismatch);
                         }
                     }
-                    Kind::Nominal(declaration, consts) => {
-                        if !k.equal(symbol, declaration)? {
+                    Kind::Nominal(declaration, consts, order) => {
+                        if !k.equal(symbol, declaration)? || args.len() != order.len() {
                             return Err(E::SignatureMismatch);
                         }
                         let (mut ti, mut ci) = (0, 0);
-                        for arg in args {
+                        for (arg, slot) in args.iter().zip(order) {
                             k.unit()?;
-                            match arg {
-                                DeclArgument::Type(ty) => {
+                            match (arg, slot) {
+                                (DeclArgument::Type(ty), NominalArgumentV1::Type) => {
                                     tasks.push((
                                         ty,
                                         *actual.args.get(ti).ok_or(E::SignatureMismatch)?,
                                     ));
                                     ti += 1;
                                 }
-                                DeclArgument::Length(n) => {
+                                (DeclArgument::Length(n), NominalArgumentV1::Length) => {
                                     if consts.get(ci) != Some(n) {
                                         return Err(E::SignatureMismatch);
                                     }
                                     ci += 1;
                                 }
+                                (
+                                    DeclArgument::CodecProfile(actual),
+                                    NominalArgumentV1::Codec(expected),
+                                ) if actual == expected => {}
                                 _ => return Err(E::SignatureMismatch),
                             }
                         }

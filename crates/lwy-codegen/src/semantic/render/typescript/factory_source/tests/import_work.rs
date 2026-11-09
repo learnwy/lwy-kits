@@ -28,7 +28,7 @@ fn ordinary_import_filter_observes_remaining_budget_and_sticky_cancellation() {
         for _ in 0..32 {
             plans.push(NativeMemberPlan {
                 receiver: TypeId(1),
-                helper: input.entries[0].adapters.helpers[0].binding,
+                helper: input.entries[0].adapters.direct().unwrap().helpers[0].binding,
                 recipe: NativeRecipe::Compare {
                     order: ReferencePlan::Graph(TypeId(1)),
                 },

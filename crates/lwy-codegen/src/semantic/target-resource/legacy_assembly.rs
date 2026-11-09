@@ -10,6 +10,8 @@ pub(super) fn publish(retained: RetainedAssembly) -> Result<SourceTargetTypesV1,
     let RetainedAssembly {
         files,
         mut resource,
+        codec_runtime: _,
+        owned: _,
     } = retained;
     let data = resource.data.take().ok_or(E::Encoding)?;
     let TargetTypeResourceV1 {

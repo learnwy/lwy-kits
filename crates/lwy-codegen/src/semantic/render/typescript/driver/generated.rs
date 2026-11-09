@@ -74,6 +74,41 @@ pub fn render_typescript_source_types_generated_bound_with_work_v1(
     run::source_bound(request, options.bound, validation, options.body, owner)
         .map(TargetBoundTypesV1::into_source)
 }
+
+/// Compose provisional owned expectation data under the same attempt before publication.
+/// The callback must retain no borrowed preparation, source guard, Work or run-local owner.
+/// Its independent owner must keep rollback reachable if a later target poll stops.
+/// Returned data is not a Source issuer or loaded-code proof.
+pub fn render_typescript_source_types_generated_bound_with_expectation_v1<'a, T, E>(
+    request: &'a TypeEmissionRequest,
+    options: &'a SourceTargetGeneratedBoundRenderOptionsV1<'a>,
+    validation: &'a RenderValidationContext,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+    compose: impl FnOnce(
+        &PreparedTargetBindingV1<'_>,
+        &PreparedTargetTypesV1,
+        &FinalizedTargetBoundTypesV1,
+        &[CodecProgramFunctionSpanV1],
+        &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<T, E>,
+) -> Result<(SourceTargetBoundTypesV1, T), SourceExpectationErrorV1<E>> {
+    owner.check(request, Some(&options.bound.source.control))?;
+    super::super::attempt::check_source_attempt(
+        request,
+        options.bound,
+        super::super::attempt::SourceRoute::Ordinary,
+        owner,
+    )?;
+    let (output, expected) = run::source_bound_with_expectation(
+        request,
+        options.bound,
+        validation,
+        options.body,
+        owner,
+        compose,
+    )?;
+    Ok((output.into_source(), expected))
+}
 /// Begin an executable source Range attempt with its exact authenticated owner.
 pub fn render_typescript_source_range_types_generated_bound_v1(
     range: &SourceValidatedRangeRequestV1<'_>,

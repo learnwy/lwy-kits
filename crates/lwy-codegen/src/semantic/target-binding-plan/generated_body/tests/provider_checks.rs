@@ -151,7 +151,8 @@ fn binding_identity_keeps_the_full_canonical_key_leaf_and_each_role() {
         .with_wire(
             &request,
             |k| {
-                assert!(compare::entry(expected, expected, k)?);
+                let owned = super::super::owned::values::Entry::copy(expected, k)?;
+                assert!(compare::entry(expected, owned.view(), k)?);
                 let other = GeneratedBodyEntryV1::Binding {
                     leaf: "fixture/call",
                     key: &key,
@@ -177,6 +178,42 @@ fn binding_identity_keeps_the_full_canonical_key_leaf_and_each_role() {
             super::super::super::error::rejected,
         )
         .unwrap();
+
+    for budget in [0, 1] {
+        let mut owner = SourceTargetWorkV1::new(&request, &control, None).unwrap();
+        owner.tighten_steps(owner.performed() + budget).unwrap();
+        let empty_leaf = GeneratedBodyEntryV1::Binding {
+            leaf: "",
+            key: &key,
+            role: BindingRoleKindV1::Call,
+        };
+        use crate::semantic::cleanup_observer as observer;
+        observer::reset();
+        let observation = observer::begin();
+        owner
+            .with_wire(
+                &request,
+                |k| {
+                    k.begin_limit_capture("binding-slot");
+                    let result = super::super::owned::values::Entry::copy(empty_leaf, k);
+                    assert!(matches!(
+                        result,
+                        Err(TargetBindingReadErrorV1::Resource(
+                            TargetResourceReadErrorV1::Limit
+                        ))
+                    ));
+                    if budget == 0 {
+                        let (_, bound, _) = k.take_limit_capture();
+                        assert_eq!(bound, Some(("steps", 1, 0)));
+                    }
+                    Ok::<_, TargetBindingReadErrorV1>(())
+                },
+                super::super::super::error::rejected,
+            )
+            .unwrap();
+        drop(observation);
+        assert_eq!(observer::live_delta(), 0);
+    }
 }
 
 #[test]

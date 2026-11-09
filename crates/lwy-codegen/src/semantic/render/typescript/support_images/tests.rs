@@ -29,6 +29,7 @@ fn library_nominal_reuses_only_the_same_prepared_graph_owner() {
             declaration: declaration.clone(),
             type_arguments: vec![],
             const_arguments: vec![],
+            argument_order: vec![],
         };
         request.graph.nodes = vec![
             TypeNode {
@@ -94,6 +95,7 @@ fn library_nominal_reuses_only_the_same_prepared_graph_owner() {
                         declaration: source,
                         type_arguments: vec![],
                         const_arguments: vec![],
+                        argument_order: vec![],
                     },
                     fields: vec![ProjectedFieldV1 {
                         name: "flag".into(),

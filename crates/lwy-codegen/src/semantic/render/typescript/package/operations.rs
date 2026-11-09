@@ -11,33 +11,75 @@ use crate::semantic::{
 };
 
 pub(super) fn generated<'a>(
-    body: &GeneratedBodyPreInputsV1<'_>,
+    body: super::body::Body<'_, '_>,
     options: &TargetRenderOptionsV1,
     draft: &mut Draft,
     native_inputs: NativeMemberInputs<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<NativeMemberPlan<'a>>, SourceTypeRenderErrorV1> {
     let request = owner.request();
-    draft.parts().0.api.operations = reserve(body.definitions.len(), owner)?;
-    let mut native = reserve(body.definitions.len(), owner)?;
-    for definition in body.definitions {
+    draft.parts().0.api.operations = reserve(body.len(), owner)?;
+    draft.codec_requests = reserve(body.len(), owner)?;
+    let mut native = reserve(body.len(), owner)?;
+    for definition in body.definitions() {
         owner.unit()?;
-        let GeneratedBodyEntryV1::TypeOperation {
-            type_id,
-            role,
-            member,
-        } = definition.entry
-        else {
-            continue;
+        let (type_id, role, requested_member, codec_index) = match definition.entry {
+            GeneratedBodyEntryV1::TypeOperation {
+                type_id,
+                role,
+                member,
+            } => (type_id, role, member, None),
+            GeneratedBodyEntryV1::CodecOperation {
+                type_id,
+                role,
+                identity,
+            } => {
+                if !role.is_codec() {
+                    return owner.reject(rejected(E::ProjectionMismatch));
+                }
+                let index = owner.with_wire(
+                    request,
+                    |k| {
+                        let mut found = None;
+                        for (index, codec) in request.codecs.iter().enumerate() {
+                            k.unit()?;
+                            if codec.root == type_id && k.equal(&codec.identity, identity)? {
+                                if found.is_some() {
+                                    return Err(E::DuplicateKey);
+                                }
+                                found = Some(index);
+                            }
+                        }
+                        found.ok_or(E::MissingReference)
+                    },
+                    rejected,
+                )?;
+                (type_id, role, None, Some(index))
+            }
+            GeneratedBodyEntryV1::Binding { .. } => continue,
         };
+        let codec_member = if codec_index.is_some() && role != ValueOperationRoleV1::CodecValue {
+            Some(owner.with_wire(
+                request,
+                |k| {
+                    super::super::names::indexed(
+                        "codec_",
+                        codec_index.ok_or(E::MissingReference)?,
+                        k,
+                    )
+                },
+                rejected,
+            )?)
+        } else {
+            None
+        };
+        let member = requested_member.or(codec_member.as_deref());
         // The expected definition signature never supplies the actual ABI. The
         // selected public helper's typed projection is independently admitted.
         let planned = native_members::derive(native_inputs, type_id, role, member, owner)?;
         let constant;
         let signature = if let Some(plan) = &planned {
-            let [helper] = definition.helpers else {
-                return owner.reject(rejected(E::HelperMismatch));
-            };
+            let helper = definition.ports.direct_helper()?;
             let GeneratedBodySignatureV1::TypeOperation(expected) = definition.signature else {
                 return owner.reject(rejected(E::ProjectionMismatch));
             };
@@ -57,12 +99,12 @@ pub(super) fn generated<'a>(
                 },
                 rejected,
             )?;
-            native_members::check_representations(plan, definition.wrapper, owner)?;
-            native_members::check_representations(plan, *helper, owner)?;
+            native_members::check_representations(plan, definition.ports.direct_wrapper()?, owner)?;
+            native_members::check_representations(plan, helper, owner)?;
             plan.signature.read()
         } else {
-            match definition.helpers {
-                [] => {
+            match definition.ports.len() {
+                0 => {
                     let unit = owner.with_wire(request, |k| {
                     let node = k.find(&request.graph.nodes, &type_id, |node| &node.id)?.ok_or(E::MissingReference)?;
                     Ok(role == ValueOperationRoleV1::Make && member.is_none() &&
@@ -80,8 +122,9 @@ pub(super) fn generated<'a>(
                     };
                     &constant
                 }
-                [helper] => {
-                    let GeneratedBodySignatureV1::TypeOperation(signature) = helper.signature
+                1 => {
+                    let GeneratedBodySignatureV1::TypeOperation(signature) =
+                        definition.ports.signature()?
                     else {
                         return owner.reject(rejected(E::ProjectionMismatch));
                     };
@@ -142,6 +185,10 @@ pub(super) fn generated<'a>(
             },
             rejected,
         )?;
+        draft.codec_requests.push(codec_index);
+        if role == ValueOperationRoleV1::CodecValue {
+            draft.parts().0.api.minor = 1;
+        }
         if let Some(plan) = planned {
             native.push(plan);
         }

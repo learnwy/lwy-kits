@@ -11,7 +11,7 @@ pub(super) fn prepared_value(
         GeneratedBodyValueV1::BindingParameter(value) => match value {
             BindingParameterV1::Source { r#type, .. } => Some(r#type),
             BindingParameterV1::Activation { frame, result, .. } => {
-                if k.find(&semantic.view.layouts, frame, |f| &f.symbol)?
+                if k.find(semantic.view.layouts, frame, |f| &f.symbol)?
                     .is_none()
                 {
                     return Err(R::MissingReference.into());

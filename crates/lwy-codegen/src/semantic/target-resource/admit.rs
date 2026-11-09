@@ -11,23 +11,23 @@ impl RenderControlProbeV1 for Continue {
 }
 pub(super) const PATH: &str = "lwy.target-type-resource.v1.json";
 pub(super) const MEDIA: &str = "application/vnd.lwy.target-type-resource+json";
-fn limits(limits: &RenderLimits) -> Result<(), E> {
-    if limits.type_nodes == 0
-        || limits.artifact_files == 0
-        || limits.artifact_bytes == 0
-        || limits.steps == 0
-    {
-        Err(E::Limit)
-    } else {
-        Ok(())
-    }
-}
+mod minor;
+mod validate;
+pub(super) use minor::limits as validate_limits;
+use minor::{expected_minor, limits};
 pub(super) fn decode(
     bytes: &[u8],
     limits: RenderLimits,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<ResolvedTargetTypeResourceV1, E> {
-    let document = wire_parse::parse(bytes, work)?;
+    decode_document(wire_parse::parse(bytes, work)?, limits, work)
+}
+
+fn decode_document(
+    document: wire_parse::Document,
+    limits: RenderLimits,
+    work: &mut RenderWorkV1<'_>,
+) -> Result<ResolvedTargetTypeResourceV1, E> {
     let mut reader = Reader::new(document, work)?;
     let resource = reader.decode::<TargetTypeResourceV1>()?;
     let cleanup = reader.take_cleanup();
@@ -48,78 +48,24 @@ pub(super) fn validate(
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    {
-        let resource = owner.data.as_ref().ok_or(E::Encoding)?;
-        if resource.schema != "lwy.target-type-resource"
-            || resource.major != 1
-            || resource.minor != if internal_hasher.is_some() { 1 } else { 0 }
-        {
-            return Err(E::Encoding);
-        }
-        limits(&resource.request.limits)?;
-        owner.limits.type_nodes = owner
-            .limits
-            .type_nodes
-            .min(resource.request.limits.type_nodes);
-        owner.limits.artifact_files = owner
-            .limits
-            .artifact_files
-            .min(resource.request.limits.artifact_files);
-        owner.limits.artifact_bytes = owner
-            .limits
-            .artifact_bytes
-            .min(resource.request.limits.artifact_bytes);
-        owner.limits.steps = owner.limits.steps.min(resource.request.limits.steps);
-        k.work
-            .tighten_steps(owner.limits.steps)
-            .map_err(|_| E::Limit)?;
-        k.bytes = owner.limits.artifact_bytes;
-        let mut total = resource_bytes;
-        for artifact in &resource.artifacts {
-            k.unit()?;
-            total = total.checked_add(artifact.bytes).ok_or(E::Limit)?;
-        }
-        if total > owner.limits.artifact_bytes
-            || resource.artifacts.len().checked_add(1).ok_or(E::Limit)?
-                > owner.limits.artifact_files as usize
-            || resource.definitions.len() as u64 > owner.limits.type_nodes
-        {
-            return Err(E::Limit);
-        }
-        super::provenance::validate(resource, k)?;
-    }
-    k.work.poll().map_err(|_| E::Limit)?;
-    let resource = owner.data.as_ref().ok_or(E::Encoding)?;
-    let admitted = super::internal_hasher::admit(
-        &resource.request,
-        &resource.declarations,
-        &resource.binding,
-        None,
+    validate::inner(owner, bundle, resource_bytes, internal_hasher, None, k)
+}
+pub(super) fn validate_codec(
+    owner: &mut ResolvedTargetTypeResourceV1,
+    bundle: &super::artifact_source::ArtifactSource<'_>,
+    resource_bytes: u64,
+    internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
+    codec: &CodecRuntimeResourceV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    validate::inner(
+        owner,
+        bundle,
+        resource_bytes,
         internal_hasher,
-        None,
+        Some(codec),
         k,
-    )?;
-    super::internal_hasher::bodies(&resource.definitions, &admitted, k)?;
-    super::definitions::validate(owner, k)?;
-    let resource = owner.data.as_ref().ok_or(E::Encoding)?;
-    k.work.poll().map_err(|_| E::Limit)?;
-    super::declarations::validate(resource, k)?;
-    k.work.poll().map_err(|_| E::Limit)?;
-    super::artifacts::validate(resource, bundle, k)?;
-    k.work.poll().map_err(|_| E::Limit)?;
-    super::helpers::validate(resource, k)?;
-    k.work.poll().map_err(|_| E::Limit)?;
-    super::codecs::validate(resource, k)?;
-    k.work.poll().map_err(|_| E::Limit)?;
-    owner.range = super::ranges::companion(resource, bundle, k)?;
-    super::joins::validate(resource, owner.range.as_ref(), k)?;
-    super::internal_hasher::api(resource, &admitted, k)?;
-    if let Some(input) = internal_hasher {
-        super::internal_hasher::imports(resource, input, k)?;
-    }
-    owner.binding_key = k.key(&resource.binding)?;
-    k.work.poll().map_err(|_| E::Limit)?;
-    Ok(())
+    )
 }
 pub(super) fn read_with_work(
     bytes: &[u8],
@@ -166,7 +112,7 @@ pub(super) fn read_with_internal_hasher_work(
         let resource = owner.data.as_ref().ok_or(E::Encoding)?;
         if resource.schema != "lwy.target-type-resource"
             || resource.major != 1
-            || resource.minor != if internal_hasher.is_some() { 1 } else { 0 }
+            || resource.minor != expected_minor(&resource.api, internal_hasher.is_some(), &mut k)?
         {
             return Err(E::Encoding);
         }
@@ -250,6 +196,7 @@ pub(super) fn encode_validated_with_internal_hasher_work(
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<ValidatedEncoding, E> {
+    work.resource_stage("resource_metadata");
     limits(&request.limits)?;
     let mut k = Kernel {
         work,
@@ -286,7 +233,13 @@ pub(super) fn encode_validated_with_internal_hasher_work(
             minor = 1;
         }
     }
-    let bytes = wire_write::encode_record(
+    if expected_minor(&types.api, minor == 1, &mut k)? == 2 {
+        minor = 2;
+    }
+    k.work.resource_stage("decode_record");
+    // The closed Writer supplies the draft syntax directly to the typed tape.
+    // Keep the strict Reader and the same control boundary before decoding.
+    let document = super::wire_materialize::materialize_record(
         &[
             ("schema", &schema),
             ("major", &major),
@@ -313,9 +266,13 @@ pub(super) fn encode_validated_with_internal_hasher_work(
         k.bytes,
         k.work,
     )?;
-    let mut owner = decode(&bytes, request.limits.clone(), k.work)?;
+    k.poll()?;
+    let mut owner = decode_document(document, request.limits.clone(), k.work)?;
+    k.work.resource_stage("canonicalize_record");
     canonicalize(owner.data.as_mut().ok_or(E::Encoding)?, &mut k)?;
+    k.work.resource_stage("encode_canonical");
     let bytes = wire_write::encode(owner.data.as_ref().ok_or(E::Encoding)?, k.bytes, k.work)?;
+    k.work.resource_stage("validate_resource");
     validate(
         &mut owner,
         &super::artifact_source::ArtifactSource::Owned(&types.rendered.files),
@@ -323,6 +280,7 @@ pub(super) fn encode_validated_with_internal_hasher_work(
         internal_hasher,
         &mut k,
     )?;
+    k.work.resource_stage("digest_resource");
     let content = render_digest_v1(&bytes, k.work).map_err(|_| E::Limit)?;
     let mut origin_ids = Vec::new();
     origin_ids
@@ -345,7 +303,10 @@ pub(super) fn encode_validated_with_internal_hasher_work(
         owner,
     })
 }
-fn canonicalize(resource: &mut TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(super) fn canonicalize(
+    resource: &mut TargetTypeResourceV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     let nodes = &mut resource.request.graph.nodes;
     for index in 1..nodes.len() {
         let mut at = index;
@@ -373,7 +334,7 @@ fn canonicalize(resource: &mut TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> 
     k.sort(&mut resource.helper_requirements, |requirement| {
         &requirement.contract_id
     })?;
-    k.sort(&mut resource.binding.inputs, |input| input)?;
+    resource.binding.sort_input_rows(k)?;
     Ok(())
 }
 /// Encode real structural output with an explicit complete request-bound projection.

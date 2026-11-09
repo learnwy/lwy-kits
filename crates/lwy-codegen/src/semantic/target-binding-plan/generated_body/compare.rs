@@ -2,7 +2,7 @@ use super::super::TargetBindingReadErrorV1 as E;
 use super::*;
 use crate::semantic::target_resource::closed_wire::*;
 
-pub(super) fn entry(
+pub(in crate::semantic::target_binding_plan) fn entry(
     a: GeneratedBodyEntryV1<'_>,
     b: GeneratedBodyEntryV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -41,10 +41,22 @@ pub(super) fn entry(
                     _ => false,
                 }
         }
+        (
+            GeneratedBodyEntryV1::CodecOperation {
+                type_id: a,
+                role: ar,
+                identity: ai,
+            },
+            GeneratedBodyEntryV1::CodecOperation {
+                type_id: b,
+                role: br,
+                identity: bi,
+            },
+        ) => a == b && ar == br && k.equal(ai, bi)?,
         _ => false,
     })
 }
-pub(super) fn signature(
+pub(in crate::semantic::target_binding_plan) fn signature(
     a: GeneratedBodySignatureV1<'_>,
     b: GeneratedBodySignatureV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -60,7 +72,7 @@ pub(super) fn signature(
         _ => false,
     })
 }
-pub(super) fn value(
+pub(in crate::semantic::target_binding_plan) fn value(
     a: GeneratedBodyValueV1<'_>,
     b: GeneratedBodyValueV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -88,7 +100,7 @@ pub(super) fn value(
         _ => false,
     })
 }
-pub(super) fn representation(
+pub(in crate::semantic::target_binding_plan) fn representation(
     a: GeneratedBodyRepresentationInputV1<'_>,
     b: GeneratedBodyRepresentationInputV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -97,7 +109,7 @@ pub(super) fn representation(
         && k.equal(a.revision, b.revision)?
         && k.equal(a.binding, b.binding)?)
 }
-pub(super) fn adapter(
+pub(in crate::semantic::target_binding_plan) fn adapter(
     a: GeneratedBodyAdapterInputV1<'_>,
     b: GeneratedBodyAdapterInputV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -116,7 +128,7 @@ pub(super) fn adapter(
     }
     Ok(true)
 }
-pub(super) fn adapters(
+pub(in crate::semantic::target_binding_plan) fn adapters(
     a: &[GeneratedBodyAdapterInputV1<'_>],
     b: &[GeneratedBodyAdapterInputV1<'_>],
     k: &mut Kernel<'_, '_>,
@@ -132,7 +144,11 @@ pub(super) fn adapters(
     }
     Ok(true)
 }
-pub(super) fn path(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result<bool, E> {
+pub(in crate::semantic::target_binding_plan) fn path(
+    a: &[String],
+    b: &[String],
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
     if a.len() != b.len() {
         return Ok(false);
     }
@@ -143,7 +159,7 @@ pub(super) fn path(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result
     }
     Ok(true)
 }
-pub(super) fn declaration(
+pub(in crate::semantic::target_binding_plan) fn declaration(
     a: &GeneratedBodyDeclarationV1,
     b: &GeneratedBodyDeclarationV1,
     k: &mut Kernel<'_, '_>,
@@ -155,7 +171,7 @@ pub(super) fn declaration(
         && k.equal(&a.emitted, &b.emitted)?
         && k.equal(&a.span, &b.span)?)
 }
-pub(super) fn control(
+pub(in crate::semantic::target_binding_plan) fn control(
     a: Option<&super::super::BindingControlPlanV1>,
     b: Option<&super::super::BindingControlPlanV1>,
     k: &mut Kernel<'_, '_>,

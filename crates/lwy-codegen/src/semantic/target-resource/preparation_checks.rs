@@ -11,20 +11,29 @@ pub(super) fn validate(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let declarations = &closure.declarations;
-    super::declarations::validate_bodies(declarations, k)?;
+    let canonical = super::declarations::validate_bodies(declarations, k)?;
     super::declarations::native_exports(request, declarations, k)?;
-    super::declarations::validate_values(request, declarations, k)?;
-    super::declarations::validate_values(options.resource_inputs, declarations, k)?;
-    super::declarations::validate_values(&options.structural.layouts, declarations, k)?;
+    super::declarations::validate_values_canonical(request, canonical.view(), k)?;
+    super::declarations::validate_values_canonical(options.resource_inputs, canonical.view(), k)?;
+    super::declarations::validate_values_canonical(
+        &options.structural.layouts,
+        canonical.view(),
+        k,
+    )?;
     super::provenance::values(options.resource_inputs, k)?;
+    let origins = origin_index(request, k)?;
     for declaration in declarations {
         k.unit()?;
-        origin(request, declaration.origin, k)?;
+        indexed_origin(&origins, declaration.origin, k)?;
     }
     for contract in &request.helper_contracts {
         for symbol in &contract.symbols {
             k.unit()?;
-            super::declarations::signature(&symbol.signature, declarations, k)?;
+            super::declarations::helper_signature_canonical(
+                &symbol.signature,
+                canonical.view(),
+                k,
+            )?;
         }
     }
     let bytes = k.bytes;
@@ -115,6 +124,34 @@ fn opaque(
     }
     Ok(())
 }
+fn origin_index(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> Result<Vec<OriginId>, E> {
+    k.admit_items(request.origins.entries.len() as u64)?;
+    let mut ids = Vec::new();
+    ids.try_reserve_exact(request.origins.entries.len())
+        .map_err(|_| E::Limit)?;
+    for entry in &request.origins.entries {
+        k.unit()?;
+        ids.push(entry.id);
+    }
+    k.sort(&mut ids, |id| id)?;
+    Ok(ids)
+}
+fn indexed_origin(ids: &[OriginId], expected: OriginId, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    let expected = k.key(&expected)?;
+    let mut low = 0;
+    let mut high = ids.len();
+    while low < high {
+        k.unit()?;
+        let middle = low + (high - low) / 2;
+        let candidate = k.key(&ids[middle])?;
+        match k.compare_bytes(&candidate, &expected)? {
+            std::cmp::Ordering::Less => low = middle + 1,
+            std::cmp::Ordering::Greater => high = middle,
+            std::cmp::Ordering::Equal => return Ok(()),
+        }
+    }
+    Err(E::MissingReference)
+}
 fn origin(request: &TypeEmissionRequest, id: OriginId, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     k.find(&request.origins.entries, &id, |entry| &entry.id)?
         .ok_or(E::MissingReference)?;
@@ -198,4 +235,39 @@ pub(super) fn graph_opaque(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn task78_origin_index_preserves_exact_ids_and_limits() {
+    use crate::semantic::render_control::*;
+    let control = SourceRenderControlV1 {
+        probe: &super::admit::Continue,
+        max_work_between_polls: 1,
+    };
+    let mut request = super::preparation_test_support::request();
+    let sample = request.origins.entries[0].clone();
+    request.origins.entries = [u64::MAX, 2, 14, 0]
+        .into_iter()
+        .map(|id| {
+            let mut entry = sample.clone();
+            entry.id = OriginId(id);
+            entry
+        })
+        .collect();
+    let mut work = RenderWorkV1::new(control, 1_000_000).unwrap();
+    let mut k = Kernel {
+        work: &mut work,
+        bytes: 1_000_000,
+    };
+    let ids = origin_index(&request, &mut k).unwrap();
+    for entry in &request.origins.entries {
+        assert_eq!(indexed_origin(&ids, entry.id, &mut k), Ok(()));
+    }
+    assert_eq!(
+        indexed_origin(&ids, OriginId(140), &mut k),
+        Err(E::MissingReference)
+    );
+    k.tighten_steps(k.performed() + 1).unwrap();
+    assert_eq!(indexed_origin(&ids, OriginId(2), &mut k), Err(E::Limit));
 }

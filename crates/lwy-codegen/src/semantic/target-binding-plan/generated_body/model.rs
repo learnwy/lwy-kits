@@ -1,5 +1,6 @@
 //! Borrowed closed identities reuse the canonical owners without a new wire format.
 use super::super::*;
+use crate::semantic::codec_plan::CodecIdentity;
 use crate::semantic::{graph::*, request::*, symbol::*, target_types::*};
 
 /// Exact existing operation identity, borrowed without cloning recursive keys.
@@ -22,6 +23,15 @@ pub enum GeneratedBodyEntryV1<'a> {
         role: ValueOperationRoleV1,
         /// Existing optional member identity.
         member: Option<&'a str>,
+    },
+    /// A codec operation keyed by its original complete request identity.
+    CodecOperation {
+        /// Original codec root graph type.
+        type_id: TypeId,
+        /// Identity-bearing codec role.
+        role: ValueOperationRoleV1,
+        /// Full independently selected codec identity.
+        identity: &'a CodecIdentity,
     },
 }
 

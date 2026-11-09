@@ -76,6 +76,7 @@ pub(super) fn source_type<'a>(
             tokens.syntax(".type", owner)
         }
         StorageIr::Scalar(ScalarStorage::JsonRoot) => tokens.syntax(".types.json", owner),
+        StorageIr::Codec { .. } => tokens.syntax(".spec", owner),
         _ => Ok(()),
     }
 }

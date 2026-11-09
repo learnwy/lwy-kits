@@ -70,6 +70,7 @@ fn genuine_structural_range_imports_once_and_traverses_the_original_attachment()
                     declaration: wire,
                     type_arguments: vec![],
                     const_arguments: vec![],
+                    argument_order: vec![],
                 },
                 fields: [
                     ("first", 2),
@@ -107,6 +108,7 @@ fn genuine_structural_range_imports_once_and_traverses_the_original_attachment()
             declaration: range_symbol.clone(),
             type_arguments: vec![TypeId(2)],
             const_arguments: vec![],
+            argument_order: vec![crate::semantic::graph::NominalArgumentV1::Type],
         },
         wire: TypeId(5),
         to_wire: symbol("range_uint8_to_wire_v1", DeclarationKind::Function),

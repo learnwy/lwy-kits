@@ -39,7 +39,7 @@ pub(super) fn selected(
     }
     Ok(())
 }
-pub(super) fn prepared(
+pub(in crate::semantic::target_binding_plan) fn prepared(
     value: GeneratedBodyAdapterInputV1<'_>,
     approved: &[GeneratedBodyAdapterInputV1<'_>],
     contracts: &[crate::semantic::request::HelperContract],

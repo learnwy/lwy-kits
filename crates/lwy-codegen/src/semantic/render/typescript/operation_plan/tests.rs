@@ -141,6 +141,7 @@ fn optional_fields_use_real_presence_references_and_missing_support_rejects() {
                         declaration: declaration.clone(),
                         type_arguments: vec![],
                         const_arguments: vec![],
+                        argument_order: vec![],
                     },
                     fields: vec![RenderedField {
                         name: "flag".into(),

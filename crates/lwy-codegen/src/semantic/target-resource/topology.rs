@@ -105,7 +105,8 @@ pub(super) fn validate(nodes: &[TypeNode], k: &mut Kernel<'_, '_>) -> Result<(),
                 if let Some(second) = other.shape.identity() {
                     if k.equal(&identity.declaration, &second.declaration)?
                         && (!k.equal(&identity.type_arguments, &second.type_arguments)?
-                            || !k.equal(&identity.const_arguments, &second.const_arguments)?)
+                            || !k.equal(&identity.const_arguments, &second.const_arguments)?
+                            || !k.equal(&identity.argument_order, &second.argument_order)?)
                         && reaches(node.id, other.id, &index, k)?
                         && reaches(other.id, node.id, &index, k)?
                     {

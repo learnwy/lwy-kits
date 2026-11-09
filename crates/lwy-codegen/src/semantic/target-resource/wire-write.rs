@@ -34,6 +34,8 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
             return Err(E::Limit);
         };
         if length > self.limit {
+            self.work
+                .note_resource_bound("wire_bytes", length, self.limit);
             return Err(E::Limit);
         }
         if let Some(output) = &mut self.output {

@@ -1,4 +1,5 @@
 //! Real registered leaf factories. Every body calls its own scope-resolved port.
+use super::super::text::TypeScriptTokenV1;
 use super::super::{
     role_ir::*,
     role_text::{self, TypeName},
@@ -95,6 +96,10 @@ pub(super) fn imports<'a, 'f: 'a>(
         (input.imports.values_namespace, input.imports.values),
         (input.imports.standard_namespace, input.imports.standard),
     ] {
+        if package.public_entry == "@learnwy/app-core/runtime" {
+            tokens.push(TypeScriptTokenV1::CodecImport { namespace }, owner)?;
+            continue;
+        }
         tokens.syntax("import * as ", owner)?;
         tokens.identifier(namespace, owner)?;
         tokens.syntax(" from ", owner)?;

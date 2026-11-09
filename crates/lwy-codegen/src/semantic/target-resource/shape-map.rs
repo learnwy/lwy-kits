@@ -33,12 +33,23 @@ fn identity(
     map: &KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<ProjectedIdentityV1<DefinitionIdV1>, E> {
+    k.work
+        .admit_items(value.argument_order.len() as u64)
+        .map_err(|_| E::Limit)?;
+    if !crate::semantic::graph::nominal_arguments_valid(
+        &value.argument_order,
+        value.type_arguments.len(),
+        value.const_arguments.len(),
+    ) {
+        return Err(E::GraphInvalid);
+    }
     Ok(ProjectedIdentityV1 {
         declaration: k.copy(&value.declaration)?,
         type_arguments: vector(&value.type_arguments, k, |value, k| {
             reference(value, map, k)
         })?,
         const_arguments: k.copy(&value.const_arguments)?,
+        argument_order: k.copy(&value.argument_order)?,
     })
 }
 fn field(

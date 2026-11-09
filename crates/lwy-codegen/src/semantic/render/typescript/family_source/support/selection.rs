@@ -7,6 +7,42 @@ pub(super) fn select<'a>(
     input: &FamilyInput<'a>,
     w: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
+    if let SupportKind::CodecNative(kind) = image.kind {
+        let Some((member, _, _)) = super::super::super::support_images::codec_member(kind) else {
+            return w.reject(mismatch());
+        };
+        qualified(t, input.namespaces.values, "ok", w)?;
+        t.syntax("(lwyCodecSupport.value.", w)?;
+        t.identifier(member, w)?;
+        return t.syntax(")", w);
+    }
+    if let SupportKind::CodecHostResult { value, error } = image.kind {
+        t.push(
+            crate::semantic::render::typescript::text::TypeScriptTokenV1::CodecCall {
+                namespace: input.namespaces.runtime,
+                entry: None,
+                export: crate::semantic::target_resource::CodecRuntimeSignatureV1::HostResult,
+            },
+            w,
+        )?;
+        t.syntax("binder,", w)?;
+        representation(
+            t,
+            R::Supplied(value),
+            input,
+            RepresentationUse::SelectedResult,
+            w,
+        )?;
+        t.syntax(",", w)?;
+        representation(
+            t,
+            R::Supplied(error),
+            input,
+            RepresentationUse::SelectedResult,
+            w,
+        )?;
+        return t.syntax(")", w);
+    }
     match image.kind {
         SupportKind::OptionalResult { child, issuer } => {
             t.syntax("binder.", w)?;
@@ -47,6 +83,9 @@ pub(super) fn select<'a>(
             return t.syntax(")", w);
         }
         SupportKind::Stored => {}
+        SupportKind::CodecNative(_) | SupportKind::CodecHostResult { .. } => {
+            return w.reject(mismatch());
+        }
         _ => return w.reject(mismatch()),
     }
     match &image.definition.shape {

@@ -84,51 +84,6 @@ pub(super) fn prepare_binding<'a>(
     )
 }
 
-/// The generated wrapper borrows the very same source options. The existing
-/// S0 guard therefore sees the original control-containing object first.
-pub(super) fn generated_source_binding_context<'a>(
-    request: &'a TypeEmissionRequest,
-    options: &'a crate::semantic::target_binding_plan::SourceTargetGeneratedBoundRenderOptionsV1<
-        'a,
-    >,
-    validation: &'a crate::semantic::validate::RenderValidationContext,
-    route: SourceRoute<'_>,
-    owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<
-    crate::semantic::target_binding_plan::TargetBindingPreContextV1<'a>,
-    SourceTypeRenderErrorV1,
-> {
-    source_binding_context(request, options.bound, validation, route, owner)
-}
-
-/// Range composition takes its request/validation from the already attached
-/// original owner, after checking the original control and exact Range object.
-/// It never calls Range.read with a new meter or rebuilds an attachment.
-pub(super) fn generated_source_range_binding_context<'a, 'p>(
-    range: &'a SourceValidatedRangeRequestV1<'a>,
-    options: &'a crate::semantic::target_binding_plan::SourceTargetGeneratedBoundRenderOptionsV1<
-        'a,
-    >,
-    owner: &mut SourceTargetWorkV1<'a, 'p>,
-) -> Result<
-    crate::semantic::target_binding_plan::TargetBindingPreContextV1<'a>,
-    SourceTypeRenderErrorV1,
-> {
-    let request = owner.request();
-    owner.check(request, Some(&options.bound.source.control))?;
-    owner.check_source_range(range)?;
-    let Some(inputs) = owner.range_inputs()? else {
-        return owner.reject(mismatch());
-    };
-    source_binding_context(
-        request,
-        options.bound,
-        inputs.validation,
-        SourceRoute::Range(range),
-        owner,
-    )
-}
-
 /// S1 performs the supplied shared semantic checks under the original attempt.
 /// The renderer must next validate its original-graph operation obligations,
 /// before namespace reservation and any actual source emission.
@@ -144,5 +99,21 @@ pub(super) fn prepare_generated_binding<'a>(
     let prepared = prepare_binding(context, candidate, owner)?;
     prepared.validate_generated_pre_inputs_with_work_v1(body, owner)?;
     super::operation_obligations::check(context.request, body.definitions, owner)?;
+    Ok(prepared)
+}
+
+/// Prepare the distinct V2 ABI and its complete original operation obligations.
+pub(super) fn prepare_generated_binding_v2<'a>(
+    context: &'a crate::semantic::target_binding_plan::TargetBindingPreContextV1<'a>,
+    candidate: &crate::semantic::target_binding_plan::TargetBindingPlanV1,
+    body: &crate::semantic::target_binding_plan::GeneratedBodyPreInputsV2<'_>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<
+    crate::semantic::target_binding_plan::PreparedTargetBindingV1<'a>,
+    SourceTypeRenderErrorV1,
+> {
+    let prepared = prepare_binding(context, candidate, owner)?;
+    prepared.validate_generated_pre_inputs_with_work_v2(body, owner)?;
+    super::operation_obligations::check_v2(context.request, body.definitions, owner)?;
     Ok(prepared)
 }

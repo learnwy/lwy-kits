@@ -1,5 +1,5 @@
 //! Final association consumes only a real retained assembly and the same attempt.
-use super::*;
+use super::{owner::PreparedBindingPlan, *};
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{
     render_control::*, request::*, symbol::*, target_resource::*, target_types::*,
@@ -12,7 +12,7 @@ use TargetResourceReadErrorV1 as R;
 )]
 pub(super) fn finalize_inputs_with_work(
     request: &TypeEmissionRequest,
-    plan: &TargetBindingPlanV1,
+    plan: &PreparedBindingPlan<'_>,
     facts: &TargetBindingPreInputsV1<'_>,
     path: &str,
     identity: &WorkIdentity,
@@ -23,22 +23,64 @@ pub(super) fn finalize_inputs_with_work(
 ) -> Result<FinalizedTargetBoundTypesV1, SourceTypeRenderErrorV1> {
     owner.check_identity(identity)?;
     let view = assembly.read_with_work(owner)?;
+    let retained = plan.retained_for(assembly);
+    let facts = retained.map_or(facts, |plan| plan.facts());
     let inputs = facts.final_inputs(view, declarations);
-    // Compare actual indexed bytes to the prepared canonical plan before invoking
-    // the full existing final reader. This never rewrites a plan/resource digest.
-    let expected = encode_concrete_plan(request, plan, owner)?;
+    let admitted = if let Some(plan) = retained {
+        super::admit::read_retained_with_work(request, path, assembly, plan, &inputs, owner)?
+    } else {
+        read_distinct_with_work(request, plan.get(), path, assembly, &inputs, owner)?
+    };
+    let diagnostic = super::diagnostics::Context::default();
+    let identity = owner.bind_identity()?;
+    let view = assembly.read_with_work(owner)?;
+    owner.with_wire(
+        request,
+        |k| {
+            diagnostic.finalize(retained.is_some(), k, "binding_final_body", |k| {
+                let body_links = match body {
+                    Some(body) => {
+                        super::generated_body::admit(admitted.resolved.plan(), &inputs, body, k)?
+                    }
+                    None => Vec::new(),
+                };
+                diagnostic.stage(k, "binding_final_retention");
+                let mut output = if let Some(types) = assembly.share_output(k)? {
+                    TargetBoundTypesV1 {
+                        types: None,
+                        binding: k.copy(facts.binding)?,
+                        plan: admitted.resolved.with_output(types),
+                        cleanup: Cleanup::empty(),
+                        body_links: Vec::new(),
+                    }
+                } else {
+                    copy_output(view.types, facts.binding, admitted.resolved, k)?
+                };
+                output.body_links = body_links;
+                Ok(FinalizedTargetBoundTypesV1 { output, identity })
+            })
+        },
+        |error| diagnostic.rejected(error),
+    )
+}
+
+fn read_distinct_with_work(
+    request: &TypeEmissionRequest,
+    plan: &TargetBindingPlanV1,
+    path: &str,
+    assembly: &PreparedTargetTypesV1,
+    inputs: &TargetBindingInputsV1<'_>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<SourceTargetBindingPlanV1, SourceTypeRenderErrorV1> {
+    let expected = encode_target_binding_plan_with_work_v1(request, plan, owner)?;
     let view = assembly.read_with_work(owner)?;
     let actual = view.artifacts.get(path);
-    let artifact = owner.with_wire(
+    let (bytes, artifact) = owner.with_wire(
         request,
         |k| {
             k.path(path)?;
             let actual = actual.ok_or(R::Integrity)?;
-            if !k
-                .compare_bytes(&expected, actual)
-                .map_err(|_| R::Limit)?
-                .is_eq()
-            {
+            if !k.compare_bytes(&expected, actual)?.is_eq() {
                 return Err(TargetBindingReadErrorV1::Resource(R::Integrity));
             }
             let resource = view.resource.admitted_data();
@@ -46,38 +88,22 @@ pub(super) fn finalize_inputs_with_work(
             let artifact = k
                 .find(&resource.artifacts, &path, |a| &a.path)?
                 .ok_or(R::Integrity)?;
-            Ok(k.copy(artifact)?)
+            Ok((actual, k.copy(artifact)?))
         },
         super::error::rejected,
     )?;
-    let admitted = read_target_binding_plan_with_work_v1(
+    read_target_binding_plan_with_work_v1(
         request,
-        &expected,
+        bytes,
         &TargetBindingAdmissionV1 {
             artifact: &artifact,
             limits: &request.limits,
-            inputs: &inputs,
+            inputs,
         },
         owner,
-    )?;
-    let identity = owner.bind_identity()?;
-    let view = assembly.read_with_work(owner)?;
-    owner.with_wire(
-        request,
-        |k| {
-            let body_links = match body {
-                Some(body) => {
-                    super::generated_body::admit(admitted.resolved.plan(), &inputs, body, k)?
-                }
-                None => Vec::new(),
-            };
-            let mut output = copy_output(view.types, facts.binding, admitted.resolved, k)?;
-            output.body_links = body_links;
-            Ok(FinalizedTargetBoundTypesV1 { output, identity })
-        },
-        super::error::rejected,
     )
 }
+
 pub(super) fn copy_output(
     types: &TargetTypesV1,
     binding: &TargetRequestBindingV1,
@@ -89,23 +115,14 @@ pub(super) fn copy_output(
     let cleanup = Cleanup::new(capacity)?;
     let binding = k.copy(binding)?;
     let rendered = copy_rendered(&types.rendered, k)?;
-    let mut output = TargetBoundTypesV1 {
-        types: None,
+    let api = k.copy(&types.api)?;
+    Ok(TargetBoundTypesV1 {
+        types: Some(TargetTypesV1 { rendered, api }),
         binding,
         plan,
         cleanup,
         body_links: Vec::new(),
-    };
-    let api = k.copy(&types.api)?;
-    output.types = Some(TargetTypesV1 { rendered, api });
-    Ok(output)
-}
-fn encode_concrete_plan(
-    request: &TypeEmissionRequest,
-    plan: &TargetBindingPlanV1,
-    owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<Vec<u8>, SourceTypeRenderErrorV1> {
-    encode_target_binding_plan_with_work_v1(request, plan, owner)
+    })
 }
 fn copy_rendered(
     types: &RenderedTypes,

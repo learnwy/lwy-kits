@@ -180,21 +180,20 @@ pub(in crate::semantic) fn api(
                     .parameters
                     .get(1)
                     .is_some_and(|p| p.ownership == Ownership::Borrow)
+                && k.equal(&operation.signature.parameters[1].r#type, reference)?
             {
-                if k.equal(&operation.signature.parameters[1].r#type, reference)? {
-                    let link = resource
-                        .operation_links
-                        .get(index)
-                        .ok_or(E::MissingReference)?;
-                    let symbol = resource
-                        .symbol_bindings
-                        .get(link.symbol as usize)
-                        .ok_or(E::MissingReference)?;
-                    if !k.contains(&symbol.helpers, argument_issuer)? {
-                        return Err(E::HelperMismatch);
-                    }
-                    used = true;
+                let link = resource
+                    .operation_links
+                    .get(index)
+                    .ok_or(E::MissingReference)?;
+                let symbol = resource
+                    .symbol_bindings
+                    .get(link.symbol as usize)
+                    .ok_or(E::MissingReference)?;
+                if !k.contains(&symbol.helpers, argument_issuer)? {
+                    return Err(E::HelperMismatch);
                 }
+                used = true;
             }
         }
         if !used {

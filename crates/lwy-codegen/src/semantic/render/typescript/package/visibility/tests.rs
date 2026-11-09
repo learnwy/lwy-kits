@@ -10,6 +10,7 @@ fn nominal() -> ConcreteTypeIdentity {
         declaration: frame(),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     }
 }
 

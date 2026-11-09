@@ -54,6 +54,9 @@ impl<'w, 'p> Reader<'w, 'p> {
     ) -> Result<usize, E> {
         self.work.unit().map_err(|_| E::Limit)?;
         if self.slots.len() == self.slots.capacity() {
+            let capacity = self.slots.capacity() as u64;
+            self.work
+                .note_resource_bound("reader_slots", capacity + 1, capacity);
             return Err(E::Limit);
         }
         let slot = self.slots.len();

@@ -1,8 +1,7 @@
 //! All provisional recursive metadata owns a pre-admitted iterative cleanup reserve.
-use super::super::{
-    binding_batch::BindingDeclarations, generated_completion::FactoryEmission,
-    output_owner::OutputOwner,
-};
+#[cfg(test)]
+use super::super::binding_batch::BindingDeclarations;
+use super::super::{generated_completion::FactoryEmission, output_owner::OutputOwner};
 use crate::semantic::{
     target_resource::{closed_wire::*, *},
     target_types::*,
@@ -11,12 +10,19 @@ use crate::semantic::{
 
 pub(in crate::semantic::render::typescript) struct Emission<'a> {
     pub output: OutputOwner,
+    pub codec_runtime: Option<PreparedCodecRuntimeResourceV1>,
+    pub codec_imports: Vec<CodecRuntimeImportV1>,
+    #[cfg(test)]
     pub bindings: Vec<BindingDeclarations<'a>>,
     pub factories: Vec<FactoryEmission<'a>>,
+    pub codec_functions: Vec<crate::semantic::target_binding_plan::CodecProgramFunctionSpanV1>,
 }
 pub(super) struct Draft {
     pub output: super::output::TypeDraft,
     pub projection: Option<TargetResourceProjectionV1>,
+    /// Request codec index for each generated operation; ordinary output leaves this empty.
+    pub codec_requests: Vec<Option<usize>>,
+    pub codec_functions: Vec<crate::semantic::target_binding_plan::CodecProgramFunctionSpanV1>,
 }
 impl Drop for Draft {
     fn drop(&mut self) {
@@ -27,6 +33,8 @@ impl Draft {
     pub(super) fn new(binding: TargetRequestBindingV1, cleanup: Cleanup) -> Self {
         Self {
             output: super::output::TypeDraft::empty(cleanup),
+            codec_requests: Vec::new(),
+            codec_functions: Vec::new(),
             projection: Some(TargetResourceProjectionV1 {
                 binding,
                 declarations: vec![],

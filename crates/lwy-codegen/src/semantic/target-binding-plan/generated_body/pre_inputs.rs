@@ -217,6 +217,59 @@ pub(in crate::semantic::target_binding_plan) fn validate(
                     _ => return Err(R::HelperMismatch.into()),
                 }
             }
+            GeneratedBodyEntryV1::CodecOperation {
+                type_id,
+                role,
+                identity,
+            } => {
+                if !role.is_codec() {
+                    return Err(R::ProjectionMismatch.into());
+                }
+                let mut selected = None;
+                for codec in &inputs.view.request.codecs {
+                    k.unit()?;
+                    if codec.root == type_id && k.equal(&codec.identity, identity)? {
+                        if selected.is_some() {
+                            return Err(R::DuplicateKey.into());
+                        }
+                        selected = Some(codec);
+                    }
+                }
+                let codec = selected.ok_or(R::MissingReference)?;
+                let GeneratedBodySignatureV1::TypeOperation(signature) = definition.signature
+                else {
+                    return Err(R::HelperMismatch.into());
+                };
+                if role == ValueOperationRoleV1::CodecValue {
+                    let TargetTypeRefV1::Graph(result) = &signature.returns else {
+                        return Err(R::ProjectionMismatch.into());
+                    };
+                    let node = k
+                        .find(&inputs.view.request.graph.nodes, result, |n| &n.id)?
+                        .ok_or(R::MissingReference)?;
+                    if signature.context != TargetContextV1::Call
+                        || !signature.parameters.is_empty()
+                        || signature.return_ownership
+                            != crate::semantic::graph::ReturnOwnership::Value
+                        || !matches!(&node.shape, crate::semantic::graph::TypeShape::Codec { value, profile } if *value == type_id && *profile == codec.identity.profile)
+                    {
+                        return Err(R::ProjectionMismatch.into());
+                    }
+                }
+                match (signature.convention, definition.control) {
+                    (TargetConventionV1::Leaf, None) => {}
+                    (
+                        TargetConventionV1::CallbackFrame | TargetConventionV1::RuntimeIntrinsic,
+                        Some(control),
+                    ) => super::super::controls::channels_for_convention(
+                        control,
+                        signature.convention,
+                        inputs,
+                        k,
+                    )?,
+                    _ => return Err(R::HelperMismatch.into()),
+                }
+            }
         }
         if !compare::signature(definition.signature, definition.wrapper.signature, k)? {
             return Err(R::HelperMismatch.into());

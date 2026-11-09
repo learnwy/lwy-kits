@@ -1,7 +1,53 @@
 //! Total symbol/declaration closure and local generic binder checks.
+mod identities;
 use super::{kernel::Kernel, wire_write, *};
 use crate::semantic::{graph::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
+
+/// One immutable admitted declaration table with complete canonical keys.
+pub(super) struct CanonicalIndex<'a>(super::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>);
+impl<'a> CanonicalIndex<'a> {
+    fn new(declarations: &'a [DeclarationBindingV1], k: &mut Kernel<'_, '_>) -> Result<Self, E> {
+        Ok(Self(k.canonical_keys(declarations, |declaration| {
+            &declaration.symbol
+        })?))
+    }
+    pub(super) fn view(&self) -> CanonicalDeclarations<'_> {
+        CanonicalDeclarations(&self.0)
+    }
+}
+/// Borrowed order proof; keys cannot outlive their immutable admitted table.
+#[derive(Clone, Copy)]
+pub(super) struct CanonicalDeclarations<'a>(
+    &'a super::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>,
+);
+impl<'a> CanonicalDeclarations<'a> {
+    pub(super) fn find(
+        self,
+        symbol: &RenderSymbolId,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<&'a DeclarationBindingV1, E> {
+        let expected = k.key(symbol)?;
+        self.0.find(&expected, k)?.ok_or(E::MissingReference)
+    }
+}
+#[derive(Clone, Copy)]
+pub(super) enum DeclarationLookup<'a> {
+    Unordered(&'a [DeclarationBindingV1]),
+    Canonical(CanonicalDeclarations<'a>),
+}
+impl<'a> DeclarationLookup<'a> {
+    pub(super) fn find(
+        self,
+        symbol: &RenderSymbolId,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<&'a DeclarationBindingV1, E> {
+        match self {
+            Self::Unordered(entries) => find(entries, symbol, k),
+            Self::Canonical(entries) => entries.find(symbol, k),
+        }
+    }
+}
 pub(super) fn find<'a>(
     declarations: &'a [DeclarationBindingV1],
     symbol: &RenderSymbolId,
@@ -15,18 +61,19 @@ pub(super) fn find<'a>(
     }
     Err(E::MissingReference)
 }
-pub(super) fn signature(
+pub(super) fn helper_signature_canonical(
     signature: &DeclSignature,
-    declarations: &[DeclarationBindingV1],
+    declarations: CanonicalDeclarations<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    super::declaration_expressions::signature(signature, declarations, false, k)
+    super::declaration_expressions::helper_signature_canonical(signature, declarations, k)
 }
 pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
-    k.canonical(&resource.declarations, |declaration| &declaration.symbol)?;
+    let canonical = CanonicalIndex::new(&resource.declarations, k)?;
+    let declarations = canonical.view();
     for contract in &resource.request.helper_contracts {
         for symbol in &contract.symbols {
-            signature(&symbol.signature, &resource.declarations, k).map_err(|error| {
+            helper_signature_canonical(&symbol.signature, declarations, k).map_err(|error| {
                 if error == E::Limit {
                     error
                 } else {
@@ -36,7 +83,7 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
         }
     }
     for import in &resource.helper_imports {
-        signature(&import.declaration, &resource.declarations, k).map_err(|error| {
+        helper_signature_canonical(&import.declaration, declarations, k).map_err(|error| {
             if error == E::Limit {
                 error
             } else {
@@ -49,7 +96,7 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
             (&binding.to_wire, &binding.to_wire_signature),
             (&binding.from_wire, &binding.from_wire_signature),
         ] {
-            let declaration = find(&resource.declarations, symbol, k).map_err(|error| {
+            let declaration = declarations.find(symbol, k).map_err(|error| {
                 if error == E::Limit {
                     error
                 } else {
@@ -64,122 +111,31 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
             }
         }
     }
-    native_exports(&resource.request, &resource.declarations, k)?;
-    bodies(&resource.declarations, k)?;
-    validate_values(resource, &resource.declarations, k)
+    validate_native_exports(
+        &resource.request,
+        DeclarationLookup::Canonical(declarations),
+        k,
+    )?;
+    bodies(declarations, k)?;
+    validate_values_canonical(resource, declarations, k)
 }
-pub(super) fn validate_values<T: super::wire::Wire>(
+pub(super) fn validate_values_canonical<T: super::wire::Wire>(
     value: &T,
-    declarations: &[DeclarationBindingV1],
+    declarations: CanonicalDeclarations<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    let bytes = k.bytes;
-    wire_write::visit(value, bytes, k.work, &mut |value, work| {
-        if let Some(symbol) = value.as_any().downcast_ref::<RenderSymbolId>() {
-            let mut k = Kernel {
-                work: &mut *work,
-                bytes,
-            };
-            let _ = find(declarations, symbol, &mut k)?;
-        }
-        if let Some(identity) = value.as_any().downcast_ref::<ConcreteTypeIdentity>() {
-            let mut k = Kernel {
-                work: &mut *work,
-                bytes,
-            };
-            arity(
-                declarations,
-                &identity.declaration,
-                identity.type_arguments.len(),
-                identity.const_arguments.len(),
-                &mut k,
-            )?;
-        }
-        if let Some(identity) = value
-            .as_any()
-            .downcast_ref::<ProjectedIdentityV1<DefinitionIdV1>>()
-        {
-            let mut k = Kernel {
-                work: &mut *work,
-                bytes,
-            };
-            arity(
-                declarations,
-                &identity.declaration,
-                identity.type_arguments.len(),
-                identity.const_arguments.len(),
-                &mut k,
-            )?;
-        }
-        if let Some(conversion) = value.as_any().downcast_ref::<NewtypeConversion>() {
-            let mut k = Kernel {
-                work: &mut *work,
-                bytes,
-            };
-            for symbol in [&conversion.to_wire, &conversion.from_wire] {
-                if !matches!(
-                    find(declarations, symbol, &mut k)?.body,
-                    DeclarationBodyV1::Callable { .. }
-                ) {
-                    return Err(E::GraphInvalid);
-                }
-            }
-        }
-        if let Some(TargetTypeRefV1::Library {
-            declaration,
-            arguments,
-        }) = value.as_any().downcast_ref::<TargetTypeRefV1>()
-        {
-            let mut k = Kernel {
-                work: &mut *work,
-                bytes,
-            };
-            let DeclarationBodyV1::Type {
-                type_parameters, ..
-            } = &find(declarations, declaration, &mut k)?.body
-            else {
-                return Err(E::GraphInvalid);
-            };
-            if type_parameters.len() != arguments.len() {
-                return Err(E::GraphInvalid);
-            }
-        }
-        Ok(())
-    })
+    identities::validate_values_with(value, DeclarationLookup::Canonical(declarations), k)
 }
-fn arity(
-    declarations: &[DeclarationBindingV1],
-    symbol: &RenderSymbolId,
-    types: usize,
-    consts: usize,
+pub(super) fn validate_bodies<'a>(
+    declarations: &'a [DeclarationBindingV1],
     k: &mut Kernel<'_, '_>,
-) -> Result<(), E> {
-    let DeclarationBodyV1::Type {
-        type_parameters,
-        const_parameters,
-        codec_profile_parameters,
-    } = &find(declarations, symbol, k)?.body
-    else {
-        return Err(E::GraphInvalid);
-    };
-    if type_parameters.len() != types
-        || const_parameters.len() != consts
-        || !codec_profile_parameters.is_empty()
-    {
-        return Err(E::GraphInvalid);
-    }
-    Ok(())
+) -> Result<CanonicalIndex<'a>, E> {
+    let canonical = CanonicalIndex::new(declarations, k)?;
+    bodies(canonical.view(), k)?;
+    Ok(canonical)
 }
-
-pub(super) fn validate_bodies(
-    declarations: &[DeclarationBindingV1],
-    k: &mut Kernel<'_, '_>,
-) -> Result<(), E> {
-    k.canonical(declarations, |declaration| &declaration.symbol)?;
-    bodies(declarations, k)
-}
-fn bodies(declarations: &[DeclarationBindingV1], k: &mut Kernel<'_, '_>) -> Result<(), E> {
-    for declaration in declarations {
+fn bodies(declarations: CanonicalDeclarations<'_>, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    for declaration in declarations.0.values() {
         k.unit()?;
         match &declaration.body {
             DeclarationBodyV1::Type {
@@ -209,7 +165,7 @@ fn bodies(declarations: &[DeclarationBindingV1], k: &mut Kernel<'_, '_>) -> Resu
                 ) {
                     return Err(E::GraphInvalid);
                 }
-                super::declaration_expressions::signature(
+                super::declaration_expressions::declaration_signature(
                     signature,
                     declarations,
                     declaration.symbol.kind == DeclarationKind::Method,
@@ -227,13 +183,159 @@ pub(super) fn native_exports(
     declarations: &[DeclarationBindingV1],
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
+    validate_native_exports(request, DeclarationLookup::Unordered(declarations), k)
+}
+fn validate_native_exports(
+    request: &TypeEmissionRequest,
+    declarations: DeclarationLookup<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     for export in &request.native_exports {
         if !matches!(
-            find(declarations, &export.function, k)?.body,
+            declarations.find(&export.function, k)?.body,
             DeclarationBodyV1::Callable { .. }
         ) {
             return Err(E::GraphInvalid);
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod task78_canonical_lookup_tests {
+    use super::super::preparation_test_support as fixture;
+    use super::*;
+    use crate::semantic::render_control::*;
+    use std::cell::Cell;
+    struct Probe(Cell<RenderControlStateV1>);
+    impl RenderControlProbeV1 for Probe {
+        fn poll(&self) -> RenderControlStateV1 {
+            self.0.get()
+        }
+    }
+    fn rows() -> Vec<DeclarationBindingV1> {
+        let original = fixture::symbol("same", DeclarationKind::Function);
+        let mut other_package = original.clone();
+        other_package.module.package.source = fixture::digest(b"other instance");
+        let mut other_path = original.clone();
+        other_path.declaration_path.push("inner".into());
+        [other_path, original, other_package]
+            .into_iter()
+            .enumerate()
+            .map(|(i, symbol)| DeclarationBindingV1 {
+                symbol,
+                origin: OriginId(i as u64 + 1),
+                body: DeclarationBodyV1::IdentityOnly,
+            })
+            .collect()
+    }
+    #[test]
+    fn task78_canonical_lookup_preserves_full_identity_and_missing_reference() {
+        let probe = Probe(Cell::new(RenderControlStateV1::Continue));
+        let mut work = RenderWorkV1::new(
+            SourceRenderControlV1 {
+                probe: &probe,
+                max_work_between_polls: 1,
+            },
+            1_000_000,
+        )
+        .unwrap();
+        let mut k = Kernel {
+            work: &mut work,
+            bytes: 1_000_000,
+        };
+        let mut rows = rows();
+        k.sort(&mut rows, |row| &row.symbol).unwrap();
+        k.canonical(&rows, |row| &row.symbol).unwrap();
+        let canonical = CanonicalIndex::new(&rows, &mut k).unwrap();
+        let table = canonical.view();
+        for row in &rows {
+            assert!(std::ptr::eq(table.find(&row.symbol, &mut k).unwrap(), row));
+        }
+        let mut missing = rows[0].symbol.clone();
+        missing.kind = DeclarationKind::Constant;
+        assert!(matches!(
+            table.find(&missing, &mut k),
+            Err(E::MissingReference)
+        ));
+    }
+    #[test]
+    fn task78_canonical_lookup_requires_original_order_admission() {
+        let probe = Probe(Cell::new(RenderControlStateV1::Continue));
+        let mut work = RenderWorkV1::new(
+            SourceRenderControlV1 {
+                probe: &probe,
+                max_work_between_polls: 1,
+            },
+            1_000_000,
+        )
+        .unwrap();
+        let mut k = Kernel {
+            work: &mut work,
+            bytes: 1_000_000,
+        };
+        let mut rows = rows();
+        k.sort(&mut rows, |row| &row.symbol).unwrap();
+        rows.reverse();
+        assert!(matches!(validate_bodies(&rows, &mut k), Err(E::Encoding)));
+    }
+    #[test]
+    fn task78_canonical_lookup_retains_limit_and_first_control() {
+        let probe = Probe(Cell::new(RenderControlStateV1::Continue));
+        let mut rows = rows();
+        {
+            let mut work = RenderWorkV1::new(
+                SourceRenderControlV1 {
+                    probe: &probe,
+                    max_work_between_polls: 1,
+                },
+                1_000_000,
+            )
+            .unwrap();
+            let mut k = Kernel {
+                work: &mut work,
+                bytes: 1_000_000,
+            };
+            k.sort(&mut rows, |row| &row.symbol).unwrap();
+            k.canonical(&rows, |row| &row.symbol).unwrap();
+            let canonical = CanonicalIndex::new(&rows, &mut k).unwrap();
+            k.tighten_steps(k.performed() + 1).unwrap();
+            assert!(matches!(
+                canonical.view().find(&rows[0].symbol, &mut k),
+                Err(E::Limit)
+            ));
+        }
+        let mut work = RenderWorkV1::new(
+            SourceRenderControlV1 {
+                probe: &probe,
+                max_work_between_polls: 1,
+            },
+            1_000_000,
+        )
+        .unwrap();
+        let canonical = CanonicalIndex::new(
+            &rows,
+            &mut Kernel {
+                work: &mut work,
+                bytes: 1_000_000,
+            },
+        )
+        .unwrap();
+        probe.0.set(RenderControlStateV1::Cancelled);
+        assert!(matches!(
+            canonical.view().find(
+                &rows[0].symbol,
+                &mut Kernel {
+                    work: &mut work,
+                    bytes: 1_000_000
+                }
+            ),
+            Err(E::Limit)
+        ));
+        probe.0.set(RenderControlStateV1::Invalidated);
+        assert!(matches!(
+            work.poll(),
+            Err(SourceTypeRenderErrorV1::Cancelled)
+        ));
+    }
 }

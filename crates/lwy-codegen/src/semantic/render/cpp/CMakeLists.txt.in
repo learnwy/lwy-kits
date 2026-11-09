@@ -1,0 +1,34 @@
+cmake_minimum_required(VERSION 3.20)
+project(LwyGeneratedCpp VERSION 0.1.0 LANGUAGES C CXX)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+include(cmake/SelectedApp.cmake)
+lwy_generated_load_app()
+
+add_library(lwy-generated-cpp STATIC src/bool.cpp)
+add_library(LwyGenerated::Cpp ALIAS lwy-generated-cpp)
+set_target_properties(lwy-generated-cpp PROPERTIES EXPORT_NAME Cpp
+    CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+target_compile_features(lwy-generated-cpp PUBLIC cxx_std_20)
+target_link_libraries(lwy-generated-cpp PUBLIC LwyApp::Cpp)
+target_include_directories(lwy-generated-cpp PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_compile_options(lwy-generated-cpp PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+set(config_dir "${CMAKE_INSTALL_LIBDIR}/cmake/LwyGeneratedCpp")
+install(TARGETS lwy-generated-cpp EXPORT LwyGeneratedCppTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+install(DIRECTORY include/ DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+install(EXPORT LwyGeneratedCppTargets NAMESPACE LwyGenerated:: DESTINATION "${config_dir}")
+configure_package_config_file(cmake/LwyGeneratedCppConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/LwyGeneratedCppConfig.cmake" INSTALL_DESTINATION "${config_dir}")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/LwyGeneratedCppConfigVersion.cmake"
+    VERSION ${PROJECT_VERSION} COMPATIBILITY ExactVersion)
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/LwyGeneratedCppConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/LwyGeneratedCppConfigVersion.cmake"
+    cmake/SelectedApp.cmake
+    DESTINATION "${config_dir}")
+install(FILES origins.json DESTINATION "${CMAKE_INSTALL_DATADIR}/LwyGeneratedCpp")

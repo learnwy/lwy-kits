@@ -2,7 +2,7 @@
 use super::super::{attempt, completion, package};
 use crate::semantic::{
     render_control::*, request::TypeEmissionRequest, target_binding_plan::*, target_resource::*,
-    target_types::*, validate::*,
+    validate::*,
 };
 
 pub(super) fn bound(

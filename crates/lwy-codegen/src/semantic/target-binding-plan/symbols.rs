@@ -37,7 +37,14 @@ pub(super) fn stem(
         return Err(E::IdentityMismatch);
     }
     let key = super::key::canonical(key, k)?;
-    let bytes = k.key(key.get())?;
+    stem_canonical(leaf, key.get(), k)
+}
+pub(super) fn stem_canonical(
+    leaf: &str,
+    key: &ConcreteBindingKeyV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<String, E> {
+    let bytes = k.key(key)?;
     let length = 7u64
         .checked_add((leaf.len() as u64).checked_mul(2).ok_or(R::Limit)?)
         .and_then(|n| n.checked_add(2))

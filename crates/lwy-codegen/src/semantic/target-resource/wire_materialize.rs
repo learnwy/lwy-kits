@@ -15,6 +15,26 @@ pub(super) fn materialize(
     limit: u64,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<super::wire_parse::Document, E> {
+    materialize_with(limit, work, |writer| {
+        writer.tasks.push(Task::Value(value));
+        Ok(())
+    })
+}
+
+/// Use the same closed record writer as the provisional byte path.
+pub(super) fn materialize_record(
+    fields: &[(&'static str, &dyn Wire)],
+    limit: u64,
+    work: &mut RenderWorkV1<'_>,
+) -> Result<super::wire_parse::Document, E> {
+    materialize_with(limit, work, |writer| writer.record(fields))
+}
+
+fn materialize_with<'a>(
+    limit: u64,
+    work: &mut RenderWorkV1<'_>,
+    seed: impl FnOnce(&mut Writer<'a, '_, '_>) -> Result<(), E>,
+) -> Result<super::wire_parse::Document, E> {
     use super::wire_parse::{Document, Kind, Token};
     struct Tape {
         tokens: Vec<Token>,
@@ -23,9 +43,10 @@ pub(super) fn materialize(
         limit: u64,
     }
     impl Tape {
-        fn account(&mut self, bytes: u64) -> Result<(), E> {
+        fn account(&mut self, bytes: u64, work: &mut RenderWorkV1<'_>) -> Result<(), E> {
             self.bytes = self.bytes.checked_add(bytes).ok_or(E::Limit)?;
             if self.bytes > self.limit {
+                work.note_resource_bound("wire_bytes", self.bytes, self.limit);
                 return Err(E::Limit);
             }
             Ok(())
@@ -53,15 +74,21 @@ pub(super) fn materialize(
             self.open.push(at);
             Ok(())
         }
-        fn end(&mut self, work: &mut RenderWorkV1<'_>) -> Result<(), E> {
+        fn end(&mut self, object: bool, work: &mut RenderWorkV1<'_>) -> Result<(), E> {
             let start = self.open.pop().ok_or(E::Encoding)?;
+            if !matches!(
+                (&self.tokens[start].kind, object),
+                (Kind::Object, true) | (Kind::Array, false)
+            ) {
+                return Err(E::Encoding);
+            }
             let end = self.token(Kind::Null, work)?;
             self.tokens[start].end = end;
             Ok(())
         }
         fn text(&mut self, text: &str, work: &mut RenderWorkV1<'_>) -> Result<(), E> {
             // Check exact canonical JSON length before allocating/copying text.
-            // UTF-8 stays UTF-8; only quote, slash and ASCII controls escape.
+            // UTF-8 stays UTF-8; only quote, backslash and ASCII controls escape.
             let mut length = 2u64;
             for byte in text.bytes() {
                 work.unit().map_err(|_| E::Limit)?;
@@ -73,7 +100,8 @@ pub(super) fn materialize(
                     })
                     .ok_or(E::Limit)?;
             }
-            self.account(length)?;
+            self.account(length, work)?;
+            work.admit_items(text.len() as u64).map_err(|_| E::Limit)?;
             let mut owned = String::new();
             owned.try_reserve_exact(text.len()).map_err(|_| E::Limit)?;
             for ch in text.chars() {
@@ -91,7 +119,7 @@ pub(super) fn materialize(
             bytes: u64,
             work: &mut RenderWorkV1<'_>,
         ) -> Result<(), E> {
-            self.account(bytes)?;
+            self.account(bytes, work)?;
             self.token(Kind::StaticField(name), work)?;
             Ok(())
         }
@@ -127,40 +155,40 @@ pub(super) fn materialize(
             // has two fixed key tokens; their text accounts its own JSON bytes.
             match raw {
                 b"{" => {
-                    self.account(1)?;
+                    self.account(1, work)?;
                     self.start(true, work)
                 }
                 b"[" => {
-                    self.account(1)?;
+                    self.account(1, work)?;
                     self.start(false, work)
                 }
                 b"}" | b"]" => {
-                    self.account(1)?;
-                    self.end(work)
+                    self.account(1, work)?;
+                    self.end(raw == b"}", work)
                 }
                 b"]}" => {
-                    self.account(2)?;
-                    self.end(work)?;
-                    self.end(work)
+                    self.account(2, work)?;
+                    self.end(false, work)?;
+                    self.end(true, work)
                 }
                 b"{\"tag\":" => {
-                    self.account(2)?;
+                    self.account(2, work)?;
                     self.start(true, work)?;
                     self.field("tag", const { Writer::field_bytes("tag") }, work)
                 }
                 b",\"fields\":[" => {
-                    self.account(3)?;
+                    self.account(3, work)?;
                     self.field("fields", const { Writer::field_bytes("fields") }, work)?;
                     self.start(false, work)
                 }
-                b"," | b":" => self.account(1),
+                b"," | b":" => self.account(1, work),
                 b"null" => {
-                    self.account(4)?;
+                    self.account(4, work)?;
                     self.token(Kind::Null, work)?;
                     Ok(())
                 }
                 b"true" | b"false" => {
-                    self.account(raw.len() as u64)?;
+                    self.account(raw.len() as u64, work)?;
                     self.token(Kind::Bool(raw == b"true"), work)?;
                     Ok(())
                 }
@@ -182,7 +210,8 @@ pub(super) fn materialize(
         bytes: 0,
         limit,
     };
-    writer.tasks.push(Task::Value(value));
+    seed(&mut writer)?;
+    queue_pending(&mut writer)?;
     while let Some(task) = writer.tasks.pop() {
         writer.work.unit().map_err(|_| E::Limit)?;
         match task {
@@ -202,10 +231,7 @@ pub(super) fn materialize(
             }
             Task::Value(value) => {
                 value.write(&mut writer)?;
-                while let Some(task) = writer.pending.pop() {
-                    writer.work.unit().map_err(|_| E::Limit)?;
-                    writer.tasks.push(task);
-                }
+                queue_pending(&mut writer)?;
             }
         }
     }
@@ -213,11 +239,19 @@ pub(super) fn materialize(
         || tape
             .tokens
             .first()
-            .map_or(true, |root| root.end != tape.tokens.len() - 1)
+            .is_none_or(|root| root.end != tape.tokens.len() - 1)
     {
         return Err(E::Encoding);
     }
     Ok(Document {
         tokens: tape.tokens,
     })
+}
+
+fn queue_pending(writer: &mut Writer<'_, '_, '_>) -> Result<(), E> {
+    while let Some(task) = writer.pending.pop() {
+        writer.work.unit().map_err(|_| E::Limit)?;
+        writer.tasks.push(task);
+    }
+    Ok(())
 }

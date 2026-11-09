@@ -1,14 +1,16 @@
 //! Adopt checked metadata and reserve recursive failure cleanup before emission.
 use super::model::*;
+#[cfg(test)]
+use crate::semantic::target_types::TargetTypeApiV1;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_binding_plan::*,
     target_resource::{closed_wire::*, *},
-    target_types::TargetTypeApiV1,
 };
 
 /// A bare stage owns no request binding or resource projection. The checked
 /// lease remains live through all emission; only its final outer poll publishes.
+#[cfg(test)]
 pub(super) fn ordinary(
     view: &mut PreparedStructuralTargetTypeViewV1<'_, '_, '_, '_>,
 ) -> Result<super::output::TypeDraft, SourceTypeRenderErrorV1> {
@@ -28,7 +30,7 @@ pub(super) fn ordinary(
 pub(super) fn draft(
     view: &PreparedTargetTypeViewV1,
     options: &TargetTypeAssemblyOptionsV1<'_>,
-    body: &GeneratedBodyPreInputsV1<'_>,
+    body: super::body::Body<'_, '_>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Draft, SourceTypeRenderErrorV1> {
     resource_draft(view, options, ApiSource::Generated(body), owner)
@@ -37,6 +39,7 @@ pub(super) fn draft(
 /// Original source/bound routes adopt their actual ordinary operation/layout API.
 /// This stage copies only the supplied real request binding and checked closure;
 /// final assembly still has to join every API symbol to emitted declarations.
+#[cfg(test)]
 pub(super) fn structural(
     view: &PreparedTargetTypeViewV1,
     options: &TargetTypeAssemblyOptionsV1<'_>,
@@ -47,7 +50,8 @@ pub(super) fn structural(
 }
 
 enum ApiSource<'s, 'f> {
-    Generated(&'s GeneratedBodyPreInputsV1<'f>),
+    Generated(super::body::Body<'s, 'f>),
+    #[cfg(test)]
     Structural(&'s TargetTypeApiV1),
 }
 
@@ -69,15 +73,39 @@ fn resource_draft(
                 .ok_or(TargetResourceReadErrorV1::Limit)?;
             // A selected port may serve many concrete operation entries. Reserve
             // every actual signature copy, rather than only the unique port table.
-            if let ApiSource::Generated(body) = &api_source {
-                for definition in body.definitions {
+            let body = match &api_source {
+                ApiSource::Generated(body) => Some(body),
+                #[cfg(test)]
+                ApiSource::Structural(_) => None,
+            };
+            if let Some(body) = body {
+                for definition in body.definitions() {
                     k.unit()?;
-                    if !matches!(definition.entry, GeneratedBodyEntryV1::TypeOperation { .. }) {
+                    if !matches!(
+                        definition.entry,
+                        GeneratedBodyEntryV1::TypeOperation { .. }
+                            | GeneratedBodyEntryV1::CodecOperation { .. }
+                    ) {
                         continue;
                     }
-                    for selected in definition.helpers {
+                    for index in 0..definition.ports.len() {
                         k.unit()?;
-                        let bytes = match selected.signature {
+                        let signature = match definition.ports {
+                            super::super::factory_source::EmittedPorts::Direct {
+                                helpers, ..
+                            } => helpers[index].signature,
+                            super::super::factory_source::EmittedPorts::V2 { helpers, .. } => {
+                                match helpers[index] {
+                                    GeneratedBodyAdapterInputV2::DirectV1(helper) => {
+                                        helper.signature
+                                    }
+                                    GeneratedBodyAdapterInputV2::CodecV1(helper) => {
+                                        GeneratedBodySignatureV1::TypeOperation(&helper.signature)
+                                    }
+                                }
+                            }
+                        };
+                        let bytes = match signature {
                             GeneratedBodySignatureV1::Binding(signature) => k.key(signature)?.len(),
                             GeneratedBodySignatureV1::TypeOperation(signature) => {
                                 k.key(signature)?.len()
@@ -89,6 +117,7 @@ fn resource_draft(
                     }
                 }
             }
+            #[cfg(test)]
             if let ApiSource::Structural(api) = &api_source {
                 capacity = capacity
                     .checked_add(k.key(*api)?.len())
@@ -108,11 +137,15 @@ fn resource_draft(
             let cleanup = Cleanup::new(capacity)?;
             let mut result = Draft::new(k.copy(options.binding)?, cleanup);
             let (types, projection) = result.parts();
-            if let ApiSource::Structural(api) = &api_source {
-                // Adopt after its complete recursive cleanup storage is owned.
-                types.api = k.copy(*api)?;
-            } else {
-                types.api.schema = super::super::names::own_text("lwy.target-type-api", k)?;
+            match &api_source {
+                #[cfg(test)]
+                ApiSource::Structural(api) => {
+                    // Adopt after its complete recursive cleanup storage is owned.
+                    types.api = k.copy(*api)?;
+                }
+                ApiSource::Generated(_) => {
+                    types.api.schema = super::super::names::own_text("lwy.target-type-api", k)?;
+                }
             }
             types.rendered.origins = k.copy(&request.origins)?;
             types.rendered.origins.mappings.clear();

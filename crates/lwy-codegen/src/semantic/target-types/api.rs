@@ -47,6 +47,8 @@ pub enum ValueOperationRoleV1 {
     Compare,
     /// Bounded debug text.
     Debug,
+    /// Materialize the selected immutable codec value.
+    CodecValue,
     /// Selected codec encode.
     CodecEncode,
     /// Selected codec decode.
@@ -75,7 +77,8 @@ impl ValueOperationRoleV1 {
     pub fn is_codec(self) -> bool {
         matches!(
             self,
-            Self::CodecEncode
+            Self::CodecValue
+                | Self::CodecEncode
                 | Self::CodecDecode
                 | Self::CodecToJson
                 | Self::CodecFromJson

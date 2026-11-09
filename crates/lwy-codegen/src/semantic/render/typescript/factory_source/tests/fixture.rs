@@ -32,6 +32,7 @@ pub(super) fn fixture(run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetW
         declaration: frame(),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     };
     let fields = [RenderedField {
         name: "flag".into(),
@@ -44,13 +45,11 @@ pub(super) fn fixture(run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetW
     let scalar = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Scalar(ScalarStorage::Boolean),
     };
     let record = TypeIr {
         id: TypeId(2),
         origin: OriginId(2),
-        derives: &[],
         storage: StorageIr::Root(RootPayload::Record {
             identity: &identity,
             fields: &fields,
@@ -129,7 +128,7 @@ pub(super) fn fixture(run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetW
         representations: &[],
     };
     let helper_ports = [port];
-    let adapters = EmittedPorts {
+    let adapters = EmittedPorts::Direct {
         wrapper: port,
         helpers: &helper_ports,
     };

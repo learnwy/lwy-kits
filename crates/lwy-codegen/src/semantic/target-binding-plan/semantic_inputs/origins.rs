@@ -2,7 +2,7 @@
 use crate::semantic::{
     graph::OriginId,
     request::{OriginEntry, OriginTable},
-    target_resource::{closed_wire::Kernel, TargetResourceReadErrorV1 as E},
+    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
 };
 use std::{cell::OnceCell, cmp::Ordering};
 
@@ -17,6 +17,10 @@ impl<'a> Origins<'a> {
             order: OnceCell::new(),
         }
     }
+    pub(in crate::semantic::target_binding_plan) fn table(&self) -> &'a OriginTable {
+        self.table
+    }
+
     pub(in crate::semantic::target_binding_plan) fn find(
         &self,
         id: OriginId,

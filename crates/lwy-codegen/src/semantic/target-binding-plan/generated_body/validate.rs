@@ -10,6 +10,24 @@ pub(in crate::semantic::target_binding_plan) fn admit(
     admission: &GeneratedBodyAdmissionV1<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<Vec<GeneratedBodyLinkV1>, E> {
+    admit_set(plan, inputs, admission, true, k)
+}
+/// V2 verifies the full original set before lending only genuine direct entries here.
+pub(in crate::semantic::target_binding_plan) fn admit_direct_subset(
+    plan: &TargetBindingPlanV1,
+    inputs: &TargetBindingInputsV1<'_>,
+    admission: &GeneratedBodyAdmissionV1<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<Vec<GeneratedBodyLinkV1>, E> {
+    admit_set(plan, inputs, admission, false, k)
+}
+fn admit_set(
+    plan: &TargetBindingPlanV1,
+    inputs: &TargetBindingInputsV1<'_>,
+    admission: &GeneratedBodyAdmissionV1<'_>,
+    complete: bool,
+    k: &mut Kernel<'_, '_>,
+) -> Result<Vec<GeneratedBodyLinkV1>, E> {
     if !k.equal(admission.profile.profile, &inputs.package.profile)? {
         return Err(R::RequestMismatch.into());
     }
@@ -47,7 +65,9 @@ pub(in crate::semantic::target_binding_plan) fn admit(
             return Err(R::HelperMismatch.into());
         }
     }
-    definitions::complete(plan, inputs, admission.definitions, k)?;
+    if complete {
+        definitions::complete(plan, inputs, admission.definitions, k)?;
+    }
     super::private_hash_engine::complete(admission, inputs, k)?;
     let mut count = 0usize;
     for link in admission.links {

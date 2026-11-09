@@ -38,6 +38,31 @@ pub(in crate::semantic::render::typescript) fn binding_type<'a>(
             w,
         );
     }
+    if let SupportKind::CodecNative(kind) = image.kind {
+        let Some((_, native, result)) = super::super::super::support_images::codec_member(kind)
+        else {
+            return w.reject(mismatch());
+        };
+        qualified(
+            t,
+            input.namespaces.runtime,
+            if result {
+                "ResultRepresentationV1"
+            } else {
+                "OwnedRepresentationV1"
+            },
+            w,
+        )?;
+        t.syntax("<", w)?;
+        qualified(t, input.namespaces.standard, native, w)?;
+        return t.syntax(">", w);
+    }
+    if let SupportKind::CodecHostResult { .. } = image.kind {
+        qualified(t, input.namespaces.runtime, "ResultRepresentationV1", w)?;
+        t.syntax("<", w)?;
+        t.identifier(&image.names.local, w)?;
+        return t.syntax(">", w);
+    }
     t.syntax("Extract<ReturnType<typeof binder.", w)?;
     match image.kind {
         SupportKind::OptionalResult { child, issuer } => {
@@ -57,6 +82,9 @@ pub(in crate::semantic::render::typescript) fn binding_type<'a>(
             t.syntax(",", w)?;
             type_name(t, R::Supplied(error), input, w)?;
             t.syntax(">", w)?;
+        }
+        SupportKind::CodecNative(_) | SupportKind::CodecHostResult { .. } => {
+            return w.reject(mismatch());
         }
         SupportKind::Stored => match &image.definition.shape {
             S::Scalar(kind) => super::super::scalar::method_type(

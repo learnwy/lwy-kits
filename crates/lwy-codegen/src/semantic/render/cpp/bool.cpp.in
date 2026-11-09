@@ -1,0 +1,8 @@
+#include <lwy-generated/bool.hpp>
+
+namespace lwy_generated {
+|@BEGIN@|lwy::app::result<|@TYPE@|, lwy::app::value_failure>
+|@CLONE@|(lwy::app::work_view work, const |@TYPE@|& input) noexcept {
+    return input.clone(work);
+}
+|@END@|}

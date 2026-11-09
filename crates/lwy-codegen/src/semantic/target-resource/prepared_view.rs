@@ -8,6 +8,13 @@ use crate::semantic::{graph::*, render_control::*, request::*, target_types::*, 
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeMap;
 
+mod projection;
+pub use projection::PreparedTargetProjectionV1;
+pub(super) use projection::ProjectionMetadataOrigin;
+pub(in crate::semantic) use projection::{
+    AdmittedProjectionSource, PreparedProjectionParts, PreparedProjectionSource,
+};
+
 /// Private indexed pre-emission definitions, valid only with their original work owner.
 pub struct PreparedTargetTypeViewV1 {
     request: Option<TypeEmissionRequest>,
@@ -150,6 +157,119 @@ impl PreparedTargetTypeViewV1 {
         )
     }
 }
+/// One checked pre-emission type view tied to the exact borrowed inputs and Work.
+/// It may be reused within that attempt. Each emitted artifact still requires admission.
+pub struct PreparedTargetTypeInputsV1<'a> {
+    request: &'a TypeEmissionRequest,
+    options: TargetTypeAssemblyOptionsV1<'a>,
+    validation: &'a RenderValidationContext,
+    view: PreparedTargetTypeViewV1,
+    pub(super) projection_metadata: Option<ProjectionMetadataOrigin>,
+}
+impl<'a> PreparedTargetTypeInputsV1<'a> {
+    /// Check and retain the exact immutable request, structural options and validation.
+    pub fn prepare_with_work_v1(
+        request: &'a TypeEmissionRequest,
+        options: &TargetTypeAssemblyOptionsV1<'a>,
+        validation: &'a RenderValidationContext,
+        owner: &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<Self, SourceTypeRenderErrorV1> {
+        let view = prepare_target_type_view_with_work_v1(request, options, validation, owner)?;
+        Ok(Self {
+            request,
+            options: TargetTypeAssemblyOptionsV1 {
+                structural: options.structural,
+                binding: options.binding,
+                resource_inputs: options.resource_inputs,
+                internal_hasher: options.internal_hasher,
+            },
+            validation,
+            view,
+            projection_metadata: None,
+        })
+    }
+
+    pub(in crate::semantic) fn check_inputs(
+        &self,
+        request: &TypeEmissionRequest,
+        options: &TargetTypeAssemblyOptionsV1<'_>,
+        validation: &RenderValidationContext,
+        owner: &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<(), SourceTypeRenderErrorV1> {
+        self.check_work(owner)?;
+        let same_hasher = match (self.options.internal_hasher, options.internal_hasher) {
+            (None, None) => true,
+            (Some(original), Some(other)) => std::ptr::eq(original, other),
+            _ => false,
+        };
+        if !std::ptr::eq(self.request, request)
+            || !std::ptr::eq(self.options.structural, options.structural)
+            || !std::ptr::eq(self.options.binding, options.binding)
+            || !std::ptr::eq(self.options.resource_inputs, options.resource_inputs)
+            || !std::ptr::eq(self.validation, validation)
+            || !same_hasher
+        {
+            return owner.reject(super::source::mapped(E::RequestMismatch));
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_work(
+        &self,
+        owner: &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<(), SourceTypeRenderErrorV1> {
+        owner.check(self.request, None)?;
+        owner.check_identity(&self.view.identity)
+    }
+
+    pub(in crate::semantic) fn view(&self) -> &PreparedTargetTypeViewV1 {
+        &self.view
+    }
+
+    /// Read the original closure after checking this actual emitted API against it.
+    pub(in crate::semantic) fn definition_closure_for_api_with_work<'s>(
+        &'s self,
+        api: &TargetTypeApiV1,
+        owner: &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<&'s TargetDefinitionClosureV1, SourceTypeRenderErrorV1> {
+        self.check_work(owner)?;
+        owner.with_wire(
+            self.request,
+            |k| {
+                let closure = self.view.closure.as_ref().ok_or(E::Encoding)?;
+                super::build::validate_api_closure(
+                    api,
+                    self.options.resource_inputs,
+                    &closure.definitions,
+                    closure.type_map.len(),
+                    &self.view.references,
+                    k,
+                )?;
+                Ok(closure)
+            },
+            super::source::mapped,
+        )
+    }
+
+    /// Admit this candidate's real output using the retained pre-emission checks.
+    pub fn assemble_with_work_v1(
+        &self,
+        types: &TargetTypesV1,
+        projection: &TargetResourceProjectionV1,
+        owner: &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<PreparedTargetTypesV1, SourceTypeRenderErrorV1> {
+        self.check_work(owner)?;
+        super::prepared_assembly::prepare_types(
+            self.request,
+            super::assembly_candidate::AssemblyCandidate::Borrowed(types),
+            projection,
+            &self.options,
+            self.validation,
+            super::prepared_assembly::AssemblyChecks::Prepared(&self.view),
+            owner,
+        )
+    }
+}
 /// Semantic composition entry for binding preparation; no emitted result is needed.
 /// The owner owns all copied metadata and must remain alive through emission.
 /// Every lookup takes the same original work owner; final assembly still admits the API closure.
@@ -164,124 +284,8 @@ pub(in crate::semantic) fn prepare_target_type_view_with_work_v1(
     owner.with_wire(
         request,
         |k| prepare(request, options, validation, identity, k),
-        super::source::mapped,
+        |(stage, error)| super::source::mapped_at(error, stage),
     )
 }
-fn prepare(
-    request: &TypeEmissionRequest,
-    options: &TargetTypeAssemblyOptionsV1<'_>,
-    validation: &RenderValidationContext,
-    identity: WorkIdentity,
-    k: &mut Kernel<'_, '_>,
-) -> Result<PreparedTargetTypeViewV1, E> {
-    super::provenance::range_request_bounds(request, k)?;
-    super::provenance::request(request, k)?;
-    if !k.equal(&request.graph.semantics, &validation.semantics)?
-        || !k.equal(&options.binding.semantics, &request.graph.semantics)?
-        || !k.equal(
-            &options.binding.profile,
-            &options.structural.package.profile.revision,
-        )?
-    {
-        return Err(E::RequestMismatch);
-    }
-    let admitted = super::internal_hasher::admit(
-        request,
-        &options.resource_inputs.declarations,
-        options.binding,
-        Some(&options.structural.package.profile),
-        options.internal_hasher,
-        Some(options.structural),
-        k,
-    )?;
-    for body in &admitted.bodies {
-        if let DefinitionBodyV1::InternalHasherBorrow {
-            reference: TargetTypeRefV1::Library { declaration, .. },
-            ..
-        } = body
-        {
-            for support in &options.resource_inputs.support_types {
-                super::internal_hasher::reject_symbols(support, declaration, k)?;
-            }
-        }
-    }
-    let capacity = k
-        .encoded_len(request)?
-        .checked_add(k.encoded_len(options.resource_inputs)?)
-        .and_then(|n| n.checked_mul(2))
-        .ok_or(E::Limit)?;
-    let capacity = capacity
-        .checked_add(
-            k.encoded_len(&options.structural.layouts)?
-                .checked_mul(2)
-                .ok_or(E::Limit)?,
-        )
-        .ok_or(E::Limit)?;
-    let mut capacity = capacity;
-    for body in &admitted.bodies {
-        capacity = capacity
-            .checked_add(k.encoded_len(body)?.checked_mul(2).ok_or(E::Limit)?)
-            .ok_or(E::Limit)?;
-    }
-    #[cfg(test)]
-    super::preparation_observer::attempting(k.work.performed(), capacity);
-    k.work.admit_items(capacity as u64).map_err(|_| E::Limit)?;
-    let mut result = PreparedTargetTypeViewV1 {
-        request: None,
-        closure: None,
-        layouts: Vec::new(),
-        references: super::key_index::KeyIndex::empty(),
-        identity,
-        cleanup: Cleanup::new(capacity)?,
-    };
-    #[cfg(test)]
-    super::preparation_observer::reserved();
-    result.request = Some(k.copy(request)?);
-    #[cfg(test)]
-    super::preparation_observer::adopted();
-    let request = result.request.as_mut().ok_or(E::Encoding)?;
-    // Definition IDs use numeric original-TypeId order, never decimal Wire-key order.
-    // The borrowed request was already checked for duplicate IDs before copying.
-    for index in 1..request.graph.nodes.len() {
-        let mut at = index;
-        while at > 0 {
-            k.unit()?;
-            if request.graph.nodes[at - 1].id < request.graph.nodes[at].id {
-                break;
-            }
-            request.graph.nodes.swap(at - 1, at);
-            at -= 1;
-        }
-    }
-    result.closure = Some(super::build::build_admitted(
-        request,
-        None,
-        options.resource_inputs,
-        &admitted.bodies,
-        k,
-    )?);
-    #[cfg(test)]
-    super::preparation_observer::adopted();
-    let closure = result.closure.as_ref().ok_or(E::Encoding)?;
-    super::definitions::validate_core(
-        &super::definitions::DefinitionInputs {
-            request,
-            declarations: &closure.declarations,
-            definitions: &closure.definitions,
-            type_map: &closure.type_map,
-        },
-        &mut BTreeMap::new(),
-        &mut result.references,
-        k,
-    )?;
-    super::preparation_checks::validate(
-        request,
-        options,
-        validation,
-        closure,
-        &result.references,
-        k,
-    )?;
-    result.layouts = k.copy(&options.structural.layouts)?;
-    Ok(result)
-}
+mod admission;
+use admission::prepare;

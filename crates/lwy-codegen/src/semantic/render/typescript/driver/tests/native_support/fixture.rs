@@ -76,6 +76,7 @@ pub(super) fn run(
             declaration: declarations[index].clone(),
             type_arguments: vec![],
             const_arguments: vec![],
+            argument_order: vec![],
         };
         let case = |name: &str| EnumCase {
             name: name.into(),

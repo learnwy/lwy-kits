@@ -4,6 +4,10 @@ use super::{
 };
 use crate::semantic::validate::{RenderRejectCode, RenderRejected, ValidationIssue};
 
+pub(in crate::semantic) type ResourceLimitStage = (&'static str, u64);
+pub(in crate::semantic) type ResourceLimitBound = (&'static str, u64, u64);
+type ResourceLimit = (Option<ResourceLimitStage>, Option<ResourceLimitBound>);
+
 /// One call's metering owner. It never invokes the probe during destruction.
 pub struct RenderWorkV1<'a> {
     control: SourceRenderControlV1<'a>,
@@ -11,6 +15,8 @@ pub struct RenderWorkV1<'a> {
     since_poll: u32,
     remaining: u64,
     performed: u64,
+    resource_stage: Option<ResourceLimitStage>,
+    resource_bound: Option<ResourceLimitBound>,
     #[cfg(test)]
     test_units: Option<&'a std::cell::Cell<u64>>,
 }
@@ -40,6 +46,8 @@ impl<'a> RenderWorkV1<'a> {
             since_poll: 0,
             remaining: steps,
             performed: 0,
+            resource_stage: None,
+            resource_bound: None,
             #[cfg(test)]
             test_units: None,
         };
@@ -73,6 +81,7 @@ impl<'a> RenderWorkV1<'a> {
             self.poll()?;
         }
         let Some(remaining) = self.remaining.checked_sub(1) else {
+            self.note_resource_bound("steps", 1, self.remaining);
             return self.reject(failure(RenderRejectCode::Limit, ValidationIssue::Steps));
         };
         self.remaining = remaining;
@@ -95,6 +104,9 @@ impl<'a> RenderWorkV1<'a> {
     pub fn performed(&self) -> u64 {
         self.performed
     }
+    pub(in crate::semantic) fn remaining(&self) -> u64 {
+        self.remaining
+    }
     pub(crate) fn retained_terminal(&self) -> Option<RenderControlStateV1> {
         self.terminal
     }
@@ -114,6 +126,7 @@ impl<'a> RenderWorkV1<'a> {
     /// Tighten the total call budget after admitting a nested request's limits.
     pub fn tighten_steps(&mut self, steps: u64) -> Result<(), SourceTypeRenderErrorV1> {
         let Some(remaining) = steps.checked_sub(self.performed) else {
+            self.note_resource_bound("total_steps", self.performed, steps);
             return self.reject(failure(RenderRejectCode::Limit, ValidationIssue::Steps));
         };
         self.remaining = self.remaining.min(remaining);
@@ -123,9 +136,32 @@ impl<'a> RenderWorkV1<'a> {
     /// This does not debit or reset work; each actual visit still calls `unit`.
     pub fn admit_items(&mut self, items: u64) -> Result<(), SourceTypeRenderErrorV1> {
         if items > self.remaining {
+            self.note_resource_bound("steps", items, self.remaining);
             return self.reject(failure(RenderRejectCode::Limit, ValidationIssue::Steps));
         }
         Ok(())
+    }
+    pub(in crate::semantic) fn begin_resource_limits(&mut self, stage: &'static str) {
+        self.resource_stage = Some((stage, self.performed));
+    }
+    pub(in crate::semantic) fn resource_stage(&mut self, stage: &'static str) {
+        if self.resource_stage.is_some() {
+            self.resource_stage = Some((stage, self.performed));
+        }
+    }
+    #[cold]
+    pub(in crate::semantic) fn note_resource_bound(
+        &mut self,
+        dimension: &'static str,
+        required: u64,
+        available: u64,
+    ) {
+        if self.resource_stage.is_some() && self.resource_bound.is_none() {
+            self.resource_bound = Some((dimension, required, available));
+        }
+    }
+    pub(in crate::semantic) fn take_resource_limit(&mut self) -> ResourceLimit {
+        (self.resource_stage.take(), self.resource_bound.take())
     }
     pub(crate) fn inherit_spent(&mut self, steps: u64) -> Result<(), SourceTypeRenderErrorV1> {
         let Some(remaining) = self.remaining.checked_sub(steps) else {

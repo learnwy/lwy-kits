@@ -2,11 +2,12 @@ use super::super::super::{
     BindingEntrySignatureV1, BindingParameterV1, BindingReturnV1, ConcreteBindingKeyV1,
 };
 use super::*;
+use crate::semantic::codec_plan::CodecIdentity;
 
-pub(super) enum Entry {
+pub(in crate::semantic::target_binding_plan) enum Entry {
     Binding {
         leaf: String,
-        key: Owned<ConcreteBindingKeyV1>,
+        key: Vec<Owned<ConcreteBindingKeyV1>>,
         role: super::super::super::BindingRoleKindV1,
     },
     TypeOperation {
@@ -14,13 +15,18 @@ pub(super) enum Entry {
         role: ValueOperationRoleV1,
         member: Option<String>,
     },
+    CodecOperation {
+        type_id: TypeId,
+        role: ValueOperationRoleV1,
+        identity: Owned<CodecIdentity>,
+    },
 }
 impl Entry {
-    pub(super) fn view(&self) -> GeneratedBodyEntryV1<'_> {
+    pub(in crate::semantic::target_binding_plan) fn view(&self) -> GeneratedBodyEntryV1<'_> {
         match self {
             Self::Binding { leaf, key, role } => GeneratedBodyEntryV1::Binding {
                 leaf,
-                key: key.get(),
+                key: key[0].get(),
                 role: *role,
             },
             Self::TypeOperation {
@@ -32,15 +38,32 @@ impl Entry {
                 role: *role,
                 member: member.as_deref(),
             },
+            Self::CodecOperation {
+                type_id,
+                role,
+                identity,
+            } => GeneratedBodyEntryV1::CodecOperation {
+                type_id: *type_id,
+                role: *role,
+                identity: identity.get(),
+            },
         }
     }
-    pub(super) fn copy(input: GeneratedBodyEntryV1<'_>, k: &mut Kernel<'_, '_>) -> Result<Self, E> {
+    pub(in crate::semantic::target_binding_plan) fn copy(
+        input: GeneratedBodyEntryV1<'_>,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<Self, E> {
         Ok(match input {
-            GeneratedBodyEntryV1::Binding { leaf, key, role } => Self::Binding {
-                leaf: super::super::super::symbols::copy_text(leaf, k)?,
-                key: Owned::copy(key, k)?,
-                role,
-            },
+            GeneratedBodyEntryV1::Binding { leaf, key, role } => {
+                let leaf = super::super::super::symbols::copy_text(leaf, k)?;
+                let mut slot = reserve(1, k)?;
+                slot.push(Owned::copy(key, k)?);
+                Self::Binding {
+                    leaf,
+                    key: slot,
+                    role,
+                }
+            }
             GeneratedBodyEntryV1::TypeOperation {
                 type_id,
                 role,
@@ -53,21 +76,30 @@ impl Entry {
                     None => None,
                 },
             },
+            GeneratedBodyEntryV1::CodecOperation {
+                type_id,
+                role,
+                identity,
+            } => Self::CodecOperation {
+                type_id,
+                role,
+                identity: Owned::copy(identity, k)?,
+            },
         })
     }
 }
-pub(super) enum Signature {
+pub(in crate::semantic::target_binding_plan) enum Signature {
     Binding(Owned<BindingEntrySignatureV1>),
     TypeOperation(Owned<ConcreteTargetSignatureV1>),
 }
 impl Signature {
-    pub(super) fn view(&self) -> GeneratedBodySignatureV1<'_> {
+    pub(in crate::semantic::target_binding_plan) fn view(&self) -> GeneratedBodySignatureV1<'_> {
         match self {
             Self::Binding(v) => GeneratedBodySignatureV1::Binding(v.get()),
             Self::TypeOperation(v) => GeneratedBodySignatureV1::TypeOperation(v.get()),
         }
     }
-    pub(super) fn copy(
+    pub(in crate::semantic::target_binding_plan) fn copy(
         input: GeneratedBodySignatureV1<'_>,
         k: &mut Kernel<'_, '_>,
     ) -> Result<Self, E> {

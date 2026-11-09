@@ -57,11 +57,61 @@ fn mark(
     Ok(())
 }
 
+#[cfg(test)]
 pub(in crate::semantic::render::typescript) fn plan<'a>(
     definitions: &'a [SupportTypeDefinitionV1],
     names: &'a [SupportNames],
     graph: &[NativeType<'_>],
     native: &[NativeMemberPlan<'a>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Vec<SupportImage<'a>>, SourceTypeRenderErrorV1> {
+    plan_with_codec_support(definitions, names, graph, native, &[], owner)
+}
+
+/// Codec support references come from independently selected actual operation signatures.
+pub(in crate::semantic::render::typescript) fn plan_with_codec_support<'a>(
+    definitions: &'a [SupportTypeDefinitionV1],
+    names: &'a [SupportNames],
+    graph: &[NativeType<'_>],
+    native: &[NativeMemberPlan<'a>],
+    codec_support: &[CodecSupport],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Vec<SupportImage<'a>>, SourceTypeRenderErrorV1> {
+    plan_impl(
+        definitions,
+        names,
+        graph,
+        native,
+        codec_support,
+        true,
+        owner,
+    )
+}
+pub(in crate::semantic::render::typescript) fn plan_for_codec_runtime<'a>(
+    definitions: &'a [SupportTypeDefinitionV1],
+    names: &'a [SupportNames],
+    graph: &[NativeType<'_>],
+    native: &[NativeMemberPlan<'a>],
+    codec_support: &[CodecSupport],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Vec<SupportImage<'a>>, SourceTypeRenderErrorV1> {
+    plan_impl(
+        definitions,
+        names,
+        graph,
+        native,
+        codec_support,
+        false,
+        owner,
+    )
+}
+fn plan_impl<'a>(
+    definitions: &'a [SupportTypeDefinitionV1],
+    names: &'a [SupportNames],
+    graph: &[NativeType<'_>],
+    native: &[NativeMemberPlan<'a>],
+    codec_support: &[CodecSupport],
+    eager_nominals: bool,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<SupportImage<'a>>, SourceTypeRenderErrorV1> {
     if definitions.len() != names.len() {
@@ -85,7 +135,7 @@ pub(in crate::semantic::render::typescript) fn plan<'a>(
     kinds.resize(count, SupportKind::Metadata);
     for (index, definition) in definitions.iter().enumerate() {
         owner.unit()?;
-        if matches!(definition.shape, S::Record { .. } | S::Enum { .. }) {
+        if eager_nominals && matches!(definition.shape, S::Record { .. } | S::Enum { .. }) {
             kinds[index] = SupportKind::Stored;
             pending.push(index);
         }
@@ -161,6 +211,23 @@ pub(in crate::semantic::render::typescript) fn plan<'a>(
                 for reference in [value, error] {
                     mark(reference, definitions, &mut kinds, &mut pending, owner)?;
                 }
+            }
+        }
+    }
+    for selected in codec_support {
+        for reference in [selected.bytes, selected.json] {
+            owner.unit()?;
+            if let CodecReference::Support(index) = reference {
+                let Some(definition) = definitions.get(index) else {
+                    return owner.reject(rejected(E::MissingReference));
+                };
+                mark(
+                    R::Supplied(&definition.reference),
+                    definitions,
+                    &mut kinds,
+                    &mut pending,
+                    owner,
+                )?;
             }
         }
     }

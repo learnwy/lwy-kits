@@ -25,7 +25,6 @@ fn constructor_argument_types_cannot_be_changed_in_both_adapter_tables() {
                 }),
                 2 => StorageIr::Root(RootPayload::Union {
                     identity,
-                    tag: "kind",
                     cases: &cases,
                 }),
                 _ => StorageIr::Root(RootPayload::Sum(SumStorage::Option { value: TypeId(1) })),
@@ -33,7 +32,6 @@ fn constructor_argument_types_cannot_be_changed_in_both_adapter_tables() {
             let source = TypeIr {
                 id: TypeId(2),
                 origin: OriginId(2),
-                derives: &[],
                 storage,
             };
             let types = [
@@ -104,7 +102,7 @@ fn constructor_argument_types_cannot_be_changed_in_both_adapter_tables() {
             }
             let adapter = GeneratedBodyAdapterInputV1 {
                 signature: GeneratedBodySignatureV1::TypeOperation(&operation.signature),
-                ..input.entries[0].adapters.wrapper
+                ..input.entries[0].adapters.direct().unwrap().wrapper
             };
             let helpers = [adapter];
             let entries = [LeafFactoryEntry {
@@ -113,7 +111,7 @@ fn constructor_argument_types_cannot_be_changed_in_both_adapter_tables() {
                     ty: TypeId(2),
                     member,
                 },
-                adapters: EmittedPorts {
+                adapters: EmittedPorts::Direct {
                     wrapper: adapter,
                     helpers: &helpers,
                 },

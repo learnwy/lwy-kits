@@ -1,9 +1,21 @@
 //! Controlled origin entries, DAG and original/generated mapping laws.
 use super::{kernel::Kernel, wire_stack::Stack, *};
-use crate::semantic::request::{OriginTable, OriginTransform};
+use crate::semantic::{
+    graph::OriginId,
+    request::{OriginEntry, OriginTable, OriginTransform},
+};
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
+pub(super) type OriginIndex<'a> = BTreeMap<OriginId, &'a OriginEntry>;
+
 pub(super) fn table(table: &OriginTable, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    indexed_table(table, k).map(drop)
+}
+
+pub(super) fn indexed_table<'a>(
+    table: &'a OriginTable,
+    k: &mut Kernel<'_, '_>,
+) -> Result<OriginIndex<'a>, E> {
     if table.schema != "lwy.origins" || table.major != 1 || table.minor != 0 {
         return Err(E::GraphInvalid);
     }
@@ -92,19 +104,56 @@ pub(super) fn table(table: &OriginTable, k: &mut Kernel<'_, '_>) -> Result<(), E
             }
         }
     }
-    for (index, entry) in table.entries.iter().enumerate() {
-        if let Some(source) = &entry.source {
-            for other in table.entries.iter().take(index) {
-                k.unit()?;
-                if let Some(other) = &other.source {
-                    if k.equal(&source.file, &other.file)?
-                        && !k.equal(&source.revision, &other.revision)?
-                    {
+    revisions(table, k)?;
+    Ok(index)
+}
+fn revisions(table: &OriginTable, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    // File identity includes the complete package instance and exact path.
+    // Compare each later revision with the first one for that same file, rather
+    // than re-encoding every pair of ranges. Keys and slots live only in this pass.
+    k.admit_items(table.entries.len() as u64)?;
+    let mut files: Vec<(Vec<u8>, &crate::semantic::request::SourceRevision)> = Vec::new();
+    files
+        .try_reserve_exact(table.entries.len())
+        .map_err(|_| E::Limit)?;
+    for entry in &table.entries {
+        k.unit()?;
+        let Some(source) = &entry.source else {
+            continue;
+        };
+        let key = k.key(&source.file)?;
+        let mut low = 0;
+        let mut high = files.len();
+        let mut found = false;
+        while low < high {
+            k.unit()?;
+            let middle = low + (high - low) / 2;
+            match k.compare_bytes(&files[middle].0, &key)? {
+                std::cmp::Ordering::Less => low = middle + 1,
+                std::cmp::Ordering::Greater => high = middle,
+                std::cmp::Ordering::Equal => {
+                    if !k.equal(&source.revision, files[middle].1)? {
                         return Err(E::GraphInvalid);
                     }
+                    found = true;
+                    break;
                 }
             }
         }
+        if found {
+            continue;
+        }
+        // The pre-reserved vector cannot reallocate. Admit and debit each moved
+        // slot before insertion; a stop never performs the pending move.
+        k.admit_items((files.len() - low) as u64)?;
+        for _ in low..files.len() {
+            k.unit()?;
+        }
+        files.insert(low, (key, &source.revision));
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "provenance-table/tests.rs"]
+mod tests;

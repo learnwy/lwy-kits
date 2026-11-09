@@ -83,8 +83,14 @@ pub(super) fn collect(
                 owner.unit()?;
                 shift(call.span_mut(), offset, owner)?;
             }
+            if let Some(import) = &mut actual.codec_import {
+                shift(import, offset, owner)?;
+            }
             for entry in &mut actual.entries {
                 owner.unit()?;
+                for call in &mut entry.codec_calls {
+                    shift(&mut call.span, offset, owner)?;
+                }
                 shift(&mut entry.compiler_span, offset, owner)?;
                 shift(&mut entry.implementation.span, offset, owner)?;
                 if let Some(hash) = &mut entry.private_hash {

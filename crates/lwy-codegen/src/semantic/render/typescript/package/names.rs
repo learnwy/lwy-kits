@@ -1,17 +1,22 @@
 //! Request-local type/module names preserve root order and original identity associations.
-use super::super::names::{GraphName, indexed, own_text};
+use super::super::names::own_text;
+#[cfg(test)]
+use super::super::names::{GraphName, indexed};
+#[cfg(test)]
 use super::model::*;
+#[cfg(test)]
+use crate::semantic::target_binding_plan::{PreparedTargetBindingV1, TargetBindingPreInputsV1};
+#[cfg(test)]
+use crate::semantic::target_resource::SourceTargetWorkV1;
+use crate::semantic::target_resource::TargetResourceReadErrorV1 as E;
+#[cfg(test)]
 use crate::semantic::{
-    graph::*,
-    render_control::SourceTypeRenderErrorV1,
-    request::*,
-    target_binding_plan::{PreparedTargetBindingV1, TargetBindingPreInputsV1},
-    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
-    target_types::*,
+    graph::*, render_control::SourceTypeRenderErrorV1, request::*, target_types::*,
 };
 
 /// Logical source names and concrete artifact placement have separate owners.
 /// Scalar names cannot override an explicit module root with types.ts.
+#[cfg(test)]
 pub(super) fn for_binding(
     prepared: &PreparedTargetBindingV1<'_>,
     facts: &TargetBindingPreInputsV1<'_>,
@@ -49,6 +54,7 @@ pub(super) fn for_binding(
     )
 }
 
+#[cfg(test)]
 pub(super) fn graph_names<'r>(
     request: &TypeEmissionRequest,
     options: &TargetRenderOptionsV1,

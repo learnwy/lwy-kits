@@ -21,7 +21,6 @@ fn unit_declarations_use_the_selected_canonical_token_type() {
     let ir = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Scalar(ScalarStorage::UnitToken),
     };
     assert_eq!(emit(&ir, &[]), "export type Subject=Values.Unit;\n");
@@ -60,6 +59,7 @@ fn optional_record_storage_wraps_presence_once_and_keeps_private_construction() 
         declaration: super::super::test_support::frame(),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     };
     let fields = [
         RenderedField {
@@ -82,7 +82,6 @@ fn optional_record_storage_wraps_presence_once_and_keeps_private_construction() 
     let ir = TypeIr {
         id: TypeId(3),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Root(RootPayload::Record {
             identity: &identity,
             fields: &fields,
@@ -98,7 +97,6 @@ fn zero_length_array_does_not_resolve_or_store_its_uninhabited_element() {
     let ir = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Root(RootPayload::Array {
             element: TypeId(999),
             length: 0,
@@ -114,7 +112,6 @@ fn exact_wide_scalars_and_range_components_do_not_use_number() {
         let ir = TypeIr {
             id: TypeId(1),
             origin: OriginId(1),
-            derives: &[],
             storage: StorageIr::Scalar(scalar_storage(kind)),
         };
         let text = emit(&ir, &[]);
@@ -127,7 +124,6 @@ fn exact_wide_scalars_and_range_components_do_not_use_number() {
     let ir = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Range {
             integer: TypeId(99),
         },
@@ -141,7 +137,6 @@ fn affine_outcome_retains_all_closed_cases_in_owned_storage() {
     let ir = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::OwnedSum(SumStorage::Outcome {
             value: TypeId(2),
             error: TypeId(3),

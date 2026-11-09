@@ -5,22 +5,32 @@ use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeSet;
 
 fn error(code: RenderRejectCode, issue: ValidationIssue) -> RenderRejected {
-    let mut result = super::source::mapped(E::RequestMismatch);
+    let mut result = super::source::mapped_at(E::RequestMismatch, "structural.rule");
     result.code = code;
     result.issue = issue;
+    result.diagnostics[0].message = format!(
+        "Request-bound target resource rejected (stage=structural.rule, reason={:?}/{:?})",
+        result.code, result.issue,
+    );
     result
 }
 fn graph_error(value: E) -> RenderRejected {
+    let mut result = super::source::mapped_at(value, "structural");
     if value == E::HelperMismatch {
-        error(RenderRejectCode::GraphInvalid, ValidationIssue::Helper)
-    } else {
-        super::source::mapped(value)
+        result.code = RenderRejectCode::GraphInvalid;
+        result.issue = ValidationIssue::Helper;
     }
+    result
 }
 fn codec_error(value: E) -> RenderRejected {
     match value {
         E::Limit | E::MissingReference => graph_error(value),
-        _ => error(RenderRejectCode::UnsupportedCodec, ValidationIssue::Codec),
+        _ => {
+            let mut result = super::source::mapped_at(value, "structural.codec");
+            result.code = RenderRejectCode::UnsupportedCodec;
+            result.issue = ValidationIssue::Codec;
+            result
+        }
     }
 }
 fn requirement(

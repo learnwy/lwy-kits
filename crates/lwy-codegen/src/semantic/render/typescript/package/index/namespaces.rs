@@ -3,7 +3,6 @@ use super::super::super::tokens::Tokens;
 use super::{Module, rejected, reserve};
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
-    target_binding_plan::GeneratedBodyPreInputsV1,
     target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
 };
 
@@ -30,7 +29,7 @@ fn prefix(
 }
 pub(super) fn emit<'a>(
     modules: &'a [Module<'a>],
-    body: &GeneratedBodyPreInputsV1<'_>,
+    body: crate::semantic::render::typescript::package::body::Body<'_, '_>,
     tokens: &mut Tokens<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
@@ -100,7 +99,7 @@ pub(super) fn emit<'a>(
 fn node<'a>(
     root: usize,
     modules: &'a [Module<'a>],
-    body: &GeneratedBodyPreInputsV1<'_>,
+    body: crate::semantic::render::typescript::package::body::Body<'_, '_>,
     tokens: &mut Tokens<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
@@ -158,7 +157,7 @@ fn node<'a>(
                     tokens.identifier(&modules[base].local, owner)?;
                 }
                 if let Some(base) = base {
-                    for factory in body.factories {
+                    for factory in body.factories() {
                         let mut same = factory.export.module.len() == depth;
                         if same {
                             for (a, b) in factory.export.module.iter().zip(modules[base].parts) {

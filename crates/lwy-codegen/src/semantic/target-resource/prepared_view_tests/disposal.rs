@@ -150,6 +150,7 @@ fn nominal_recursive_support_is_finite_and_missing_body_is_not_postponed() {
                         declaration: node,
                         type_arguments: vec![],
                         const_arguments: vec![],
+                        argument_order: vec![],
                     },
                     fields: vec![ProjectedFieldV1 {
                         name: "children".into(),

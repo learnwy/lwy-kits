@@ -19,9 +19,21 @@ pub(super) fn canonicalize(
     plan: &mut TargetBindingPlanV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
+    if plan.minor != super::declaration_association::minor(&plan.index) {
+        return Err(R::Encoding.into());
+    }
     k.sort(&mut plan.index, |row| &row.leaf)?;
     for row in &mut plan.index {
         canonical_requirements(&mut row.requirements, k)?;
+        if let LeafDispositionKindV1::AssociatedDeclarationTemplate {
+            implementations, ..
+        } = &mut row.disposition
+        {
+            k.sort(implementations, |a| &a.implementation.declaration)?;
+            for implementation in implementations {
+                canonical_requirements(&mut implementation.requirements, k)?;
+            }
+        }
     }
     for instance in &mut plan.instances {
         let mut canonical = super::key::canonical(&instance.key, k)?;

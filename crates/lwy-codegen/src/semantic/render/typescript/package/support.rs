@@ -256,6 +256,28 @@ pub(super) fn runtime_declaration<'a>(
     input: &super::super::family_source::FamilyInput<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
+    use super::super::support_images::SupportKind;
+    if let SupportKind::CodecNative(kind) = image.kind {
+        let Some((_, native, _)) = super::super::support_images::codec_member(kind) else {
+            return owner.reject(rejected(E::ProjectionMismatch));
+        };
+        tokens.syntax("export type ", owner)?;
+        tokens.identifier(&image.names.local, owner)?;
+        tokens.syntax("=", owner)?;
+        qualified(tokens, input.namespaces.standard, native, owner)?;
+        return tokens.syntax(";\n", owner);
+    }
+    if let SupportKind::CodecHostResult { value, error } = image.kind {
+        tokens.syntax("export type ", owner)?;
+        tokens.identifier(&image.names.local, owner)?;
+        tokens.syntax("=", owner)?;
+        qualified(tokens, input.namespaces.values, "Result", owner)?;
+        tokens.syntax("<", owner)?;
+        reference(tokens, value, names, owner)?;
+        tokens.syntax(",", owner)?;
+        reference(tokens, error, names, owner)?;
+        return tokens.syntax(">;\n", owner);
+    }
     if super::support_nominal::runtime(tokens, image, input, owner)? {
         return Ok(());
     }
@@ -270,6 +292,7 @@ pub(super) fn runtime_declaration<'a>(
 }
 
 /// Native view classification comes from the same typed recipe used by its body.
+#[cfg(test)]
 pub(super) fn native_declaration<'a>(
     t: &mut Tokens<'a>,
     definition: &'a SupportTypeDefinitionV1,
@@ -322,6 +345,7 @@ pub(super) fn native_declaration<'a>(
     }
     Ok(false)
 }
+#[cfg(test)]
 fn reference_name<'a>(
     t: &mut Tokens<'a>,
     r: &TargetTypeRefV1,
@@ -330,6 +354,7 @@ fn reference_name<'a>(
 ) -> Result<(), SourceTypeRenderErrorV1> {
     reference(t, r, n, w)
 }
+#[cfg(test)]
 fn planned_reference<'a>(
     t: &mut Tokens<'a>,
     r: super::super::signature_plan::ReferencePlan<'_>,

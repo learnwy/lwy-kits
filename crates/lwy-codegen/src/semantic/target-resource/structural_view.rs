@@ -29,6 +29,7 @@ impl<'i, 'r, 'p> PreparedStructuralTargetTypeViewV1<'i, '_, 'r, 'p> {
     }
     /// Compose emission stages on the held owner without restarting validation or work.
     /// Metadata borrowed from the checked graph may remain live during this callback.
+    #[cfg(test)]
     pub(in crate::semantic) fn with_work<T>(
         &mut self,
         run: impl FnOnce(&mut StructuralTargetWorkV1<'_, 'r, 'p>) -> Result<T, SourceTypeRenderErrorV1>,

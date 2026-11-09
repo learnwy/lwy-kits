@@ -4,6 +4,7 @@ use super::*;
 #[derive(Clone, Copy)]
 pub(super) enum Destination {
     NewArtifact,
+    #[cfg(test)]
     HeaderFragment,
 }
 

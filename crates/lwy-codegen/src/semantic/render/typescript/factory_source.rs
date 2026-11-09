@@ -2,6 +2,7 @@
 mod artifacts;
 mod emit;
 mod model;
+mod signatures;
 mod source;
 mod syntax;
 mod validation;

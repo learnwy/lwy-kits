@@ -183,13 +183,18 @@ impl Atom<'_> {
             _ => None,
         };
         if let Some(bytes) = constant {
-            return total
-                .checked_add(bytes)
-                .filter(|size| *size <= limit)
-                .ok_or(E::Limit);
+            let size = total.checked_add(bytes).ok_or(E::Limit)?;
+            if size > limit {
+                work.note_resource_bound("wire_bytes", size, limit);
+                return Err(E::Limit);
+            }
+            return Ok(size);
         }
         for _ in self.cursor() {
             if total == limit {
+                if let Some(required) = total.checked_add(1) {
+                    work.note_resource_bound("wire_bytes", required, limit);
+                }
                 return Err(E::Limit);
             }
             work.unit().map_err(|_| E::Limit)?;

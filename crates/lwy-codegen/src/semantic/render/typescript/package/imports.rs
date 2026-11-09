@@ -1,4 +1,5 @@
 //! Explicit public package imports and local type-only storage declarations.
+#[cfg(test)]
 use super::super::{text::TypeScriptTokenV1, tokens::Tokens, type_text::StorageNames};
 use super::model::*;
 use crate::semantic::{
@@ -6,6 +7,7 @@ use crate::semantic::{
     target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
     target_types::*,
 };
+#[cfg(test)]
 pub(super) const PORTS: StorageNames<'static> = StorageNames {
     root: "LwyValue",
     owned: "LwyOwned",
@@ -43,6 +45,7 @@ pub(super) fn package<'r, 'a>(
         rejected,
     )
 }
+#[cfg(test)]
 pub(super) fn declarations<'r, 'a>(
     options: &'a TargetRenderOptionsV1,
     owner: &mut impl super::super::work::EmissionWork<'r>,
@@ -65,6 +68,7 @@ pub(super) fn declarations<'r, 'a>(
     tokens.syntax("type LwyPresence<T>=LwyAbsence<T,\"presence\">;declare class LwyRuntimeToken<T>{private constructor();private readonly value:T;}\n", owner)?;
     Ok(tokens.finish())
 }
+#[cfg(test)]
 pub(super) fn module_import<'r, 'a>(
     tokens: &mut Tokens<'a>,
     module: &'a str,

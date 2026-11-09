@@ -15,16 +15,22 @@ pub(super) fn generated(
     for factory in factories {
         for entry in &factory.actual.entries {
             owner.unit()?;
-            let ActualFactorySignature::TypeOperation(actual) = &entry.signature else {
+            let ActualFactorySignature::TypeOperation(actual) = factory.actual.signature(entry)
+            else {
                 continue;
             };
-            let GeneratedBodyEntryV1::TypeOperation {
-                type_id,
-                role,
-                member,
-            } = entry.identity.read()
-            else {
-                return owner.reject(rejected(TargetResourceReadErrorV1::ProjectionMismatch));
+            let (type_id, role, member, identity) = match entry.identity.read() {
+                GeneratedBodyEntryV1::TypeOperation {
+                    type_id,
+                    role,
+                    member,
+                } => (type_id, role, member, None),
+                GeneratedBodyEntryV1::CodecOperation {
+                    type_id,
+                    role,
+                    identity,
+                } if role.is_codec() => (type_id, role, None, Some(identity)),
+                _ => return owner.reject(rejected(TargetResourceReadErrorV1::ProjectionMismatch)),
             };
             let binding = owner.with_wire(
                 request,
@@ -32,6 +38,9 @@ pub(super) fn generated(
                     let mut operation = None;
                     for (index, candidate) in draft.types().api.operations.iter().enumerate() {
                         k.unit()?;
+                        if candidate.type_id != type_id || candidate.role != role {
+                            continue;
+                        }
                         let same = match (member, candidate.member.as_deref()) {
                             (Some(a), Some(b)) => k
                                 .compare_bytes(a.as_bytes(), b.as_bytes())
@@ -40,7 +49,23 @@ pub(super) fn generated(
                             (None, None) => true,
                             _ => false,
                         };
-                        if candidate.type_id == type_id && candidate.role == role && same {
+                        let identity_matches = match identity {
+                            Some(identity) => {
+                                let selection = draft
+                                    .codec_requests
+                                    .get(index)
+                                    .copied()
+                                    .flatten()
+                                    .ok_or(TargetResourceReadErrorV1::MissingReference)?;
+                                let codec = request
+                                    .codecs
+                                    .get(selection)
+                                    .ok_or(TargetResourceReadErrorV1::MissingReference)?;
+                                codec.root == type_id && k.equal(&codec.identity, identity)?
+                            }
+                            None => same,
+                        };
+                        if identity_matches {
                             if operation.is_some() {
                                 return Err(TargetResourceReadErrorV1::DuplicateKey);
                             }
@@ -65,9 +90,11 @@ pub(super) fn generated(
                         helpers
                             .try_reserve_exact(capacity)
                             .map_err(|_| TargetResourceReadErrorV1::Limit)?;
-                        let result = entry
+                        let ports = entry
                             .adapters
-                            .wrapper
+                            .direct_wrapper()
+                            .map_err(|_| TargetResourceReadErrorV1::HelperMismatch)?;
+                        let result = ports
                             .representations
                             .last()
                             .ok_or(TargetResourceReadErrorV1::MissingReference)?;
@@ -189,27 +216,53 @@ pub(super) fn operation_links(
                     }
                 }
                 let codec_identity = if operation.role.is_codec() {
-                    // Member identity is checked against one exact named request.
-                    // A role alone cannot choose among multiple codecs of one root.
-                    let mut selected = None;
-                    for projection in &projection.codec_projections {
-                        k.unit()?;
-                        let slot = super::super::names::indexed(
-                            "codec_",
-                            projection.request_index as usize,
-                            k,
-                        )?;
-                        if projection.root == operation.type_id
-                            && k.equal(&operation.member, &Some(slot))?
+                    if let Some(selection) = draft.codec_requests.get(index).copied().flatten() {
+                        let selected = request
+                            .codecs
+                            .get(selection)
+                            .ok_or(TargetResourceReadErrorV1::MissingReference)?;
+                        let selection = u32::try_from(selection)
+                            .map_err(|_| TargetResourceReadErrorV1::Limit)?;
+                        let projection = k
+                            .find(&projection.codec_projections, &selection, |codec| {
+                                &codec.request_index
+                            })?
+                            .ok_or(TargetResourceReadErrorV1::MissingReference)?;
+                        if projection.root != operation.type_id
+                            || selected.root != operation.type_id
+                            || !k.equal(&projection.identity, &selected.identity)?
                         {
-                            if selected.is_some() {
-                                return Err(TargetResourceReadErrorV1::DuplicateKey);
-                            }
-                            selected = Some(k.copy(&projection.identity)?);
+                            return Err(TargetResourceReadErrorV1::ProjectionMismatch);
                         }
+                        Some(k.copy(&selected.identity)?)
+                    } else {
+                        // Member identity is checked against one exact named request.
+                        // A role alone cannot choose among multiple codecs of one root.
+                        let mut selected = None;
+                        for projection in &projection.codec_projections {
+                            k.unit()?;
+                            let slot = super::super::names::indexed(
+                                "codec_",
+                                projection.request_index as usize,
+                                k,
+                            )?;
+                            if projection.root == operation.type_id
+                                && k.equal(&operation.member, &Some(slot))?
+                            {
+                                if selected.is_some() {
+                                    return Err(TargetResourceReadErrorV1::DuplicateKey);
+                                }
+                                selected = Some(k.copy(&projection.identity)?);
+                            }
+                        }
+                        Some(selected.ok_or(TargetResourceReadErrorV1::MissingReference)?)
                     }
-                    Some(selected.ok_or(TargetResourceReadErrorV1::MissingReference)?)
                 } else {
+                    if !draft.codec_requests.is_empty()
+                        && draft.codec_requests.get(index).copied().flatten().is_some()
+                    {
+                        return Err(TargetResourceReadErrorV1::ProjectionMismatch);
+                    }
                     None
                 };
                 links.push(OperationLinkV1 {

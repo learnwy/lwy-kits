@@ -34,6 +34,18 @@ pub(in crate::semantic::render::typescript) enum FamilyMember {
 pub(in crate::semantic::render::typescript) enum LeafPort {
     Profile,
     Unit,
-    Family { ty: TypeId, member: FamilyMember },
+    Family {
+        ty: TypeId,
+        member: FamilyMember,
+    },
     Native(usize),
+    Codec {
+        ty: TypeId,
+        request_index: usize,
+        role: crate::semantic::target_types::ValueOperationRoleV1,
+    },
+    CodecDynamic {
+        ty: TypeId,
+        role: crate::semantic::target_resource::CodecRuntimeRoleV1,
+    },
 }

@@ -68,7 +68,7 @@ pub(super) enum RootPayload<'a> {
     },
     Set(TypeId),
     Sum(SumStorage),
-    Callable(&'a Callable),
+    Callable(#[cfg(test)] &'a Callable),
     Record {
         identity: &'a ConcreteTypeIdentity,
         fields: &'a [RenderedField],
@@ -79,7 +79,6 @@ pub(super) enum RootPayload<'a> {
     },
     Union {
         identity: &'a ConcreteTypeIdentity,
-        tag: &'a str,
         cases: &'a [UnionCase],
     },
     Newtype {
@@ -87,6 +86,7 @@ pub(super) enum RootPayload<'a> {
         underlying: TypeId,
     },
 }
+#[cfg(test)]
 pub(super) enum AffineStorage {
     Task { value: TypeId, error: TypeId },
     Resource,
@@ -96,18 +96,18 @@ pub(super) enum StorageIr<'a> {
     Scalar(ScalarStorage),
     Root(RootPayload<'a>),
     /// Concrete affine envelope; host aliases do not duplicate its success guard.
-    OwnedSum(SumStorage),
+    OwnedSum(#[cfg(test)] SumStorage),
     /// Private firstBits/count/magnitude bigint and descending Boolean. The
     /// authenticated integer specialization and domain factory remain required.
     Range {
         integer: TypeId,
     },
     Affine {
+        #[cfg(test)]
         storage: AffineStorage,
-        resource: Option<&'a RenderSymbolId>,
     },
     RuntimeToken {
-        kind: RuntimeTokenKind,
+        #[cfg(test)]
         resource: Option<TypeId>,
     },
     Codec {
@@ -115,23 +115,25 @@ pub(super) enum StorageIr<'a> {
         profile: CodecProfile,
     },
     Opaque {
-        identity: &'a ConcreteTypeIdentity,
+        #[cfg(test)]
         role: OpaqueRole,
+        #[cfg(test)]
         arguments: &'a [TypeId],
-        contract: &'a Revision,
     },
 }
-/// Declaration plan retains source identity, requested derives and private access
+/// Declaration plan retains source identity and private access
 /// independently of the binding plan's expected output declaration records.
 pub(super) struct TypeIr<'a> {
     pub id: TypeId,
     pub origin: OriginId,
-    pub derives: &'a [Derive],
     pub storage: StorageIr<'a>,
 }
 fn envelope(sum: SumStorage, affine: bool) -> StorageIr<'static> {
     if affine {
-        StorageIr::OwnedSum(sum)
+        StorageIr::OwnedSum(
+            #[cfg(test)]
+            sum,
+        )
     } else {
         StorageIr::Root(RootPayload::Sum(sum))
     }
@@ -174,18 +176,15 @@ fn storage(shape: &TypeShape, affine: bool) -> StorageIr<'_> {
             affine,
         ),
         Range(integer) => StorageIr::Range { integer: *integer },
-        Callable(callable) => StorageIr::Root(RootPayload::Callable(callable)),
+        Callable(_callable) => StorageIr::Root(RootPayload::Callable(
+            #[cfg(test)]
+            _callable,
+        )),
         Record { identity, fields } => StorageIr::Root(RootPayload::Record { identity, fields }),
         Enum { identity, cases } => StorageIr::Root(RootPayload::Enum { identity, cases }),
         Union {
-            identity,
-            tag,
-            cases,
-        } => StorageIr::Root(RootPayload::Union {
-            identity,
-            tag,
-            cases,
-        }),
+            identity, cases, ..
+        } => StorageIr::Root(RootPayload::Union { identity, cases }),
         Newtype {
             identity,
             underlying,
@@ -193,42 +192,50 @@ fn storage(shape: &TypeShape, affine: bool) -> StorageIr<'_> {
             identity,
             underlying: *underlying,
         }),
-        Task { success, error } => StorageIr::Affine {
+        Task {
+            success: _success,
+            error: _error,
+        } => StorageIr::Affine {
+            #[cfg(test)]
             storage: AffineStorage::Task {
-                value: *success,
-                error: *error,
+                value: *_success,
+                error: *_error,
             },
-            resource: None,
         },
-        Resource(resource) => StorageIr::Affine {
+        Resource(_) => StorageIr::Affine {
+            #[cfg(test)]
             storage: AffineStorage::Resource,
-            resource: Some(resource),
         },
-        Stream { element, error } => StorageIr::Affine {
+        Stream {
+            element: _element,
+            error: _error,
+        } => StorageIr::Affine {
+            #[cfg(test)]
             storage: AffineStorage::Stream {
-                element: *element,
-                error: *error,
+                element: *_element,
+                error: *_error,
             },
-            resource: None,
         },
-        RuntimeToken { kind, resource } => StorageIr::RuntimeToken {
-            kind: *kind,
-            resource: *resource,
+        RuntimeToken {
+            resource: _resource,
+            ..
+        } => StorageIr::RuntimeToken {
+            #[cfg(test)]
+            resource: *_resource,
         },
         Codec { value, profile } => StorageIr::Codec {
             value: *value,
             profile: *profile,
         },
         LibraryOpaque {
-            identity,
-            role,
-            arguments,
-            representation_contract,
+            role: _role,
+            arguments: _arguments,
+            ..
         } => StorageIr::Opaque {
-            identity,
-            role: *role,
-            arguments,
-            contract: representation_contract,
+            #[cfg(test)]
+            role: *_role,
+            #[cfg(test)]
+            arguments: _arguments,
         },
     }
 }
@@ -255,4 +262,5 @@ pub(super) fn type_ir<'a>(
 #[cfg(test)]
 mod tests;
 mod checked;
+#[cfg(test)]
 pub(super) use checked::transform as type_ir_from_graph;

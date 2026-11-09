@@ -28,6 +28,7 @@ pub(super) fn select(
                     declaration: tag_symbol.clone(),
                     type_arguments: vec![],
                     const_arguments: vec![],
+                    argument_order: vec![],
                 },
                 cases: tag_cases,
             },

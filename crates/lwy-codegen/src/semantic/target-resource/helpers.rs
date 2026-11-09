@@ -105,9 +105,29 @@ pub(super) fn range_requirements(
     }
     Ok(())
 }
+mod codec;
+
 pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+    validate_inner(resource, None, k)
+}
+
+/// Minor-3 source closure; existing direct imports retain their original checks.
+pub(super) fn validate_codec(
+    resource: &TargetTypeResourceV1,
+    codec: &CodecRuntimeResourceV1,
+    artifacts: &super::artifact_source::ArtifactSource<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    codec::references(resource, codec, artifacts, k)?;
+    validate_inner(resource, Some(codec), k)
+}
+
+fn validate_inner(
+    resource: &TargetTypeResourceV1,
+    codec: Option<&CodecRuntimeResourceV1>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     let contracts = &resource.request.helper_contracts;
-    super::helper_metadata::validate(contracts, k)?;
     k.canonical(contracts, |contract| &contract.id)?;
     k.canonical(&resource.helper_imports, |import| &import.key)?;
     k.canonical(&resource.helper_requirements, |requirement| {
@@ -115,24 +135,6 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
     })?;
     for contract in contracts {
         k.unit()?;
-        if contract.symbols.is_empty()
-            || contract.catalogue_leaves.is_empty()
-            || contract.public_entry.is_empty()
-        {
-            return Err(E::HelperMismatch);
-        }
-        k.order(&contract.symbols, |symbol| &symbol.id)?;
-        for symbol in &contract.symbols {
-            super::declarations::signature(&symbol.signature, &resource.declarations, k).map_err(
-                |error| {
-                    if error == E::Limit {
-                        error
-                    } else {
-                        E::HelperMismatch
-                    }
-                },
-            )?;
-        }
         for required in &contract.transitive {
             requirement(required, contracts, k)?;
         }
@@ -307,6 +309,11 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
                 {
                     imported = true;
                     break;
+                }
+            }
+            if !imported {
+                if let Some(codec) = codec {
+                    imported = codec::supplies(resource, codec, item, symbol, k)?;
                 }
             }
             if !imported {

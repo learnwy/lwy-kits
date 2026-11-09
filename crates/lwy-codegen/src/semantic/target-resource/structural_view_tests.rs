@@ -165,6 +165,7 @@ fn nominal_productive_recursion_and_original_ids_keep_real_graph_meaning() {
                     declaration: tree,
                     type_arguments: vec![],
                     const_arguments: vec![3],
+                    argument_order: vec![crate::semantic::graph::NominalArgumentV1::Length],
                 },
                 fields: vec![RenderedField {
                     name: "children".into(),
@@ -202,6 +203,7 @@ fn nominal_productive_recursion_and_original_ids_keep_real_graph_meaning() {
             declaration: symbol("Loop", DeclarationKind::Newtype),
             type_arguments: vec![],
             const_arguments: vec![],
+            argument_order: vec![],
         },
         underlying: TypeId(100),
     };

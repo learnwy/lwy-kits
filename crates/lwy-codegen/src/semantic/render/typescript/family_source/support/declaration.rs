@@ -42,6 +42,8 @@ pub(in crate::semantic::render::typescript) fn representations<'a>(
             input.namespaces.runtime,
             if image.kind.is_result_only() {
                 "ResultRepresentationV1"
+            } else if matches!(image.kind, SupportKind::CodecNative(_)) {
+                "OwnedRepresentationV1"
             } else {
                 "ValueRepresentationV1"
             },

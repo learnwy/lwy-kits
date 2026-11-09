@@ -1,4 +1,53 @@
 use super::*;
+use std::cmp::Ordering;
+
+// The components of the existing namespace relation, folded once under Work.
+struct Namespace {
+    package: Vec<u8>,
+    module: Vec<Vec<u8>>,
+    token: Vec<u8>,
+    origin: OriginId,
+}
+impl Namespace {
+    fn new(name: &Name<'_>, k: &mut Kernel<'_, '_>) -> Result<Self, E> {
+        let package = k.key(name.package)?;
+        let mut module = Vec::new();
+        k.admit_items(name.module.len() as u64)?;
+        module
+            .try_reserve_exact(name.module.len())
+            .map_err(|_| R::Limit)?;
+        for part in name.module {
+            k.unit()?;
+            module.push(k.path_key(part)?);
+        }
+        Ok(Self {
+            package,
+            module,
+            token: k.path_key(name.name)?,
+            origin: name.origin,
+        })
+    }
+
+    fn compare(&self, other: &Self, k: &mut Kernel<'_, '_>) -> Result<Ordering, E> {
+        let order = k.compare_bytes(&self.package, &other.package)?;
+        if !order.is_eq() {
+            return Ok(order);
+        }
+        k.unit()?;
+        let order = self.module.len().cmp(&other.module.len());
+        if !order.is_eq() {
+            return Ok(order);
+        }
+        for (left, right) in self.module.iter().zip(&other.module) {
+            k.unit()?;
+            let order = k.compare_bytes(left, right)?;
+            if !order.is_eq() {
+                return Ok(order);
+            }
+        }
+        Ok(k.compare_bytes(&self.token, &other.token)?)
+    }
+}
 /// Planned names are checked without fabricated emission symbols or spans.
 pub(in crate::semantic::target_binding_plan) fn planned_names(
     plan: &TargetBindingPlanV1,
@@ -10,7 +59,8 @@ pub(in crate::semantic::target_binding_plan) fn planned_names(
     for instance in &plan.instances {
         k.unit()?;
         context.at(instance.origins[0]);
-        let stem = super::super::symbols::stem(&instance.leaf, &instance.key, k)?;
+        // Preparation already canonicalized and checked this exact key.
+        let stem = super::super::symbols::stem_canonical(&instance.leaf, &instance.key, k)?;
         for role in &instance.roles {
             k.unit()?;
             if role.target.kind != instance.selection.target.kind {
@@ -56,7 +106,12 @@ pub(in crate::semantic::target_binding_plan) fn planned_names(
             }
         }
     }
-    for (index, name) in names.iter().enumerate() {
+    let mut admitted: Vec<Namespace> = Vec::new();
+    k.admit_items(names.len() as u64)?;
+    admitted
+        .try_reserve_exact(names.len())
+        .map_err(|_| R::Limit)?;
+    for name in &names {
         context.at(name.origin);
         k.unit()?;
         if !k.equal(name.package, &inputs.package.package)?
@@ -67,6 +122,7 @@ pub(in crate::semantic::target_binding_plan) fn planned_names(
         let available = u64::from(inputs.package.symbol_limit.min(inputs.name_limits.token));
         if name.name.len() as u64 > available {
             context.limit(name.name.len() as u64, available);
+            k.note_limit("token_bytes", name.name.len() as u64, available);
             return Err(R::Limit.into());
         }
         k.ident(name.name)?;
@@ -80,12 +136,22 @@ pub(in crate::semantic::target_binding_plan) fn planned_names(
         }
         if length > inputs.name_limits.qualified {
             context.limit(length, inputs.name_limits.qualified);
+            k.note_limit("qualified_bytes", length, inputs.name_limits.qualified);
             return Err(R::Limit.into());
         }
-        for other in &names[..index] {
-            if same_namespace(name, other, k)? {
-                context.collision(other.origin);
-                return Err(E::NameCollision);
+        let namespace = Namespace::new(name, k)?;
+        let mut low = 0;
+        let mut high = admitted.len();
+        while low < high {
+            k.unit()?;
+            let middle = low + (high - low) / 2;
+            match admitted[middle].compare(&namespace, k)? {
+                Ordering::Less => low = middle + 1,
+                Ordering::Greater => high = middle,
+                Ordering::Equal => {
+                    context.collision(admitted[middle].origin);
+                    return Err(E::NameCollision);
+                }
             }
         }
         for occupied in inputs.occupied {
@@ -104,9 +170,8 @@ pub(in crate::semantic::target_binding_plan) fn planned_names(
         }
         for export in &inputs.view.request.native_exports {
             k.unit()?;
-            let a = k.path_key(name.name)?;
             let b = k.path_key(&export.name)?;
-            if k.compare_bytes(&a, &b).map_err(|_| R::Limit)?.is_eq() {
+            if k.compare_bytes(&namespace.token, &b)?.is_eq() {
                 let node = k
                     .find(&inputs.view.request.graph.nodes, &export.callable, |n| {
                         &n.id
@@ -116,6 +181,11 @@ pub(in crate::semantic::target_binding_plan) fn planned_names(
                 return Err(E::NameCollision);
             }
         }
+        // Each displaced entry is admitted before the pre-reserved insertion.
+        for _ in low..admitted.len() {
+            k.unit()?;
+        }
+        admitted.insert(low, namespace);
     }
     Ok(())
 }

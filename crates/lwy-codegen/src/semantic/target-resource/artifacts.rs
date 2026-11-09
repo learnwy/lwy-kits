@@ -1,31 +1,20 @@
 //! Integrity, confined paths, provenance and actual UTF-8 declaration spans.
 use super::{kernel::Kernel, *};
+use super::{ordered_keys::OrderedKeys, provenance_table::OriginIndex};
 use crate::semantic::{render_control::render_digest_v1, symbol::*};
 use TargetResourceReadErrorV1 as E;
-use std::collections::BTreeSet;
-pub(super) fn validate(
-    resource: &TargetTypeResourceV1,
+pub(super) type SymbolIndex<'a> = OrderedKeys<'a, SymbolBindingV1>;
+pub(super) fn validate<'a>(
+    resource: &'a TargetTypeResourceV1,
     bundle: &super::artifact_source::ArtifactSource<'_>,
+    origins: &OriginIndex<'_>,
     k: &mut Kernel<'_, '_>,
-) -> Result<(), E> {
-    k.canonical(&resource.artifacts, |artifact| &artifact.path)?;
-    let mut total = 0u64;
-    if resource.artifacts.len().checked_add(1).ok_or(E::Limit)?
-        > resource.request.limits.artifact_files as usize
-    {
-        return Err(E::Limit);
-    }
+) -> Result<SymbolIndex<'a>, E> {
+    let artifacts = k.canonical_keys(&resource.artifacts, |artifact| &artifact.path)?;
     let mut paths: Vec<Vec<u8>> = Vec::new();
-    let mut origins = BTreeSet::new();
     paths
         .try_reserve_exact(resource.artifacts.len())
         .map_err(|_| E::Limit)?;
-    for origin in &resource.origins.entries {
-        k.unit()?;
-        if !origins.insert(origin.id) {
-            return Err(E::DuplicateKey);
-        }
-    }
     for artifact in &resource.artifacts {
         k.unit()?;
         k.path(&artifact.path)?;
@@ -47,10 +36,6 @@ pub(super) fn validate(
         if bytes.len() as u64 != artifact.bytes {
             return Err(E::Integrity);
         }
-        total = total.checked_add(artifact.bytes).ok_or(E::Limit)?;
-        if total > resource.request.limits.artifact_bytes {
-            return Err(E::Limit);
-        }
         let digest = render_digest_v1(bytes, k.work).map_err(|_| E::Limit)?;
         if !k.equal(&digest, &artifact.content)? {
             return Err(E::Integrity);
@@ -63,24 +48,21 @@ pub(super) fn validate(
         }
         for origin in &artifact.origin_ids {
             k.unit()?;
-            if !origins.contains(origin) {
+            if !origins.contains_key(origin) {
                 return Err(E::MissingReference);
             }
         }
     }
-    let mut previous: Option<Vec<u8>> = None;
-    for binding in &resource.symbol_bindings {
-        let key = super::wire_write::encode_record(
-            &[
-                ("artifact", &binding.target.artifact),
-                ("module", &binding.target.module),
-                ("name", &binding.target.name),
-            ],
-            k.bytes,
-            k.work,
-        )?;
-        if let Some(previous) = &previous {
-            let order = k.work.compare_bytes(previous, &key).map_err(|_| E::Limit)?;
+    let count = resource.symbol_bindings.len();
+    k.admit_items(count as u64)?;
+    let mut keys = Vec::<Vec<u8>>::new();
+    let mut order = Vec::new();
+    keys.try_reserve_exact(count).map_err(|_| E::Limit)?;
+    order.try_reserve_exact(count).map_err(|_| E::Limit)?;
+    for (index, binding) in resource.symbol_bindings.iter().enumerate() {
+        let key = symbol_key(&binding.target, k)?;
+        if let Some(previous) = keys.last() {
+            let order = k.compare_bytes(previous, &key)?;
             if order.is_eq() {
                 return Err(E::DuplicateKey);
             }
@@ -88,7 +70,8 @@ pub(super) fn validate(
                 return Err(E::Encoding);
             }
         }
-        previous = Some(key);
+        keys.push(key);
+        order.push(index);
     }
     for binding in &resource.symbol_bindings {
         k.unit()?;
@@ -99,15 +82,12 @@ pub(super) fn validate(
         for component in &binding.target.module {
             k.ident(component)?;
         }
-        let artifact = k
-            .find(&resource.artifacts, &binding.target.artifact, |artifact| {
-                &artifact.path
-            })?
-            .ok_or(E::SymbolMismatch)?;
+        let key = k.key(&binding.target.artifact)?;
+        let artifact = artifacts.find(&key, k)?.ok_or(E::SymbolMismatch)?;
         if !matches!(
             artifact.kind,
             ArtifactKind::TargetSource | ArtifactKind::Header
-        ) || !origins.contains(&binding.origin)
+        ) || !origins.contains_key(&binding.origin)
             || !k.contains(&artifact.origin_ids, &binding.origin)?
         {
             return Err(E::SymbolMismatch);
@@ -121,11 +101,8 @@ pub(super) fn validate(
     }
     for mapping in &resource.origins.mappings {
         k.unit()?;
-        let artifact = k
-            .find(&resource.artifacts, &mapping.artifact, |artifact| {
-                &artifact.path
-            })?
-            .ok_or(E::SymbolMismatch)?;
+        let key = k.key(&mapping.artifact)?;
+        let artifact = artifacts.find(&key, k)?.ok_or(E::SymbolMismatch)?;
         if !k.equal(&artifact.content, &mapping.artifact_content)?
             || mapping.generated.start > mapping.generated.end
             || mapping.generated.end > artifact.bytes
@@ -135,7 +112,7 @@ pub(super) fn validate(
         }
         for origin in &mapping.origins {
             k.unit()?;
-            if !origins.contains(origin) {
+            if !origins.contains_key(origin) {
                 return Err(E::MissingReference);
             }
             if !k.contains(&artifact.origin_ids, origin)? {
@@ -143,7 +120,7 @@ pub(super) fn validate(
             }
         }
     }
-    Ok(())
+    Ok(OrderedKeys::new(&resource.symbol_bindings, keys, order))
 }
 fn boundary(bytes: &[u8], at: usize) -> bool {
     at == bytes.len() || bytes.get(at).is_some_and(|byte| byte & 0xc0 != 0x80)
@@ -168,16 +145,23 @@ fn utf8(bytes: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
     }
     Ok(())
 }
+fn symbol_key(target: &EmittedSymbol, k: &mut Kernel<'_, '_>) -> Result<Vec<u8>, E> {
+    super::wire_write::encode_record(
+        &[
+            ("artifact", &target.artifact),
+            ("module", &target.module),
+            ("name", &target.name),
+        ],
+        k.bytes,
+        k.work,
+    )
+}
 pub(super) fn symbol<'a>(
-    resource: &'a TargetTypeResourceV1,
+    symbols: &SymbolIndex<'a>,
     target: &EmittedSymbol,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(usize, &'a SymbolBindingV1), E> {
-    for (index, binding) in resource.symbol_bindings.iter().enumerate() {
-        k.unit()?;
-        if k.equal(&binding.target, target)? {
-            return Ok((index, binding));
-        }
-    }
-    Err(E::SymbolMismatch)
+    let key = symbol_key(target, k)?;
+    let index = symbols.find_index(&key, k)?.ok_or(E::SymbolMismatch)?;
+    Ok((index, &symbols.values()[index]))
 }

@@ -5,7 +5,6 @@ fn source_release_returns_unit_only_after_the_genuine_void_port_completed() {
         let unit = TypeIr {
             id: TypeId(3),
             origin: OriginId(3),
-            derives: &[],
             storage: StorageIr::Scalar(ScalarStorage::UnitToken),
         };
         let original = input.families.types;
@@ -112,7 +111,7 @@ fn source_release_returns_unit_only_after_the_genuine_void_port_completed() {
         );
         // The synthetic fixture's unrelated adapter signature cannot become the
         // actual emitted release signature by being copied as an output oracle.
-        let ActualFactorySignature::TypeOperation(signature) = &entry.signature else {
+        let ActualFactorySignature::TypeOperation(signature) = actual.signature(entry) else {
             panic!("actual API signature");
         };
         assert_eq!(signature.read().parameters[0].ownership, Ownership::Own);

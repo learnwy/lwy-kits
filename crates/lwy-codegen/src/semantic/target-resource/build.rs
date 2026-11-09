@@ -58,6 +58,14 @@ pub fn target_definition_closure_from_assembly_with_work_v1(
     owner.check(request, None)?;
     let view = super::prepare_target_type_view_with_work_v1(request, options, validation, owner)?;
     drop(view);
+    definition_closure_after_preparation(request, api, options, owner)
+}
+pub(super) fn definition_closure_after_preparation(
+    request: &TypeEmissionRequest,
+    api: &TargetTypeApiV1,
+    options: &TargetTypeAssemblyOptionsV1<'_>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<TargetDefinitionClosureV1, SourceTypeRenderErrorV1> {
     owner.with_wire(
         request,
         |k| {
@@ -237,44 +245,7 @@ pub(super) fn build_admitted(
         });
     }
     if let Some(api) = api {
-        let mut used = BTreeSet::new();
-        let limit = k.bytes;
-        wire_write::visit(api, limit, k.work, &mut |value, work| {
-            if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
-                let mut k = Kernel { work, bytes: limit };
-                let key = k.key(reference)?;
-                used.insert(*map.get(&key, k.work)?.ok_or(E::MissingReference)?);
-            }
-            Ok(())
-        })?;
-        loop {
-            let before = used.len();
-            for support in &inputs.support_types {
-                k.unit()?;
-                let key = k.key(&support.reference)?;
-                let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
-                if !used.contains(&id) {
-                    continue;
-                }
-                wire_write::visit(support, limit, k.work, &mut |value, work| {
-                    if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
-                        let mut k = Kernel { work, bytes: limit };
-                        let key = k.key(reference)?;
-                        used.insert(*map.get(&key, k.work)?.ok_or(E::MissingReference)?);
-                    }
-                    Ok(())
-                })?;
-            }
-            if before == used.len() {
-                break;
-            }
-        }
-        for definition in definitions.iter().skip(type_map.len()) {
-            k.unit()?;
-            if !used.contains(&definition.id) {
-                return Err(E::GraphInvalid);
-            }
-        }
+        validate_api_closure(api, inputs, definitions, type_map.len(), &map, k)?;
     }
     draft.declarations = k.copy(&inputs.declarations)?;
     k.sort(&mut draft.declarations, |declaration| &declaration.symbol)?;
@@ -284,4 +255,54 @@ pub(super) fn build_admitted(
         definitions: std::mem::take(&mut draft.definitions),
         type_map: std::mem::take(&mut draft.type_map),
     })
+}
+
+/// Validate actual API references and the reachable support suffix against one allocation.
+pub(super) fn validate_api_closure(
+    api: &TargetTypeApiV1,
+    inputs: &TargetResourceInputsV1,
+    definitions: &[DefinitionV1],
+    request_count: usize,
+    map: &super::key_index::KeyIndex<DefinitionIdV1>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    let mut used = BTreeSet::new();
+    let limit = k.bytes;
+    wire_write::visit(api, limit, k.work, &mut |value, work| {
+        if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
+            let mut k = Kernel { work, bytes: limit };
+            let key = k.key(reference)?;
+            used.insert(*map.get(&key, k.work)?.ok_or(E::MissingReference)?);
+        }
+        Ok(())
+    })?;
+    loop {
+        let before = used.len();
+        for support in &inputs.support_types {
+            k.unit()?;
+            let key = k.key(&support.reference)?;
+            let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
+            if !used.contains(&id) {
+                continue;
+            }
+            wire_write::visit(support, limit, k.work, &mut |value, work| {
+                if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
+                    let mut k = Kernel { work, bytes: limit };
+                    let key = k.key(reference)?;
+                    used.insert(*map.get(&key, k.work)?.ok_or(E::MissingReference)?);
+                }
+                Ok(())
+            })?;
+        }
+        if before == used.len() {
+            break;
+        }
+    }
+    for definition in definitions.iter().skip(request_count) {
+        k.unit()?;
+        if !used.contains(&definition.id) {
+            return Err(E::GraphInvalid);
+        }
+    }
+    Ok(())
 }

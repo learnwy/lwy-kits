@@ -3,7 +3,7 @@ use super::super::{TargetBindingReadErrorV1 as E, owner::Owned};
 use super::*;
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{graph::*, target_resource::*, target_types::*};
-mod values;
+pub(in crate::semantic::target_binding_plan) mod values;
 mod private_hash;
 pub use private_hash::{GeneratedPrivateHashConsumerV1, GeneratedPrivateHashEngineV1};
 use values::*;
@@ -214,7 +214,7 @@ pub(super) fn reserve<T>(count: usize, k: &mut Kernel<'_, '_>) -> Result<Vec<T>,
         .map_err(|_| TargetResourceReadErrorV1::Limit)?;
     Ok(values)
 }
-fn declaration(
+pub(in crate::semantic::target_binding_plan) fn declaration(
     input: &GeneratedBodyDeclarationV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<GeneratedBodyDeclarationV1, E> {

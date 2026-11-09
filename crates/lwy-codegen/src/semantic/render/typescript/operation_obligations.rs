@@ -9,10 +9,13 @@ use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     request::TypeEmissionRequest,
     target_binding_plan::{GeneratedBodyDefinitionV1, GeneratedBodyEntryV1},
-    target_resource::{SourceTargetWorkV1, SymbolBindingV1},
-    target_types::{TargetTypeApiV1, ValueOperationRoleV1 as Role},
+    target_resource::SourceTargetWorkV1,
+    target_types::ValueOperationRoleV1 as Role,
     validate::*,
 };
+
+#[cfg(test)]
+use crate::semantic::{target_resource::SymbolBindingV1, target_types::TargetTypeApiV1};
 
 struct OperationFact<'a> {
     type_id: TypeId,
@@ -83,26 +86,59 @@ pub(super) fn check(
     definitions: &[GeneratedBodyDefinitionV1<'_>],
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
+    check_entries(
+        request,
+        definitions.len(),
+        definitions.iter().map(|d| (d.entry, d.origin)),
+        owner,
+    )
+}
+pub(super) fn check_v2(
+    request: &TypeEmissionRequest,
+    definitions: &[crate::semantic::target_binding_plan::GeneratedBodyDefinitionV2<'_>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    check_entries(
+        request,
+        definitions.len(),
+        definitions.iter().map(|d| (d.entry, d.origin)),
+        owner,
+    )
+}
+fn check_entries<'a>(
+    request: &TypeEmissionRequest,
+    count: usize,
+    definitions: impl Iterator<Item = (GeneratedBodyEntryV1<'a>, OriginId)>,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
     owner.check(request, None)?;
-    owner.admit_items(definitions.len() as u64)?;
+    owner.admit_items(count as u64)?;
     let mut facts = Vec::new();
-    if facts.try_reserve_exact(definitions.len()).is_err() {
+    if facts.try_reserve_exact(count).is_err() {
         return owner.reject(limit());
     }
-    for definition in definitions {
+    for (entry, origin) in definitions {
         owner.unit()?;
-        if let GeneratedBodyEntryV1::TypeOperation {
-            type_id,
-            role,
-            member,
-        } = definition.entry
-        {
-            facts.push(OperationFact {
+        match entry {
+            GeneratedBodyEntryV1::TypeOperation {
                 type_id,
                 role,
                 member,
-                origin: definition.origin,
-            });
+            } => facts.push(OperationFact {
+                type_id,
+                role,
+                member,
+                origin,
+            }),
+            GeneratedBodyEntryV1::CodecOperation { type_id, role, .. } => {
+                facts.push(OperationFact {
+                    type_id,
+                    role,
+                    member: None,
+                    origin,
+                })
+            }
+            GeneratedBodyEntryV1::Binding { .. } => {}
         }
     }
     check_facts(request, &facts, owner)
@@ -110,6 +146,7 @@ pub(super) fn check(
 
 /// Ordinary finalization checks actual emitted keys and symbol origins against
 /// the same request-derived obligations as executable factory profiles.
+#[cfg(test)]
 pub(super) fn check_api(
     request: &TypeEmissionRequest,
     api: &TargetTypeApiV1,
@@ -318,10 +355,10 @@ fn check_facts(
 }
 
 #[cfg(test)]
-mod tests;
-#[cfg(test)]
 mod api_tests;
 #[cfg(test)]
 mod product_tests;
+#[cfg(test)]
+mod tests;
 
 mod lifetimes;

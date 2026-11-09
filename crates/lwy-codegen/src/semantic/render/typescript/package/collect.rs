@@ -1,16 +1,19 @@
 //! Adopt flat emitter output only after reserving every destination allocation.
 mod paths;
+#[cfg(test)]
 mod header;
-use super::super::{type_batch::TypeBatch, work::EmissionWork};
+#[cfg(test)]
+use super::super::type_batch::TypeBatch;
+use super::super::work::EmissionWork;
 use super::model::*;
 use super::output::TypeDraft;
+#[cfg(test)]
+use crate::semantic::target_resource::SymbolBindingV1;
 use crate::semantic::{
-    graph::OriginId,
-    render_control::SourceTypeRenderErrorV1,
-    request::*,
-    symbol::*,
-    target_resource::{SymbolBindingV1, TargetResourceReadErrorV1 as E},
+    graph::OriginId, render_control::SourceTypeRenderErrorV1, request::*, symbol::*,
+    target_resource::TargetResourceReadErrorV1 as E,
 };
+#[cfg(test)]
 pub(super) use header::append_header;
 
 pub(super) fn append<'r, T>(
@@ -84,6 +87,7 @@ pub(super) fn type_artifact<'r>(
 
 /// A declaration batch already records complete prefix/declaration mappings.
 /// Adopt those actual spans once; a bare output needs no resource projection.
+#[cfg(test)]
 pub(super) fn type_batch<'r>(
     output: &mut TypeDraft,
     batch: TypeBatch,

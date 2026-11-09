@@ -7,23 +7,26 @@ use crate::semantic::{
 pub(super) fn keyword(value: TypeScriptKeywordV1) -> &'static str {
     use TypeScriptKeywordV1::*;
     match value {
+        #[cfg(test)]
         Export => "export",
+        #[cfg(test)]
         Declare => "declare",
         Function => "function",
+        #[cfg(test)]
         Class => "class",
+        #[cfg(test)]
         Private => "private",
         Readonly => "readonly",
+        #[cfg(test)]
         Constructor => "constructor",
+        #[cfg(test)]
         Type => "type",
-        Import => "import",
-        From => "from",
+        #[cfg(test)]
         Never => "never",
+        #[cfg(test)]
         Boolean => "boolean",
-        Number => "number",
+        #[cfg(test)]
         BigInt => "bigint",
-        Const => "const",
-        Unique => "unique",
-        Symbol => "symbol",
         Return => "return",
     }
 }
@@ -41,11 +44,12 @@ pub(super) fn punctuation(value: TypeScriptPunctuationV1) -> &'static str {
         Comma => ",",
         Colon => ":",
         Semicolon => ";",
+        #[cfg(test)]
         Equal => "=",
         Union => "|",
-        Intersection => "&",
-        Dot => ".",
+        #[cfg(test)]
         OpenBracket => "[",
+        #[cfg(test)]
         CloseBracket => "]",
     }
 }
@@ -155,6 +159,21 @@ pub(super) fn token_bytes<'r, W: crate::semantic::render::typescript::work::Emis
     match token {
         TypeScriptTokenV1::SpanStart { .. } | TypeScriptTokenV1::SpanEnd(_) => Ok(()),
         TypeScriptTokenV1::CompilerSyntax(syntax) => sink(syntax.as_bytes(), owner),
+        TypeScriptTokenV1::CodecCall {
+            namespace, export, ..
+        } => {
+            identifier(namespace, owner)?;
+            sink(namespace.as_bytes(), owner)?;
+            sink(b".", owner)?;
+            sink(export.export_name().as_bytes(), owner)?;
+            sink(b"(", owner)
+        }
+        TypeScriptTokenV1::CodecImport { namespace } => {
+            identifier(namespace, owner)?;
+            sink(b"import * as ", owner)?;
+            sink(namespace.as_bytes(), owner)?;
+            sink(b" from \"@learnwy/app-core/runtime\";\n", owner)
+        }
         TypeScriptTokenV1::ParameterName(index) => {
             sink(b"p", owner)?;
             let mut digits = [0u8; 10];

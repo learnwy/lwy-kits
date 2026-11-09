@@ -12,6 +12,8 @@ pub struct ProjectedIdentityV1<R> {
     pub type_arguments: Vec<R>,
     /// Exact evaluated const arguments.
     pub const_arguments: Vec<u64>,
+    /// Complete original argument order; Type/Length consume the projections above.
+    pub argument_order: Vec<NominalArgumentV1>,
 }
 /// A field retaining all source shape information.
 #[derive(Clone, Debug, PartialEq, Eq)]

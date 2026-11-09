@@ -1,6 +1,8 @@
 //! Host-issued request instances; hashes never replace source authority.
-use super::ArtifactRefV1;
-use crate::semantic::{graph::Revision, request::RenderLimits};
+use super::{ArtifactRefV1, SourceTargetWorkV1, kernel::Kernel};
+use crate::semantic::{
+    graph::Revision, render_control::SourceTypeRenderErrorV1, request::RenderLimits,
+};
 /// One host-issued request instance in an explicit issuer domain.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct RequestInstanceV1 {
@@ -26,6 +28,8 @@ pub enum TargetInputKindV1 {
     Helper,
     /// Options revision.
     Options,
+    /// Separately captured Codec runtime artifact receipt, valid only in resource minor 3.
+    CodecRuntimeReceipt,
 }
 /// Exact original input identity.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -55,6 +59,50 @@ pub struct TargetRequestBindingV1 {
     /// All exact admitted original inputs, sorted by canonical (kind,key).
     pub inputs: Vec<TargetInputRevisionV1>,
 }
+impl TargetRequestBindingV1 {
+    /// Order the owned input rows exactly as the resource encoder does.
+    /// The existing Work pays for sorting and rejecting duplicate input keys.
+    pub fn into_canonical_with_work_v1(
+        mut self,
+        owner: &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<Self, SourceTypeRenderErrorV1> {
+        owner.with_wire(
+            owner.request(),
+            |k| {
+                self.sort_input_rows(k)?;
+                for pair in self.inputs.windows(2) {
+                    k.unit()?;
+                    distinct_input_key(&pair[0], &pair[1], k)?;
+                }
+                Ok(self)
+            },
+            super::source::mapped,
+        )
+    }
+
+    pub(super) fn sort_input_rows(
+        &mut self,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<(), TargetResourceReadErrorV1> {
+        k.sort(&mut self.inputs, |input| input)
+    }
+}
+
+pub(super) fn distinct_input_key(
+    previous: &TargetInputRevisionV1,
+    input: &TargetInputRevisionV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), TargetResourceReadErrorV1> {
+    // The canonical Wire record puts kind and key before revision.
+    if previous.kind == input.kind
+        && k.compare_bytes(previous.key.as_bytes(), input.key.as_bytes())?
+            .is_eq()
+    {
+        return Err(TargetResourceReadErrorV1::DuplicateKey);
+    }
+    Ok(())
+}
+
 /// Caller-trusted metadata obtained outside the bytes being admitted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TargetResourceAdmissionV1 {

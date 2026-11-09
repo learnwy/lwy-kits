@@ -9,8 +9,20 @@ struct Counts {
     profiles: usize,
     self_type: bool,
 }
+
+use super::declarations::DeclarationLookup;
+#[derive(Clone, Copy)]
+enum SignatureScope {
+    Local { self_type: bool },
+    Enclosing(Counts),
+}
+#[derive(Clone, Copy)]
+enum NestedScope {
+    LocalSignature,
+    EnclosingDeclaration,
+}
 enum Task<'a> {
-    Signature(&'a DeclSignature, bool),
+    Signature(&'a DeclSignature, SignatureScope),
     Type(&'a DeclType, Counts),
     Bound(&'a BoundDecl, Counts),
 }
@@ -48,13 +60,14 @@ fn names(
 }
 fn run(
     mut tasks: Stack<Task<'_>>,
-    declarations: Option<&[DeclarationBindingV1]>,
+    declarations: Option<DeclarationLookup<'_>>,
+    nested_scope: NestedScope,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     while let Some(task) = tasks.pop() {
         k.unit()?;
         match task {
-            Task::Signature(signature, self_type) => {
+            Task::Signature(signature, scope) => {
                 names(
                     &signature.type_parameters,
                     &signature.const_parameters,
@@ -63,11 +76,25 @@ fn run(
                 )?;
                 k.order(&signature.parameters, |parameter| &parameter.name)?;
                 k.order(&signature.effects, |operation| operation)?;
-                let counts = Counts {
-                    types: signature.type_parameters.len(),
-                    consts: signature.const_parameters.len(),
-                    profiles: signature.codec_profile_parameters.len(),
-                    self_type,
+                let counts = match scope {
+                    SignatureScope::Local { self_type } => Counts {
+                        types: signature.type_parameters.len(),
+                        consts: signature.const_parameters.len(),
+                        profiles: signature.codec_profile_parameters.len(),
+                        self_type,
+                    },
+                    SignatureScope::Enclosing(counts) => {
+                        // A source Fn type refers to the enclosing declaration's
+                        // formals. Binding instantiation substitutes those same
+                        // positions and forbids new nested generic binders.
+                        if !signature.type_parameters.is_empty()
+                            || !signature.const_parameters.is_empty()
+                            || !signature.codec_profile_parameters.is_empty()
+                        {
+                            return Err(E::GraphInvalid);
+                        }
+                        counts
+                    }
                 };
                 tasks.push(Task::Type(&signature.returns, counts));
                 for parameter in &signature.parameters {
@@ -90,7 +117,7 @@ fn run(
                         type_parameters,
                         const_parameters,
                         codec_profile_parameters,
-                    } = &super::declarations::find(declarations, &bound.trait_symbol, k)?.body
+                    } = &declarations.find(&bound.trait_symbol, k)?.body
                     else {
                         return Err(E::GraphInvalid);
                     };
@@ -124,7 +151,13 @@ fn run(
                     }
                 }
                 DeclType::Callable(signature) => {
-                    tasks.push(Task::Signature(signature, counts.self_type))
+                    let scope = match nested_scope {
+                        NestedScope::LocalSignature => SignatureScope::Local {
+                            self_type: counts.self_type,
+                        },
+                        NestedScope::EnclosingDeclaration => SignatureScope::Enclosing(counts),
+                    };
+                    tasks.push(Task::Signature(signature, scope));
                 }
                 DeclType::Named { symbol, args } => {
                     let arity = if let Some(declarations) = declarations {
@@ -132,7 +165,7 @@ fn run(
                             type_parameters,
                             const_parameters,
                             codec_profile_parameters,
-                        } = &super::declarations::find(declarations, symbol, k)?.body
+                        } = &declarations.find(symbol, k)?.body
                         else {
                             return Err(E::GraphInvalid);
                         };
@@ -183,22 +216,47 @@ fn run(
     }
     Ok(())
 }
-pub(super) fn signature(
+pub(super) fn helper_signature_canonical(
     signature: &DeclSignature,
-    declarations: &[DeclarationBindingV1],
+    declarations: super::declarations::CanonicalDeclarations<'_>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
+    let mut tasks = Stack::new();
+    tasks.push(Task::Signature(
+        signature,
+        SignatureScope::Local { self_type: false },
+    ));
+    run(
+        tasks,
+        Some(DeclarationLookup::Canonical(declarations)),
+        NestedScope::LocalSignature,
+        k,
+    )
+}
+pub(super) fn declaration_signature(
+    signature: &DeclSignature,
+    declarations: super::declarations::CanonicalDeclarations<'_>,
     self_type: bool,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let mut tasks = Stack::new();
-    tasks.push(Task::Signature(signature, self_type));
-    run(tasks, Some(declarations), k)
+    tasks.push(Task::Signature(
+        signature,
+        SignatureScope::Local { self_type },
+    ));
+    run(
+        tasks,
+        Some(DeclarationLookup::Canonical(declarations)),
+        NestedScope::EnclosingDeclaration,
+        k,
+    )
 }
 pub(super) fn bounds(
     types: &[TypeParameterDecl],
     consts: &[ConstParameterDecl],
     profiles: &[String],
     self_type: bool,
-    declarations: &[DeclarationBindingV1],
+    declarations: super::declarations::CanonicalDeclarations<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     names(types, consts, profiles, k)?;
@@ -215,7 +273,12 @@ pub(super) fn bounds(
             tasks.push(Task::Bound(bound, counts));
         }
     }
-    run(tasks, Some(declarations), k)
+    run(
+        tasks,
+        Some(DeclarationLookup::Canonical(declarations)),
+        NestedScope::EnclosingDeclaration,
+        k,
+    )
 }
 
 /// Validate explicit callable syntax without inventing external declaration bodies.
@@ -224,6 +287,13 @@ pub(super) fn structural_signature(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let mut tasks = Stack::new();
-    tasks.push(Task::Signature(signature, false));
-    run(tasks, None, k)
+    tasks.push(Task::Signature(
+        signature,
+        SignatureScope::Local { self_type: false },
+    ));
+    run(tasks, None, NestedScope::LocalSignature, k)
 }
+
+#[cfg(test)]
+#[path = "declaration-expressions/source_nested_tests.rs"]
+mod source_nested_tests;

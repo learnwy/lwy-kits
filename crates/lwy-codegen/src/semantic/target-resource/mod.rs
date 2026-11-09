@@ -5,6 +5,11 @@ mod request_identity;
 pub use internal_hasher_reader::*;
 pub(in crate::semantic) mod internal_hasher;
 mod model;
+mod codec_runtime;
+pub(in crate::semantic) use codec_runtime::validate_codec_receipt_binding;
+pub(in crate::semantic) use codec_runtime::validate_codec_runtime_descriptor;
+pub(in crate::semantic) use codec_runtime::validate_codec_source_associations;
+pub use codec_runtime::*;
 mod shape;
 pub use internal_hasher::{
     InternalHasherAdmissionContextV1, InternalHasherRepresentationApprovalV1,
@@ -71,6 +76,12 @@ mod admit;
 #[path = "artifact-source.rs"]
 mod artifact_source;
 mod assembly;
+mod assembly_candidate;
+pub use assembly_candidate::OwnedTargetTypesCandidateV1;
+pub(in crate::semantic) use assembly_candidate::{BindingPlanOrigin, ComposedBindingArtifact};
+mod output_storage;
+pub(in crate::semantic) use output_storage::SharedTypeOutput;
+use output_storage::TypeOutputStorage;
 mod build;
 mod companion;
 #[cfg(test)]
@@ -102,9 +113,16 @@ pub(in crate::semantic) mod closed_wire;
 mod preparation_checks;
 mod prepared_assembly;
 mod prepared_view;
+mod projection_admission;
 pub use prepared_assembly::*;
-pub use prepared_view::PreparedTargetTypeViewV1;
 pub(in crate::semantic) use prepared_view::prepare_target_type_view_with_work_v1;
+pub(in crate::semantic) use prepared_view::{
+    AdmittedProjectionSource, PreparedProjectionParts, PreparedProjectionSource,
+};
+pub use prepared_view::{
+    PreparedTargetProjectionV1, PreparedTargetTypeInputsV1, PreparedTargetTypeViewV1,
+};
+pub use projection_admission::AdmittedTargetProjectionV1;
 
 #[cfg(test)]
 mod preparation_test_support;
@@ -124,11 +142,13 @@ mod preparation_scan_observer;
 mod checked_graph;
 mod structural_checks;
 mod structural_view;
+#[cfg(test)]
 mod structural_work;
 pub(in crate::semantic) use checked_graph::CheckedTargetGraphV1;
-pub(in crate::semantic) use structural_view::{
-    PreparedStructuralTargetTypeViewV1, prepare_structural_target_type_view_with_work_v1,
-};
+#[cfg(test)]
+pub(in crate::semantic) use structural_view::PreparedStructuralTargetTypeViewV1;
+pub(in crate::semantic) use structural_view::prepare_structural_target_type_view_with_work_v1;
+#[cfg(test)]
 pub(in crate::semantic) use structural_work::StructuralTargetWorkV1;
 
 #[cfg(test)]

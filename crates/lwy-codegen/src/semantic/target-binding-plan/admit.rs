@@ -1,15 +1,23 @@
 //! Bounded canonical encoding and final independent admission of the sibling product.
 use super::diagnostics::Context;
-use super::{owner::Owned, *};
+use super::{
+    artifact::{MEDIA, insert_origin},
+    owner::{Owned, RetainedBindingPlan},
+    *,
+};
 use crate::semantic::{
     graph::*,
     render_control::*,
     request::*,
     symbol::*,
-    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{
+        AdmittedProjectionSource, SourceTargetWorkV1, TargetResourceReadErrorV1 as R,
+        VerifiedAssemblyArtifacts, closed_wire::*,
+    },
 };
 use TargetBindingReadErrorV1 as E;
-const MEDIA: &str = "application/vnd.lwy.target-binding-plan+json";
+mod retained;
+pub(super) use retained::read_retained_with_work;
 fn bounds(limits: &RenderLimits) -> Result<(), E> {
     if limits.steps == 0
         || limits.artifact_bytes == 0
@@ -30,9 +38,10 @@ fn tightened(
     k.limit_bytes(limits.artifact_bytes.min(own.artifact_bytes));
     k.tighten_steps(limits.steps.min(own.steps))
         .map_err(|_| R::Limit)?;
-    if inputs.resource.admitted_data().definitions.len() as u64
-        > limits.type_nodes.min(own.type_nodes)
-    {
+    let definitions = inputs.resource.admitted_data().definitions.len() as u64;
+    let maximum = limits.type_nodes.min(own.type_nodes);
+    if definitions > maximum {
+        k.note_limit("type_nodes", definitions, maximum);
         return Err(R::Limit.into());
     }
     Ok(())
@@ -52,6 +61,7 @@ fn total(
     path: &str,
     limits: &RenderLimits,
     inputs: &TargetBindingInputsV1<'_>,
+    plan_digest: Option<&Digest>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let r = inputs.resource.admitted_data();
@@ -63,8 +73,15 @@ fn total(
         count = count.checked_add(1).ok_or(R::Limit)?;
         length = length.checked_add(a.bytes).ok_or(R::Limit)?;
         if super::syntax::same(&a.path, path, k)? {
-            let digest = k.digest(bytes).map_err(|_| R::Limit)?;
-            if indexed || a.bytes != bytes.len() as u64 || !k.equal(&digest, &a.content)? {
+            let computed;
+            let digest = match plan_digest {
+                Some(digest) => digest,
+                None => {
+                    computed = k.digest(bytes)?;
+                    &computed
+                }
+            };
+            if indexed || a.bytes != bytes.len() as u64 || !k.equal(digest, &a.content)? {
                 return Err(R::Integrity.into());
             }
             indexed = true;
@@ -74,9 +91,13 @@ fn total(
         count = count.checked_add(1).ok_or(R::Limit)?;
         length = length.checked_add(bytes.len() as u64).ok_or(R::Limit)?;
     }
-    if count > limits.artifact_files.min(r.request.limits.artifact_files) as usize
-        || length > k.byte_limit()
-    {
+    let maximum = u64::from(limits.artifact_files.min(r.request.limits.artifact_files));
+    if count as u64 > maximum {
+        k.note_limit("artifact_files", count as u64, maximum);
+        return Err(R::Limit.into());
+    }
+    if length > k.byte_limit() {
+        k.note_limit("artifact_bytes", length, k.byte_limit());
         return Err(R::Limit.into());
     }
     Ok(())
@@ -106,26 +127,77 @@ fn request_matches(
     super::validate::keyed_equal(&request.helper_contracts, &r.helper_contracts, |h| &h.id, k)?;
     Ok(())
 }
+enum PlanFile<'a> {
+    External(&'a [u8]),
+    Retained(retained::RetainedArtifact<'a>),
+}
+struct RetainedIntegrity<'a> {
+    plan: &'a RetainedBindingPlan<'a>,
+    resource_bytes: &'a [u8],
+    plan_digest: &'a Digest,
+    catalogue: Option<AdmittedProjectionSource<'a>>,
+    files: Option<VerifiedAssemblyArtifacts<'a>>,
+}
 fn admitted(
     bytes: &[u8],
     path: &str,
     limits: &RenderLimits,
     inputs: &TargetBindingInputsV1<'_>,
+    retained: Option<RetainedIntegrity<'_>>,
     k: &mut Kernel<'_, '_>,
     context: &Context,
 ) -> Result<ResolvedTargetBindingPlanV1, E> {
+    context.stage(k, "binding_final_bounds");
     tightened(limits, inputs, k)?;
     k.path(path)?;
     if super::syntax::same(path, &inputs.resource_artifact.path, k)? {
         return Err(R::Integrity.into());
     }
     if bytes.len() as u64 > k.byte_limit() {
+        k.note_limit("artifact_bytes", bytes.len() as u64, k.byte_limit());
         return Err(R::Limit.into());
     }
-    let owned = Owned::<TargetBindingPlanV1>::decode(bytes, k)?;
-    super::validate::validate(owned.get(), inputs, k, context)?;
-    resource(inputs, k)?;
-    total(bytes, path, limits, inputs, k)?;
+    let owned = match &retained {
+        Some(retained) => retained.plan.share(k)?,
+        None => {
+            context.stage(k, "binding_final_parse");
+            Owned::<TargetBindingPlanV1>::decode(bytes, k)?
+        }
+    };
+    context.stage(k, "binding_final_semantics");
+    if let Some(proof) = &retained {
+        proof.plan.validate_final(
+            inputs,
+            proof.catalogue.as_ref(),
+            proof.files.as_ref(),
+            k,
+            context,
+        )?;
+    } else {
+        super::validate::validate(owned.get(), inputs, k, context)?;
+    }
+    context.stage(k, "binding_final_resource");
+    if let Some(retained) = &retained {
+        let length = retained.resource_bytes.len() as u64;
+        if length != inputs.resource_artifact.bytes {
+            return Err(R::Integrity.into());
+        }
+        if length > k.byte_limit() {
+            k.note_limit("wire_bytes", length, k.byte_limit());
+            return Err(R::Limit.into());
+        }
+    } else {
+        resource(inputs, k)?;
+    }
+    context.stage(k, "binding_final_aggregate");
+    total(
+        bytes,
+        path,
+        limits,
+        inputs,
+        retained.map(|proof| proof.plan_digest),
+        k,
+    )?;
     k.poll().map_err(|_| R::Limit)?;
     Ok(ResolvedTargetBindingPlanV1 {
         owned,
@@ -180,7 +252,7 @@ pub fn validate_target_binding_plan_with_work_v1(
             let mut copy = Owned::copy(plan, k)?;
             super::canonical::canonicalize(copy.get_mut(), k)?;
             let bytes = k.key(copy.get())?;
-            let resolved = admitted(&bytes, path, &request.limits, inputs, k, &context)?;
+            let resolved = admitted(&bytes, path, &request.limits, inputs, None, k, &context)?;
             Ok(SourceTargetBindingPlanV1 { resolved })
         },
         |error| context.rejected(error),
@@ -202,7 +274,7 @@ pub fn target_binding_plan_with_work_v1(
             let mut copy = Owned::copy(plan, k)?;
             super::canonical::canonicalize(copy.get_mut(), k)?;
             let bytes = k.key(copy.get())?;
-            let resolved = admitted(&bytes, path, &request.limits, inputs, k, &context)?;
+            let resolved = admitted(&bytes, path, &request.limits, inputs, None, k, &context)?;
             let mut origins = Vec::new();
             for row in &resolved.plan().index {
                 insert_origin(&mut origins, row.origin, k)?;
@@ -226,42 +298,19 @@ pub fn target_binding_plan_with_work_v1(
         |error| context.rejected(error),
     )
 }
-pub(super) fn insert_origin(
-    values: &mut Vec<OriginId>,
-    origin: OriginId,
-    k: &mut Kernel<'_, '_>,
-) -> Result<(), E> {
-    for value in values.iter() {
-        k.unit()?;
-        if *value == origin {
-            return Ok(());
-        }
-    }
-    k.unit()?;
-    if values.len() == values.capacity() {
-        for _ in values.iter() {
-            k.unit()?;
-        }
-    }
-    values.try_reserve(1).map_err(|_| R::Limit)?;
-    values.push(origin);
-    let mut at = values.len() - 1;
-    while at > 0 {
-        k.unit()?;
-        if values[at - 1] < values[at] {
-            break;
-        }
-        values.swap(at - 1, at);
-        at -= 1;
-    }
-    Ok(())
-}
 fn read(
-    bytes: &[u8],
+    file: PlanFile<'_>,
     admission: &TargetBindingAdmissionV1<'_>,
     k: &mut Kernel<'_, '_>,
     context: &Context,
 ) -> Result<ResolvedTargetBindingPlanV1, E> {
+    let (bytes, retained) = match file {
+        PlanFile::External(bytes) => (bytes, None),
+        PlanFile::Retained(artifact) => {
+            let (bytes, plan, resource_bytes, catalogue, files) = artifact.parts();
+            (bytes, Some((plan, resource_bytes, catalogue, files)))
+        }
+    };
     bounds(admission.limits)?;
     if admission.artifact.kind != ArtifactKind::Resource
         || !super::syntax::same(&admission.artifact.media_type, MEDIA, k)?
@@ -270,8 +319,14 @@ fn read(
         return Err(R::Integrity.into());
     }
     if bytes.len() as u64 > admission.limits.artifact_bytes {
+        k.note_limit(
+            "artifact_bytes",
+            bytes.len() as u64,
+            admission.limits.artifact_bytes,
+        );
         return Err(R::Limit.into());
     }
+    context.stage(k, "binding_final_plan_digest");
     let digest = k.digest(bytes).map_err(|_| R::Limit)?;
     if !k.equal(&digest, &admission.artifact.content)? {
         return Err(R::Integrity.into());
@@ -281,9 +336,19 @@ fn read(
         &admission.artifact.path,
         admission.limits,
         admission.inputs,
+        retained.map(
+            |(plan, resource_bytes, catalogue, files)| RetainedIntegrity {
+                plan,
+                resource_bytes,
+                plan_digest: &digest,
+                catalogue,
+                files,
+            },
+        ),
         k,
         context,
     )?;
+    context.stage(k, "binding_final_origins");
     for origin in &admission.artifact.origin_ids {
         if k.find(
             &admission.inputs.resource.admitted_data().origins.entries,
@@ -305,7 +370,7 @@ pub fn read_target_binding_plan_v1(
 ) -> Result<ResolvedTargetBindingPlanV1, E> {
     bounds(admission.limits)?;
     crate::semantic::target_resource::with_independent_kernel(admission.limits, |k| {
-        read(bytes, admission, k, &Context::default())
+        read(PlanFile::External(bytes), admission, k, &Context::default())
     })
 }
 /// Admit bytes without resetting any planning/encoding/resource work already performed.
@@ -321,7 +386,7 @@ pub fn read_target_binding_plan_with_work_v1(
         |k| {
             request_matches(request, admission.inputs, k)?;
             Ok(SourceTargetBindingPlanV1 {
-                resolved: read(bytes, admission, k, &context)?,
+                resolved: read(PlanFile::External(bytes), admission, k, &context)?,
             })
         },
         |error| context.rejected(error),

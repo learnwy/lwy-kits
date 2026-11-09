@@ -1,0 +1,19 @@
+public class @self@ private constructor(private val owner: LOwnedOption<LRange>) {
+    public fun observe(): Call<LOption<@first_type@>> = mapRangeCall(owner.observe()) { observed ->
+        when (observed) {
+            LOption.None -> LOption.None
+            is LOption.Some -> observed.value.let { LOption.some(@first_out@) }
+        }
+    }
+
+    internal fun clone(): Call<@self@> = mapRangeCall(owner.clone()) { @self@(it) }
+    internal fun release(): Verdict<Unit, Misuse> = owner.release()
+
+    internal companion object {
+        internal fun make(store: ValueStore, first: @first_type@): Call<@self@> =
+            mapRangeCall(LOwnedOption.make(store, @first_witness@, LOption.some(@first_in@))) { @self@(it) }
+
+        internal fun empty(store: ValueStore): Call<@self@> =
+            mapRangeCall(LOwnedOption.make(store, @first_witness@, LOption.None)) { @self@(it) }
+    }
+}

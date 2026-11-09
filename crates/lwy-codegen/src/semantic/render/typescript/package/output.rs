@@ -1,8 +1,10 @@
 //! Bare and resource-backed routes share the same provisional API disposal owner.
+#[cfg(test)]
 use super::super::work::EmissionWork;
+#[cfg(test)]
+use crate::semantic::render_control::SourceTypeRenderErrorV1;
 use crate::semantic::{
-    render_control::SourceTypeRenderErrorV1, request::OriginTable, symbol::RenderedTypes,
-    target_resource::closed_wire::*, target_types::*,
+    request::OriginTable, symbol::RenderedTypes, target_resource::closed_wire::*, target_types::*,
 };
 
 pub(super) struct TypeDraft {
@@ -56,6 +58,7 @@ impl TypeDraft {
     }
     /// Keep this owner intact through the checked lease's final poll. Only the
     /// outer ordinary driver calls publish after dropping that lease and its IR.
+    #[cfg(test)]
     pub(super) fn publish<'r>(
         mut self,
         work: &mut impl EmissionWork<'r>,

@@ -13,8 +13,9 @@ workspace = true
 [features]
 default = ["semantic-typescript"]
 semantic-typescript = []
-semantic-c-source = []
 semantic-swift = []
+semantic-kotlin = []
+semantic-cpp = []
 
 [dependencies]
 schemars = { workspace = true }

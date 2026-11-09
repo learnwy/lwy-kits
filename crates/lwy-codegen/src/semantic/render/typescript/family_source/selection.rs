@@ -161,6 +161,9 @@ pub(super) fn select<'a>(
         StorageIr::Root(RootPayload::Enum { .. } | RootPayload::Union { .. }) => {
             return super::sums::select(tokens, ty, earlier, ports, owner);
         }
+        // Codec families require the checked, independently supplied selection input.
+        // They are selected in the second canonical phase, after base owners exist.
+        StorageIr::Codec { .. } => return owner.reject(mismatch()),
         StorageIr::Range { integer } => {
             let integer = find(*integer, earlier, owner)?;
             let StorageIr::Scalar(storage) = &integer.source.storage else {

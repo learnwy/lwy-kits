@@ -1,11 +1,11 @@
 //! Both source and ordinary emission use the same bounded operations, never a work owner constructor.
+#[cfg(test)]
+use crate::semantic::target_resource::StructuralTargetWorkV1;
 use crate::semantic::{
     graph::Digest,
     render_control::*,
     request::TypeEmissionRequest,
-    target_resource::{
-        RangeRenderInputsV1, SourceTargetWorkV1, StructuralTargetWorkV1, closed_wire::Kernel,
-    },
+    target_resource::{SourceTargetWorkV1, closed_wire::Kernel},
     validate::RenderRejected,
 };
 pub(super) trait EmissionWork<'r> {
@@ -26,7 +26,6 @@ pub(super) trait EmissionWork<'r> {
     ) -> Result<(), SourceTypeRenderErrorV1>;
     fn finish(&mut self, buffer: RenderBufferV1) -> Result<Vec<u8>, SourceTypeRenderErrorV1>;
     fn digest(&mut self, bytes: &[u8]) -> Result<Digest, SourceTypeRenderErrorV1>;
-    fn range_inputs(&mut self) -> Result<Option<RangeRenderInputsV1<'r>>, SourceTypeRenderErrorV1>;
     fn with_wire<T, X>(
         &mut self,
         request: &TypeEmissionRequest,
@@ -72,11 +71,6 @@ macro_rules! forward {
         fn digest(&mut self, bytes: &[u8]) -> Result<Digest, SourceTypeRenderErrorV1> {
             Self::digest(self, bytes)
         }
-        fn range_inputs(
-            &mut self,
-        ) -> Result<Option<RangeRenderInputsV1<'r>>, SourceTypeRenderErrorV1> {
-            Self::range_inputs(self)
-        }
         fn with_wire<T, X>(
             &mut self,
             request: &TypeEmissionRequest,
@@ -93,6 +87,7 @@ impl<'r, 'p> EmissionWork<'r> for SourceTargetWorkV1<'r, 'p> {
         Self::reject(self, error)
     }
 }
+#[cfg(test)]
 impl<'r, 'p> EmissionWork<'r> for StructuralTargetWorkV1<'_, 'r, 'p> {
     forward!();
     fn reject<T>(&mut self, error: RenderRejected) -> Result<T, SourceTypeRenderErrorV1> {

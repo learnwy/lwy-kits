@@ -13,7 +13,7 @@ pub(super) enum Ref<'a> {
 pub(super) enum Kind<'a> {
     Scalar(ScalarKind),
     Tuple,
-    Nominal(&'a RenderSymbolId, &'a [u64]),
+    Nominal(&'a RenderSymbolId, &'a [u64], &'a [NominalArgumentV1]),
     Builtin(BindingConstructorKindV1, Option<u64>, Option<CodecProfile>),
     Callable(
         CallMode,
@@ -159,13 +159,21 @@ macro_rules! shape_view {
             $ty::Record { identity, fields } => {
                 let extra = refs(fields.iter().map(|f| lift(f.ty)), k)?;
                 (
-                    Kind::Nominal(&identity.declaration, &identity.const_arguments),
+                    Kind::Nominal(
+                        &identity.declaration,
+                        &identity.const_arguments,
+                        &identity.argument_order,
+                    ),
                     refs(identity.type_arguments.iter().map(|r| lift(*r)), k)?,
                     extra,
                 )
             }
             $ty::Enum { identity, .. } => (
-                Kind::Nominal(&identity.declaration, &identity.const_arguments),
+                Kind::Nominal(
+                    &identity.declaration,
+                    &identity.const_arguments,
+                    &identity.argument_order,
+                ),
                 refs(identity.type_arguments.iter().map(|r| lift(*r)), k)?,
                 Vec::new(),
             ),
@@ -180,7 +188,11 @@ macro_rules! shape_view {
                     }
                 }
                 (
-                    Kind::Nominal(&identity.declaration, &identity.const_arguments),
+                    Kind::Nominal(
+                        &identity.declaration,
+                        &identity.const_arguments,
+                        &identity.argument_order,
+                    ),
                     refs(identity.type_arguments.iter().map(|r| lift(*r)), k)?,
                     extra,
                 )
@@ -189,7 +201,11 @@ macro_rules! shape_view {
                 identity,
                 underlying,
             } => (
-                Kind::Nominal(&identity.declaration, &identity.const_arguments),
+                Kind::Nominal(
+                    &identity.declaration,
+                    &identity.const_arguments,
+                    &identity.argument_order,
+                ),
                 refs(identity.type_arguments.iter().map(|r| lift(*r)), k)?,
                 refs([lift(*underlying)], k)?,
             ),
@@ -198,7 +214,11 @@ macro_rules! shape_view {
                 arguments,
                 ..
             } => (
-                Kind::Nominal(&identity.declaration, &identity.const_arguments),
+                Kind::Nominal(
+                    &identity.declaration,
+                    &identity.const_arguments,
+                    &identity.argument_order,
+                ),
                 refs(identity.type_arguments.iter().map(|r| lift(*r)), k)?,
                 refs(arguments.iter().map(|r| lift(*r)), k)?,
             ),
@@ -219,7 +239,7 @@ pub(super) fn definition(
     match reference {
         Ref::Definition(id) => Ok(id),
         Ref::Graph(id) => Ok(k
-            .find(&r.type_map, &id, |m| &m.type_id)?
+            .find(r.type_map, &id, |m| &m.type_id)?
             .ok_or(R::MissingReference)?
             .definition),
         Ref::Target(TargetTypeRefV1::Graph(id)) => definition(Ref::Graph(*id), inputs, k),

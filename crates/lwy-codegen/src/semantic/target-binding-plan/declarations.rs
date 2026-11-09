@@ -8,6 +8,7 @@ use crate::semantic::{
 use TargetBindingReadErrorV1 as E;
 #[path = "declarations-cleanup.rs"]
 mod cleanup;
+pub(super) mod conversion;
 pub(super) fn argument_kind(value: &DeclArgument) -> Result<BindingArgumentKindV1, E> {
     match value {
         DeclArgument::Type(_) => Ok(BindingArgumentKindV1::Type),
@@ -182,6 +183,9 @@ pub(super) fn validate(
         return Err(E::SignatureMismatch);
     };
     let expected = match (&row.disposition, &instance.key.finite_call) {
+        (LeafDispositionKindV1::AssociatedDeclarationTemplate { .. }, _) => {
+            super::declaration_association::validate_instance(instance, row, inputs, k)?
+        }
         (
             LeafDispositionKindV1::CallableTemplate {
                 declaration,
@@ -206,7 +210,7 @@ pub(super) fn validate(
                 return Err(E::IdentityMismatch);
             }
             let resource = &inputs.view;
-            if k.find(&resource.declarations, slot, |d| &d.symbol)?
+            if k.find(resource.declarations, slot, |d| &d.symbol)?
                 .is_none()
             {
                 return Err(R::MissingReference.into());
@@ -215,12 +219,20 @@ pub(super) fn validate(
         }
         _ => return Err(E::IdentityMismatch),
     };
-    if !k.equal(source, expected)? {
+    let conversion = if matches!(
+        &row.disposition,
+        LeafDispositionKindV1::CallableTemplate { .. }
+    ) {
+        conversion::mode(symbol, inputs, k)?
+    } else {
+        None
+    };
+    if conversion.is_none() && !k.equal(source, expected)? {
         return Err(E::SignatureMismatch);
     }
     let resource = &inputs.view;
     let declaration = k
-        .find(&resource.declarations, symbol, |d| &d.symbol)?
+        .find(resource.declarations, symbol, |d| &d.symbol)?
         .ok_or(R::MissingReference)?;
     let DeclarationBodyV1::Callable { signature } = &declaration.body else {
         return Err(E::SignatureMismatch);
@@ -239,6 +251,21 @@ pub(super) fn validate(
         }
     }
     let input = found.ok_or(R::MissingReference)?;
+    if let Some(mode) = conversion {
+        conversion::validate(
+            mode,
+            instance,
+            row,
+            conversion::ConversionDeclaration {
+                finite: expected,
+                header: signature,
+                declaration_origin: declaration.origin,
+            },
+            input,
+            inputs,
+            k,
+        )?;
+    }
     instantiate(source, &instance.key, input, &instance.leaf, k)?;
     let (_, contract) =
         super::closure::requirement(&instance.selection.requirement, inputs.helpers, k)?;
@@ -250,7 +277,11 @@ pub(super) fn validate(
     {
         return Err(R::HelperMismatch.into());
     }
-    instantiate(&helper.signature, &instance.key, input, &instance.leaf, k)?;
+    if conversion.is_some() {
+        conversion::require_concrete(&helper.signature, &instance.key, k)?;
+    } else {
+        instantiate(&helper.signature, &instance.key, input, &instance.leaf, k)?;
+    }
     match (&instance.selection.abi, &helper.abi) {
         (crate::semantic::target_types::BoundaryAbi::Native { contract }, Some(abi))
             if k.equal(contract, abi)? => {}

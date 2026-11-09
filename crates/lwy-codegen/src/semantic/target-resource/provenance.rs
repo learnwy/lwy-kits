@@ -1,5 +1,9 @@
 //! Identity values and provenance DAG checks without ambient source lookup.
-use super::{kernel::Kernel, provenance_table::table, wire_write, *};
+use super::{
+    kernel::Kernel,
+    provenance_table::{OriginIndex, indexed_table, table},
+    wire_write, *,
+};
 use crate::semantic::{graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeSet;
@@ -15,16 +19,34 @@ fn ascii(value: &str, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     }
     Ok(())
 }
-pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(super) fn validate<'a>(
+    resource: &'a TargetTypeResourceV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<OriginIndex<'a>, E> {
+    validate_inner(resource, None, k)
+}
+pub(super) fn validate_codec<'a>(
+    resource: &'a TargetTypeResourceV1,
+    codec: &CodecRuntimeResourceV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<OriginIndex<'a>, E> {
+    if !k.equal(&resource.binding.profile, &codec.abi.profile.revision)? {
+        return Err(E::RequestMismatch);
+    }
+    validate_inner(resource, Some(codec), k)
+}
+fn validate_inner<'a>(
+    resource: &'a TargetTypeResourceV1,
+    codec: Option<&CodecRuntimeResourceV1>,
+    k: &mut Kernel<'_, '_>,
+) -> Result<OriginIndex<'a>, E> {
     if resource.request.graph.schema != "lwy.semantic-types"
         || resource.request.graph.major != 1
         || resource.request.graph.minor != 0
     {
         return Err(E::RequestMismatch);
     }
-    request(&resource.request, k)?;
-    k.canonical(&resource.request.module_names, |mapping| &mapping.module)?;
-    super::helper_metadata::validate(&resource.request.helper_contracts, k)?;
+    request_metadata(&resource.request, true, k)?;
     if resource.binding.request.authority.is_empty()
         || resource.binding.request.instance.len() != 32
     {
@@ -43,44 +65,53 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
             return Err(E::RequestMismatch);
         }
     }
-    if resource.request.graph.schema != "lwy.semantic-types"
-        || resource.request.graph.major != 1
-        || resource.request.graph.minor != 0
-        || !k.equal(
-            &resource.request.graph.semantics,
-            &resource.binding.semantics,
-        )?
-    {
+    if !k.equal(
+        &resource.request.graph.semantics,
+        &resource.binding.semantics,
+    )? {
         return Err(E::RequestMismatch);
     }
     k.canonical(&resource.binding.inputs, |input| input)?;
-    for (index, input) in resource.binding.inputs.iter().enumerate() {
+    let mut receipt_count = 0u32;
+    let mut previous: Option<&TargetInputRevisionV1> = None;
+    for input in &resource.binding.inputs {
         k.unit()?;
+        if input.kind == TargetInputKindV1::CodecRuntimeReceipt {
+            let selected = codec.ok_or(E::RequestMismatch)?;
+            if !k
+                .compare_bytes(
+                    input.key.as_bytes(),
+                    b"typescript-codec-runtime-abi-receipt",
+                )?
+                .is_eq()
+                || !k.equal(&input.revision, &selected.abi.receipt)?
+            {
+                return Err(E::RequestMismatch);
+            }
+            receipt_count = receipt_count.checked_add(1).ok_or(E::Limit)?;
+        }
         if input.key.is_empty() {
             return Err(E::RequestMismatch);
         }
-        for old in resource.binding.inputs.iter().take(index) {
-            if old.kind == input.kind && k.equal(&old.key, &input.key)? {
-                return Err(E::DuplicateKey);
-            }
+        if let Some(old) = previous {
+            super::binding::distinct_input_key(old, input, k)?;
         }
+        previous = Some(input);
     }
-    table(&resource.request.origins, k)?;
-    table(&resource.origins, k)?;
+    if codec.is_some() && receipt_count != 1 {
+        return Err(E::RequestMismatch);
+    }
+    let origins = indexed_table(&resource.origins, k)?;
     for entry in &resource.request.origins.entries {
-        let generated = k
-            .find(&resource.origins.entries, &entry.id, |entry| &entry.id)?
-            .ok_or(E::MissingReference)?;
-        if !k.equal(entry, generated)? {
+        k.unit()?;
+        let generated = origins.get(&entry.id).ok_or(E::MissingReference)?;
+        if !k.equal(entry, *generated)? {
             return Err(E::ProjectionMismatch);
         }
     }
     for declaration in &resource.declarations {
-        if k.find(&resource.origins.entries, &declaration.origin, |entry| {
-            &entry.id
-        })?
-        .is_none()
-        {
+        k.unit()?;
+        if !origins.contains_key(&declaration.origin) {
             return Err(E::MissingReference);
         }
     }
@@ -90,7 +121,9 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
     )? {
         return Err(E::ProjectionMismatch);
     }
-    values(resource, k)
+    // The full resource walk includes the same immutable request.
+    values(resource, k)?;
+    Ok(origins)
 }
 pub(super) fn values(value: &dyn super::wire::Wire, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     let bytes = k.bytes;
@@ -168,9 +201,21 @@ pub(super) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> 
     {
         return Err(E::GraphInvalid);
     }
+    request_metadata(request, false, k)?;
+    values(request, k)
+}
+fn request_metadata(
+    request: &TypeEmissionRequest,
+    canonical: bool,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     table(&request.origins, k)?;
     super::helper_metadata::validate(&request.helper_contracts, k)?;
-    k.order(&request.module_names, |mapping| &mapping.module)?;
+    let modules = if canonical {
+        k.canonical_keys(&request.module_names, |mapping| &mapping.module)?
+    } else {
+        k.ordered_keys(&request.module_names, |mapping| &mapping.module)?
+    };
     k.order(&request.module_names, |mapping| &mapping.target)?;
     for mapping in &request.module_names {
         k.unit()?;
@@ -183,23 +228,15 @@ pub(super) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> 
     }
     for node in &request.graph.nodes {
         if let Some(identity) = node.shape.identity() {
-            if k.find(
-                &request.module_names,
-                &identity.declaration.module,
-                |mapping| &mapping.module,
-            )?
-            .is_none()
-            {
+            let key = k.key(&identity.declaration.module)?;
+            if modules.find(&key, k)?.is_none() {
                 return Err(E::GraphInvalid);
             }
         }
     }
     for alias in &request.graph.aliases {
-        if k.find(&request.module_names, &alias.symbol.module, |mapping| {
-            &mapping.module
-        })?
-        .is_none()
-        {
+        let key = k.key(&alias.symbol.module)?;
+        if modules.find(&key, k)?.is_none() {
             return Err(E::GraphInvalid);
         }
     }
@@ -215,12 +252,8 @@ pub(super) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> 
     for export in &request.native_exports {
         k.unit()?;
         k.ident(&export.name)?;
-        if export.function.kind != DeclarationKind::Function
-            || k.find(&request.module_names, &export.function.module, |mapping| {
-                &mapping.module
-            })?
-            .is_none()
-        {
+        let key = k.key(&export.function.module)?;
+        if export.function.kind != DeclarationKind::Function || modules.find(&key, k)?.is_none() {
             return Err(E::GraphInvalid);
         }
         if !matches!(
@@ -245,7 +278,7 @@ pub(super) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> 
             return Err(E::GraphInvalid);
         }
     }
-    values(request, k)
+    Ok(())
 }
 /// Request-level admission before either opaque Range owner can be published.
 pub(super) fn range_request_bounds(

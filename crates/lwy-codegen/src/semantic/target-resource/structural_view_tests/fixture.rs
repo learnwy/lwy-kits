@@ -19,6 +19,7 @@ pub(super) fn ordinary() -> (
                 declaration: declaration.clone(),
                 type_arguments: vec![TypeId(17)],
                 const_arguments: vec![],
+                argument_order: vec![crate::semantic::graph::NominalArgumentV1::Type],
             },
             role: OpaqueRole::Effect,
             arguments: vec![TypeId(17)],

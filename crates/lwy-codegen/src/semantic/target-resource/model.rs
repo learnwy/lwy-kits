@@ -52,10 +52,6 @@ record!(TargetResourceInputsV1, "Finite authenticated metadata supplied by the c
 );
 /// A resource definition either refers to the carried request or owns a support body.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "The accepted definition DTO owns the complete support body directly; its allocation and disposal are controlled by the resource owner."
-)]
 pub enum DefinitionBodyV1 {
     /// Call-scoped engine loan metadata; never a value or source graph node.
     InternalHasherBorrow {
@@ -168,7 +164,7 @@ record!(TargetResourceProjectionV1, "Explicit missing structural projection; nev
 record!(TargetTypeResourceV1, "Complete closed structural metadata for one request instance.";
     schema: String => "Must be lwy.target-type-resource.",
     major: u32 => "Must be one.",
-    minor: u32 => "Zero for value-only resources; one for admitted non-value Hash support.",
+    minor: u32 => "Zero for value-only resources; one for Hash; two for CodecValue, with Hash support when selected.",
     binding: TargetRequestBindingV1 => "Exact host-issued request/input agreement.",
     request: TypeEmissionRequest => "Complete original request DTO.",
     declarations: Vec<DeclarationBindingV1> => "Total declaration closure.",

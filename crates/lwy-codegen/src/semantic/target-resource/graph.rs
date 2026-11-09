@@ -1,4 +1,5 @@
 //! Controlled graph checks shared by resource admission and source metadata planning.
+mod nominals;
 use super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
 use crate::semantic::graph::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -232,10 +233,7 @@ pub(super) fn validate(
             return Err(E::DuplicateKey);
         }
     }
-    let mut nominal: Vec<(Vec<u8>, (usize, usize))> = Vec::new();
-    nominal
-        .try_reserve_exact(nodes.len())
-        .map_err(|_| E::Limit)?;
+    nominals::validate(nodes, k)?;
     for node in nodes {
         k.unit()?;
         if !origins.contains(&node.origin) {
@@ -244,34 +242,6 @@ pub(super) fn validate(
         for reference in references(&node.shape, false, k)? {
             if !by_id.contains_key(&reference) {
                 return Err(E::MissingReference);
-            }
-        }
-        if let Some(identity) = node.shape.identity() {
-            let key = k.key(&identity.declaration)?;
-            let arity = (
-                identity.type_arguments.len(),
-                identity.const_arguments.len(),
-            );
-            for (old, prior) in &nominal {
-                if k.work
-                    .compare_bytes(old, &key)
-                    .map_err(|_| E::Limit)?
-                    .is_eq()
-                    && *prior != arity
-                {
-                    return Err(E::GraphInvalid);
-                }
-            }
-            nominal.push((key, arity));
-            let expected = match node.shape {
-                TypeShape::Record { .. } => Some(DeclarationKind::Record),
-                TypeShape::Enum { .. } => Some(DeclarationKind::Enum),
-                TypeShape::Union { .. } => Some(DeclarationKind::Union),
-                TypeShape::Newtype { .. } => Some(DeclarationKind::Newtype),
-                _ => None,
-            };
-            if expected.is_some_and(|expected| identity.declaration.kind != expected) {
-                return Err(E::GraphInvalid);
             }
         }
         for group in node.shape.field_groups_iter() {

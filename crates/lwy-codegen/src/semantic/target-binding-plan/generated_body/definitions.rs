@@ -52,19 +52,48 @@ pub(super) fn complete(
                     return Err(R::SymbolMismatch.into());
                 }
             }
-            GeneratedBodyEntryV1::TypeOperation { .. } => {
+            GeneratedBodyEntryV1::TypeOperation { .. }
+            | GeneratedBodyEntryV1::CodecOperation { .. } => {
                 let mut found = None;
-                for operation in &resource.api.operations {
+                for link in &resource.operation_links {
                     k.unit()?;
-                    if compare::entry(
-                        definition.entry,
-                        GeneratedBodyEntryV1::TypeOperation {
-                            type_id: operation.type_id,
-                            role: operation.role,
-                            member: operation.member.as_deref(),
+                    let operation = resource
+                        .api
+                        .operations
+                        .get(link.operation as usize)
+                        .ok_or(R::MissingReference)?;
+                    let same = match definition.entry {
+                        GeneratedBodyEntryV1::TypeOperation { .. }
+                            if !operation.role.is_codec() || resource.minor < 2 =>
+                        {
+                            compare::entry(
+                                definition.entry,
+                                GeneratedBodyEntryV1::TypeOperation {
+                                    type_id: operation.type_id,
+                                    role: operation.role,
+                                    member: operation.member.as_deref(),
+                                },
+                                k,
+                            )?
+                        }
+                        GeneratedBodyEntryV1::CodecOperation {
+                            type_id,
+                            role,
+                            identity,
+                        } if role.is_codec() => match &link.codec_identity {
+                            Some(actual) => {
+                                type_id == operation.type_id
+                                    && role == operation.role
+                                    && k.equal(identity, actual)?
+                            }
+                            None => false,
                         },
-                        k,
-                    )? {
+                        _ => false,
+                    };
+                    if same {
+                        if found.is_some() {
+                            return Err(R::DuplicateKey.into());
+                        }
                         found = Some(operation);
                     }
                 }

@@ -1,0 +1,34 @@
+public class @range@ private constructor(internal val owner: LRange) {
+    internal fun at(index: ULong): Verdict<@integer@, RangeError> = when (val result = owner.at(index)) {
+        is Verdict.Err -> result
+        is Verdict.Ok -> Verdict.Ok(exact(result.value.@conversion@Value())@narrow@)
+    }
+
+    internal fun reverse(work: Work): Call<@range@> = when (val result = RangeOps.reverse(work, owner)) {
+        is Call.Halted -> result
+        is Call.Completed -> Call.Completed(@range@(result.value))
+    }
+
+    internal companion object {
+        internal fun witness(): ValueWitness<LRange> = ValueWitness.range(IntegerKind.@kind@)
+
+        internal fun fromOwner(value: LRange): @range@ {
+            check(value.kind == IntegerKind.@kind@)
+            return @range@(value)
+        }
+
+        internal fun between(start: @integer@, end: @integer@, step: Long): Verdict<@range@, RangeError> {
+            val first = exact(LInteger.@conversion@(IntegerKind.@kind@, start@wide@))
+            val last = exact(LInteger.@conversion@(IntegerKind.@kind@, end@wide@))
+            return when (val result = LRange.between(first, last, step)) {
+                is Verdict.Err -> result
+                is Verdict.Ok -> Verdict.Ok(@range@(result.value))
+            }
+        }
+
+        private fun <T> exact(value: Verdict<T, IntegerError>): T = when (value) {
+            is Verdict.Ok -> value.value
+            is Verdict.Err -> error("APP Range integer kind invariant failed")
+        }
+    }
+}

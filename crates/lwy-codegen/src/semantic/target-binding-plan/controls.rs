@@ -4,7 +4,7 @@ use super::*;
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{closed_wire::*, TargetResourceReadErrorV1 as R},
+    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
     target_types::*,
 };
 use TargetBindingReadErrorV1 as E;
@@ -236,7 +236,7 @@ pub(super) fn channels_for_convention(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let resource = &inputs.view;
-    if k.find(&resource.layouts, &control.frame, |f| &f.symbol)?
+    if k.find(resource.layouts, &control.frame, |f| &f.symbol)?
         .is_none()
     {
         return Err(R::MissingReference.into());

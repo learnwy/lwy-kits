@@ -45,13 +45,11 @@ fn never_and_zero_array_use_genuine_declarations_without_an_inhabitant() {
     let never = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Scalar(ScalarStorage::Uninhabited),
     };
     let array = TypeIr {
         id: TypeId(2),
         origin: OriginId(2),
-        derives: &[],
         storage: StorageIr::Root(RootPayload::Array {
             element: TypeId(1),
             length: 0,
@@ -93,13 +91,11 @@ fn every_range_keeps_its_exact_integer_selection_and_type() {
         let integer = TypeIr {
             id: TypeId(1),
             origin: OriginId(1),
-            derives: &[],
             storage: StorageIr::Scalar(scalar_storage(kind)),
         };
         let range = TypeIr {
             id: TypeId(2),
             origin: OriginId(2),
-            derives: &[],
             storage: StorageIr::Range { integer: TypeId(1) },
         };
         let types = [
@@ -131,13 +127,11 @@ fn regex_child_uses_the_owner_store_selection_instead_of_an_owned_rep_cast() {
     let regex = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Scalar(ScalarStorage::RegexRoot),
     };
     let array = TypeIr {
         id: TypeId(2),
         origin: OriginId(2),
-        derives: &[],
         storage: StorageIr::Root(RootPayload::Array {
             element: TypeId(1),
             length: 1,
@@ -169,13 +163,11 @@ fn ordinary_outcome_keeps_all_six_cases_and_its_original_type_ref() {
     let flag = TypeIr {
         id: TypeId(1),
         origin: OriginId(1),
-        derives: &[],
         storage: StorageIr::Scalar(ScalarStorage::Boolean),
     };
     let outcome = TypeIr {
         id: TypeId(2),
         origin: OriginId(2),
-        derives: &[],
         storage: StorageIr::Root(RootPayload::Sum(SumStorage::Outcome {
             value: TypeId(1),
             error: TypeId(1),

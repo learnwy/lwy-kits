@@ -82,7 +82,12 @@ pub(super) fn validate(
         for id in component {
             require(inhabited.contains(&id), ValidationIssue::Unproductive)?;
             if let Some(identity) = nodes[&id].shape.identity() {
-                let args = (&identity.type_arguments, &identity.const_arguments);
+                budget.charge(identity.argument_order.len())?;
+                let args = (
+                    &identity.type_arguments,
+                    &identity.const_arguments,
+                    &identity.argument_order,
+                );
                 if let Some(prior) = instances.insert(&identity.declaration, args) {
                     require(prior == args, ValidationIssue::ExpansiveRecursion)?;
                 }

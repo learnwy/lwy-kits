@@ -13,6 +13,9 @@ pub struct TargetBoundTypesV1 {
 impl TargetBoundTypesV1 {
     /// Complete ordinary types/API plus binding/helper/resource artifacts.
     pub fn types(&self) -> &TargetTypesV1 {
+        if let Some(output) = self.plan.shared_output() {
+            return output.types();
+        }
         self.types.as_ref().expect("live bound output")
     }
     /// Attempt identity metadata, never source checking authority.
@@ -59,6 +62,62 @@ impl SourceTargetBoundTypesV1 {
 pub struct FinalizedTargetBoundTypesV1 {
     pub(super) output: TargetBoundTypesV1,
     pub(super) identity: WorkIdentity,
+}
+impl FinalizedTargetBoundTypesV1 {
+    /// Borrow final structural associations only under the original live work owner.
+    /// The returned metadata does not establish loaded code or Source authority.
+    pub fn read_with_work<'a>(
+        &'a self,
+        assembly: &PreparedTargetTypesV1,
+        owner: &mut SourceTargetWorkV1<'_, '_>,
+    ) -> Result<&'a TargetBoundTypesV1, SourceTypeRenderErrorV1> {
+        owner.check_identity(&self.identity)?;
+        let prepared = assembly.read_with_work(owner)?;
+        let request = owner.request();
+        owner.with_wire(
+            request,
+            |k| {
+                if !k.equal(self.output.binding(), prepared.resource.binding())? {
+                    return Err(TargetResourceReadErrorV1::RequestMismatch);
+                }
+                if self
+                    .output
+                    .plan
+                    .shared_output()
+                    .is_some_and(|output| assembly.shares_output(output))
+                {
+                    // The validated bytes and metadata have one immutable allocation.
+                    k.unit()?;
+                    return Ok(());
+                }
+                let artifact = prepared.resource_artifact;
+                let file = k
+                    .find(
+                        &self.output.types().rendered.files,
+                        &artifact.path,
+                        |file| &file.path,
+                    )?
+                    .ok_or(TargetResourceReadErrorV1::MissingReference)?;
+                let original = k
+                    .find(&prepared.types.rendered.files, &artifact.path, |file| {
+                        &file.path
+                    })?
+                    .ok_or(TargetResourceReadErrorV1::MissingReference)?;
+                if file.kind != artifact.kind
+                    || file.bytes.len() as u64 != artifact.bytes
+                    || !k.equal(&file.content, &artifact.content)?
+                    || !k.equal(&file.media_type, &artifact.media_type)?
+                    || !k.equal(&file.origin_ids, &artifact.origin_ids)?
+                    || !k.compare_bytes(&file.bytes, &original.bytes)?.is_eq()
+                {
+                    return Err(TargetResourceReadErrorV1::ProjectionMismatch);
+                }
+                Ok(())
+            },
+            |error| super::error::rejected(error.into()),
+        )?;
+        Ok(&self.output)
+    }
 }
 /// Consume only after temporary preparation/IR owners are disposed. Nothing retains
 /// the private work identity after the original owner's final publication poll.

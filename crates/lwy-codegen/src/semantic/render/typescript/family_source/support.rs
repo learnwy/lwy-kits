@@ -105,6 +105,9 @@ pub(in crate::semantic::render::typescript) fn representation<'a>(
                 }
                 return binding(tokens, reference, input, owner);
             }
+            if matches!(image.kind, SupportKind::CodecNative(_)) {
+                return binding(tokens, reference, input, owner);
+            }
             if matches!(usage, RepresentationUse::DeclaredValue) {
                 tokens.identifier(&image.names.declaration, owner)?;
                 return tokens.syntax(".value.representation", owner);

@@ -25,6 +25,7 @@ impl RenderBufferV1 {
     ) -> Result<Self, SourceTypeRenderErrorV1> {
         work.poll()?;
         if planned_bytes > byte_limit {
+            work.note_resource_bound("artifact_bytes", planned_bytes, byte_limit);
             return work.reject(failure(RenderRejectCode::Limit, ValidationIssue::Limits));
         }
         work.admit_items(planned_bytes)?;
@@ -70,6 +71,9 @@ impl RenderBufferV1 {
             return work.reject(failure(RenderRejectCode::Limit, ValidationIssue::Limits));
         };
         if u64::try_from(length).is_err() || length as u64 > byte_limit {
+            if let Ok(required) = u64::try_from(length) {
+                work.note_resource_bound("artifact_bytes", required, byte_limit);
+            }
             return work.reject(failure(RenderRejectCode::Limit, ValidationIssue::Limits));
         }
         if self.planned_bytes < length {

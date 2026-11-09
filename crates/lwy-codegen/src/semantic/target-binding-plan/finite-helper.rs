@@ -191,8 +191,8 @@ pub(super) fn project(
         signature,
         abi: None,
     });
-    let contract = Owned {
-        value: Some(HelperContract {
+    let contract = Owned::new(
+        HelperContract {
             id,
             revision,
             public_entry,
@@ -201,9 +201,9 @@ pub(super) fn project(
             data_revisions,
             catalogue_leaves,
             transitive,
-        }),
+        },
         cleanup,
-    };
+    );
     let artifact = ArtifactFile {
         path: super::symbols::copy_text(inputs.path, k)?,
         kind: ArtifactKind::Resource,

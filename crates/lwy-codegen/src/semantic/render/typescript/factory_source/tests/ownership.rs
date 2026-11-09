@@ -34,7 +34,7 @@ fn ordinary_clone_keeps_borrowed_input_and_value_result_ownership() {
             operation.return_ownership = operation.signature.return_ownership;
             let adapter = GeneratedBodyAdapterInputV1 {
                 signature: GeneratedBodySignatureV1::TypeOperation(&operation.signature),
-                ..input.entries[0].adapters.wrapper
+                ..input.entries[0].adapters.direct().unwrap().wrapper
             };
             let helpers = [adapter];
             let entries = [LeafFactoryEntry {
@@ -43,7 +43,7 @@ fn ordinary_clone_keeps_borrowed_input_and_value_result_ownership() {
                     ty: TypeId(2),
                     member: FamilyMember::Clone,
                 },
-                adapters: EmittedPorts {
+                adapters: EmittedPorts::Direct {
                     wrapper: adapter,
                     helpers: &helpers,
                 },

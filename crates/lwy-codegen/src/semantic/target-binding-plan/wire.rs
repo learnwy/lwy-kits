@@ -18,8 +18,14 @@ wire_enum!(FormatSpec;Default,Text,Bool,Unit,Duration,Integer{radix:u32,case:Let
 wire_enum!(FormatSegmentV1;Literal(value:String),Hole{argument:u32,spec:FormatSpec});
 wire_record!(FormatIdentityV1;segments:Vec<FormatSegmentV1>,argument_count:u32,referenced_arguments:Vec<u32>);
 wire_units!(IdentityReasonV1;Type,Constraint,Schema,Syntax,Boundary,StaticRule,Constant);
+wire_units!(BindingArgumentKindV1;Type,Length,CodecProfile);
 wire_units!(DeclarationFiniteKindV1;SlotRequest,SlotCancel);
-wire_enum!(LeafDispositionKindV1;IdentityOnly(value:IdentityReasonV1),CallableTemplate{declaration:RenderSymbolId,signature:DeclSignature},FiniteDeclarationTemplate{declaration:RenderSymbolId,signature:DeclSignature,kind:DeclarationFiniteKindV1},SyntaxTemplate{basis:SyntaxBasisV1,rules:Vec<SyntaxRuleV1>});
+wire_record!(BindingSourceDefinitionV1;declaration:RenderSymbolId,declaration_origin:OriginId,body_origin:Option<OriginId>);
+wire_record!(BindingSourceMemberV1;owner:RenderSymbolId,member:RenderSymbolId);
+wire_record!(BindingSourceTemplateV1;declaration:RenderSymbolId,signature:DeclSignature,formal_order:Vec<BindingArgumentKindV1>,type_arguments:Vec<u32>,length_arguments:Vec<u32>,profile_arguments:Vec<u32>,self_type:Option<DeclType>,member:Option<BindingSourceMemberV1>,visibility:TargetVisibilityV1,definition:BindingSourceDefinitionV1);
+wire_record!(BindingCheckedCallEdgeV1;caller:BindingSourceDefinitionV1,callee:RenderSymbolId,call_origin:OriginId,callee_arguments:Vec<DeclArgument>,callee_signature:DeclSignature,member:Option<BindingSourceMemberV1>);
+wire_record!(BindingImplementationAssociationV1;implementation:BindingSourceTemplateV1,intrinsic_origin:OriginId,semantics:Revision,requirements:Vec<HelperRequirement>,paths:Vec<Vec<BindingCheckedCallEdgeV1>>);
+wire_enum!(LeafDispositionKindV1;IdentityOnly(value:IdentityReasonV1),CallableTemplate{declaration:RenderSymbolId,signature:DeclSignature},FiniteDeclarationTemplate{declaration:RenderSymbolId,signature:DeclSignature,kind:DeclarationFiniteKindV1},AssociatedDeclarationTemplate => "associated_declaration_template" {association_contract:Revision,public:BindingSourceTemplateV1,finite:Option<DeclarationFiniteKindV1>,implementations:Vec<BindingImplementationAssociationV1>},SyntaxTemplate{basis:SyntaxBasisV1,rules:Vec<SyntaxRuleV1>});
 wire_record!(LeafDispositionV1;leaf:String,source:BuiltinSourceRef,semantics:Revision,disposition:LeafDispositionKindV1,requirements:Vec<HelperRequirement>,origin:OriginId);
 wire_enum!(SignatureBasisV1;DeclarationSignature(value:DeclSignature),CheckedSyntax);
 wire_record!(BindingInstanceV1;leaf:String,key:ConcreteBindingKeyV1,signature_basis:SignatureBasisV1,normalized_signature:DeclSignature,visibility:TargetVisibilityV1,convention:TargetConventionV1,selection:TargetHelperBindingV1,roles:Vec<BindingRoleV1>,control:Option<BindingControlPlanV1>,requirements:Vec<HelperRequirement>,origins:Vec<OriginId>);

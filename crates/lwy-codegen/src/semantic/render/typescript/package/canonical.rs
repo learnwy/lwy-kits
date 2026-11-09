@@ -1,4 +1,5 @@
 //! One private module owns all generated nominal classes and original type bindings.
+mod codec;
 use super::super::{
     family_source::{self, FamilyInput},
     names::own_text,
@@ -25,11 +26,42 @@ pub(super) const CREATE: &str = "createLwyTypes";
 pub(super) fn emit(
     input: &FamilyInput<'_>,
     imports: [&NativePackageRef; 3],
-    support: &[TypeScriptTokenV1<'_>],
+    support: Support<'_, '_>,
     origin: OriginId,
     draft: &mut Draft,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
+    emit_impl(input, imports, support, origin, draft, false, owner)
+}
+
+pub(super) fn emit_v2(
+    input: &FamilyInput<'_>,
+    imports: [&NativePackageRef; 3],
+    support: Support<'_, '_>,
+    origin: OriginId,
+    draft: &mut Draft,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    emit_impl(input, imports, support, origin, draft, true, owner)
+}
+
+pub(super) struct Support<'a, 't> {
+    pub(super) support: &'a [TypeScriptTokenV1<'t>],
+    pub(super) codec_support: &'a [super::super::support_images::CodecSupport],
+}
+fn emit_impl(
+    input: &FamilyInput<'_>,
+    imports: [&NativePackageRef; 3],
+    support: Support<'_, '_>,
+    origin: OriginId,
+    draft: &mut Draft,
+    public: bool,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    let Support {
+        support,
+        codec_support,
+    } = support;
     let aliases = aliases::plan(owner.request(), input.types.len(), owner)?;
     let mut tokens = Tokens::new();
     for (namespace, package) in [
@@ -53,7 +85,13 @@ pub(super) fn emit(
     tokens.syntax("{", owner)?;
     family_source::profile(&mut tokens, input, owner)?;
     family_source::tuple_names(&mut tokens, input, owner)?;
-    tokens.syntax("}\nexport function ", owner)?;
+    tokens.syntax("}\n", owner)?;
+    let has_codecs = if public {
+        family_source::codec_selection_types_v2(&mut tokens, input, owner)?
+    } else {
+        family_source::codec_selection_types(&mut tokens, input, owner)?
+    };
+    tokens.syntax("export function ", owner)?;
     tokens.identifier(CREATE, owner)?;
     tokens.syntax("(binder:", owner)?;
     qualified(
@@ -64,6 +102,18 @@ pub(super) fn emit(
     )?;
     tokens.syntax(",profile:", owner)?;
     tokens.identifier(PROFILE, owner)?;
+    if has_codecs {
+        tokens.syntax(",codecs:LwyCodecSelections", owner)?;
+        if public {
+            tokens.syntax(",codecLimits:", owner)?;
+            qualified(
+                &mut tokens,
+                input.namespaces.runtime,
+                "CodecSupportLimitsV1",
+                owner,
+            )?;
+        }
+    }
     tokens.syntax("):", owner)?;
     qualified(&mut tokens, input.namespaces.values, "Result", owner)?;
     tokens.syntax("<{readonly binder:", owner)?;
@@ -75,6 +125,19 @@ pub(super) fn emit(
     )?;
     tokens.syntax(";readonly profile:", owner)?;
     tokens.identifier(PROFILE, owner)?;
+    if has_codecs {
+        tokens.syntax(";readonly codecs:LwyCodecSelections", owner)?;
+    }
+    if public && has_codecs {
+        tokens.syntax(";readonly codecSupport:Readonly<Record<string,", owner)?;
+        qualified(
+            &mut tokens,
+            input.namespaces.runtime,
+            "CodecSupportBindingsV1",
+            owner,
+        )?;
+        tokens.syntax(">>", owner)?;
+    }
     tokens.syntax(";readonly representations:", owner)?;
     tokens.identifier(input.representations_name, owner)?;
     tokens.syntax(";readonly bindings:{", owner)?;
@@ -108,10 +171,27 @@ pub(super) fn emit(
         owner,
     )?;
     tokens.syntax(">{\n", owner)?;
-    family_source::registrations(&mut tokens, input, owner)?;
+    if public && has_codecs {
+        codec::owner(&mut tokens, input, owner)?;
+    }
+    if public {
+        family_source::registrations_with_codecs_v2(&mut tokens, input, codec_support, owner)?;
+    } else {
+        family_source::registrations_with_codecs(&mut tokens, input, codec_support, owner)?;
+    }
+    if public && has_codecs {
+        codec::mapping(&mut tokens, input, owner)?;
+    }
     tokens.syntax("return ", owner)?;
     qualified(&mut tokens, input.namespaces.values, "ok", owner)?;
-    tokens.syntax("({binder,profile,representations,bindings:{", owner)?;
+    tokens.syntax("({binder,profile", owner)?;
+    if has_codecs {
+        tokens.syntax(",codecs", owner)?;
+    }
+    if public && has_codecs {
+        tokens.syntax(",codecSupport", owner)?;
+    }
+    tokens.syntax(",representations,bindings:{", owner)?;
     for (index, ty) in input.types.iter().enumerate() {
         owner.unit()?;
         if index != 0 {

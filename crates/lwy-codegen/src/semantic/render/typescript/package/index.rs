@@ -4,7 +4,6 @@ use super::{canonical, collect, json::Json, model::*, placements};
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     symbol::*,
-    target_binding_plan::GeneratedBodyPreInputsV1,
     target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},
     target_types::TargetRenderOptionsV1,
 };
@@ -16,15 +15,15 @@ pub(super) struct Module<'a> {
 }
 
 pub(super) fn emit(
-    body: &GeneratedBodyPreInputsV1<'_>,
+    body: crate::semantic::render::typescript::package::body::Body<'_, '_>,
     options: &TargetRenderOptionsV1,
     draft: &mut Draft,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
-    let origin = body.factories[0].origin;
-    let mut modules: Vec<Module<'_>> = reserve(body.factories.len(), owner)?;
+    let origin = body.factories()[0].origin;
+    let mut modules: Vec<Module<'_>> = reserve(body.factories().len(), owner)?;
     let request = owner.request();
-    for factory in body.factories {
+    for factory in body.factories() {
         owner.unit()?;
         let mut previous = false;
         for module in &modules {
@@ -65,6 +64,22 @@ pub(super) fn emit(
     )?;
     tokens.string(canonical::IMPORT, owner)?;
     tokens.syntax(";\n", owner)?;
+    let mut has_codec_program = false;
+    for definition in body.definitions() {
+        owner.unit()?;
+        has_codec_program |= matches!(
+            definition.entry,
+            crate::semantic::target_binding_plan::GeneratedBodyEntryV1::CodecOperation { .. }
+        );
+    }
+    if has_codec_program {
+        tokens.syntax("export type {LwyCodecSelections} from ", owner)?;
+        tokens.string(canonical::IMPORT, owner)?;
+        tokens.syntax(";\n", owner)?;
+        tokens.syntax("export * as lwyCodecs from ", owner)?;
+        tokens.string("#lwy/lwy-codecs.js", owner)?;
+        tokens.syntax(";\n", owner)?;
+    }
     for module in &modules {
         owner.unit()?;
         tokens.syntax("import * as ", owner)?;

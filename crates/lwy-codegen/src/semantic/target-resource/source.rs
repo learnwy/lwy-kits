@@ -53,6 +53,11 @@ impl Drop for SourceTargetTypesV1 {
     }
 }
 pub(super) fn mapped(error: E) -> RenderRejected {
+    mapped_at(error, "resource")
+}
+/// Stage labels are static source literals; reasons are the closed unit error enum.
+/// No request content, identity or raw source is included in this diagnostic.
+pub(super) fn mapped_at(error: E, stage: &'static str) -> RenderRejected {
     let (code, issue) = match error {
         E::Limit => (RenderRejectCode::Limit, ValidationIssue::Steps),
         E::GraphInvalid | E::MissingReference | E::DuplicateKey => {
@@ -69,7 +74,9 @@ pub(super) fn mapped(error: E) -> RenderRejected {
         diagnostics: vec![RenderDiagnostic {
             code: "render.resource".into(),
             severity: Severity::Error,
-            message: "Request-bound target resource rejected".into(),
+            message: format!(
+                "Request-bound target resource rejected (stage={stage}, reason={error:?})"
+            ),
             origin: None,
             related: vec![],
         }],
@@ -100,7 +107,7 @@ pub fn target_type_resource_with_work_v1(
             work.poll()?;
             Ok(artifact)
         }
-        Err(error) => work.reject(mapped(error)),
+        Err(error) => work.reject(mapped_at(error, "resource.encode-validate")),
     }
 }
 /// Opaque accepted Range plan; no public constructor, mutable access or deserializer.

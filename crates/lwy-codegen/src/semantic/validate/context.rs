@@ -68,6 +68,7 @@ pub(super) fn validate(
             representation_contract,
         } = &n.shape
         {
+            budget.charge(identity.argument_order.len())?;
             let Some(d) = admitted.get(&identity.declaration) else {
                 return Err(reject(
                     RenderRejectCode::ContractMismatch,
@@ -77,6 +78,10 @@ pub(super) fn validate(
             };
             require(
                 d.role == *role
+                    && !identity
+                        .argument_order
+                        .iter()
+                        .any(|slot| matches!(slot, NominalArgumentV1::Codec(_)))
                     && d.type_arity == identity.type_arguments.len()
                     && d.const_arity == identity.const_arguments.len()
                     && arguments == &identity.type_arguments

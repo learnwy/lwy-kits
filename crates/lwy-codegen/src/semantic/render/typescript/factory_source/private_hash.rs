@@ -114,13 +114,18 @@ pub(super) fn plan<'a, 'f: 'a>(
         let NativeRecipe::Hash { registration, .. } = native.recipe else {
             return w.reject(rejected(E::ProjectionMismatch));
         };
-        let [contribution] = entry.adapters.helpers else {
-            return w.reject(rejected(E::HelperMismatch));
-        };
+        let contribution = entry.adapters.direct_helper()?;
         w.with_wire(
             w.request(),
             |k| {
-                if k.equal(registration, entry.adapters.wrapper.binding)? {
+                if k.equal(
+                    registration,
+                    entry
+                        .adapters
+                        .direct_wrapper()
+                        .map_err(|_| E::HelperMismatch)?
+                        .binding,
+                )? {
                     Ok(())
                 } else {
                     Err(E::HelperMismatch)
@@ -128,7 +133,7 @@ pub(super) fn plan<'a, 'f: 'a>(
             },
             rejected,
         )?;
-        let [receiver, issuer, _] = entry.adapters.wrapper.representations else {
+        let [receiver, issuer, _] = entry.adapters.direct_wrapper()?.representations else {
             return w.reject(rejected(E::ProjectionMismatch));
         };
         let mut consumers = Vec::new();
@@ -164,10 +169,10 @@ pub(super) fn plan<'a, 'f: 'a>(
         }
         nodes.push(Node {
             entry: index,
-            registration: entry.adapters.wrapper,
+            registration: entry.adapters.direct_wrapper()?,
             receiver: *receiver,
             issuer: *issuer,
-            contribution: *contribution,
+            contribution,
             consumers,
         });
     }

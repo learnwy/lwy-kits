@@ -37,6 +37,7 @@ fn newtype_lifecycle_package_keeps_private_getter_and_names_across_renumbering()
                         declaration: declaration.clone(),
                         type_arguments: vec![],
                         const_arguments: vec![],
+                        argument_order: vec![],
                     },
                     underlying: boolean,
                 },

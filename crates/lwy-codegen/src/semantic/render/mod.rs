@@ -4,3 +4,7 @@ pub mod c;
 pub mod typescript;
 #[cfg(feature = "semantic-swift")]
 pub mod swift;
+#[cfg(feature = "semantic-kotlin")]
+pub mod kotlin;
+#[cfg(feature = "semantic-cpp")]
+pub mod cpp;

@@ -55,6 +55,22 @@ pub enum ScalarKind {
     /// Json category.
     Json,
 }
+impl ScalarKind {
+    /// Width, signedness and native NumericValue kind for a fixed source integer.
+    pub fn fixed_integer(self) -> Option<(u32, bool, u32)> {
+        Some(match self {
+            Self::Int8 => (8, true, 0),
+            Self::Int16 => (16, true, 1),
+            Self::Int32 => (32, true, 2),
+            Self::Int64 => (64, true, 3),
+            Self::UInt8 => (8, false, 4),
+            Self::UInt16 => (16, false, 5),
+            Self::UInt32 => (32, false, 6),
+            Self::UInt64 => (64, false, 7),
+            _ => return None,
+        })
+    }
+}
 /// Callable execution mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CallMode {
@@ -125,6 +141,8 @@ pub struct ConcreteTypeIdentity {
     pub type_arguments: Vec<TypeId>,
     /// Fully evaluated const arguments.
     pub const_arguments: Vec<u64>,
+    /// Complete original argument order, including concrete codec profiles.
+    pub argument_order: Vec<super::NominalArgumentV1>,
 }
 /// A record or union payload field.
 #[derive(Clone, Debug, PartialEq, Eq)]

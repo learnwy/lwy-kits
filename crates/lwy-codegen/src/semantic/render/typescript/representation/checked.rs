@@ -63,7 +63,6 @@ pub(in crate::semantic::render::typescript) fn transform<'a>(
         output.push(TypeIr {
             id: node.id,
             origin: node.origin,
-            derives: &node.derives,
             storage: storage(&node.shape, affine[index]),
         });
     }

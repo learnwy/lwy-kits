@@ -108,8 +108,11 @@ pub(in crate::semantic::render::typescript) fn bound<'f>(
     owner.poll()?;
     Ok(Emission {
         output,
+        codec_runtime: None,
+        codec_imports: vec![],
         bindings: declarations,
         factories: vec![],
+        codec_functions: vec![],
     })
 }
 

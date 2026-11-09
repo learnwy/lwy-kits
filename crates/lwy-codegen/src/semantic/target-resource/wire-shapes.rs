@@ -26,7 +26,7 @@ shapes!(
 );
 macro_rules! projected {
     ($r:ty) => {
-        wire_record!(ProjectedIdentityV1<$r>; declaration:RenderSymbolId,type_arguments:Vec<$r>,const_arguments:Vec<u64>);
+        wire_record!(ProjectedIdentityV1<$r>; declaration:RenderSymbolId,type_arguments:Vec<$r>,const_arguments:Vec<u64>,argument_order:Vec<NominalArgumentV1>);
         wire_record!(ProjectedFieldV1<$r>; name:String,wire_name:String,ty:$r,optional:bool,visibility:Visibility,origin:OriginId);
         wire_record!(ProjectedUnionCaseV1<$r>; name:String,tag:String,fields:Vec<ProjectedFieldV1<$r>>,constructor_visibility:Visibility);
         wire_record!(ProjectedParameterV1<$r>; ty:$r,ownership:Ownership);

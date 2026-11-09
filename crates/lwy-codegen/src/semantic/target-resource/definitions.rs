@@ -10,10 +10,11 @@ pub(super) struct DefinitionInputs<'a> {
     pub type_map: &'a [TypeMapEntryV1],
 }
 pub(super) fn validate(
-    owner: &mut ResolvedTargetTypeResourceV1,
+    resource: &TargetTypeResourceV1,
+    graph: &mut BTreeMap<TypeId, usize>,
+    references: &mut super::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    let resource = owner.data.as_ref().ok_or(E::Encoding)?;
     validate_core(
         &DefinitionInputs {
             request: &resource.request,
@@ -21,11 +22,11 @@ pub(super) fn validate(
             definitions: &resource.definitions,
             type_map: &resource.type_map,
         },
-        &mut owner.graph,
-        &mut owner.references,
+        graph,
+        references,
         k,
     )?;
-    reachable(resource, &owner.references, k)
+    reachable(resource, references, k)
 }
 pub(super) fn validate_core(
     resource: &DefinitionInputs<'_>,
@@ -218,51 +219,48 @@ fn reachable(
 ) -> Result<(), E> {
     let bytes = k.bytes;
     let mut used = BTreeSet::new();
+    let mut pending = super::wire_stack::Stack::new();
     wire_write::visit(&resource.api, bytes, k.work, &mut |value, work| {
         if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
             let mut k = Kernel { work, bytes };
             let key = k.key(reference)?;
-            let definition = references.get(&key, k.work)?.ok_or(E::MissingReference)?;
-            used.insert(*definition);
+            let id = *references.get(&key, k.work)?.ok_or(E::MissingReference)?;
+            if used.insert(id) {
+                pending.push(id);
+            }
         }
         Ok(())
     })?;
-    loop {
-        let before = used.len();
-        let mut added = super::wire_stack::Stack::new();
-        for id in &used {
-            k.unit()?;
-            if let DefinitionBodyV1::LibraryInstance {
-                shape, reference, ..
-            } = &resource.definitions[id.0 as usize].body
-            {
-                let bytes = k.bytes;
-                wire_write::visit(shape, bytes, k.work, &mut |value, work| {
-                    if let Some(id) = value.as_any().downcast_ref::<DefinitionIdV1>() {
-                        work.unit().map_err(|_| E::Limit)?;
-                        if id.0 as usize >= resource.definitions.len() {
-                            return Err(E::MissingReference);
-                        }
-                        added.push(*id);
+    while let Some(id) = pending.pop() {
+        k.unit()?;
+        if let DefinitionBodyV1::LibraryInstance {
+            shape, reference, ..
+        } = &resource.definitions[id.0 as usize].body
+        {
+            let bytes = k.bytes;
+            wire_write::visit(shape, bytes, k.work, &mut |value, work| {
+                if let Some(id) = value.as_any().downcast_ref::<DefinitionIdV1>() {
+                    work.unit().map_err(|_| E::Limit)?;
+                    if id.0 as usize >= resource.definitions.len() {
+                        return Err(E::MissingReference);
                     }
-                    Ok(())
-                })?;
-                wire_write::visit(reference, bytes, k.work, &mut |value, work| {
-                    if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
-                        let mut k = Kernel { work, bytes };
-                        let key = k.key(reference)?;
-                        added.push(*references.get(&key, k.work)?.ok_or(E::MissingReference)?);
+                    if used.insert(*id) {
+                        pending.push(*id);
                     }
-                    Ok(())
-                })?;
-            }
-        }
-        while let Some(id) = added.pop() {
-            k.unit()?;
-            used.insert(id);
-        }
-        if before == used.len() {
-            break;
+                }
+                Ok(())
+            })?;
+            wire_write::visit(reference, bytes, k.work, &mut |value, work| {
+                if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
+                    let mut k = Kernel { work, bytes };
+                    let key = k.key(reference)?;
+                    let id = *references.get(&key, k.work)?.ok_or(E::MissingReference)?;
+                    if used.insert(id) {
+                        pending.push(id);
+                    }
+                }
+                Ok(())
+            })?;
         }
     }
     for definition in resource.definitions.iter().skip(resource.type_map.len()) {

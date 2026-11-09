@@ -7,6 +7,7 @@ use super::super::{
 };
 use super::syntax::rejected;
 use crate::semantic::{
+    codec_plan::CodecIdentity,
     graph::*,
     render_control::SourceTypeRenderErrorV1,
     request::{ByteRange, GeneratedMapping},
@@ -27,9 +28,88 @@ pub(in crate::semantic::render::typescript) struct LeafFactoryEntry<'a, 'f> {
 }
 /// Actual public selections used for this body, separate from expected links.
 #[derive(Clone, Copy)]
-pub(in crate::semantic::render::typescript) struct EmittedPorts<'a> {
+pub(in crate::semantic::render::typescript) enum EmittedPorts<'a> {
+    Direct {
+        wrapper: GeneratedBodyAdapterInputV1<'a>,
+        helpers: &'a [GeneratedBodyAdapterInputV1<'a>],
+    },
+    V2 {
+        wrapper: GeneratedBodyAdapterInputV2<'a>,
+        helpers: &'a [GeneratedBodyAdapterInputV2<'a>],
+    },
+}
+#[derive(Clone, Copy)]
+pub(in crate::semantic::render::typescript) struct DirectEmittedPorts<'a> {
     pub wrapper: GeneratedBodyAdapterInputV1<'a>,
     pub helpers: &'a [GeneratedBodyAdapterInputV1<'a>],
+}
+impl<'a> EmittedPorts<'a> {
+    pub(in crate::semantic::render::typescript) fn len(self) -> usize {
+        match self {
+            Self::Direct { helpers, .. } => helpers.len(),
+            Self::V2 { helpers, .. } => helpers.len(),
+        }
+    }
+    pub(in crate::semantic::render::typescript) fn direct_wrapper(
+        self,
+    ) -> Result<GeneratedBodyAdapterInputV1<'a>, SourceTypeRenderErrorV1> {
+        match self {
+            Self::Direct { wrapper, .. }
+            | Self::V2 {
+                wrapper: GeneratedBodyAdapterInputV2::DirectV1(wrapper),
+                ..
+            } => Ok(wrapper),
+            _ => Err(SourceTypeRenderErrorV1::Rejected(rejected(
+                E::HelperMismatch,
+            ))),
+        }
+    }
+    pub(in crate::semantic::render::typescript) fn direct_helper(
+        self,
+    ) -> Result<GeneratedBodyAdapterInputV1<'a>, SourceTypeRenderErrorV1> {
+        match self {
+            Self::Direct {
+                helpers: [helper], ..
+            }
+            | Self::V2 {
+                helpers: [GeneratedBodyAdapterInputV2::DirectV1(helper)],
+                ..
+            } => Ok(*helper),
+            _ => Err(SourceTypeRenderErrorV1::Rejected(rejected(
+                E::HelperMismatch,
+            ))),
+        }
+    }
+    pub(in crate::semantic::render::typescript) fn signature(
+        self,
+    ) -> Result<GeneratedBodySignatureV1<'a>, SourceTypeRenderErrorV1> {
+        match self {
+            Self::Direct {
+                helpers: [helper], ..
+            } => Ok(helper.signature),
+            Self::V2 {
+                helpers: [GeneratedBodyAdapterInputV2::DirectV1(helper)],
+                ..
+            } => Ok(helper.signature),
+            Self::V2 {
+                helpers: [GeneratedBodyAdapterInputV2::CodecV1(helper)],
+                ..
+            } => Ok(GeneratedBodySignatureV1::TypeOperation(&helper.signature)),
+            _ => Err(SourceTypeRenderErrorV1::Rejected(rejected(
+                E::HelperMismatch,
+            ))),
+        }
+    }
+    pub(in crate::semantic::render::typescript) fn direct(
+        self,
+    ) -> Result<DirectEmittedPorts<'a>, SourceTypeRenderErrorV1> {
+        match self {
+            Self::Direct { wrapper, helpers } => Ok(DirectEmittedPorts { wrapper, helpers }),
+            Self::V2 { .. } => Err(SourceTypeRenderErrorV1::Rejected(rejected(
+                E::HelperMismatch,
+            ))),
+        }
+    }
 }
 #[derive(Clone, Copy)]
 pub(in crate::semantic::render::typescript) enum FactoryEntryBasis<'a, 'f> {
@@ -38,18 +118,20 @@ pub(in crate::semantic::render::typescript) enum FactoryEntryBasis<'a, 'f> {
         compiler: &'a BindingRoleV1,
     },
     TypeOperation(&'a TypeOperationV1),
+    CodecOperation(&'a TypeOperationV1, &'f CodecIdentity),
 }
 impl FactoryEntryBasis<'_, '_> {
     pub(super) fn visibility(&self) -> TargetVisibilityV1 {
         match self {
             Self::Binding { operation, .. } => operation.visibility,
             Self::TypeOperation(operation) => operation.visibility,
+            Self::CodecOperation(operation, _) => operation.visibility,
         }
     }
 }
-pub(in crate::semantic::render::typescript) enum ActualFactorySignature {
-    Binding(ActualRole),
-    TypeOperation(super::super::actual_signature::ActualSignature),
+pub(in crate::semantic::render::typescript) enum ActualFactorySignature<'a> {
+    Binding(&'a ActualRole),
+    TypeOperation(&'a super::super::actual_signature::ActualSignature),
 }
 pub(in crate::semantic::render::typescript) enum ActualFactoryIdentity<'a> {
     Binding {
@@ -61,6 +143,11 @@ pub(in crate::semantic::render::typescript) enum ActualFactoryIdentity<'a> {
         type_id: TypeId,
         role: ValueOperationRoleV1,
         member: Option<String>,
+    },
+    CodecOperation {
+        type_id: TypeId,
+        role: ValueOperationRoleV1,
+        identity: &'a CodecIdentity,
     },
 }
 impl ActualFactoryIdentity<'_> {
@@ -79,6 +166,15 @@ impl ActualFactoryIdentity<'_> {
                 type_id: *type_id,
                 role: *role,
                 member: member.as_deref(),
+            },
+            Self::CodecOperation {
+                type_id,
+                role,
+                identity,
+            } => GeneratedBodyEntryV1::CodecOperation {
+                type_id: *type_id,
+                role: *role,
+                identity,
             },
         }
     }
@@ -120,13 +216,14 @@ pub(in crate::semantic::render::typescript) struct FactoryInput<'a, 'f> {
 }
 pub(in crate::semantic::render::typescript) struct ActualFactoryEntry<'a> {
     pub identity: ActualFactoryIdentity<'a>,
-    pub signature: ActualFactorySignature,
+    pub(super) signature: super::signatures::SignatureIndex,
     pub compiler_symbol: EmittedSymbol,
     pub compiler_span: ByteRange,
     pub implementation: GeneratedBodyDeclarationV1,
     pub member_path: Vec<String>,
     pub adapters: EmittedPorts<'a>,
     pub private_hash: Option<ActualPrivateHash<'a>>,
+    pub codec_calls: Vec<crate::semantic::target_resource::CodecRuntimeCallSiteV1>,
 }
 pub(in crate::semantic::render::typescript) struct ActualPrivateHash<'a> {
     pub registration: GeneratedBodyAdapterInputV1<'a>,
@@ -144,15 +241,25 @@ pub(in crate::semantic::render::typescript) struct ActualPrivateHashConsumer<'a>
 }
 pub(in crate::semantic::render::typescript) struct ActualFactory<'a> {
     pub private_hash_calls: Vec<GeneratedPrivateHashCallV1<'a>>,
+    pub codec_import: Option<ByteRange>,
     pub file: ArtifactFile,
     pub declaration: GeneratedBodyDeclarationV1,
     pub entries: Vec<ActualFactoryEntry<'a>>,
+    pub(super) signatures: super::signatures::Signatures,
     pub mappings: Vec<GeneratedMapping>,
+    #[cfg(test)]
     pub symbols: Vec<TypeSymbol>,
     pub bindings: Vec<crate::semantic::target_resource::SymbolBindingV1>,
     pub registration_contract: Revision,
 }
 impl ActualFactory<'_> {
+    pub(in crate::semantic::render::typescript) fn signature(
+        &self,
+        entry: &ActualFactoryEntry<'_>,
+    ) -> ActualFactorySignature<'_> {
+        self.signatures.view(entry.signature)
+    }
+
     pub(in crate::semantic::render::typescript) fn binding_records<'s>(
         &'s self,
         owner: &mut SourceTargetWorkV1<'_, '_>,
@@ -164,7 +271,7 @@ impl ActualFactory<'_> {
         }
         for entry in &self.entries {
             owner.unit()?;
-            let ActualFactorySignature::Binding(actual) = &entry.signature else {
+            let ActualFactorySignature::Binding(actual) = self.signature(entry) else {
                 continue;
             };
             let role = actual.declaration();

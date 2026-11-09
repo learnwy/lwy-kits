@@ -1,0 +1,5 @@
+private fun <T> requiredNullableWitness(element: ValueWitness<T>): ValueWitness<LOwnedNullable<T>> =
+    when (val admitted = ValueWitness.nullable(element)) {
+        is Verdict.Ok -> admitted.value
+        is Verdict.Err -> error("Selected APP Core rejected the statically admitted Nullable witness")
+    }

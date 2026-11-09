@@ -1,6 +1,4 @@
 //! Hosted C17 structural emission through public, caller-selected helper contracts.
-#[cfg(feature = "semantic-c-source")]
-pub mod source;
 mod artifact;
 mod api;
 mod abi;

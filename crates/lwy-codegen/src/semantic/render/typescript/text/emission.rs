@@ -18,6 +18,8 @@ pub(in crate::semantic::render::typescript) fn emit_typescript_declaration_text_
     owner.poll()?;
     let mut size = 0u64;
     let mut markers = 0usize;
+    let mut call_count = 0usize;
+    let mut import_count = 0usize;
     for declaration in declarations {
         owner.unit()?;
         if declaration.tokens.is_empty() {
@@ -27,6 +29,22 @@ pub(in crate::semantic::render::typescript) fn emit_typescript_declaration_text_
             ));
         }
         for token in declaration.tokens {
+            if matches!(token, TypeScriptTokenV1::CodecImport { .. }) {
+                import_count = import_count.checked_add(1).ok_or_else(|| {
+                    SourceTypeRenderErrorV1::Rejected(error(
+                        RenderRejectCode::Limit,
+                        ValidationIssue::Limits,
+                    ))
+                })?;
+            }
+            if matches!(token, TypeScriptTokenV1::CodecCall { .. }) {
+                call_count = call_count.checked_add(1).ok_or_else(|| {
+                    SourceTypeRenderErrorV1::Rejected(error(
+                        RenderRejectCode::Limit,
+                        ValidationIssue::Limits,
+                    ))
+                })?;
+            }
             if matches!(token, TypeScriptTokenV1::SpanStart { .. }) {
                 let Some(next) = markers.checked_add(1) else {
                     return owner.reject(error(RenderRejectCode::Limit, ValidationIssue::Limits));
@@ -50,11 +68,15 @@ pub(in crate::semantic::render::typescript) fn emit_typescript_declaration_text_
             })?;
         }
     }
-    owner.admit_items(declarations.len() as u64)?;
-    let mut spans = Vec::new();
-    if spans.try_reserve_exact(declarations.len()).is_err() {
-        return owner.reject(error(RenderRejectCode::Limit, ValidationIssue::Limits));
-    }
+    #[cfg(test)]
+    let mut spans = {
+        owner.admit_items(declarations.len() as u64)?;
+        let mut spans = Vec::new();
+        if spans.try_reserve_exact(declarations.len()).is_err() {
+            return owner.reject(error(RenderRejectCode::Limit, ValidationIssue::Limits));
+        }
+        spans
+    };
     let mut buffer = owner.buffer(size)?;
     owner.admit_items(markers as u64)?;
     owner.admit_items(markers as u64)?;
@@ -65,9 +87,24 @@ pub(in crate::semantic::render::typescript) fn emit_typescript_declaration_text_
     {
         return owner.reject(error(RenderRejectCode::Limit, ValidationIssue::Limits));
     }
+    if call_count != 0 {
+        owner.admit_items(call_count as u64)?;
+    }
+    let mut codec_calls = Vec::new();
+    if codec_calls.try_reserve_exact(call_count).is_err() {
+        return owner.reject(error(RenderRejectCode::Limit, ValidationIssue::Limits));
+    }
+    if import_count != 0 {
+        owner.admit_items(import_count as u64)?;
+    }
+    let mut codec_imports = Vec::new();
+    if codec_imports.try_reserve_exact(import_count).is_err() {
+        return owner.reject(error(RenderRejectCode::Limit, ValidationIssue::Limits));
+    }
     let mut position = 0u64;
     for declaration in declarations {
         owner.unit()?;
+        #[cfg(test)]
         let start = position;
         for token in declaration.tokens {
             match *token {
@@ -120,12 +157,34 @@ pub(in crate::semantic::render::typescript) fn emit_typescript_declaration_text_
                 }
                 _ => {}
             }
+            let token_start = position;
             token_bytes(*token, owner, &mut |bytes, work| {
                 work.append(&mut buffer, bytes)?;
                 position += bytes.len() as u64;
                 Ok(())
             })?;
+            if let TypeScriptTokenV1::CodecCall { export, entry, .. } = *token {
+                codec_calls.push(TypeScriptCodecCallV1 {
+                    entry,
+                    export,
+                    span: TypeScriptDeclarationSpanV1 {
+                        start: token_start,
+                        end: position,
+                        origin: pending
+                            .last()
+                            .map_or(declaration.origin, |(_, _, origin)| *origin),
+                    },
+                });
+            }
+            if matches!(token, TypeScriptTokenV1::CodecImport { .. }) {
+                codec_imports.push(TypeScriptDeclarationSpanV1 {
+                    start: token_start,
+                    end: position,
+                    origin: declaration.origin,
+                });
+            }
         }
+        #[cfg(test)]
         spans.push(TypeScriptDeclarationSpanV1 {
             start,
             end: position,
@@ -142,7 +201,10 @@ pub(in crate::semantic::render::typescript) fn emit_typescript_declaration_text_
     owner.poll()?;
     Ok(TypeScriptDeclarationTextV1 {
         bytes,
+        #[cfg(test)]
         spans,
         marked_spans,
+        codec_calls,
+        codec_imports,
     })
 }

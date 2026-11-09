@@ -13,6 +13,7 @@ pub(super) struct GraphName {
     pub local: String,
     pub module: Vec<String>,
     pub artifact: String,
+    #[cfg(test)]
     pub origin: OriginId,
 }
 fn reject(error: E) -> RenderRejected {
@@ -261,6 +262,7 @@ pub(super) fn graph_names(
                     local,
                     module,
                     artifact,
+                    #[cfg(test)]
                     origin: node.origin,
                 });
             }

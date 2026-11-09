@@ -5,6 +5,14 @@ use crate::semantic::graph::OriginId;
 pub(in crate::semantic::render::typescript) enum TypeScriptTokenV1<'a> {
     /// An ASCII identifier already selected by the target name planner.
     Identifier(&'a str),
+    /// Actual closed Codec facade invocation, including its opening parenthesis.
+    CodecCall {
+        namespace: &'a str,
+        entry: Option<u32>,
+        export: crate::semantic::target_resource::CodecRuntimeSignatureV1,
+    },
+    /// The actual closed runtime namespace import.
+    CodecImport { namespace: &'a str },
     /// A closed TypeScript syntax keyword.
     Keyword(TypeScriptKeywordV1),
     /// A closed punctuation token.
@@ -27,39 +35,36 @@ pub(in crate::semantic::render::typescript) enum TypeScriptTokenV1<'a> {
 #[derive(Clone, Copy, Debug)]
 pub(in crate::semantic::render::typescript) enum TypeScriptKeywordV1 {
     /// export.
+    #[cfg(test)]
     Export,
     /// declare.
+    #[cfg(test)]
     Declare,
     /// function.
     Function,
     /// class.
+    #[cfg(test)]
     Class,
     /// private.
+    #[cfg(test)]
     Private,
     /// readonly.
     Readonly,
     /// constructor.
+    #[cfg(test)]
     Constructor,
     /// type.
+    #[cfg(test)]
     Type,
-    /// import.
-    Import,
-    /// from.
-    From,
     /// never.
+    #[cfg(test)]
     Never,
     /// boolean.
+    #[cfg(test)]
     Boolean,
-    /// number.
-    Number,
     /// bigint.
+    #[cfg(test)]
     BigInt,
-    /// const.
-    Const,
-    /// unique.
-    Unique,
-    /// symbol.
-    Symbol,
     /// return.
     Return,
 }
@@ -89,16 +94,15 @@ pub(in crate::semantic::render::typescript) enum TypeScriptPunctuationV1 {
     /// A semicolon.
     Semicolon,
     /// An equality token.
+    #[cfg(test)]
     Equal,
     /// A union separator.
     Union,
-    /// An intersection separator.
-    Intersection,
-    /// A member separator.
-    Dot,
     /// Opening tuple/index signature.
+    #[cfg(test)]
     OpenBracket,
     /// Closing tuple/index signature.
+    #[cfg(test)]
     CloseBracket,
 }
 /// A flat declaration with its genuine source or glue origin.
@@ -123,11 +127,22 @@ pub(in crate::semantic::render::typescript) struct TypeScriptDeclarationTextV1 {
     /// Actual UTF-8 source bytes.
     pub bytes: Vec<u8>,
     /// Actual declaration boundaries in the same order as the input IR.
+    #[cfg(test)]
     pub spans: Vec<TypeScriptDeclarationSpanV1>,
     /// Actual nested factory/body boundaries, measured by the same output sink.
     pub marked_spans: Vec<TypeScriptMarkedSpanV1>,
+    /// Actual closed facade invocation prefixes measured during typed emission.
+    pub codec_calls: Vec<TypeScriptCodecCallV1>,
+    /// Runtime namespace import spans from actual import tokens.
+    pub codec_imports: Vec<TypeScriptDeclarationSpanV1>,
 }
 pub(in crate::semantic::render::typescript) struct TypeScriptMarkedSpanV1 {
     pub label: u32,
+    pub span: TypeScriptDeclarationSpanV1,
+}
+
+pub(in crate::semantic::render::typescript) struct TypeScriptCodecCallV1 {
+    pub entry: Option<u32>,
+    pub export: crate::semantic::target_resource::CodecRuntimeSignatureV1,
     pub span: TypeScriptDeclarationSpanV1,
 }

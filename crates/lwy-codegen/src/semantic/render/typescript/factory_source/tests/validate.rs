@@ -16,7 +16,6 @@ fn with_validate(
         let source = TypeIr {
             id: TypeId(2),
             origin: OriginId(2),
-            derives: &[],
             storage: StorageIr::Root(match shape {
                 Shape::Tuple => RootPayload::Tuple(&children),
                 Shape::Outcome => RootPayload::Sum(SumStorage::Outcome {

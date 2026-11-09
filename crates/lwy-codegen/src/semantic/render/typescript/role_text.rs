@@ -3,10 +3,12 @@ use super::{role_ir::*, text::*};
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_binding_plan::ControlTypeRoleV1,
-    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1},
-    target_types::{TargetTypeRefV1, TargetVisibilityV1},
+    target_resource::TargetResourceReadErrorV1,
+    target_types::TargetTypeRefV1,
     validate::{RenderRejectCode, RenderRejected, ValidationIssue},
 };
+#[cfg(test)]
+use crate::semantic::{target_resource::SourceTargetWorkV1, target_types::TargetVisibilityV1};
 /// Local names assigned by the import/type planner; strings are identifier tokens,
 /// never target type expressions or source authority.
 pub(super) struct TypeName<'a> {
@@ -83,6 +85,7 @@ fn control<'r, 'a>(
 }
 /// Emit a real context-first declaration. Type, control and runtime identifiers
 /// have already been reserved/imported; the text sink still validates each token.
+#[cfg(test)]
 pub(super) fn declaration_tokens<'r, 'a>(
     symbol: &'a str,
     role: &RoleIr<'a>,
@@ -101,6 +104,7 @@ pub(super) fn declaration_tokens<'r, 'a>(
         owner,
     )
 }
+#[cfg(test)]
 pub(super) fn declaration_with_visibility<'r, 'a>(
     symbol: &'a str,
     role: &RoleIr<'a>,
@@ -145,10 +149,16 @@ mod constructors;
 pub(super) use constructors::{unit_tokens, void_unit_tokens};
 #[derive(Clone, Copy)]
 enum RoleForm<'a> {
+    #[cfg(test)]
     Declaration(TargetVisibilityV1),
     Implementation(&'a str),
-    VoidUnit { callee: &'a str, values: &'a str },
-    Unit { values: &'a str },
+    VoidUnit {
+        callee: &'a str,
+        values: &'a str,
+    },
+    Unit {
+        values: &'a str,
+    },
 }
 fn role_tokens<'r, 'a>(
     symbol: &'a str,
@@ -176,6 +186,7 @@ fn role_tokens<'r, 'a>(
     if tokens.try_reserve_exact(capacity).is_err() {
         return owner.reject(limit());
     }
+    #[cfg(test)]
     if matches!(form, RoleForm::Declaration(TargetVisibilityV1::Public)) {
         append(
             &mut tokens,
@@ -183,6 +194,7 @@ fn role_tokens<'r, 'a>(
             owner,
         )?;
     }
+    #[cfg(test)]
     if matches!(form, RoleForm::Declaration(_)) {
         append(
             &mut tokens,
@@ -278,6 +290,7 @@ fn role_tokens<'r, 'a>(
         ReturnIr::CleanupStep => append(&mut tokens, [T::Identifier(runtime.cleanup)], owner)?,
     }
     match form {
+        #[cfg(test)]
         RoleForm::Declaration(_) => append(
             &mut tokens,
             [T::Punctuation(P::Semicolon), T::Punctuation(P::Line)],

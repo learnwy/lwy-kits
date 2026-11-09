@@ -1,6 +1,6 @@
 //! Real registered leaf factories. Every body calls its own scope-resolved port.
 use super::super::{actual_role::*, role_ir::*, text::*};
-use super::{model::*, syntax::rejected};
+use super::{model::*, signatures::Signatures, syntax::rejected};
 use crate::semantic::{
     graph::*,
     render_control::SourceTypeRenderErrorV1,
@@ -36,6 +36,7 @@ pub(super) fn collect<'a, 'f: 'a>(
     if entries.try_reserve_exact(input.entries.len()).is_err() {
         return owner.reject(rejected(E::Limit));
     }
+    let mut signatures = Signatures::reserve(input.entries, roles.len(), owner)?;
     for (index, (entry, role)) in input.entries.iter().zip(roles).enumerate() {
         owner.unit()?;
         let Ok(index) = u32::try_from(index) else {
@@ -66,7 +67,7 @@ pub(super) fn collect<'a, 'f: 'a>(
                         key: operation.key,
                         role: BindingRoleKindV1::Call,
                     },
-                    ActualFactorySignature::Binding(actual),
+                    signatures.push_binding(actual),
                     &compiler.target.module,
                     &compiler.target.name,
                 )
@@ -80,7 +81,20 @@ pub(super) fn collect<'a, 'f: 'a>(
                         role: operation.role,
                         member,
                     },
-                    ActualFactorySignature::TypeOperation(actual),
+                    signatures.push_type_operation(actual),
+                    &operation.target.module,
+                    &operation.target.name,
+                )
+            }
+            FactoryEntryBasis::CodecOperation(operation, identity) => {
+                let actual = super::super::actual_signature::materialize(role, owner)?;
+                (
+                    ActualFactoryIdentity::CodecOperation {
+                        type_id: operation.type_id,
+                        role: operation.role,
+                        identity,
+                    },
+                    signatures.push_type_operation(actual),
                     &operation.target.module,
                     &operation.target.name,
                 )
@@ -134,6 +148,30 @@ pub(super) fn collect<'a, 'f: 'a>(
                 consumers,
             });
         }
+        let mut codec_calls = Vec::new();
+        let calls = text
+            .codec_calls
+            .iter()
+            .filter(|call| call.entry == Some(index))
+            .count();
+        owner.admit_items(calls as u64)?;
+        codec_calls
+            .try_reserve_exact(calls)
+            .map_err(|_| SourceTypeRenderErrorV1::Rejected(rejected(E::Limit)))?;
+        for call in &text.codec_calls {
+            owner.unit()?;
+            if call.entry != Some(index) {
+                continue;
+            }
+            codec_calls.push(crate::semantic::target_resource::CodecRuntimeCallSiteV1 {
+                export: call.export,
+                artifact: owner.with_wire(request, |k| copy_text(input.path, k), rejected)?,
+                span: ByteRange {
+                    start: call.span.start,
+                    end: call.span.end,
+                },
+            });
+        }
         entries.push(ActualFactoryEntry {
             identity,
             signature,
@@ -143,6 +181,7 @@ pub(super) fn collect<'a, 'f: 'a>(
             member_path,
             adapters: entry.adapters,
             private_hash,
+            codec_calls,
         });
     }
     let file = owner.with_wire(
@@ -217,14 +256,17 @@ pub(super) fn collect<'a, 'f: 'a>(
         };
         native_spans.push(span(label, &text.marked_spans, owner)?);
     }
-    let (symbols, bindings) = owner.with_wire(
+    #[cfg(test)]
+    let mut symbols = Vec::new();
+    let bindings = owner.with_wire(
         request,
         |k| {
             let count = input.families.types.len();
+            #[cfg(test)]
             k.admit_items(count as u64).map_err(|_| E::Limit)?;
             k.admit_items(count as u64).map_err(|_| E::Limit)?;
-            let mut symbols = Vec::new();
             let mut bindings = Vec::new();
+            #[cfg(test)]
             symbols.try_reserve_exact(count).map_err(|_| E::Limit)?;
             bindings.try_reserve_exact(count).map_err(|_| E::Limit)?;
             for (ty, span) in input.families.types.iter().zip(&native_spans) {
@@ -234,6 +276,7 @@ pub(super) fn collect<'a, 'f: 'a>(
                     name: copy_text(ty.name, k)?,
                     artifact: k.copy(input.path)?,
                 };
+                #[cfg(test)]
                 symbols.push(TypeSymbol {
                     key: SymbolKey {
                         ty: ty.source.id,
@@ -250,7 +293,7 @@ pub(super) fn collect<'a, 'f: 'a>(
                     helpers: vec![],
                 });
             }
-            Ok((symbols, bindings))
+            Ok(bindings)
         },
         rejected,
     )?;
@@ -323,82 +366,28 @@ pub(super) fn collect<'a, 'f: 'a>(
     owner.poll()?;
     let registration_contract =
         owner.with_wire(request, |k| k.copy(input.registration_contract), rejected)?;
+    if text.codec_imports.len() > 1 {
+        return owner.reject(rejected(E::DuplicateKey));
+    }
+    let codec_import = text.codec_imports.first().map(|span| ByteRange {
+        start: span.start,
+        end: span.end,
+    });
     Ok(ActualFactory {
+        codec_import,
         private_hash_calls,
         file,
         declaration,
         entries,
+        signatures,
         mappings,
+        #[cfg(test)]
         symbols,
         bindings,
         registration_contract,
     })
 }
-pub(super) fn span(
-    label: u32,
-    spans: &[TypeScriptMarkedSpanV1],
-    owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<ByteRange, SourceTypeRenderErrorV1> {
-    for candidate in spans {
-        owner.unit()?;
-        if candidate.label == label {
-            return Ok(ByteRange {
-                start: candidate.span.start,
-                end: candidate.span.end,
-            });
-        }
-    }
-    owner.reject(rejected(E::SymbolMismatch))
-}
-pub(super) fn actual_declaration(
-    target: &TargetSymbol,
-    path: &String,
-    origin: OriginId,
-    kind: GeneratedBodyDeclarationKindV1,
-    label: u32,
-    spans: &[TypeScriptMarkedSpanV1],
-    owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<GeneratedBodyDeclarationV1, SourceTypeRenderErrorV1> {
-    let span = span(label, spans, owner)?;
-    let request = owner.request();
-    owner.with_wire(
-        request,
-        |k| {
-            Ok(GeneratedBodyDeclarationV1 {
-                target: k.copy(target)?,
-                emitted: EmittedSymbol {
-                    module: k.copy(&target.module)?,
-                    name: k.copy(&target.name)?,
-                    artifact: k.copy(path)?,
-                },
-                span,
-                origin,
-                visibility: if kind == GeneratedBodyDeclarationKindV1::FactoryExport {
-                    TargetVisibilityV1::Public
-                } else {
-                    TargetVisibilityV1::OwnerModule
-                },
-                kind,
-            })
-        },
-        rejected,
-    )
-}
-pub(super) fn copy_text(
-    value: &str,
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
-) -> Result<String, E> {
-    if value.len() as u64 > k.byte_limit() {
-        return Err(E::Limit);
-    }
-    k.admit_items(value.len() as u64).map_err(|_| E::Limit)?;
-    let mut copy = String::new();
-    copy.try_reserve_exact(value.len()).map_err(|_| E::Limit)?;
-    for scalar in value.chars() {
-        for _ in 0..scalar.len_utf8() {
-            k.unit()?;
-        }
-        copy.push(scalar);
-    }
-    Ok(copy)
-}
+mod declarations;
+pub(super) use declarations::{actual_declaration, span};
+mod text;
+pub(super) use text::copy_text;

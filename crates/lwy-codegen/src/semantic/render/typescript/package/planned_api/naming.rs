@@ -36,6 +36,7 @@ impl Naming<'_> {
             R::HashInternal => "hashInternal",
             R::Compare => "compare",
             R::Debug => "debug",
+            R::CodecValue => "codecValue",
             R::CodecEncode => "codecEncode",
             R::CodecDecode => "codecDecode",
             R::CodecToJson => "codecToJson",

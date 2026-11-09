@@ -17,23 +17,7 @@ pub(super) fn emit<'a, 'f: 'a>(
     hashes: &[super::private_hash::Node<'a, 'f>],
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(Vec<RoleIr<'a>>, TypeScriptDeclarationTextV1, u32), SourceTypeRenderErrorV1> {
-    owner.admit_items(input.entries.len() as u64)?;
-    let mut roles = Vec::new();
-    if roles.try_reserve_exact(input.entries.len()).is_err() {
-        return owner.reject(rejected(E::Limit));
-    }
-    for entry in input.entries {
-        owner.unit()?;
-        roles.push(match entry.basis {
-            FactoryEntryBasis::Binding { operation, .. } => {
-                let mut actual = role_ir(operation, TargetConventionV1::Leaf, owner)?;
-                actual.remove(0)
-            }
-            FactoryEntryBasis::TypeOperation(operation) => {
-                type_operation_ir(&operation.signature, owner)?
-            }
-        });
-    }
+    let roles = roles::build(input, owner)?;
     let mut tokens = Tokens::new();
     let Some(type_label) = u32::try_from(input.entries.len())
         .ok()
@@ -42,27 +26,7 @@ pub(super) fn emit<'a, 'f: 'a>(
     else {
         return owner.reject(rejected(E::Limit));
     };
-    if !input.omit_imports {
-        imports(&mut tokens, input, owner)?;
-        let mut private_types = false;
-        for plan in input.native_members {
-            owner.unit()?;
-            private_types |= matches!(
-                plan.recipe,
-                super::super::native_members::NativeRecipe::Hash { .. }
-            );
-        }
-        if private_types {
-            tokens.syntax("type LwyInternalHasher=", owner)?;
-            ids(
-                &mut tokens,
-                input.imports.runtime_namespace,
-                "InternalHasherV1",
-                owner,
-            )?;
-            tokens.syntax(";\n", owner)?;
-        }
-    }
+    header::emit(&mut tokens, input, owner)?;
     for token in input.type_source {
         tokens.push(*token, owner)?;
     }
@@ -250,6 +214,27 @@ pub(super) fn emit<'a, 'f: 'a>(
                 tokens.syntax(";const helper=", owner)?;
                 at(&mut tokens, "helpers", entry.member, owner)?;
             }
+            LeafPort::Codec {
+                ty,
+                request_index,
+                role,
+            } => {
+                codec::helper(
+                    &mut tokens,
+                    input,
+                    entry,
+                    codec::HelperSelection {
+                        ty,
+                        request_index,
+                        role,
+                    },
+                    index,
+                    owner,
+                )?;
+            }
+            LeafPort::CodecDynamic { ty, role } => {
+                codec::dynamic(&mut tokens, input, ty, role, index, owner)?;
+            }
             LeafPort::Family { ty, member } => {
                 tokens.syntax(";const selectedHelper=", owner)?;
                 let checked =
@@ -321,11 +306,7 @@ pub(super) fn emit<'a, 'f: 'a>(
         if is_release(entry) {
             tokens.syntax("helper,", owner)?;
         }
-        tokens.syntax(if matches!(entry.port, LeafPort::Unit) {
-            "(scope)=>{\n"
-        } else {
-            "(scope)=>{const selected=scope.use(helper);if(selected.kind===\"err\")return selected;const invoke=selected.value;\n"
-        }, owner)?;
+        codec::scope(&mut tokens, input, entry, index, owner)?;
         tokens.push(
             TypeScriptTokenV1::SpanStart {
                 label: body_label,
@@ -412,3 +393,7 @@ pub(super) fn emit<'a, 'f: 'a>(
     )?;
     Ok((roles, text, type_label))
 }
+
+mod codec;
+mod header;
+mod roles;

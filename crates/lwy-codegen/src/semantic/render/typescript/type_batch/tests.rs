@@ -27,7 +27,6 @@ fn nominal_alias_symbols_and_origin_ranges_point_into_the_actual_file() {
     let ty = TypeIr {
         id: TypeId(7),
         origin: OriginId(3),
-        derives: &[],
         storage: StorageIr::Scalar(ScalarStorage::CheckedBigInt(ScalarKind::UInt64)),
     };
     let mut alias_symbol = frame();
@@ -122,7 +121,6 @@ fn transformed_alias_collision_does_not_publish_a_type_batch() {
     let ty = TypeIr {
         id: TypeId(7),
         origin: OriginId(3),
-        derives: &[],
         storage: StorageIr::Scalar(ScalarStorage::Boolean),
     };
     let alias = TypeAlias {

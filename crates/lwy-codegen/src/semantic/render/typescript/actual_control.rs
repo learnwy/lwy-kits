@@ -1,7 +1,8 @@
 //! Actual channel records are reconstructed from emitted control definitions.
 use super::control_ir::*;
+#[cfg(test)]
+use crate::semantic::graph::{OriginId, Ownership, ReturnOwnership, TypeId};
 use crate::semantic::{
-    graph::*,
     render_control::SourceTypeRenderErrorV1,
     request::DeclSignature,
     target_binding_plan::*,

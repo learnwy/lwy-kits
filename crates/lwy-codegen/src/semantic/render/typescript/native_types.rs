@@ -170,7 +170,7 @@ fn root<'a>(
         | RootPayload::Newtype { .. }
         | RootPayload::Enum { .. }
         | RootPayload::Union { .. }
-        | RootPayload::Callable(_) => return owner.reject(mismatch()),
+        | RootPayload::Callable(..) => return owner.reject(mismatch()),
     }
     tokens.syntax(">", owner)
 }
@@ -252,10 +252,35 @@ pub(super) fn declarations<'a>(
                 tokens.string(kind, owner)?;
                 tokens.syntax(">", owner)?;
             }
+            StorageIr::Codec { value, profile } => {
+                qualified(tokens, ports.runtime, "CodecValueV1", owner)?;
+                tokens.syntax("<", owner)?;
+                let child = find(*value, types, owner)?;
+                tokens.identifier(child.name, owner)?;
+                codec_profile_argument(tokens, profile, owner)?;
+                tokens.syntax(">", owner)?;
+            }
             _ => return owner.reject(mismatch()),
         }
         tokens.syntax(";\n", owner)?;
         tokens.push(TypeScriptTokenV1::SpanEnd(label), owner)?;
     }
     Ok(())
+}
+
+/// Preserve the selected type-level codec profile in every generated TS type.
+pub(super) fn codec_profile_argument<'a>(
+    tokens: &mut Tokens<'a>,
+    profile: &CodecProfile,
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<(), SourceTypeRenderErrorV1> {
+    tokens.syntax(",", owner)?;
+    tokens.string(
+        match profile {
+            CodecProfile::LegacyDeclV1 => "legacy-decl-v1",
+            CodecProfile::CheckedLegacyV1 => "checked-legacy-v1",
+            CodecProfile::PortableJsonV1 => "portable-json-v1",
+        },
+        owner,
+    )
 }

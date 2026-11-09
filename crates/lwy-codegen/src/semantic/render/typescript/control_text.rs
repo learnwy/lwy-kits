@@ -5,9 +5,7 @@ use super::{
     text::*,
     tokens::Tokens,
 };
-use crate::semantic::{
-    render_control::SourceTypeRenderErrorV1, target_resource::SourceTargetWorkV1,
-};
+use crate::semantic::render_control::SourceTypeRenderErrorV1;
 use TypeScriptKeywordV1 as K;
 use TypeScriptPunctuationV1 as P;
 use TypeScriptTokenV1 as T;

@@ -3,6 +3,7 @@ use super::text::TypeScriptTokenV1;
 use crate::semantic::{render_control::SourceTypeRenderErrorV1, validate::*};
 pub(super) struct Tokens<'a>(Vec<TypeScriptTokenV1<'a>>);
 /// Keep non-exported ambient declarations local even in an import-free module.
+#[cfg(test)]
 pub(super) fn module_prefix<'r, 'a>(
     imports: &[TypeScriptTokenV1<'a>],
     owner: &mut impl super::work::EmissionWork<'r>,
@@ -39,6 +40,7 @@ impl<'a> Tokens<'a> {
         self.0.push(token);
         Ok(())
     }
+    #[cfg(test)]
     pub(super) fn extend<'r, const N: usize>(
         &mut self,
         tokens: [TypeScriptTokenV1<'a>; N],

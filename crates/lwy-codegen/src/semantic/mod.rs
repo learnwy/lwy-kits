@@ -1,7 +1,5 @@
 //! Source-neutral structural contracts. Validation produces plans, never target source.
 pub mod graph;
-#[cfg(feature = "semantic-c-source")]
-pub mod native_declarations;
 pub mod request;
 pub mod validate;
 pub mod symbol;

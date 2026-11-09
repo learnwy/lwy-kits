@@ -27,6 +27,7 @@ fn derived_product_members_keep_semantic_names_private_access_and_field_origins(
                     declaration: declaration.clone(),
                     type_arguments: vec![],
                     const_arguments: vec![],
+                    argument_order: vec![],
                 },
                 fields: vec![
                     RenderedField {

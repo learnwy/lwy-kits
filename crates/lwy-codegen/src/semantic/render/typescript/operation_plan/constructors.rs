@@ -1,11 +1,16 @@
 //! Direct product/sum construction comes from checked shapes, including affine envelopes.
+#[cfg(test)]
 use super::super::{
     builtin_sums,
     representation::{self, StorageIr},
 };
-use super::model::*;
+use super::model::ConstructorArguments;
+#[cfg(test)]
+use super::model::ConstructorPlan;
+use crate::semantic::graph::{ScalarKind, TypeShape};
+#[cfg(test)]
 use crate::semantic::{
-    graph::*,
+    graph::ReturnOwnership,
     target_resource::{CheckedTargetGraphV1, TargetResourceReadErrorV1 as E, closed_wire::Kernel},
     target_types::ValueOperationRoleV1 as R,
 };
@@ -21,6 +26,7 @@ pub(in crate::semantic::render::typescript) fn builtin_product_constructor(
     }
 }
 
+#[cfg(test)]
 pub(in crate::semantic::render::typescript) fn direct_constructors<'a>(
     graph: CheckedTargetGraphV1<'a>,
     k: &mut Kernel<'_, '_>,

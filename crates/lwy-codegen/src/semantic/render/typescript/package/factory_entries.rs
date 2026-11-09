@@ -13,19 +13,30 @@ use crate::semantic::{
     target_types::*,
 };
 
+pub(super) struct FactoryEntries<'s, 'a> {
+    pub(super) plan: &'s TargetBindingPlanV1,
+    pub(super) operations: &'s [TypeOperationV1],
+    pub(super) codec_requests: &'a [Option<usize>],
+    pub(super) types: &'s [NativeType<'s>],
+    pub(super) native_members: &'a [super::super::native_members::NativeMemberPlan<'a>],
+}
 pub(super) fn emit<'s, 'f: 's>(
     export: &TargetSymbol,
-    body: &'f GeneratedBodyPreInputsV1<'f>,
+    body: super::body::Body<'f, 'f>,
     facts: &'f TargetBindingPreInputsV1<'f>,
-    plan: &'s TargetBindingPlanV1,
-    operations: &'s [TypeOperationV1],
-    types: &'s [NativeType<'s>],
-    native_members: &[super::super::native_members::NativeMemberPlan<'_>],
+    input: FactoryEntries<'s, '_>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<LeafFactoryEntry<'s, 'f>>, SourceTypeRenderErrorV1> {
+    let FactoryEntries {
+        plan,
+        operations,
+        codec_requests,
+        types,
+        native_members,
+    } = input;
     let request = owner.request();
-    let mut entries = reserve(body.definitions.len(), owner)?;
-    for definition in body.definitions {
+    let mut entries = reserve(body.len(), owner)?;
+    for definition in body.definitions() {
         owner.unit()?;
         if !owner.with_wire(request, |k| k.equal(definition.factory, export), rejected)? {
             continue;
@@ -126,20 +137,111 @@ pub(super) fn emit<'s, 'f: 's>(
                         .unwrap_or(member_port(operation, types, owner)?),
                 )
             }
+            GeneratedBodyEntryV1::CodecOperation {
+                type_id,
+                role,
+                identity,
+            } => {
+                if !role.is_codec() || operations.len() != codec_requests.len() {
+                    return owner.reject(rejected(E::ProjectionMismatch));
+                }
+                let mut selected = None;
+                for (operation, index) in operations.iter().zip(codec_requests) {
+                    owner.unit()?;
+                    let Some(index) = index else { continue };
+                    let Some(codec) = request.codecs.get(*index) else {
+                        return owner.reject(rejected(E::MissingReference));
+                    };
+                    if operation.type_id == type_id
+                        && operation.role == role
+                        && codec.root == type_id
+                        && owner.with_wire(
+                            request,
+                            |k| k.equal(&codec.identity, identity),
+                            rejected,
+                        )?
+                    {
+                        if selected.is_some() {
+                            return owner.reject(rejected(E::DuplicateKey));
+                        }
+                        selected = Some((operation, *index));
+                    }
+                }
+                let (operation, request_index) = selected.ok_or_else(|| {
+                    SourceTypeRenderErrorV1::Rejected(rejected(E::MissingReference))
+                })?;
+                let mut codec_type = None;
+                for ty in types {
+                    owner.unit()?;
+                    if matches!(&ty.source.storage, StorageIr::Codec { value, profile }
+                        if *value == type_id && *profile == identity.profile)
+                    {
+                        if codec_type.is_some() {
+                            return owner.reject(rejected(E::DuplicateKey));
+                        }
+                        codec_type = Some(ty.source.id);
+                    }
+                }
+                let Some(ty) = codec_type else {
+                    return owner.reject(rejected(E::MissingReference));
+                };
+                (
+                    FactoryEntryBasis::CodecOperation(operation, identity),
+                    LeafPort::Codec {
+                        ty,
+                        request_index,
+                        role,
+                    },
+                )
+            }
         };
+        let port = dynamic_port(definition.ports, types, owner)?.unwrap_or(port);
         entries.push(LeafFactoryEntry {
             basis,
             port,
             implementation: definition.implementation,
             member,
             origin: definition.origin,
-            adapters: EmittedPorts {
-                wrapper: definition.wrapper,
-                helpers: definition.helpers,
-            },
+            adapters: definition.ports,
         });
     }
     Ok(entries)
+}
+
+fn dynamic_port(
+    ports: EmittedPorts<'_>,
+    types: &[NativeType<'_>],
+    owner: &mut SourceTargetWorkV1<'_, '_>,
+) -> Result<Option<LeafPort>, SourceTypeRenderErrorV1> {
+    let EmittedPorts::V2 {
+        wrapper: GeneratedBodyAdapterInputV2::CodecV1(binding),
+        ..
+    } = ports
+    else {
+        return Ok(None);
+    };
+    let CodecImplementationRecipeV1::DynamicFamily { role } = binding.recipe else {
+        return Ok(None);
+    };
+    let mut selected = None;
+    for ty in types {
+        owner.unit()?;
+        if matches!(&ty.source.storage, StorageIr::Codec { value, profile }
+            if *value == binding.value && *profile == binding.profile)
+            && selected.replace(ty.source.id).is_some()
+        {
+            return owner.reject(rejected(E::DuplicateKey));
+        }
+    }
+    let ty =
+        selected.ok_or_else(|| SourceTypeRenderErrorV1::Rejected(rejected(E::MissingReference)))?;
+    let Some(receiver) = binding.signature.parameters.first() else {
+        return owner.reject(rejected(E::MissingReference));
+    };
+    if receiver.r#type != TargetTypeRefV1::Graph(ty) {
+        return owner.reject(rejected(E::ProjectionMismatch));
+    }
+    Ok(Some(LeafPort::CodecDynamic { ty, role }))
 }
 
 fn member_port(

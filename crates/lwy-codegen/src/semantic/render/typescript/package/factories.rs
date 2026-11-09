@@ -17,16 +17,26 @@ use crate::semantic::{
     target_types::*,
 };
 
+pub(super) struct FactoryGraph<'a, 'r> {
+    pub(super) ir: &'a [TypeIr<'r>],
+    pub(super) graph: &'a [GraphName],
+    pub(super) native_members: &'a [super::super::native_members::NativeMemberPlan<'r>],
+    pub(super) codec_projections: &'a [crate::semantic::target_resource::CodecProjectionV1],
+}
 pub(super) fn emit<'f>(
     prepared: &PreparedTargetBindingV1<'_>,
     context: &TargetBindingPreContextV1<'f>,
-    body: &'f GeneratedBodyPreInputsV1<'f>,
-    ir: &[TypeIr<'_>],
-    graph: &[GraphName],
-    native_members: &[super::super::native_members::NativeMemberPlan<'_>],
+    body: super::body::Body<'f, 'f>,
+    input: FactoryGraph<'_, '_>,
     draft: &mut Draft,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<FactoryEmission<'f>>, SourceTypeRenderErrorV1> {
+    let FactoryGraph {
+        ir,
+        graph,
+        native_members,
+        codec_projections,
+    } = input;
     let selected = prepared.read_with_work(owner)?;
     let mut family_names = reserve(ir.len(), owner)?;
     let request = owner.request();
@@ -112,19 +122,77 @@ pub(super) fn emit<'f>(
         });
     }
     super::super::native_members::hash_names(native_members, &mut type_names, owner)?;
-    let images = super::super::support_images::plan(
+    let codec_support = super::codec_support::references(
+        &draft.types().api.operations,
+        &draft.codec_requests,
+        &context.resource_inputs.support_types,
+        owner,
+    )?;
+    let support_plan = match body {
+        super::body::Body::V1(_) => super::super::support_images::plan_with_codec_support,
+        super::body::Body::V2(_) => super::super::support_images::plan_for_codec_runtime,
+    };
+    let mut images = support_plan(
         &context.resource_inputs.support_types,
         &support_names,
         &native,
         native_members,
+        &codec_support,
         owner,
     )?;
+    if let super::body::Body::V2(original) = body {
+        super::super::support_images::apply_codec_runtime(
+            original.codec_runtime,
+            &mut images,
+            owner,
+        )?;
+    }
     let families = FamilyInput {
         types: &native,
         support: &images,
         namespaces,
         representations_name: "LwyRepresentations",
     };
+    if !codec_support.is_empty() {
+        let mut codec_origin = None;
+        let mut origins = reserve(body.len(), owner)?;
+        for definition in body.definitions() {
+            owner.unit()?;
+            let GeneratedBodyEntryV1::CodecOperation { role, .. } = definition.entry else {
+                continue;
+            };
+            if role == ValueOperationRoleV1::CodecValue && codec_origin.is_none() {
+                codec_origin = Some(definition.origin);
+            }
+            let mut present = false;
+            for prior in &origins {
+                owner.unit()?;
+                present |= *prior == definition.origin;
+            }
+            if !present {
+                origins.push(definition.origin);
+            }
+        }
+        let Some(codec_origin) = codec_origin else {
+            return owner.reject(rejected(E::MissingReference));
+        };
+        super::codec_programs::emit(
+            prepared,
+            &codec_support,
+            codec_projections,
+            &families,
+            context.structural,
+            body.profile().contract,
+            match body {
+                super::body::Body::V1(body) => super::codec_programs::CodecBody::V1(body),
+                super::body::Body::V2(body) => super::codec_programs::CodecBody::V2(body),
+            },
+            codec_origin,
+            &origins,
+            draft,
+            owner,
+        )?;
+    }
     let mut support = Tokens::new();
     for (index, image) in images.iter().enumerate() {
         owner.unit()?;
@@ -171,19 +239,26 @@ pub(super) fn emit<'f>(
             action: "LwyAction",
         },
     };
-    let Some(first) = body.factories.first() else {
+    let Some(first) = body.factories().first() else {
         return owner.reject(rejected(E::MissingReference));
     };
-    canonical::emit(
+    let canonical = match body {
+        super::body::Body::V1(_) => canonical::emit,
+        super::body::Body::V2(_) => canonical::emit_v2,
+    };
+    canonical(
         &families,
         [imports.runtime, imports.values, imports.standard],
-        &support.finish(),
+        canonical::Support {
+            support: &support.finish(),
+            codec_support: &codec_support,
+        },
         first.origin,
         draft,
         owner,
     )?;
-    let mut output = reserve(body.factories.len(), owner)?;
-    for (index, factory) in body.factories.iter().enumerate() {
+    let mut output = reserve(body.factories().len(), owner)?;
+    for (index, factory) in body.factories().iter().enumerate() {
         owner.unit()?;
         let path = placements::factory_path(factory.export, context.structural, owner)?;
         let mut omit_imports = false;
@@ -198,10 +273,13 @@ pub(super) fn emit<'f>(
             factory.export,
             body,
             context.facts,
-            selected.plan,
-            &draft.types().api.operations,
-            &native,
-            native_members,
+            factory_entries::FactoryEntries {
+                plan: selected.plan,
+                operations: &draft.types().api.operations,
+                codec_requests: &draft.codec_requests,
+                types: &native,
+                native_members,
+            },
             owner,
         )?;
         let (profile_name, entries_name) = owner.with_wire(
@@ -234,7 +312,7 @@ pub(super) fn emit<'f>(
                     owners: canonical::OWNERS,
                 }),
                 origin: factory.origin,
-                registration_contract: body.profile.contract,
+                registration_contract: body.profile().contract,
             },
             owner,
         )?;

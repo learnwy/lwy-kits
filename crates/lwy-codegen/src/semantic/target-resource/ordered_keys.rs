@@ -16,6 +16,12 @@ impl<'a, T> OrderedKeys<'a, T> {
     pub(super) fn into_order(self) -> Vec<usize> {
         self.order
     }
+    pub(super) fn values(&self) -> &'a [T] {
+        self.values
+    }
+    pub(super) fn order(&self) -> &[usize] {
+        &self.order
+    }
     pub(in crate::semantic) fn key(&self, row: usize) -> &[u8] {
         &self.keys[row]
     }
@@ -24,6 +30,13 @@ impl<'a, T> OrderedKeys<'a, T> {
         key: &[u8],
         k: &mut Kernel<'_, '_>,
     ) -> Result<Option<&'a T>, E> {
+        Ok(self.find_index(key, k)?.map(|row| &self.values[row]))
+    }
+    pub(super) fn find_index(
+        &self,
+        key: &[u8],
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<Option<usize>, E> {
         let mut start = 0;
         let mut end = self.order.len();
         while start < end {
@@ -33,7 +46,7 @@ impl<'a, T> OrderedKeys<'a, T> {
             match k.compare_bytes(&self.keys[row], key)? {
                 std::cmp::Ordering::Less => start = middle + 1,
                 std::cmp::Ordering::Greater => end = middle,
-                std::cmp::Ordering::Equal => return Ok(Some(&self.values[row])),
+                std::cmp::Ordering::Equal => return Ok(Some(row)),
             }
         }
         Ok(None)
