@@ -6,7 +6,8 @@
   "plugins": [
     "../../biome/no-ts-import-extension.grit",
     "../../biome/no-raw-browser-launch.grit",
-    "../../biome/no-parent-import.grit"
+    "../../biome/no-parent-import.grit",
+    "../../biome/no-test-import.grit"
   ],
   "overrides": [
     {
