@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- feat(checks): `folder-layout/check.sh` (+ test) enforces at most eight maintained source
+  files directly in a folder, with the file-length scope semantics; resource-shaped trees are
+  whitelisted per repository through the `lwy-folder-layout-ignore` git attribute
+  (`path/**` subtree, `path/*` direct files); runs from `make check` via
+  `folder-layout-check`
+- feat(biome): `no-test-import.grit` rejects production imports that name a `tests/` path
+  segment (static, export, and dynamic forms), with rejected and allowed fixtures and an
+  adopter; product roots enable it through production-glob overrides
 - feat(rust): adopt snake_case Rust module file names with plain `mod` declarations and the
   2018 `foo.rs` + `foo/` layout (`clippy::mod_module_files` denied); add
   `rust/file-names-check.sh` (+ test) as the naming ratchet and

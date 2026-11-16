@@ -22,6 +22,7 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | `lockfile/` | `check.sh`: every pnpm lockfile package comes from the public registry |
 | `versions/` | `catalog.yaml`, the one version catalog of every lwy pnpm workspace; `check.sh`: a workspace's catalog (or a `package.json`) pins only those versions |
 | `file-length/` | `check.sh`: maintained source files have at most 400 lines |
+| `folder-layout/` | `check.sh`: a folder holds at most 8 maintained source files directly |
 | `make/` | `loop-check.sh`: every `for` loop in a Makefile recipe stops on its first failing iteration |
 | `fixtures/` | Inputs for the self-check; `fixtures/rejected/` must fail |
 
@@ -371,10 +372,34 @@ needs only git and POSIX tools, no network. The rules match lwy's `lwy-codecheck
 test. Every lwy repository runs it from `make check`; Swift-only repositories may rely on
 SwiftLint's `file_length` (400 under `--strict`) instead. There is no baseline.
 
-Every check here fails when it examined nothing: `file-length/check.sh` on paths with no source
-file, `lockfile/check.sh` on a missing or empty lockfile, `versions/check.sh` on a file with no
-pins, and each check without arguments. A gate that passes on zero inputs hides a moved tree or a
-mistyped path.
+Every check here fails when it examined nothing: `file-length/check.sh` and
+`folder-layout/check.sh` on paths with no source file, `lockfile/check.sh` on a missing or
+empty lockfile, `versions/check.sh` on a file with no pins, and each check without arguments.
+A gate that passes on zero inputs hides a moved tree or a mistyped path.
+
+## Keep a folder to eight source files
+
+`folder-layout/check.sh [path...]`, run from anywhere inside a repository, fails when a folder
+holds more than eight maintained source files directly in it and names each offending folder
+with its count; split a wider folder by responsibility. Descendant folders count toward
+themselves, never toward an ancestor, so a tree is measured one folder at a time. It shares the
+file-length scope exactly: the same `git ls-files` input, the seven source extensions, the
+`node_modules`, `dist`, `target`, `build`, and `.build` segment exclusions, and the two
+generated-file exemptions. It needs only git and POSIX tools, no network. The rules match lwy's
+`lwy-codecheck` folder-layout test.
+
+A data-shaped tree rather than an authored module folder — an icon set, a translation catalog,
+design resources, and similar — is whitelisted per repository, never inside the rule. Mark it
+with the custom git attribute in the repository's own `.gitattributes`:
+
+```gitattributes
+resources/icons/** lwy-folder-layout-ignore
+```
+
+`path/**` covers the whole subtree; `path/*` exempts only the folder's direct files. Git
+attributes do not descend from a bare directory pattern, and an unmarked sibling folder is
+still checked. The rule itself ships no whitelist entries. There is no baseline.
+
 
 ## Make recipe loops stop on failure
 
@@ -413,7 +438,7 @@ not compile, any other diagnostic, or a fixture that names nothing. A plugin fix
 its tree's adopter (`fixtures/<tree>-adopter/`, else `fixtures/biome-adopter/`), so a new fixture
 needs no Makefile line. The `fixtures/rejected/swift-*` fixtures pass without their rules, so
 each rejection is the rule's own. Each tool's checks live in `make/<tool>.mk`, which the
-Makefile includes. It runs `file-length/test.sh`,
+Makefile includes. It runs `file-length/test.sh`, `folder-layout/test.sh`,
 `lockfile/test.sh`, `versions/test.sh`, `make/test.sh`, `biome/plugins-test.sh`, and
 `rust/allow-invalid-test.sh` against fixtures, then each check on this repository. It also checks that this repository's own
 `.editorconfig` equals `editorconfig/.editorconfig`. Each tool must also reject its fixture under

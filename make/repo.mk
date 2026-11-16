@@ -1,10 +1,15 @@
-# Repository-level self-checks (file length, make loops, lockfile, versions, CI, release,
-# editorconfig), included by the root Makefile.
+# Repository-level self-checks (file length, folder layout, make loops, lockfile, versions, CI,
+# release, editorconfig), included by the root Makefile.
 
 .PHONY: file-length-check
 file-length-check: ## The 400-line checker against fixture repositories, then on this repository
 	file-length/test.sh
 	file-length/check.sh
+
+.PHONY: folder-layout-check
+folder-layout-check: ## The at-most-8-files-per-folder checker against fixture repositories, then on this repository
+	folder-layout/test.sh
+	folder-layout/check.sh
 
 .PHONY: make-loop-check
 make-loop-check: ## The recipe-loop lint against its fixtures, then on every included Makefile
