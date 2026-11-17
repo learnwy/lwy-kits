@@ -12,9 +12,9 @@
 //! in [`SERVICE_TOKEN_HEADER`] instead (a value the caller sent there is dropped), so the
 //! service admits what its host relayed and nothing a local process sends it directly.
 
+use crate::access::service_token::{SERVICE_TOKEN_HEADER, ServiceToken};
 use crate::error::ApiError;
 use crate::routes::{RouteClass, Routes};
-use crate::service_token::{SERVICE_TOKEN_HEADER, ServiceToken};
 use axum::{
     body::Body,
     extract::{Request, State},

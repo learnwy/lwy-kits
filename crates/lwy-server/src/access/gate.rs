@@ -11,7 +11,7 @@
 //! as request diagnostics), a refusal is observed under that feature like any other failure.
 //! Without a decision (a classified route served without the gate) it fails closed with `500`.
 
-use crate::auth::{Auth, Credential};
+use crate::access::auth::{Auth, Credential};
 use crate::error::{ApiError, uncacheable};
 use crate::routes::{Admission, Lookup, RouteClass, RouteTable};
 use axum::{

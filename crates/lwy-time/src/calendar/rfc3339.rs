@@ -5,7 +5,7 @@
 //! the full RFC 3339 `date-time`: a `T`/`t` separator, any fraction (up to nanoseconds kept), and
 //! `Z`/`z` or a `±HH:MM` offset. A leap second (`:60`) reads as the last nanosecond of its minute.
 
-use crate::civil::digits;
+use crate::calendar::civil::digits;
 use crate::{
     CivilDate, DateTime, SECONDS_PER_DAY, TimeError, UtcOffset, unix_millis, unix_seconds,
 };

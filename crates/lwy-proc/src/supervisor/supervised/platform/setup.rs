@@ -4,7 +4,7 @@ use std::process::Command;
 
 use crate::{ResourceLimits, SupervisedError};
 
-pub(in crate::supervised) fn prepare(
+pub(in crate::supervisor::supervised) fn prepare(
     command: &mut Command,
     resources: ResourceLimits,
 ) -> Result<(), SupervisedError> {

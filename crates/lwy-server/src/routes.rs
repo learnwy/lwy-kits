@@ -16,8 +16,8 @@
 //! The table is public ([`RouteTable`]) so a host can enumerate every route and its class in a
 //! test.
 
-use crate::auth::{Auth, Credential};
-use crate::gate::{Gate, enforce, gate};
+use crate::access::auth::{Auth, Credential};
+use crate::access::gate::{Gate, enforce, gate};
 use axum::{
     Router, extract::Request, handler::Handler, http::Method, middleware, response::IntoResponse,
     routing::MethodRouter,

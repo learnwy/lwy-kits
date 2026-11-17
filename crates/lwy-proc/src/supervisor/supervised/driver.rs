@@ -1,7 +1,7 @@
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::supervised::{check_stop, owner::Owner, pipes::Pipes, platform};
+use crate::supervisor::supervised::{check_stop, owner::Owner, pipes::Pipes, platform};
 use crate::{Cancellation, SupervisedError, Supervision};
 
 #[cfg(test)]

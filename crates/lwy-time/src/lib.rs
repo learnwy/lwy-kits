@@ -15,25 +15,23 @@
 
 #![deny(missing_docs)]
 
-mod civil;
+mod calendar;
 mod clock;
-mod datetime;
 pub mod duration;
 mod error;
 mod offset;
 mod poll;
-mod rfc3339;
 
-pub use civil::{CivilDate, IsoWeek, SECONDS_PER_DAY, Weekday};
+pub use calendar::civil::{CivilDate, IsoWeek, SECONDS_PER_DAY, Weekday};
+pub use calendar::datetime::DateTime;
+pub use calendar::rfc3339::{
+    UnixTime, format_rfc3339_millis, format_rfc3339_seconds, format_unix_millis,
+    format_unix_seconds, parse_rfc3339,
+};
 pub use clock::{
     Clock, FixedClock, SharedClock, SystemClock, from_unix_millis, from_unix_seconds, unix_millis,
     unix_seconds,
 };
-pub use datetime::DateTime;
 pub use error::TimeError;
 pub use offset::UtcOffset;
 pub use poll::{ClockPacer, Pacer, SleepBudget, poll_until};
-pub use rfc3339::{
-    UnixTime, format_rfc3339_millis, format_rfc3339_seconds, format_unix_millis,
-    format_unix_seconds, parse_rfc3339,
-};

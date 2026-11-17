@@ -2,7 +2,7 @@
 //! and for scoped tokens. This module says *who* a bearer is ([`Credential`]); whether that
 //! credential may reach a route is the route's class (`routes`).
 
-use crate::service_token::{SERVICE_TOKEN_HEADER, ServiceToken, constant_time_eq};
+use crate::access::service_token::{SERVICE_TOKEN_HEADER, ServiceToken, constant_time_eq};
 use axum::http::HeaderMap;
 use std::sync::Arc;
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::auth::{Auth, ScopeVerdict};
+use crate::access::auth::{Auth, ScopeVerdict};
 use axum::Router;
 use axum::body::to_bytes;
 use axum::http::Request as HttpRequest;

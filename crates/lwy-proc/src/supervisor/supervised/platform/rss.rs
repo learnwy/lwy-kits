@@ -1,6 +1,6 @@
 use std::io;
 
-pub(in crate::supervised) fn group_rss(group: libc::pid_t) -> io::Result<u64> {
+pub(in crate::supervisor::supervised) fn group_rss(group: libc::pid_t) -> io::Result<u64> {
     let pids = members(group)?;
     let mut total = 0u64;
     for pid in pids {
@@ -39,7 +39,7 @@ pub(in crate::supervised) fn group_rss(group: libc::pid_t) -> io::Result<u64> {
     Ok(total)
 }
 
-pub(in crate::supervised) fn quiescent(group: libc::pid_t) -> io::Result<bool> {
+pub(in crate::supervisor::supervised) fn quiescent(group: libc::pid_t) -> io::Result<bool> {
     let before = members(group)?;
     for &pid in &before {
         let mut task: libc::proc_taskinfo = unsafe { std::mem::zeroed() };

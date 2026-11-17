@@ -17,24 +17,22 @@
 
 #![deny(missing_docs)]
 
+mod access;
 mod assets;
-mod auth;
 mod diagnostics;
 mod error;
-mod gate;
 mod proxy;
 mod routes;
-mod service_token;
 mod spa;
 
+pub use access::auth::{Auth, Credential, DeviceCheck, ScopeCheck, ScopeVerdict};
+pub use access::service_token::{SERVICE_TOKEN_HEADER, ServiceToken, constant_time_eq};
 pub use assets::{
     Asset, BinaryAsset, asset_response, binary_asset_response, find_asset, find_binary_asset,
 };
-pub use auth::{Auth, Credential, DeviceCheck, ScopeCheck, ScopeVerdict};
 pub use diagnostics::{REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
 pub use error::ApiError;
 pub use lwy_wire::{ErrorBody, ErrorCode};
 pub use proxy::{Upstream, proxy_router};
 pub use routes::{Access, Admission, RouteClass, RouteTable, Routes};
-pub use service_token::{SERVICE_TOKEN_HEADER, ServiceToken, constant_time_eq};
 pub use spa::spa_fallback_response;
