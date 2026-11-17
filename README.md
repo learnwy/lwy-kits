@@ -22,7 +22,7 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 | `lockfile/` | `check.sh`: every pnpm lockfile package comes from the public registry |
 | `versions/` | `catalog.yaml`, the one version catalog of every lwy pnpm workspace; `check.sh`: a workspace's catalog (or a `package.json`) pins only those versions |
 | `file-length/` | `check.sh`: maintained source files have at most 400 lines |
-| `folder-layout/` | `check.sh`: a folder holds at most 8 maintained source files directly |
+| `folder-layout/` | `check.sh`/`test.sh`: a folder holds at most 8 maintained source files directly (`.rs .ts .tsx .mjs .js .css .swift`); only direct children count, generated files (marker or `linguist-generated`) and `lwy-folder-layout-ignore`-attributed resource trees are exempt; the same rule is mirrored by lwy's native `lwy-codecheck` `FolderLayoutChecker` |
 | `make/` | `loop-check.sh`: every `for` loop in a Makefile recipe stops on its first failing iteration |
 | `fixtures/` | Inputs for the self-check; `fixtures/rejected/` must fail |
 
