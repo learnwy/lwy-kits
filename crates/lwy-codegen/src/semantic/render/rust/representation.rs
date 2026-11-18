@@ -225,8 +225,8 @@ pub(super) fn declaration(
         crate::semantic::target_types::ValueOperationRoleV1::Clone,
         None,
         start,
-        super::emission_ir::RustResultV1::HostCall,
-        super::emission_ir::RustContextV1::Work,
+        crate::semantic::render::rust::emission::emission_ir::RustResultV1::HostCall,
+        crate::semantic::render::rust::emission::emission_ir::RustContextV1::Work,
         k,
     )?;
     let start = out.position();
@@ -247,14 +247,14 @@ pub(super) fn declaration(
         crate::semantic::target_types::ValueOperationRoleV1::Release,
         None,
         start,
-        super::emission_ir::RustResultV1::Release,
-        super::emission_ir::RustContextV1::None,
+        crate::semantic::render::rust::emission::emission_ir::RustResultV1::Release,
+        crate::semantic::render::rust::emission::emission_ir::RustContextV1::None,
         k,
     )?;
     if let TypeShape::Tuple(items) = &n.shape {
-        super::projection::tuple(r, n, items, out, k)?;
+        crate::semantic::render::rust::emission::projection::tuple(r, n, items, out, k)?;
     }
-    super::builtin_sum::emit(r, n, out, k)
+    crate::semantic::render::rust::emission::builtin_sum::emit(r, n, out, k)
 }
 pub(super) fn stored(n: &TypeNode) -> bool {
     !matches!(

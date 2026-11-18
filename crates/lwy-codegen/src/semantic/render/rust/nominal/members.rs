@@ -75,8 +75,8 @@ fn child(n: &TypeNode, case: usize, o: &mut Text, k: &mut Kernel<'_, '_>) -> Res
         crate::semantic::target_types::ValueOperationRoleV1::Project,
         Some(&member),
         start,
-        super::super::emission_ir::RustResultV1::HostCallOptional,
-        super::super::emission_ir::RustContextV1::WorkEntries,
+        crate::semantic::render::rust::emission::emission_ir::RustResultV1::HostCallOptional,
+        crate::semantic::render::rust::emission::emission_ir::RustContextV1::WorkEntries,
         k,
     )
 }
@@ -140,7 +140,7 @@ fn projection(
     if case.is_none() {
         o.push(".map(|r| r.and_then(|v| v.ok_or(HostMisuse::Type)))", k)?;
     }
-    super::super::projection::carrier(r, returns, case.is_some(), o, k)?;
+    crate::semantic::render::rust::emission::projection::carrier(r, returns, case.is_some(), o, k)?;
     o.push(" }\n", k)?;
     let member = if let Some(case) = case {
         let TypeShape::Union { cases, .. } = &n.shape else {
@@ -160,11 +160,11 @@ fn projection(
         Some(&member),
         start,
         if case.is_some() {
-            super::super::emission_ir::RustResultV1::HostCallOptional
+            crate::semantic::render::rust::emission::emission_ir::RustResultV1::HostCallOptional
         } else {
-            super::super::emission_ir::RustResultV1::HostCall
+            crate::semantic::render::rust::emission::emission_ir::RustResultV1::HostCall
         },
-        super::super::emission_ir::RustContextV1::WorkEntries,
+        crate::semantic::render::rust::emission::emission_ir::RustContextV1::WorkEntries,
         k,
     )
 }
@@ -194,7 +194,7 @@ fn update(
     )?;
     o.push(&name, k)?;
     o.push(", replacement: ", k)?;
-    super::super::construction::input::parameter(r, replacement, o, k)?;
+    crate::semantic::render::rust::emission::construction::input::parameter(r, replacement, o, k)?;
     o.push(") -> HostCall<", k)?;
     o.push(&name, k)?;
     o.push("> {\nlet mut packet = match crate::constructions::C_", k)?;
@@ -208,8 +208,8 @@ fn update(
         crate::semantic::target_types::ValueOperationRoleV1::Update,
         Some(&fields[index].name),
         start,
-        super::super::emission_ir::RustResultV1::HostCall,
-        super::super::emission_ir::RustContextV1::WorkStoreEntries,
+        crate::semantic::render::rust::emission::emission_ir::RustResultV1::HostCall,
+        crate::semantic::render::rust::emission::emission_ir::RustContextV1::WorkStoreEntries,
         k,
     )
 }
@@ -288,8 +288,8 @@ fn tags<'a>(
             crate::semantic::target_types::ValueOperationRoleV1::MatchView,
             Some(member),
             start,
-            super::super::emission_ir::RustResultV1::HostCall,
-            super::super::emission_ir::RustContextV1::WorkEntries,
+            crate::semantic::render::rust::emission::emission_ir::RustResultV1::HostCall,
+            crate::semantic::render::rust::emission::emission_ir::RustContextV1::WorkEntries,
             k,
         )?;
     }
@@ -303,7 +303,7 @@ fn newtype(
     o: &mut Text,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    use super::super::emission_ir::{RustContextV1, RustResultV1};
+    use crate::semantic::render::rust::emission::emission_ir::{RustContextV1, RustResultV1};
     use crate::semantic::target_types::ValueOperationRoleV1;
     let start = o.position();
     o.push("pub(crate) fn ", k)?;
@@ -318,7 +318,7 @@ fn newtype(
         "_0.field().project(work,&value.inner).map(|r|r.and_then(|v|v.ok_or(HostMisuse::Type)))",
         k,
     )?;
-    super::super::projection::carrier(r, underlying, false, o, k)?;
+    crate::semantic::render::rust::emission::projection::carrier(r, underlying, false, o, k)?;
     o.push("}\n", k)?;
     o.declaration(
         n.id,

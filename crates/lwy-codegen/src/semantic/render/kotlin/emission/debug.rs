@@ -1,10 +1,7 @@
-use super::{
-    debug_support,
-    family::{Args, Body, Operation},
-    shape,
-    source::Spans,
-    text,
-};
+use super::debug_support;
+use crate::semantic::render::kotlin::emission::ranges::family::{Args, Body, Operation};
+use crate::semantic::render::kotlin::emission::structure::source::Spans;
+use crate::semantic::render::kotlin::{shape, text};
 use crate::semantic::{
     graph::TypeId,
     request::ByteRange,

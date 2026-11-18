@@ -1,12 +1,21 @@
 //! Assemble actual Kotlin source artifacts and their declaration evidence.
-use super::*;
+use super::ranges;
+use super::structure;
+use super::{Emission, EmissionOptions, debug, wrappers};
+use crate::semantic::render::kotlin::{package, shape, text};
+use crate::semantic::{
+    graph::*,
+    symbol::*,
+    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_types::*,
+};
 
 pub(super) fn assemble(
     request: &TypeEmissionRequest,
     plan: &TargetPackagePlanV1,
     bindings: &[crate::semantic::range_protocol::RangeProtocolBindingV1],
     private_count: usize,
-    scalars: range::Scalars,
+    scalars: ranges::range::Scalars,
     input: EmissionOptions<'_, '_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<Emission, E> {
@@ -26,7 +35,7 @@ pub(super) fn assemble(
     let mut files = Vec::new();
     files.try_reserve_exact(count).map_err(|_| E::Limit)?;
     let mut origins = k.copy(&request.origins)?;
-    let mut index = index::Index::new();
+    let mut index = ranges::index::Index::new();
     let mut declarations = Vec::new();
     let mut owners = Vec::new();
     let mut callables = Vec::new();
@@ -59,7 +68,7 @@ pub(super) fn assemble(
     }
     for node in &request.graph.nodes {
         k.unit()?;
-        if range::private_wire(request, bindings, node, k)? {
+        if ranges::range::private_wire(request, bindings, node, k)? {
             continue;
         }
         let module_suffix = debug.and_then(|support| support.module_suffix(node.id));
@@ -79,8 +88,8 @@ pub(super) fn assemble(
             TypeShape::Map { value, .. } => shape::option_for(&request.graph.nodes, value, k)?,
             _ => None,
         };
-        let mut nominal = if factory.is_some() && nominal::supports(&node.shape) {
-            Some(nominal::generate(
+        let mut nominal = if factory.is_some() && wrappers::nominal::supports(&node.shape) {
+            Some(wrappers::nominal::generate(
                 request,
                 node,
                 plan,
@@ -102,24 +111,26 @@ pub(super) fn assemble(
                     std::array::from_fn(|_| None),
                 ),
             )
-        } else if factory.is_some() && callable::supports(node) {
-            let (bytes, spans, declaration, entry) = callable::generate(node, &path, plan, k)?;
+        } else if factory.is_some() && structure::callable::supports(node) {
+            let (bytes, spans, declaration, entry) =
+                structure::callable::generate(node, &path, plan, k)?;
             callable_record = Some(declaration);
             callable_entry = Some(entry);
             ([None; 6], (bytes, spans))
-        } else if factory.is_some() && composite::supports(&node.shape) {
-            let (bytes, spans, cases) = composite::generate(request, node, plan, &path, k)?;
+        } else if factory.is_some() && structure::composite::supports(&node.shape) {
+            let (bytes, spans, cases) =
+                structure::composite::generate(request, node, plan, &path, k)?;
             structural_operations = cases;
             ([None; 6], (bytes, spans))
         } else if let TypeShape::Range(integer) = node.shape {
-            let operations = range::operations(node, integer, scalars, debug, k)?;
+            let operations = ranges::range::operations(node, integer, scalars, debug, k)?;
             let factory = if factory.is_some() {
                 Some((path.as_str(), scalars.unit.ok_or(E::MissingReference)?))
             } else {
                 None
             };
             let (bytes, spans, records) =
-                range::generate(request, node.id, integer, plan, &operations, factory, k)?;
+                ranges::range::generate(request, node.id, integer, plan, &operations, factory, k)?;
             structural_operations = records;
             (operations, (bytes, spans))
         } else if let Some(support) = debug.filter(|_| module_suffix.is_some()) {
@@ -129,11 +140,18 @@ pub(super) fn assemble(
             let operations = if debug_result {
                 [None; 6]
             } else {
-                family::operations(node, scalars.index, scalars.boolean, lookup_type)
+                ranges::family::operations(node, scalars.index, scalars.boolean, lookup_type)
             };
-            let nested = nested_range::plan(request, node, bindings, k)?;
-            let source =
-                source::generate(request, node, plan, &operations, nested, debug_result, k)?;
+            let nested = ranges::nested_range::plan(request, node, bindings, k)?;
+            let source = structure::source::generate(
+                request,
+                node,
+                plan,
+                &operations,
+                nested,
+                debug_result,
+                k,
+            )?;
             (operations, source)
         };
         let file = file(
@@ -206,7 +224,7 @@ pub(super) fn assemble(
             &request.graph.nodes,
             scalars.unit,
             &operations,
-            index::Location {
+            ranges::index::Location {
                 path: &file.path,
                 module_suffix,
                 plan,
@@ -214,7 +232,7 @@ pub(super) fn assemble(
             k,
         )?;
         if record_ir {
-            ir::record(
+            ranges::ir::record(
                 &mut declarations,
                 &index.operations[operation_start..],
                 &operations,

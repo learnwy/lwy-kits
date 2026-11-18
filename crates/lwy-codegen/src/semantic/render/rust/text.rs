@@ -7,7 +7,7 @@ use crate::semantic::{
 pub(super) struct Text {
     output: Option<RenderBufferV1>,
     position: u64,
-    declarations: Vec<super::emission_ir::DeclarationDraft>,
+    declarations: Vec<crate::semantic::render::rust::emission::emission_ir::DeclarationDraft>,
 }
 
 impl Text {
@@ -33,15 +33,15 @@ impl Text {
         role: crate::semantic::target_types::ValueOperationRoleV1,
         member: Option<&str>,
         start: u64,
-        result: super::emission_ir::RustResultV1,
-        context: super::emission_ir::RustContextV1,
+        result: crate::semantic::render::rust::emission::emission_ir::RustResultV1,
+        context: crate::semantic::render::rust::emission::emission_ir::RustContextV1,
         k: &mut Kernel<'_, '_>,
     ) -> Result<(), E> {
         if self.output.is_some() {
             k.admit_items(1)?;
             self.declarations.try_reserve(1).map_err(|_| E::Limit)?;
-            self.declarations
-                .push(super::emission_ir::DeclarationDraft {
+            self.declarations.push(
+                crate::semantic::render::rust::emission::emission_ir::DeclarationDraft {
                     ty,
                     role,
                     member: member.map(|m| k.copy(&m.to_owned())).transpose()?,
@@ -51,7 +51,8 @@ impl Text {
                     },
                     result,
                     context,
-                });
+                },
+            );
         }
         Ok(())
     }
@@ -172,7 +173,13 @@ pub(super) fn string(
 pub(super) fn encode_recorded(
     k: &mut Kernel<'_, '_>,
     mut emit: impl FnMut(&mut Text, &mut Kernel<'_, '_>) -> Result<(), E>,
-) -> Result<(Vec<u8>, Vec<super::emission_ir::DeclarationDraft>), E> {
+) -> Result<
+    (
+        Vec<u8>,
+        Vec<crate::semantic::render::rust::emission::emission_ir::DeclarationDraft>,
+    ),
+    E,
+> {
     let mut sizing = Text::sizing();
     emit(&mut sizing, k)?;
     let mut writing = Text::writing(sizing.position(), k)?;

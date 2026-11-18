@@ -53,8 +53,8 @@ pub(in crate::semantic::render::rust) fn source(
         crate::semantic::target_types::ValueOperationRoleV1::Clone,
         None,
         start,
-        super::super::emission_ir::RustResultV1::HostCall,
-        super::super::emission_ir::RustContextV1::Work,
+        crate::semantic::render::rust::emission::emission_ir::RustResultV1::HostCall,
+        crate::semantic::render::rust::emission::emission_ir::RustContextV1::Work,
         k,
     )?;
     let start = o.position();
@@ -68,8 +68,8 @@ pub(in crate::semantic::render::rust) fn source(
         crate::semantic::target_types::ValueOperationRoleV1::Release,
         None,
         start,
-        super::super::emission_ir::RustResultV1::Release,
-        super::super::emission_ir::RustContextV1::None,
+        crate::semantic::render::rust::emission::emission_ir::RustResultV1::Release,
+        crate::semantic::render::rust::emission::emission_ir::RustContextV1::None,
         k,
     )?;
     super::members::source(r, n, o, k)
