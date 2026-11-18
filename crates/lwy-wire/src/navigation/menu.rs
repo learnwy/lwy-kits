@@ -9,7 +9,7 @@
 //! config order) and then by manifest order; an item carries its boundary's label as a badge
 //! only when another boundary's item in the same group has the same title.
 
-use crate::NavGroup;
+use super::nav::NavGroup;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
