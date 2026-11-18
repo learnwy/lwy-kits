@@ -12,9 +12,9 @@
 
 mod substitutions;
 
-use crate::catalog::ParamKind;
-use crate::table::{Row, Table};
-use crate::text::{Segment, json_string, segments};
+use crate::core::catalog::ParamKind;
+use crate::core::table::{Row, Table};
+use crate::core::text::{Segment, json_string, segments};
 use std::cmp::Ordering;
 
 /// Xcode's member order: case-insensitive, digit runs compared by value, then by bytes so the

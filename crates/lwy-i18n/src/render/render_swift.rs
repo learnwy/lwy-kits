@@ -5,9 +5,9 @@
 //! formatted `String`. The accessors are the only Swift that names a raw key, which is why the
 //! SwiftLint rule `no_raw_l10n_key` exempts `*StringKeys.swift`.
 
-use crate::catalog::ParamKind;
-use crate::table::{Row, Table};
-use crate::text::lower_camel;
+use crate::core::catalog::ParamKind;
+use crate::core::table::{Row, Table};
+use crate::core::text::lower_camel;
 
 /// The Swift keywords a generated name must escape with backticks.
 const KEYWORDS: &[&str] = &[

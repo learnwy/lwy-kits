@@ -2,13 +2,13 @@
 //! modules.
 
 use super::{Output, Plan, Project, WebCatalog, add_titles, dir_of, file_name, join};
-use crate::catalog::Catalog;
-use crate::manifest::{Titles, Web};
-use crate::render_single::render_single;
-use crate::render_ts::{
+use crate::core::catalog::Catalog;
+use crate::core::manifest::{Titles, Web};
+use crate::core::table::{Keying, Row, Table};
+use crate::render::render_single::render_single;
+use crate::render::render_ts::{
     Dictionary, Import, WEB_TARGET, export_name, module_specifier, render_dictionary,
 };
-use crate::table::{Keying, Row, Table};
 use std::collections::BTreeMap;
 
 const CATALOG_SUFFIX: &str = ".strings.json";

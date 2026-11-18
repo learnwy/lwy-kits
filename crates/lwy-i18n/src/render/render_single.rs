@@ -4,10 +4,10 @@
 //! text → Chinese, the `useI18n` dictionary shape). This is the shape of lwy's
 //! `shell-strings.ts`, which the golden test reproduces byte for byte.
 
-use crate::manifest::Single;
-use crate::render_ts::WEB_TARGET;
-use crate::table::Table;
-use crate::text::{json_string, upper_camel};
+use crate::core::manifest::Single;
+use crate::core::table::Table;
+use crate::core::text::{json_string, upper_camel};
+use crate::render::render_ts::WEB_TARGET;
 use std::collections::BTreeMap;
 
 /// The source-text conflicts that prevent the `<prefix>Messages` dictionary: two keys whose
@@ -119,8 +119,8 @@ pub fn render_single(table: &Table, single: &Single, catalog: &str) -> Result<St
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::Catalog;
-    use crate::table::Keying;
+    use crate::core::catalog::Catalog;
+    use crate::core::table::Keying;
 
     fn single(order: &[&str]) -> Single {
         Single {

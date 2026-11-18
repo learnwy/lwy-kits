@@ -1,16 +1,16 @@
 //! The audit: UI text lives only in catalogs. Within `[audit] include`, every file that is not a
 //! catalog, a title source, or a generated output fails when it
 //!
-//! - contains a [`CJK_RANGES`](crate::text::CJK_RANGES) character, in any file type;
+//! - contains a [`CJK_RANGES`](crate::core::text::CJK_RANGES) character, in any file type;
 //! - is a hand-written `*messages*.ts`/`*messages*.tsx` or `*.words.ts`/`*.words.tsx` table;
 //! - is a `*.fixture.*` or `*.content.*` file without an `[[allow]]` naming it.
 //!
 //! An `[[allow]]` exempts the files it matches from all three; an `[[allow]]` that matches no
 //! file is stale and fails too, so the exceptions only shrink.
 
+use crate::core::text::has_cjk;
 use crate::glob;
 use crate::project::{MANIFEST, Plan, Project};
-use crate::text::has_cjk;
 use std::fmt;
 
 /// One problem at a path (and line, when it has one).

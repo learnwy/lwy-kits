@@ -3,9 +3,9 @@
 //! `title = { en = "...", zh-Hans = "..." }`. The TOML file stays the one owner of a title; the
 //! generator only reads it.
 
-use crate::manifest::Titles;
-use crate::table::{Row, Table};
-use crate::text::{self, is_key};
+use crate::core::manifest::Titles;
+use crate::core::table::{Row, Table};
+use crate::core::text::{self, is_key};
 
 /// The title rows of one TOML file (`origin` names it in messages).
 pub fn title_rows(config: &Titles, toml_text: &str, origin: &str) -> Result<Vec<Row>, Vec<String>> {
@@ -102,7 +102,7 @@ pub fn extend_with_titles(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::Manifest;
+    use crate::core::manifest::Manifest;
 
     fn config() -> Titles {
         Manifest::parse("[[titles]]\nsources = [\"packages/*/package.toml\"]\n")

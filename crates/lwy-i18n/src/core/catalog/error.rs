@@ -1,6 +1,6 @@
 //! What can be wrong with a catalog. Validation reports every problem it finds, not the first.
 
-use crate::text::PlaceholderError;
+use crate::core::text::PlaceholderError;
 use std::fmt;
 use thiserror::Error;
 

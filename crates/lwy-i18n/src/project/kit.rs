@@ -4,8 +4,8 @@
 
 use super::apple::read_contract;
 use super::{KitContract, Output, Plan, Project, file_name};
-use crate::render_swift::{name_collisions, render_kit_keys};
-use crate::text::is_key;
+use crate::core::text::is_key;
+use crate::render::render_swift::{name_collisions, render_kit_keys};
 
 /// The suffix every generated kit key enum file has.
 pub const KIT_SUFFIX: &str = "StringKey.swift";

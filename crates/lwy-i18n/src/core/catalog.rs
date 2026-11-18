@@ -21,7 +21,7 @@ mod tests;
 pub use error::{CatalogError, CatalogErrors};
 pub use ordered::Ordered;
 
-use crate::text::{self, is_key};
+use crate::core::text::{self, is_key};
 use serde::Deserialize;
 use serde_json::Value;
 

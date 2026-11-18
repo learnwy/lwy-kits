@@ -1,9 +1,9 @@
 //! Text-level rules shared by every catalog check and renderer: the `{name}` placeholder grammar
 //! (with `{{` and `}}` as literal braces), the key format, the CJK ranges the audit looks for, and
 //! identifier casing for generated code. A `{name, plural, ...}` block is parsed by
-//! [`crate::plural`].
+//! [`crate::core::plural`].
 
-use crate::plural::{self, Plural};
+use crate::core::plural::{self, Plural};
 use thiserror::Error;
 
 /// One piece of a catalog text.

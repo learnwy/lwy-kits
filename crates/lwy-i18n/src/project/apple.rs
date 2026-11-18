@@ -2,10 +2,10 @@
 //! catalogs, and the kit key contracts the catalog must satisfy.
 
 use super::{AppleTable, Output, Plan, Project, add_titles, file_name};
-use crate::manifest::{Apple, InfoPlist, Titles};
-use crate::render_swift::{name_collisions, render_swift};
-use crate::render_xcstrings::render_xcstrings;
-use crate::table::{Keying, Row, Table};
+use crate::core::manifest::{Apple, InfoPlist, Titles};
+use crate::core::table::{Keying, Row, Table};
+use crate::render::render_swift::{name_collisions, render_swift};
+use crate::render::render_xcstrings::render_xcstrings;
 use serde::Deserialize;
 
 /// A kit key contract: the keys a kit looks up, which the product's catalog must define.

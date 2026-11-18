@@ -5,8 +5,8 @@
 //! A selector used by a second block in one text is named `<name>_2`, and so on.
 
 use super::{argument, format_parts, xcode_order};
-use crate::catalog::ParamKind;
-use crate::text::{Segment, json_string, segments};
+use crate::core::catalog::ParamKind;
+use crate::core::text::{Segment, json_string, segments};
 
 /// Substitution names in order of appearance, unique within one text: the selectors seen so far.
 #[derive(Default)]
@@ -83,8 +83,8 @@ pub(super) fn render(text: &str, params: &[(String, ParamKind)]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::render_xcstrings::{apple_format, render_xcstrings};
-    use crate::table::{Row, Table};
+    use crate::core::table::{Row, Table};
+    use crate::render::render_xcstrings::{apple_format, render_xcstrings};
 
     fn params() -> Vec<(String, ParamKind)> {
         vec![

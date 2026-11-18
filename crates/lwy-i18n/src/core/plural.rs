@@ -14,7 +14,7 @@
 //! parameter. Renderers: the web dictionaries keep the text as it is (the runtime selects the
 //! branch with `Intl.PluralRules`); xcstrings renders a `substitutions` plural variation.
 
-use crate::text::{PlaceholderError, Segment, is_param_name};
+use crate::core::text::{PlaceholderError, Segment, is_param_name};
 
 /// The CLDR plural categories a branch may name.
 pub const CATEGORIES: [&str; 6] = ["zero", "one", "two", "few", "many", "other"];
@@ -169,7 +169,7 @@ fn branch<'a>(
 
 #[cfg(test)]
 mod tests {
-    use crate::text::{PlaceholderError, Segment, placeholders, plural_names, segments};
+    use crate::core::text::{PlaceholderError, Segment, placeholders, plural_names, segments};
 
     fn lit(s: &str) -> Segment<'_> {
         Segment::Literal(s.to_owned())

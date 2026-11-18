@@ -15,8 +15,8 @@
 //! } as const satisfies TranslationDictionary;
 //! ```
 
-use crate::catalog::Catalog;
-use crate::text::{json_string, lower_camel};
+use crate::core::catalog::Catalog;
+use crate::core::text::{json_string, lower_camel};
 
 /// The language a web dictionary maps the source text to.
 pub const WEB_TARGET: &str = "zh-Hans";

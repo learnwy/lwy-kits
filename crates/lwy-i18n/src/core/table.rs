@@ -2,7 +2,7 @@
 //! Catalog entries and `[[titles]]` items both become rows, and one table never has two owners
 //! for a key.
 
-use crate::catalog::{Catalog, ParamKind};
+use crate::core::catalog::{Catalog, ParamKind};
 
 /// One key with its texts.
 #[derive(Clone, Debug, PartialEq)]

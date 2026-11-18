@@ -1,6 +1,6 @@
 //! The plural-suffix rule: an English source text never writes a plural as `file(s)` or
 //! `match(es)`; it uses a plural block (`{count, plural, one {# file} other {# files}}`, see
-//! [`crate::plural`]), which reads correctly for one and for many and lets each language choose
+//! [`crate::core::plural`]), which reads correctly for one and for many and lets each language choose
 //! its own forms.
 //!
 //! Existing hits are listed in the baseline, [`BASELINE`] beside `i18n.toml`, one

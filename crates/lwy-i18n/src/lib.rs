@@ -6,19 +6,21 @@
 //! the Swift key enum of a kit's key contract. It
 //! owns the mechanism only, never a product's wording. `lwy-i18n generate|check` runs it.
 //!
-//! lib.rs is a facade; logic lives in modules:
-//! - `text`             — placeholder grammar, key format, CJK ranges, identifier casing
-//! - `plural`           — `{count, plural, one {...} other {...}}` blocks
-//! - `plural_suffix`    — the check rejecting `(s)`/`(es)` in source texts, and its baseline
-//! - `catalog`          — catalog parsing and validation (v1 and v2)
-//! - `manifest`         — `i18n.toml`
+//! lib.rs is a facade; logic lives in modules, grouped into `core` (the domain model) and
+//! `render` (the output renderers) to keep the crate root within the folder-size cap. Both groups
+//! re-export their members here, so the public `lwy_i18n::<module>` paths are unchanged:
+//! - `core::text`          — placeholder grammar, key format, CJK ranges, identifier casing
+//! - `core::plural`        — `{count, plural, one {...} other {...}}` blocks
+//! - `core::plural_suffix` — the check rejecting `(s)`/`(es)` in source texts, and its baseline
+//! - `core::catalog`       — catalog parsing and validation (v1 and v2)
+//! - `core::manifest`      — `i18n.toml`
+//! - `core::table`         — keyed rows with one owner per key
+//! - `core::titles`        — titles read from keyed TOML files
+//! - `render::render_ts`        — web dictionaries (`<name>.strings.ts`)
+//! - `render::render_single`    — keyed single modules (lwy's `shell-strings.ts`)
+//! - `render::render_xcstrings` — Apple string catalogs in Xcode's formatting
+//! - `render::render_swift`     — Swift key enum and typed accessors
 //! - `glob`             — manifest path globs
-//! - `table`            — keyed rows with one owner per key
-//! - `titles`           — titles read from keyed TOML files
-//! - `render_ts`        — web dictionaries (`<name>.strings.ts`)
-//! - `render_single`    — keyed single modules (lwy's `shell-strings.ts`)
-//! - `render_xcstrings` — Apple string catalogs in Xcode's formatting
-//! - `render_swift`     — Swift key enum and typed accessors
 //! - `project`          — loading a manifest and planning every output
 //! - `audit`            — CJK, hand-written tables, and undeclared fixtures outside catalogs
 //! - `check`            — committed equals fresh, the audit, and unused keys
@@ -27,24 +29,19 @@
 #![deny(missing_docs)]
 
 pub mod audit;
-pub mod catalog;
 pub mod check;
+pub mod core;
 pub mod files;
 pub mod glob;
-pub mod manifest;
-pub mod plural;
-pub mod plural_suffix;
 pub mod project;
-pub mod render_single;
-pub mod render_swift;
-pub mod render_ts;
-pub mod render_xcstrings;
-pub mod table;
-pub mod text;
-pub mod titles;
+pub mod render;
+
+// Preserve the public module paths lwy_i18n::<module> after the core/ and render/ grouping.
+pub use core::{catalog, manifest, plural, plural_suffix, table, text, titles};
+pub use render::{render_single, render_swift, render_ts, render_xcstrings};
 
 pub use audit::Finding;
-pub use catalog::{Catalog, CatalogError, CatalogErrors, Entry, ParamKind};
 pub use check::check;
-pub use manifest::Manifest;
+pub use core::catalog::{Catalog, CatalogError, CatalogErrors, Entry, ParamKind};
+pub use core::manifest::Manifest;
 pub use project::{MANIFEST, Output, Plan, Project};

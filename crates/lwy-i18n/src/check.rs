@@ -3,11 +3,11 @@
 //! key when a source names its accessor (`.<memberName>`) or the key itself, or a kit contract of
 //! its catalog lists it; a kit contract key when a kit source names its case (`.<memberName>`).
 //! `keep: true` exempts a key built at run time. An English source text that writes a plural as
-//! `(s)` fails unless the baseline lists it ([`crate::plural_suffix`]).
+//! `(s)` fails unless the baseline lists it ([`crate::core::plural_suffix`]).
 
 use crate::audit::{Finding, audit};
 use crate::project::{Plan, Project};
-use crate::render_swift::member_name;
+use crate::render::render_swift::member_name;
 use std::collections::BTreeMap;
 
 /// Generated files that are missing or differ from a fresh render.
@@ -30,7 +30,7 @@ pub fn stale(project: &Project, plan: &Plan) -> Vec<Finding> {
 /// The ways a TypeScript or JavaScript source can spell `text` as a string literal.
 fn literal_forms(text: &str) -> [String; 3] {
     let single = text.replace('\\', "\\\\").replace('\'', "\\'");
-    let double = crate::text::json_string(text);
+    let double = crate::core::text::json_string(text);
     [format!("'{single}'"), double, format!("`{text}`")]
 }
 
@@ -141,7 +141,7 @@ pub fn check(project: &Project, plan: &Plan) -> Vec<Finding> {
     let mut findings = stale(project, plan);
     findings.extend(audit(project, plan));
     findings.extend(unused(project, plan));
-    findings.extend(crate::plural_suffix::check(project, plan));
+    findings.extend(crate::core::plural_suffix::check(project, plan));
     findings
 }
 

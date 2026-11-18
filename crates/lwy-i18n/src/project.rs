@@ -8,11 +8,11 @@ mod web;
 #[cfg(test)]
 mod tests;
 
-use crate::catalog::{Catalog, CatalogErrors};
+use crate::core::catalog::{Catalog, CatalogErrors};
+use crate::core::manifest::{Manifest, Titles};
+use crate::core::table::{Row, Table};
+use crate::core::titles::{extend_with_titles, title_rows};
 use crate::glob;
-use crate::manifest::{Manifest, Titles};
-use crate::table::{Row, Table};
-use crate::titles::{extend_with_titles, title_rows};
 use std::path::{Path, PathBuf};
 
 /// The manifest's file name.
