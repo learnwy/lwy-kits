@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { after, before } from 'node:test';
 
-export * from './playwright-checks.mjs';
+export * from './checks/playwright-checks.mjs';
 
 /** The environment variable that selects a Chromium channel for every browser test. */
 export const CHANNEL_VARIABLE = 'PLAYWRIGHT_CHROMIUM_CHANNEL';

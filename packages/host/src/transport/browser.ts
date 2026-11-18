@@ -1,14 +1,14 @@
 import { hexFromBytes } from '@learnwy/presentation';
 import { createHostClient } from './client';
 import { createHostServer } from './server';
-import { isCallId, isCallKey, isWire } from './wire';
+import { isCallId, isCallKey, isWire } from '#host/wire';
 import {
   createHostCallOwner,
   type HostCallOwner,
   type Host,
   type HostEvent,
   type HostHandlers,
-} from './types';
+} from '#host/types';
 
 /** The WebKit message handler name a native shell installs, and the DOM event it replies on. */
 export const WEBKIT_HANDLER = 'lwyHost';

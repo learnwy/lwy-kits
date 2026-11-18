@@ -18,12 +18,12 @@
  * @module
  */
 
-export * from './browser';
-export * from './client';
+export * from './transport/browser';
+export * from './transport/client';
 export * from './content';
 export * from './daemon-error';
 export * from './daemon-wire.generated';
 export * from './host-wire.generated';
 export * from './records-wire.generated';
-export * from './server';
+export * from './transport/server';
 export * from './types';

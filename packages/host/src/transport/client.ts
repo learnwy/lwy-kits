@@ -7,8 +7,8 @@ import {
   type HostEvent,
   type HostMethod,
   type HostPresentation,
-} from './types';
-import { type RequestMessage, isCallKey, isWire } from './wire';
+} from '#host/types';
+import { type RequestMessage, isCallKey, isWire } from '#host/wire';
 
 /** Default time a page waits for the host before a call fails. */
 export const HOST_CALL_TIMEOUT_MS = 10_000;

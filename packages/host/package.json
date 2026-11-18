@@ -9,6 +9,12 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "imports": {
+    "#host/call-owner": "./src/call-owner.ts",
+    "#host/content": "./src/content.ts",
+    "#host/types": "./src/types.ts",
+    "#host/wire": "./src/wire.ts"
+  },
   "dependencies": {
     "@learnwy/presentation": "workspace:*"
   },

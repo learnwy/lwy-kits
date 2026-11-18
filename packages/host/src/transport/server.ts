@@ -1,5 +1,5 @@
-import { createHostCallOwner, type HostCallOwner, type HostCallLease } from './call-owner';
-import { checkDownloadName, checkHostContent } from './content';
+import { createHostCallOwner, type HostCallOwner, type HostCallLease } from '#host/call-owner';
+import { checkDownloadName, checkHostContent } from '#host/content';
 import {
   HOST_PROTOCOL,
   type HostCallInit,
@@ -7,7 +7,7 @@ import {
   type HostEvent,
   type HostHandlers,
   type HostMethod,
-} from './types';
+} from '#host/types';
 import {
   type EventMessage,
   type ReplyMessage,
@@ -15,7 +15,7 @@ import {
   isCallKey,
   isMethod,
   isWire,
-} from './wire';
+} from '#host/wire';
 
 /** The shell side: answer requests over a channel and push events. */
 export function createHostServer(
