@@ -1,19 +1,12 @@
 //! Hosted C17 structural emission through public, caller-selected helper contracts.
-mod artifact;
-mod api;
 mod abi;
-mod accessor;
-pub use api::*;
+mod api;
 mod context;
-mod coverage;
-mod declaration;
-mod emit;
-mod layout;
+mod emission;
 mod names;
 mod output;
-mod scalar;
-mod case;
-mod projection;
-mod range;
+mod structure;
+
+pub use api::*;
 pub use context::*;
-pub use emit::{render_c, render_c_with_context};
+pub use emission::{render_c, render_c_with_context};

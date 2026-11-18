@@ -1,5 +1,5 @@
 //! Native build guards and opaque-handle export declarations/conversion checks.
-use super::{context::*, emit::Emitter, names};
+use super::{context::*, emission::emit::Emitter, names};
 use crate::semantic::{graph::*, request::*, validate::*};
 impl Emitter<'_, '_> {
     pub(super) fn abi_guard(&mut self) -> Result<(), RenderRejected> {
