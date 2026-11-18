@@ -1,5 +1,5 @@
 //! Synthetic H metadata for real public ordinary-sum factories and APP owners.
-use super::super::*;
+use crate::semantic::render::typescript::driver::tests::*;
 mod contracts;
 mod shapes;
 mod selections;
@@ -372,7 +372,7 @@ fn with_mode(
     });
 }
 
-pub(super) fn with_project(
+pub(in crate::semantic::render::typescript::driver::tests::native_support) fn with_project(
     kind: BindingConstructorKindV1,
     run: impl FnOnce(
         &TypeEmissionRequest,
@@ -382,7 +382,7 @@ pub(super) fn with_project(
 ) {
     with_mode(kind, false, run)
 }
-pub(super) fn with_tag(
+pub(in crate::semantic::render::typescript::driver::tests::native_support) fn with_tag(
     run: impl FnOnce(
         &TypeEmissionRequest,
         &TargetGeneratedBoundRenderOptionsV1<'_>,

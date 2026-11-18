@@ -84,53 +84,59 @@ pub(super) fn changed_signature(
 #[test]
 fn compare_rejects_wrong_receiver_and_ownership_even_when_tables_agree() {
     for own in [false, true] {
-        fixture::run(|request, options, validation| {
-            changed_signature(
-                options,
-                ValueOperationRoleV1::Compare,
-                |s| {
-                    if own {
-                        s.parameters[0].ownership = Ownership::Own;
-                    } else {
-                        s.parameters[0].r#type = s.returns.clone();
-                    }
-                },
-                |wrong| {
-                    assert!(
-                        render_typescript_generated_bound_v1(request, wrong, validation).is_err()
-                    );
-                },
-            );
-        });
+        crate::semantic::render::typescript::driver::tests::native_support::fixtures::run(
+            |request, options, validation| {
+                changed_signature(
+                    options,
+                    ValueOperationRoleV1::Compare,
+                    |s| {
+                        if own {
+                            s.parameters[0].ownership = Ownership::Own;
+                        } else {
+                            s.parameters[0].r#type = s.returns.clone();
+                        }
+                    },
+                    |wrong| {
+                        assert!(
+                            render_typescript_generated_bound_v1(request, wrong, validation)
+                                .is_err()
+                        );
+                    },
+                );
+            },
+        );
     }
 }
 #[test]
 fn debug_rejects_boolean_limits_and_boolean_result_before_publication() {
     for result in [false, true] {
-        fixture::run(|request, options, validation| {
-            changed_signature(
-                options,
-                ValueOperationRoleV1::Debug,
-                |s| {
-                    if result {
-                        s.returns = TargetTypeRefV1::Graph(TypeId(17));
-                    } else {
-                        s.parameters[1].r#type = TargetTypeRefV1::Graph(TypeId(17));
-                    }
-                },
-                |wrong| {
-                    assert!(
-                        render_typescript_generated_bound_v1(request, wrong, validation).is_err()
-                    );
-                },
-            );
-        });
+        crate::semantic::render::typescript::driver::tests::native_support::fixtures::run(
+            |request, options, validation| {
+                changed_signature(
+                    options,
+                    ValueOperationRoleV1::Debug,
+                    |s| {
+                        if result {
+                            s.returns = TargetTypeRefV1::Graph(TypeId(17));
+                        } else {
+                            s.parameters[1].r#type = TargetTypeRefV1::Graph(TypeId(17));
+                        }
+                    },
+                    |wrong| {
+                        assert!(
+                            render_typescript_generated_bound_v1(request, wrong, validation)
+                                .is_err()
+                        );
+                    },
+                );
+            },
+        );
     }
 }
 #[test]
 fn native_project_rejects_source_storage_as_native_view_and_native_argument_ingress() {
     for ingress in [false, true] {
-        project_fixture::with_project(
+        crate::semantic::render::typescript::driver::tests::native_support::fixtures::with_project(
             BindingConstructorKindV1::Option,
             |request, options, validation| {
                 changed_signature(
@@ -156,68 +162,74 @@ fn native_project_rejects_source_storage_as_native_view_and_native_argument_ingr
 }
 #[test]
 fn compare_rejects_a_different_positional_representation_issuer() {
-    fixture::run(|request, options, validation| {
-        let original = options.body.definitions[0];
-        let mut positions = original.wrapper.representations.to_vec();
-        positions[2] = GeneratedBodyRepresentationInputV1 {
-            binding: positions[0].binding,
-            revision: positions[0].revision,
-            ..positions[2]
-        };
-        let wrapper = GeneratedBodyAdapterInputV1 {
-            representations: &positions,
-            ..original.wrapper
-        };
-        let helper = GeneratedBodyAdapterInputV1 {
-            representations: &positions,
-            ..original.helpers[0]
-        };
-        let helper_list = [helper];
-        let definitions = [
-            GeneratedBodyDefinitionV1 {
-                wrapper,
-                helpers: &helper_list,
-                ..original
-            },
-            options.body.definitions[1],
-        ];
-        let wrappers = [wrapper, options.body.wrappers[1]];
-        let helpers = [helper, options.body.helpers[1]];
-        let mut representations = options.body.representations.to_vec();
-        representations.push(positions[2]);
-        let body = GeneratedBodyPreInputsV1 {
-            definitions: &definitions,
-            wrappers: &wrappers,
-            helpers: &helpers,
-            representations: &representations,
-            ..*options.body
-        };
-        assert!(
-            render_typescript_generated_bound_v1(
-                request,
-                &TargetGeneratedBoundRenderOptionsV1 {
-                    bound: options.bound,
-                    body: &body
+    crate::semantic::render::typescript::driver::tests::native_support::fixtures::run(
+        |request, options, validation| {
+            let original = options.body.definitions[0];
+            let mut positions = original.wrapper.representations.to_vec();
+            positions[2] = GeneratedBodyRepresentationInputV1 {
+                binding: positions[0].binding,
+                revision: positions[0].revision,
+                ..positions[2]
+            };
+            let wrapper = GeneratedBodyAdapterInputV1 {
+                representations: &positions,
+                ..original.wrapper
+            };
+            let helper = GeneratedBodyAdapterInputV1 {
+                representations: &positions,
+                ..original.helpers[0]
+            };
+            let helper_list = [helper];
+            let definitions = [
+                GeneratedBodyDefinitionV1 {
+                    wrapper,
+                    helpers: &helper_list,
+                    ..original
                 },
-                validation
-            )
-            .is_err()
-        );
-    });
+                options.body.definitions[1],
+            ];
+            let wrappers = [wrapper, options.body.wrappers[1]];
+            let helpers = [helper, options.body.helpers[1]];
+            let mut representations = options.body.representations.to_vec();
+            representations.push(positions[2]);
+            let body = GeneratedBodyPreInputsV1 {
+                definitions: &definitions,
+                wrappers: &wrappers,
+                helpers: &helpers,
+                representations: &representations,
+                ..*options.body
+            };
+            assert!(
+                render_typescript_generated_bound_v1(
+                    request,
+                    &TargetGeneratedBoundRenderOptionsV1 {
+                        bound: options.bound,
+                        body: &body
+                    },
+                    validation
+                )
+                .is_err()
+            );
+        },
+    );
 }
 
 #[test]
 fn nominal_tag_rejects_a_boolean_result_even_with_consistent_tables() {
-    project_fixture::with_tag(|request, options, validation| {
-        changed_signature(
-            options,
-            ValueOperationRoleV1::Project,
-            |s| s.returns = TargetTypeRefV1::Graph(TypeId(17)),
-            |wrong| {
-                assert!(render_typescript_generated_bound_v1(request, wrong, validation).is_err());
-            },
-        );
-    });
+    crate::semantic::render::typescript::driver::tests::native_support::fixtures::with_tag(
+        |request, options, validation| {
+            changed_signature(
+                options,
+                ValueOperationRoleV1::Project,
+                |s| s.returns = TargetTypeRefV1::Graph(TypeId(17)),
+                |wrong| {
+                    assert!(
+                        render_typescript_generated_bound_v1(request, wrong, validation).is_err()
+                    );
+                },
+            );
+        },
+    );
 }
 
 fn same_representation(

@@ -1,14 +1,11 @@
 //! Synthetic H inputs exercise real emitted native adapters, never Source qualification.
 use super::*;
-mod fixture;
-mod project_fixture;
-mod negative;
-mod ordinary;
-mod identities;
+mod fixtures;
+mod cases;
 
 #[test]
 fn public_native_order_and_debug_keep_source_results_and_actual_body_links() {
-    fixture::run(|request, options, validation| {
+    fixtures::run(|request, options, validation| {
         let result = render_typescript_generated_bound_v1(request, options, validation).unwrap();
         for expected in options.body.definitions {
             let GeneratedBodyEntryV1::TypeOperation { role, .. } = expected.entry else {
@@ -54,7 +51,7 @@ fn public_native_order_and_debug_keep_source_results_and_actual_body_links() {
 
 #[test]
 fn consistently_claimed_boolean_compare_result_cannot_redefine_native_abi() {
-    fixture::run(|request, options, validation| {
+    fixtures::run(|request, options, validation| {
         let original = options
             .body
             .definitions
@@ -143,7 +140,7 @@ fn public_native_projections_keep_distinct_result_only_views() {
         BindingConstructorKindV1::Presence,
         BindingConstructorKindV1::Result,
     ] {
-        project_fixture::with_project(kind, |request, options, validation| {
+        fixtures::with_project(kind, |request, options, validation| {
             let output =
                 render_typescript_generated_bound_v1(request, options, validation).unwrap();
             let operation = output
@@ -185,7 +182,7 @@ fn public_native_projections_keep_distinct_result_only_views() {
 
 #[test]
 fn public_nominal_tag_uses_the_actual_uint32_case_owner() {
-    project_fixture::with_tag(|request, options, validation| {
+    fixtures::with_tag(|request, options, validation| {
         let output = render_typescript_generated_bound_v1(request, options, validation).unwrap();
         let source = output
             .types()

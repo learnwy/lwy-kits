@@ -1,14 +1,14 @@
 //! H nominal identities and package bindings are explicit synthetic fixture inputs.
 use super::*;
 mod ports;
-pub(super) fn run(
+pub(in crate::semantic::render::typescript::driver::tests::native_support) fn run(
     run: impl FnOnce(
         &TypeEmissionRequest,
         &TargetGeneratedBoundRenderOptionsV1<'_>,
         &RenderValidationContext,
     ),
 ) {
-    super::super::fixture(|base, options, validation| {
+    crate::semantic::render::typescript::driver::tests::fixture(|base, options, validation| {
         let mut request = base.clone();
         // Eight real carried support bodies and seven independent ports exceed the small empty fixture budget.
         request.limits.steps = 100_000_000;
