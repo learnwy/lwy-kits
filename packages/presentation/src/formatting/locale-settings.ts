@@ -13,7 +13,7 @@ import type {
   SystemLocale,
   TemperatureUnit,
   WeekStart,
-} from './types';
+} from '#presentation/types';
 
 /** The country codes, sorted. */
 export const regionCodes: readonly string[] = countries.map((country) => country.alpha2);

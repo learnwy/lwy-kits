@@ -1,7 +1,7 @@
 // GitHub-flavoured Markdown pipe tables (GFM §4.10) as text: escaping a value into a cell,
 // reading a row's cells and a delimiter row's alignments, and rendering rows aligned to their
 // widest cell in monospace columns (East Asian wide characters and emoji count as two).
-import { displayWidth } from './text-measure';
+import { displayWidth } from '#presentation/dates/text-measure';
 
 /** A column's alignment, from its delimiter cell (`:--`, `:-:`, `--:`, `---`). */
 export type ColumnAlign = 'left' | 'center' | 'right' | 'none';

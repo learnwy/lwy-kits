@@ -3,7 +3,7 @@
 // `{count, plural, one {# file} other {# files}}` picks the branch for the count's plural category
 // in the locale (`Intl.PluralRules`), falling back to `other`, with `#` as the formatted count.
 // Inside a plural block braces are structural, never escapes.
-import type { Locale } from './types';
+import type { Locale } from '#presentation/types';
 
 /** Placeholder values; numbers are formatted for the locale. */
 export type TranslationParameters = Readonly<Record<string, string | number>>;

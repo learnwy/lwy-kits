@@ -3,9 +3,29 @@
 // order, the national mobile number format, and the postal code pattern. The table is
 // generated from lwy-design's design/countries.json (`countries.generated.ts`); names are never
 // stored, they come from the runtime's `Intl.DisplayNames` in the reader's language.
-import { type Country, type CountryCode, countries } from './countries.generated';
+import {
+  type Country,
+  type CountryCode,
+  type CountryPhone,
+  type CountryPostal,
+  type DateOrder,
+  type MobileNationalForm,
+  countries,
+  countrySources,
+} from '#presentation/countries.generated';
 
-export * from './countries.generated';
+// The generated table stays at the package source root; re-export its bindings locally (an alias
+// re-export is banned by the no-parent-import rule, and a `..` specifier is too).
+export {
+  countries,
+  countrySources,
+  type Country,
+  type CountryCode,
+  type CountryPhone,
+  type CountryPostal,
+  type DateOrder,
+  type MobileNationalForm,
+};
 
 const byCode: ReadonlyMap<string, Country> = new Map(countries.map((c) => [c.alpha2, c]));
 

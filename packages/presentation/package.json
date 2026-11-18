@@ -10,7 +10,7 @@
     ".": "./src/preferences.ts",
     "./reader": "./src/reader.ts",
     "./markdown": "./src/markdown.ts",
-    "./countries": "./src/countries.ts",
+    "./countries": "./src/formatting/countries.ts",
     "./tokens.css": "./src/tokens.css"
   },
   "dependencies": {
@@ -19,5 +19,8 @@
   },
   "scripts": {
     "build": "tsc --noEmit"
+  },
+  "imports": {
+    "#presentation/*": "./src/*.ts"
   }
 }

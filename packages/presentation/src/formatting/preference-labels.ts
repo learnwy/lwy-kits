@@ -1,8 +1,8 @@
 // Display labels for the preference choices every lwy surface offers. The text lives in
 // `preference-labels.strings.json`; `make i18n` generates `preference-labels.strings.ts` from it.
 import { preferenceLabels, preferenceLabelsById } from './preference-labels.strings';
-import { translate } from './translate';
-import type { Locale, Preferences } from './types';
+import { translate } from '#presentation/translate';
+import type { Locale, Preferences } from '#presentation/types';
 
 /**
  * The preferences whose choices all have a label. Region, time zone, and currency label only

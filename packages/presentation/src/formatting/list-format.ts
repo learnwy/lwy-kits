@@ -2,7 +2,7 @@
 // comma and the conjunction in Chinese): the one owner of a list inside a sentence, so no page
 // writes `.join(', ')` into prose. A join that is data (CSV, a path, code) is not a sentence and
 // keeps its own separator.
-import type { Locale } from './types';
+import type { Locale } from '#presentation/types';
 
 /** `conjunction` "a, b, and c"; `disjunction` "a, b, or c"; `unit` "3 ft, 7 in" (no "and"). */
 export type ListType = 'conjunction' | 'disjunction' | 'unit';

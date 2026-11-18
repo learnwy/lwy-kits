@@ -2,10 +2,10 @@
 // from `<name>.strings.json` into `<name>.strings.ts` dictionaries keyed by the English source
 // text; this module looks a key up for a locale and fills its placeholders and plural blocks
 // (`message-format`).
-import { formatMessage, type TranslationParameters } from './message-format';
+import { formatMessage, type TranslationParameters } from './formatting/message-format';
 import type { Locale } from './types';
 
-export type { TranslationParameters } from './message-format';
+export type { TranslationParameters } from './formatting/message-format';
 
 /** English source text → Simplified Chinese text, as `lwy-i18n` generates it. */
 export type TranslationDictionary = Readonly<Record<string, string>>;

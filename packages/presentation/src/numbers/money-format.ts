@@ -1,7 +1,7 @@
 // Money for reading: an amount in major units written in its currency's own style. An ISO 4217
 // code gets its symbol and its minor digits (JPY 0, USD 2, KWD 3); any other label (`pts`) gets a
 // grouped number with two decimals and the label after it.
-import { currencyCodes } from './locale-settings';
+import { currencyCodes } from '#presentation/formatting/locale-settings';
 
 /** Decimals for a label that is not an ISO 4217 code. */
 const LABEL_DIGITS = 2;

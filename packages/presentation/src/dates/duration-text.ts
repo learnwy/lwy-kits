@@ -3,9 +3,9 @@
 // `durationParts`; the wording lives in `duration-text.strings.json`.
 import { type DurationPart, type DurationUnit, durationParts } from './durations';
 import { durationUnits, durationUnitsById } from './duration-text.strings';
-import { formatList } from './list-format';
-import { translate } from './translate';
-import type { Locale } from './types';
+import { formatList } from '#presentation/formatting/list-format';
+import { translate } from '#presentation/translate';
+import type { Locale } from '#presentation/types';
 
 // Every unit has wording: a unit without a catalog entry fails type-checking here.
 const unitIds: Readonly<Record<`unit.${DurationUnit}`, keyof typeof durationUnits>> =

@@ -9,46 +9,46 @@ import {
   temperatureUnits,
   timeZoneIds,
   weekStarts,
-} from './locale-settings';
+} from './formatting/locale-settings';
 import type { Locale, PresentationHint, Preferences } from './types';
 
 export type * from './types';
 export * from './translate';
-export * from './list-format';
-export * from './preference-labels';
-export * from './preference-labels.strings';
+export * from './formatting/list-format';
+export * from './formatting/preference-labels';
+export * from './formatting/preference-labels.strings';
 // Small framework-free helpers pages share: clock faces, duration parts and their wording, numbers
 // and byte sizes, exact decimals, money in minor units, integer division and allocation,
 // tab- and comma-separated rows, seeded randomness, colours (hex, CSS text, HSL, OKLab, mixing),
 // calendar dates, their text, and time zones, bytes as base64/base64url/hex, shell words,
 // Markdown table cells, text sizes, row ids, type guards, inert markup, and CSS lengths.
-export * from './durations';
-export * from './duration-text';
-export * from './number-format';
-export * from './money-format';
-export * from './decimal';
-export * from './minor-units';
-export * from './integer-division';
-export * from './tsv';
-export * from './csv';
-export * from './seeded-random';
-export * from './hex-color';
-export * from './color-space';
-export * from './color-mix';
-export * from './css-color';
-export * from './civil-date';
-export * from './civil-day';
-export * from './civil-day-text';
-export * from './zone-time';
-export * from './bytes';
-export * from './shell-words';
-export * from './markdown-table';
-export * from './text-measure';
+export * from './dates/durations';
+export * from './dates/duration-text';
+export * from './numbers/number-format';
+export * from './numbers/money-format';
+export * from './numbers/decimal';
+export * from './numbers/minor-units';
+export * from './numbers/integer-division';
+export * from './markup/tsv';
+export * from './markup/csv';
+export * from './numbers/seeded-random';
+export * from './color/hex-color';
+export * from './color/color-space';
+export * from './color/color-mix';
+export * from './color/css-color';
+export * from './dates/civil-date';
+export * from './dates/civil-day';
+export * from './dates/civil-day-text';
+export * from './dates/zone-time';
+export * from './numbers/bytes';
+export * from './formatting/shell-words';
+export * from './markup/markdown-table';
+export * from './dates/text-measure';
 export * from './ids';
 export * from './guards';
-export * from './inert-markup';
-export * from './css-length';
-export * from './locale-settings';
+export * from './markup/inert-markup';
+export * from './color/css-length';
+export * from './formatting/locale-settings';
 
 export const preferenceDefaults: Readonly<Preferences> = {
   mode: 'system',

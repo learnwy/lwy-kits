@@ -3,7 +3,7 @@
 // units (CSS Color 4). Out-of-range channels are refused rather than clamped, and every refusal
 // is a code the page words through its own catalog.
 import { hslToRgb } from './color-space';
-import type { HexCase } from './bytes';
+import type { HexCase } from '#presentation/numbers/bytes';
 
 /** sRGB channels 0–255 (fractions kept) and an opacity 0–1. */
 export interface RgbaColor {
