@@ -18,7 +18,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-const EMBEDDED: &str = include_str!("../../../design/countries.json");
+const EMBEDDED: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../design/countries.json"
+));
 
 /// Every per-country field a source can own, in resource order.
 pub const FIELDS: [&str; 9] = [

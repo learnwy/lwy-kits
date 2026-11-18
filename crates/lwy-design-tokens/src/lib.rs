@@ -17,8 +17,7 @@
 
 #![deny(missing_docs)]
 
-pub mod countries;
-pub mod country_render;
+pub mod country;
 pub mod css;
 pub mod icon_render;
 pub mod icons;
@@ -26,8 +25,11 @@ pub mod output;
 pub mod swift;
 pub mod tokens;
 
-pub use countries::{Countries, CountriesError, Country, DateOrder, MobileNationalForm};
-pub use country_render::{render_countries_swift, render_countries_ts};
+// Preserve the public module paths lwy_design_tokens::countries / ::country_render.
+pub use country::{countries, country_render};
+
+pub use country::countries::{Countries, CountriesError, Country, DateOrder, MobileNationalForm};
+pub use country::country_render::{render_countries_swift, render_countries_ts};
 pub use css::render_tokens_css;
 pub use icon_render::{
     render_icons_glyphs, render_icons_rust, render_icons_swift, render_icons_ts,

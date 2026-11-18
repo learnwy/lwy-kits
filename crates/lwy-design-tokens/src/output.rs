@@ -62,9 +62,11 @@ impl Output {
             Output::IconsTs => crate::icon_render::render_icons_ts(crate::icons()),
             Output::IconsGlyphs => crate::icon_render::render_icons_glyphs(crate::icons()),
             Output::IconsSwift => crate::icon_render::render_icons_swift(crate::icons()),
-            Output::CountriesTs => crate::country_render::render_countries_ts(crate::countries()),
+            Output::CountriesTs => {
+                crate::country::country_render::render_countries_ts(crate::countries())
+            }
             Output::CountriesSwift => {
-                crate::country_render::render_countries_swift(crate::countries())
+                crate::country::country_render::render_countries_swift(crate::countries())
             }
         }
     }
