@@ -1,9 +1,9 @@
 //! Product member signatures preserve semantic names, presence and borrowing.
-use super::super::{actual_signature, signature_plan::*};
 use super::{
     model::*,
     signatures::{presence, rejected},
 };
+use crate::semantic::render::typescript::{actual_signature, signature_plan::*};
 use crate::semantic::{
     graph::*,
     render_control::SourceTypeRenderErrorV1,
@@ -59,7 +59,7 @@ pub(in crate::semantic::render::typescript) fn members<'a>(
                     }
                     TypeShape::Tuple(children) => {
                         for (index, child) in children.iter().enumerate() {
-                            let member = super::tuple_member(index, k)?;
+                            let member = super::super::tuple_member(index, k)?;
                             sources.push((
                                 OperationSource {
                                     node,

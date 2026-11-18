@@ -1,5 +1,5 @@
 //! Required runtime values resolve through the actual admitted definition closure.
-use super::super::signature_plan::ReferencePlan;
+use crate::semantic::render::typescript::signature_plan::ReferencePlan;
 use crate::semantic::{
     graph::*,
     request::TypeEmissionRequest,
@@ -9,7 +9,7 @@ use crate::semantic::{
     },
 };
 
-pub(super) fn scalar<'a>(
+pub(in crate::semantic::render::typescript) fn scalar<'a>(
     kind: ScalarKind,
     request: &TypeEmissionRequest,
     closure: &'a TargetDefinitionClosureV1,

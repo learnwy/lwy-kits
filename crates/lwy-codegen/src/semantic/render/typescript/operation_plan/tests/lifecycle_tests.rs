@@ -1,6 +1,6 @@
 //! Release uses real Unit definitions and never synthesizes a support declaration.
-use super::super::test_support::*;
 use super::*;
+use crate::semantic::render::typescript::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_resource::*, target_types::*,
 };
@@ -13,7 +13,7 @@ fn ordinary_lifecycle_resolves_real_unit_and_rejects_missing_support() {
         UnitSource::Library,
         UnitSource::Missing,
     ] {
-        let mut request = super::super::text::tests::request();
+        let mut request = crate::semantic::render::typescript::text::tests::request();
         request.limits.steps = 20_000_000;
         request.limits.artifact_bytes = 200_000;
         request.origins.entries.push(OriginEntry {

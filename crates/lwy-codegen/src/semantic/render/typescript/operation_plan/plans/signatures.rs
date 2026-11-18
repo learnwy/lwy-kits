@@ -1,10 +1,10 @@
 //! Source constructor operands resolve only to original graph IDs or real carried support.
-use super::super::{
+use super::{constructors::direct_constructors, model::*};
+use crate::semantic::render::typescript::{
     actual_signature,
     representation::{self, StorageIr},
     signature_plan::*,
 };
-use super::{constructors::direct_constructors, model::*};
 use crate::semantic::{
     graph::*,
     render_control::SourceTypeRenderErrorV1,
@@ -136,7 +136,7 @@ pub(super) fn presence<'a>(
     Err(E::MissingReference)
 }
 
-pub(super) fn rejected(error: E) -> RenderRejected {
+pub(in crate::semantic::render::typescript) fn rejected(error: E) -> RenderRejected {
     RenderRejected {
         code: match error {
             E::Limit => RenderRejectCode::Limit,

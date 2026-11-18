@@ -38,5 +38,5 @@ pub(in crate::semantic::render::typescript) struct OperationSource<'a> {
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) struct PlannedOperation<'a> {
     pub source: OperationSource<'a>,
-    pub signature: super::super::actual_signature::ActualSignature,
+    pub signature: crate::semantic::render::typescript::actual_signature::ActualSignature,
 }

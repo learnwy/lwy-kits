@@ -1,6 +1,6 @@
 //! Eq is request-driven and resolves only actual graph or supplied Boolean support.
-use super::super::test_support::*;
 use super::*;
+use crate::semantic::render::typescript::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_resource::*, target_types::*,
 };
@@ -13,7 +13,7 @@ fn equality_requires_a_requested_derive_and_real_boolean_result() {
         BooleanSource::Missing,
         BooleanSource::NotRequested,
     ] {
-        let mut request = super::super::text::tests::request();
+        let mut request = crate::semantic::render::typescript::text::tests::request();
         request.limits.steps = 20_000_000;
         request.limits.artifact_bytes = 200_000;
         request.origins.entries.push(OriginEntry {

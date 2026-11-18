@@ -1,6 +1,6 @@
 //! Requested Eq derives use actual Boolean definitions and two borrowed operands.
-use super::super::{actual_signature, signature_plan::*};
-use super::{model::*, references, signatures::rejected};
+use super::super::plans::{model::*, references, signatures::rejected};
+use crate::semantic::render::typescript::{actual_signature, signature_plan::*};
 use crate::semantic::{
     graph::*,
     render_control::SourceTypeRenderErrorV1,

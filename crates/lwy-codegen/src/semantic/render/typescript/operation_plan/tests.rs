@@ -302,3 +302,17 @@ fn tuple_projection_preserves_each_constant_index_with_equal_child_types() {
         }
     });
 }
+
+#[cfg(test)]
+mod equality;
+#[cfg(test)]
+mod equality_tests;
+#[cfg(test)]
+mod lifecycle;
+#[cfg(test)]
+mod lifecycle_tests;
+
+#[cfg(test)]
+pub(in crate::semantic::render::typescript) use equality::equality;
+#[cfg(test)]
+pub(in crate::semantic::render::typescript) use lifecycle::lifecycle;
