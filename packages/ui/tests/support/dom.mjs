@@ -2,11 +2,11 @@
 // the SSR loader for the kit's TypeScript sources, and the helpers the tests share. jsdom has no
 // HTMLDialogElement.showModal/close, so this adds the minimal open/close behavior they need.
 import { after } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { JSDOM } from 'jsdom';
 import { act } from 'react';
 import { createServer } from 'vite';
+import { packagePath } from './package-root.mjs';
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 for (const name of [
@@ -37,7 +37,7 @@ const { createRoot } = await import('react-dom/client');
 
 const loader = await createSsrLoader({
   createServer,
-  root: fileURLToPath(new URL('../../', import.meta.url)),
+  root: packagePath('.', import.meta.url),
 });
 after(() => loader.close());
 

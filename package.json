@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm -r run build",
     "dist": "node scripts/build-dist.mjs packages/presentation packages/host packages/ui",
-    "test": "node --import @learnwy/tooling/ts-resolve --test packages/*/tests/*.test.mjs tests/*.test.mjs",
+    "test": "node --import @learnwy/tooling/ts-resolve --test 'packages/*/tests/**/*.test.mjs' 'tests/**/*.test.mjs'",
     "generate": "node scripts/generate-design.mjs",
     "docs": "typedoc",
     "lint": "biome lint --error-on-warnings .",
