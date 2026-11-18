@@ -1,6 +1,6 @@
 //! Iterative SCC and least-fixed-point inhabitance, independent of native layout.
-use super::{Budget, RenderRejected, ValidationIssue, values::require};
 use crate::semantic::graph::*;
+use crate::semantic::validate::core::{Budget, RenderRejected, ValidationIssue, values::require};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 pub(super) fn validate(
     nodes: &BTreeMap<TypeId, &TypeNode>,

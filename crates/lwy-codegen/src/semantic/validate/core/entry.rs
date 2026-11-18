@@ -1,5 +1,6 @@
 //! Bounded structural validation and opaque validated request access.
-use super::{context, exports, graph, helpers, origins, values, *};
+use super::{context, exports, helpers, origins, values, *};
+use crate::semantic::validate::graph;
 use crate::semantic::{
     codec_plan::CodecPlan,
     graph::{TypeId, TypeNode, TypeShape},
