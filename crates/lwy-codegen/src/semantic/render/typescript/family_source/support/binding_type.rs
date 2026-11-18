@@ -31,7 +31,7 @@ pub(in crate::semantic::render::typescript) fn binding_type<'a>(
     w: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
     if let SupportKind::Alias(id) = image.kind {
-        return super::super::binding_type::binding_type(
+        return crate::semantic::render::typescript::family_source::shapes::binding_type(
             t,
             native_types::find(id, input.types, w)?,
             input,

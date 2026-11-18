@@ -176,8 +176,10 @@ pub(super) fn registered<'a, 'f: 'a>(
     input: &FactoryInput<'a, 'f>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
-    if super::private_hash::is_hash(entry) {
-        return super::private_hash::registered(tokens, input, entry, owner);
+    if crate::semantic::render::typescript::factory_source::emit::private_hash::is_hash(entry) {
+        return crate::semantic::render::typescript::factory_source::emit::private_hash::registered(
+            tokens, input, entry, owner,
+        );
     }
     if !is_release(entry) {
         return generic(tokens, "RegisteredLeafV1", role, input, owner);
@@ -211,7 +213,7 @@ pub(super) fn is_release(entry: &LeafFactoryEntry<'_, '_>) -> bool {
 }
 
 pub(super) fn returns_unit_from_void(entry: &LeafFactoryEntry<'_, '_>) -> bool {
-    if super::private_hash::is_hash(entry) {
+    if crate::semantic::render::typescript::factory_source::emit::private_hash::is_hash(entry) {
         return true;
     }
     matches!(

@@ -12,15 +12,7 @@ use crate::semantic::{
     target_resource::SourceTargetWorkV1, target_types::*, validate::*,
 };
 
-mod emission;
+mod contracts;
+mod execution;
 mod fixture;
-mod release;
-mod visibility;
-mod constructors;
-mod builtin_cases;
-mod ownership;
-mod validate;
-mod import_work;
 use fixture::fixture;
-
-mod signature_storage;
