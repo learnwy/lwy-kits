@@ -1,8 +1,9 @@
 //! Required Graph edges and actual private operands are independent of candidate links.
-use super::super::{
+use crate::semantic::target_binding_plan::generated_body::checks::adapters;
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{
     TargetBindingInputsV1, TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs,
 };
-use super::*;
 use crate::semantic::{
     graph::*,
     request::ByteRange,
@@ -119,7 +120,7 @@ fn span(
     }
     Ok(())
 }
-pub(super) fn entry(
+pub(in crate::semantic::target_binding_plan) fn entry(
     link: &GeneratedBodyEntryLinkInputV1<'_>,
     actual: &GeneratedBodyEmissionV1<'_>,
     expected: &GeneratedBodyDefinitionV1<'_>,
@@ -240,7 +241,7 @@ pub(super) fn entry(
             "usePrivateHash",
             k,
         )?;
-        super::adapters::selected(
+        adapters::selected(
             consumer.attachment,
             admission.contracts,
             &SemanticInputs::from_final(inputs),
@@ -267,7 +268,7 @@ pub(super) fn entry(
     }
     Ok(())
 }
-pub(super) fn complete(
+pub(in crate::semantic::target_binding_plan) fn complete(
     admission: &GeneratedBodyAdmissionV1<'_>,
     inputs: &TargetBindingInputsV1<'_>,
     k: &mut Kernel<'_, '_>,

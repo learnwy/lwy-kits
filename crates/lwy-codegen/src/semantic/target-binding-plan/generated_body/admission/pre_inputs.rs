@@ -1,8 +1,11 @@
 //! Independent call borrows; actual declarations/emissions/links do not exist here.
-use super::super::{
+use crate::semantic::target_binding_plan::generated_body::checks::{
+    adapters, hash_joins, references,
+};
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{
     TargetBindingPlanV1, TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs,
 };
-use super::*;
 use crate::semantic::{
     graph::*,
     request::*,
@@ -85,8 +88,8 @@ pub(in crate::semantic::target_binding_plan) fn validate(
     }
     for representation in body.representations {
         artifacts::revision(representation.revision, k)?;
-        super::references::prepared_value(representation.value, inputs, k)?;
-        super::hash_joins::representation(*representation, body, inputs, k)?;
+        references::prepared_value(representation.value, inputs, k)?;
+        hash_joins::representation(*representation, body, inputs, k)?;
         adapters::selected(representation.binding, body.contracts, inputs, k)?;
     }
     for (i, factory) in body.factories.iter().enumerate() {
@@ -156,7 +159,7 @@ pub(in crate::semantic::target_binding_plan) fn validate(
             GeneratedBodyEntryV1::Binding { leaf, key, role } => {
                 let mut found = false;
                 for instance in &plan.instances {
-                    if super::super::syntax::same(leaf, &instance.leaf, k)?
+                    if crate::semantic::target_binding_plan::syntax::same(leaf, &instance.leaf, k)?
                         && k.equal(key, &instance.key)?
                     {
                         let actual = k
@@ -208,7 +211,7 @@ pub(in crate::semantic::target_binding_plan) fn validate(
                     (
                         TargetConventionV1::CallbackFrame | TargetConventionV1::RuntimeIntrinsic,
                         Some(control),
-                    ) => super::super::controls::channels_for_convention(
+                    ) => crate::semantic::target_binding_plan::controls::channels_for_convention(
                         control,
                         signature.convention,
                         inputs,
@@ -261,7 +264,7 @@ pub(in crate::semantic::target_binding_plan) fn validate(
                     (
                         TargetConventionV1::CallbackFrame | TargetConventionV1::RuntimeIntrinsic,
                         Some(control),
-                    ) => super::super::controls::channels_for_convention(
+                    ) => crate::semantic::target_binding_plan::controls::channels_for_convention(
                         control,
                         signature.convention,
                         inputs,
@@ -314,7 +317,7 @@ pub(in crate::semantic::target_binding_plan) fn validate(
             }
         }
     }
-    super::hash_joins::required(body, inputs, k)?;
+    hash_joins::required(body, inputs, k)?;
     // Target55 must independently verify the complete semantic type-operation set.
     Ok(())
 }

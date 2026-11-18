@@ -1,5 +1,5 @@
-use super::super::{TargetBindingInputsV1, TargetBindingReadErrorV1 as E};
-use super::*;
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{TargetBindingInputsV1, TargetBindingReadErrorV1 as E};
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{request::*, symbol::*, target_resource::*, target_types::*};
 use TargetResourceReadErrorV1 as R;
@@ -33,7 +33,11 @@ pub(in crate::semantic::target_binding_plan) fn declaration(
 ) -> Result<(), E> {
     if !k.equal(&value.target.package, &inputs.package.package)?
         || !compare::path(&value.target.module, &value.emitted.module, k)?
-        || !super::super::syntax::same(&value.target.name, &value.emitted.name, k)?
+        || !crate::semantic::target_binding_plan::syntax::same(
+            &value.target.name,
+            &value.emitted.name,
+            k,
+        )?
     {
         return Err(R::SymbolMismatch.into());
     }
@@ -52,7 +56,7 @@ pub(in crate::semantic::target_binding_plan) fn declaration(
     {
         return Err(R::SymbolMismatch.into());
     }
-    super::super::associations::artifact(file, inputs, k)?;
+    crate::semantic::target_binding_plan::associations::artifact(file, inputs, k)?;
     let bytes = inputs.artifacts.get(&file.path).ok_or(R::Integrity)?;
     if value.span.start >= value.span.end || value.span.end > bytes.len() as u64 {
         return Err(R::SymbolMismatch.into());
@@ -70,7 +74,7 @@ pub(in crate::semantic::target_binding_plan) fn declaration(
     let mut mapped = false;
     for map in &resource.origins.mappings {
         k.unit()?;
-        if super::super::syntax::same(&map.artifact, &file.path, k)?
+        if crate::semantic::target_binding_plan::syntax::same(&map.artifact, &file.path, k)?
             && k.equal(&map.artifact_content, &file.content)?
             && map.generated.start <= value.span.start
             && map.generated.end >= value.span.end
@@ -121,7 +125,7 @@ fn utf8(bytes: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
 }
 pub(in crate::semantic::target_binding_plan) fn member(
     path: &[String],
-    limits: super::super::BindingNameLimitsV1,
+    limits: crate::semantic::target_binding_plan::BindingNameLimitsV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     if path.is_empty() {

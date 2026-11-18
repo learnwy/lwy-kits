@@ -1,5 +1,7 @@
-use super::super::{TargetBindingInputsV1, TargetBindingPlanV1, TargetBindingReadErrorV1 as E};
-use super::*;
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{
+    TargetBindingInputsV1, TargetBindingPlanV1, TargetBindingReadErrorV1 as E,
+};
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{target_resource::*, target_types::*};
 use TargetResourceReadErrorV1 as R;
@@ -31,7 +33,7 @@ pub(super) fn complete(
                 let mut found = None;
                 for instance in &plan.instances {
                     k.unit()?;
-                    if super::super::syntax::same(leaf, &instance.leaf, k)?
+                    if crate::semantic::target_binding_plan::syntax::same(leaf, &instance.leaf, k)?
                         && k.equal(key, &instance.key)?
                     {
                         found = Some(instance);
@@ -119,9 +121,8 @@ pub(super) fn complete(
                         TargetConventionV1::CallbackFrame | TargetConventionV1::RuntimeIntrinsic,
                         Some(control),
                     ) => {
-                        let semantic =
-                            super::super::semantic_inputs::SemanticInputs::from_final(inputs);
-                        super::super::controls::channels_for_convention(
+                        let semantic = crate::semantic::target_binding_plan::semantic_inputs::SemanticInputs::from_final(inputs);
+                        crate::semantic::target_binding_plan::controls::channels_for_convention(
                             control,
                             operation.signature.convention,
                             &semantic,

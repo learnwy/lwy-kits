@@ -2,7 +2,7 @@
 use super::*;
 use crate::semantic::{
     target_binding_plan::{GeneratedBodyEntryV1, GeneratedBodySignatureV1},
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::TargetResourceReadErrorV1 as R,
     target_types::ValueOperationRoleV1,
 };
 

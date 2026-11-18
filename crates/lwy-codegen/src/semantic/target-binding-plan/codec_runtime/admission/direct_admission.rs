@@ -5,7 +5,7 @@ use crate::semantic::target_binding_plan::{
     GeneratedBodyEntryLinkInputV1, GeneratedBodyLinkInputV1, GeneratedBodyLinkV1,
     TargetBindingInputsV1, TargetBindingPlanV1, TargetBindingReadErrorV1 as E, generated_body,
 };
-use crate::semantic::target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*};
+use crate::semantic::target_resource::TargetResourceReadErrorV1 as R;
 fn direct(value: GeneratedBodyAdapterInputV2<'_>) -> Result<GeneratedBodyAdapterInputV1<'_>, E> {
     match value {
         GeneratedBodyAdapterInputV2::DirectV1(value) => Ok(value),

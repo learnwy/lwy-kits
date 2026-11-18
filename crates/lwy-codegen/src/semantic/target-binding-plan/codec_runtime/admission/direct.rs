@@ -5,7 +5,7 @@ use crate::semantic::{
         GeneratedBodyAdapterInputV1, GeneratedBodyRepresentationInputV1,
         TargetBindingReadErrorV1 as E, generated_body, semantic_inputs::SemanticInputs,
     },
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::TargetResourceReadErrorV1 as R,
 };
 
 /// Validate both approved direct sets without manufacturing synthetic V1 bindings.

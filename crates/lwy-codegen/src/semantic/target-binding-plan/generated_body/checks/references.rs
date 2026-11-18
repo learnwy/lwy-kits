@@ -1,10 +1,12 @@
-use super::super::{BindingParameterV1, BindingReturnV1, TargetBindingReadErrorV1 as E};
-use super::*;
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{
+    BindingParameterV1, BindingReturnV1, TargetBindingReadErrorV1 as E,
+};
 use crate::semantic::target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*};
 
-pub(super) fn prepared_value(
+pub(in crate::semantic::target_binding_plan) fn prepared_value(
     value: GeneratedBodyValueV1<'_>,
-    semantic: &super::super::semantic_inputs::SemanticInputs<'_>,
+    semantic: &crate::semantic::target_binding_plan::semantic_inputs::SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let reference = match value {
@@ -55,7 +57,9 @@ pub(super) fn prepared_value(
                 _ => Err(R::GraphInvalid.into()),
             };
         }
-        super::super::projection::resolve_reference(reference, semantic, k)?;
+        crate::semantic::target_binding_plan::projection::resolve_reference(
+            reference, semantic, k,
+        )?;
     }
     Ok(())
 }

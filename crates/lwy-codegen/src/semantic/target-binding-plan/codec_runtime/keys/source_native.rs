@@ -4,7 +4,7 @@ use crate::semantic::{
     graph::TypeShape,
     request::{DeclArgument, DeclType},
     target_binding_plan::{semantic_inputs::SemanticInputs, *},
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::TargetResourceReadErrorV1 as R,
     target_types::TargetTypeRefV1,
 };
 
@@ -18,7 +18,7 @@ fn position(
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), TargetBindingReadErrorV1> {
-    super::super::projection::matches(logical, source, inputs, k)?;
+    crate::semantic::target_binding_plan::projection::matches(logical, source, inputs, k)?;
     match owner {
         CodecRepresentationOwnerV1::EncodeLimits
         | CodecRepresentationOwnerV1::DecodeLimits
@@ -60,9 +60,10 @@ pub(in crate::semantic::target_binding_plan) fn check(
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), TargetBindingReadErrorV1> {
-    let canonical = super::super::key::canonical(source.key, k)?;
+    let canonical = crate::semantic::target_binding_plan::key::canonical(source.key, k)?;
     let key = canonical.get();
-    let signature = super::super::key::normalized_signature(source.signature, k)?;
+    let signature =
+        crate::semantic::target_binding_plan::key::normalized_signature(source.signature, k)?;
     if !matches!(
         binding.recipe,
         CodecImplementationRecipeV1::DynamicFamily {
@@ -98,7 +99,7 @@ pub(in crate::semantic::target_binding_plan) fn check(
             return Err(R::DuplicateKey.into());
         }
     }
-    super::super::declarations::instantiate(
+    crate::semantic::target_binding_plan::declarations::instantiate(
         declaration,
         key,
         original.ok_or(R::MissingReference)?,
@@ -136,7 +137,12 @@ pub(in crate::semantic::target_binding_plan) fn check(
             k,
         )?;
     }
-    super::super::projection::matches(&source.signature.returns, source.result, inputs, k)?;
+    crate::semantic::target_binding_plan::projection::matches(
+        &source.signature.returns,
+        source.result,
+        inputs,
+        k,
+    )?;
     let DeclType::Named { symbol, args } = &source.signature.returns else {
         return Err(R::ProjectionMismatch.into());
     };

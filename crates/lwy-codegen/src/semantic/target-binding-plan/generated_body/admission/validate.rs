@@ -1,5 +1,10 @@
-use super::super::{TargetBindingInputsV1, TargetBindingPlanV1, TargetBindingReadErrorV1 as E};
-use super::*;
+use super::definitions;
+use crate::semantic::target_binding_plan::generated_body::checks::adapters;
+use crate::semantic::target_binding_plan::generated_body::private_hash::private_hash_engine;
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{
+    TargetBindingInputsV1, TargetBindingPlanV1, TargetBindingReadErrorV1 as E,
+};
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{target_resource::*, target_types::*};
 use TargetResourceReadErrorV1 as R;
@@ -68,7 +73,7 @@ fn admit_set(
     if complete {
         definitions::complete(plan, inputs, admission.definitions, k)?;
     }
-    super::private_hash_engine::complete(admission, inputs, k)?;
+    private_hash_engine::complete(admission, inputs, k)?;
     let mut count = 0usize;
     for link in admission.links {
         k.unit()?;
@@ -205,7 +210,7 @@ fn entry_link(
     {
         return Err(R::SymbolMismatch.into());
     }
-    super::private_hash_engine::entry(link, actual, expected, admission, inputs, k)?;
+    private_hash_engine::entry(link, actual, expected, admission, inputs, k)?;
     if link.implementation.kind != GeneratedBodyDeclarationKindV1::Implementation {
         return Err(R::SymbolMismatch.into());
     }

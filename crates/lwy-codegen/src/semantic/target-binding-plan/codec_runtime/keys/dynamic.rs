@@ -2,7 +2,7 @@
 use super::*;
 use crate::semantic::{
     target_binding_plan::{semantic_inputs::SemanticInputs, *},
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::TargetResourceReadErrorV1 as R,
 };
 
 pub(super) fn check(

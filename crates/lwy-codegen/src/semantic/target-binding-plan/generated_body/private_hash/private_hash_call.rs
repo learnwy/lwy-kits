@@ -1,5 +1,5 @@
 //! Immutable typed statement evidence, separate from candidate/actual associations.
-use super::*;
+use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::{graph::*, request::ByteRange, target_types::*};
 
 /// One actual typed attachment statement, retained by the source producer.

@@ -1,9 +1,6 @@
 //! Lend genuine direct selections to the unchanged direct validator.
 use super::*;
-use crate::semantic::{
-    target_binding_plan::*,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
-};
+use crate::semantic::target_resource::TargetResourceReadErrorV1 as R;
 
 pub(in crate::semantic::target_binding_plan) fn with_direct<Rs>(
     body: &GeneratedBodyPreInputsV2<'_>,

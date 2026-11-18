@@ -2,32 +2,30 @@
 mod model;
 mod inputs;
 pub(in crate::semantic::target_binding_plan) mod owned;
-pub(in crate::semantic::target_binding_plan) mod compare;
-mod validate;
-pub(in crate::semantic::target_binding_plan) mod artifacts;
-mod definitions;
-mod adapters;
-pub(super) use adapters::prepared as validate_direct_adapter;
-mod references;
-mod hash_joins;
-mod private_hash_engine;
-mod private_hash_call;
-mod pre_inputs;
-mod original_codec_links;
-pub(in crate::semantic::target_binding_plan) mod original_codec_keys;
+pub(in crate::semantic::target_binding_plan) mod checks;
+pub(in crate::semantic::target_binding_plan) mod codec;
+pub(in crate::semantic::target_binding_plan) mod private_hash;
+pub(in crate::semantic::target_binding_plan) mod admission;
+
+// Verification modules whose full paths are shared outside generated_body.
+pub(in crate::semantic::target_binding_plan) use checks::{artifacts, compare};
+// The original codec key module path is used directly by the codec_runtime carrier.
+pub(in crate::semantic::target_binding_plan) use codec::original_codec_keys;
+
+pub use admission::pre_inputs::{GeneratedBodyFactoryRequirementV1, GeneratedBodyPreInputsV1};
+pub(super) use admission::pre_inputs::{factories as match_factories, validate as validate_pre};
+pub(super) use admission::validate::{admit, admit_direct_subset};
+pub(super) use checks::adapters::prepared as validate_direct_adapter;
+pub(super) use codec::original_codec_keys::family_key as original_codec_family_key;
+pub(super) use codec::original_codec_keys::keys as original_codec_keys;
+pub(super) use codec::original_codec_links::verify as verify_original_codec_links;
 pub use inputs::*;
 pub use model::*;
-pub(super) use original_codec_keys::family_key as original_codec_family_key;
-pub(super) use original_codec_keys::keys as original_codec_keys;
-pub(super) use original_codec_links::verify as verify_original_codec_links;
 pub use owned::{
     GeneratedBodyAdapterV1, GeneratedBodyEntryLinkV1, GeneratedBodyLinkV1,
     GeneratedBodyRepresentationV1, GeneratedPrivateHashConsumerV1, GeneratedPrivateHashEngineV1,
 };
-pub use pre_inputs::{GeneratedBodyFactoryRequirementV1, GeneratedBodyPreInputsV1};
-pub(super) use pre_inputs::{factories as match_factories, validate as validate_pre};
-pub use private_hash_call::GeneratedPrivateHashCallV1;
-pub(super) use validate::{admit, admit_direct_subset};
+pub use private_hash::private_hash_call::GeneratedPrivateHashCallV1;
 
 #[cfg(test)]
 mod tests;

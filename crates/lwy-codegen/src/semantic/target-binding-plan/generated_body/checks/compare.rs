@@ -1,5 +1,5 @@
-use super::super::TargetBindingReadErrorV1 as E;
-use super::*;
+use crate::semantic::target_binding_plan::TargetBindingReadErrorV1 as E;
+use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_resource::closed_wire::*;
 
 pub(in crate::semantic::target_binding_plan) fn entry(
@@ -20,7 +20,11 @@ pub(in crate::semantic::target_binding_plan) fn entry(
                 key: bk,
                 role: br,
             },
-        ) => ar == br && super::super::syntax::same(a, b, k)? && k.equal(ak, bk)?,
+        ) => {
+            ar == br
+                && crate::semantic::target_binding_plan::syntax::same(a, b, k)?
+                && k.equal(ak, bk)?
+        }
         (
             GeneratedBodyEntryV1::TypeOperation {
                 type_id: a,
@@ -36,7 +40,9 @@ pub(in crate::semantic::target_binding_plan) fn entry(
             a == b
                 && ar == br
                 && match (am, bm) {
-                    (Some(a), Some(b)) => super::super::syntax::same(a, b, k)?,
+                    (Some(a), Some(b)) => {
+                        crate::semantic::target_binding_plan::syntax::same(a, b, k)?
+                    }
                     (None, None) => true,
                     _ => false,
                 }
@@ -153,7 +159,7 @@ pub(in crate::semantic::target_binding_plan) fn path(
         return Ok(false);
     }
     for (a, b) in a.iter().zip(b) {
-        if !super::super::syntax::same(a, b, k)? {
+        if !crate::semantic::target_binding_plan::syntax::same(a, b, k)? {
             return Ok(false);
         }
     }
@@ -172,8 +178,8 @@ pub(in crate::semantic::target_binding_plan) fn declaration(
         && k.equal(&a.span, &b.span)?)
 }
 pub(in crate::semantic::target_binding_plan) fn control(
-    a: Option<&super::super::BindingControlPlanV1>,
-    b: Option<&super::super::BindingControlPlanV1>,
+    a: Option<&crate::semantic::target_binding_plan::BindingControlPlanV1>,
+    b: Option<&crate::semantic::target_binding_plan::BindingControlPlanV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<bool, E> {
     Ok(match (a, b) {

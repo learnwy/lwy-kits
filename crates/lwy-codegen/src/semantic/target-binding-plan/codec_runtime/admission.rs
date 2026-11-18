@@ -11,6 +11,11 @@ use crate::semantic::{
     target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
     target_types::TargetVisibilityV1,
 };
+mod direct;
+mod direct_admission;
+mod direct_inputs;
+pub(in crate::semantic::target_binding_plan) use direct::approved_direct;
+pub(in crate::semantic::target_binding_plan) use direct_inputs::with_direct;
 fn adapter(
     a: GeneratedBodyAdapterInputV2<'_>,
     b: GeneratedBodyAdapterInputV2<'_>,
@@ -69,7 +74,12 @@ pub(in crate::semantic::target_binding_plan) fn admit(
             return Err(R::SymbolMismatch.into());
         }
     }
-    super::complete::complete(plan, inputs, original.definitions, k)?;
+    crate::semantic::target_binding_plan::codec_runtime::keys::complete::complete(
+        plan,
+        inputs,
+        original.definitions,
+        k,
+    )?;
     let capability = original.profile.factory_link.ok_or(R::HelperMismatch)?;
     for expected in original.factories {
         let mut found = 0usize;
@@ -268,7 +278,7 @@ pub(in crate::semantic::target_binding_plan) fn admit(
             )?);
         }
     }
-    let direct = super::direct_admission::admit(plan, inputs, candidate, k)?;
+    let direct = direct_admission::admit(plan, inputs, candidate, k)?;
     Ok(GeneratedBodyProofV2 {
         direct,
         codecs,

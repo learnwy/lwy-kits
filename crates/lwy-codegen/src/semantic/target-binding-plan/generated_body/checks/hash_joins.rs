@@ -1,11 +1,13 @@
 //! Positional and required-definition joins to already admitted non-value support.
-use super::super::{TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs};
-use super::*;
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{
+    TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs,
+};
 use crate::semantic::{
     target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
     target_types::*,
 };
-pub(super) fn representation(
+pub(in crate::semantic::target_binding_plan) fn representation(
     representation: GeneratedBodyRepresentationInputV1<'_>,
     body: &GeneratedBodyPreInputsV1<'_>,
     inputs: &SemanticInputs<'_>,
@@ -64,7 +66,7 @@ pub(super) fn representation(
     }
     Ok(())
 }
-pub(super) fn required(
+pub(in crate::semantic::target_binding_plan) fn required(
     body: &GeneratedBodyPreInputsV1<'_>,
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,

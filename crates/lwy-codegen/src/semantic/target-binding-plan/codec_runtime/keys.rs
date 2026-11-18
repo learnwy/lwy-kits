@@ -11,6 +11,12 @@ use crate::semantic::{
     target_resource::{TargetRequestBindingV1, TargetResourceReadErrorV1 as R, closed_wire::*},
     target_types::ValueOperationRoleV1 as Role,
 };
+mod definitions;
+mod dynamic;
+mod source_native;
+pub(super) mod complete;
+pub(in crate::semantic::target_binding_plan) use definitions::codec_definitions;
+pub(in crate::semantic::target_binding_plan) use source_native::check as source_native_pair;
 
 fn adapter_v2(
     parts: &mut Frames,

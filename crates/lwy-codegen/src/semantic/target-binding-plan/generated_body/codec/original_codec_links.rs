@@ -1,7 +1,7 @@
 //! Rejoin finally admitted actual Codec links to the caller's independent requirements.
-use super::super::TargetBindingReadErrorV1 as E;
-use super::*;
 use crate::semantic::codec_plan::CodecRequest;
+use crate::semantic::target_binding_plan::TargetBindingReadErrorV1 as E;
+use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*};
 use crate::semantic::target_types::ValueOperationRoleV1;
 

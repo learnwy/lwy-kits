@@ -1,23 +1,27 @@
-use super::super::{TargetBindingInputsV1, TargetBindingReadErrorV1 as E};
-use super::*;
+use crate::semantic::target_binding_plan::generated_body::*;
+use crate::semantic::target_binding_plan::{TargetBindingInputsV1, TargetBindingReadErrorV1 as E};
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{target_resource::*, target_types::*};
 use TargetResourceReadErrorV1 as R;
 
-pub(super) fn selected(
+pub(in crate::semantic::target_binding_plan) fn selected(
     value: &TargetHelperBindingV1,
     contracts: &[crate::semantic::request::HelperContract],
-    inputs: &super::super::semantic_inputs::SemanticInputs<'_>,
+    inputs: &crate::semantic::target_binding_plan::semantic_inputs::SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     super::artifacts::revision(&value.contract, k)?;
-    let (_, contract) = super::super::closure::requirement(&value.requirement, contracts, k)?;
+    let (_, contract) = crate::semantic::target_binding_plan::closure::requirement(
+        &value.requirement,
+        contracts,
+        k,
+    )?;
     let symbol = k
         .find(&contract.symbols, &value.symbol_id, |s| &s.id)?
         .ok_or(R::HelperMismatch)?;
     if !k.contains(&value.requirement.symbols, &value.symbol_id)?
         || !k.equal(&symbol.signature, &value.declaration)?
-        || !super::super::syntax::same(
+        || !crate::semantic::target_binding_plan::syntax::same(
             &contract.public_entry,
             &value.target.package.public_entry,
             k,
@@ -44,7 +48,7 @@ pub(in crate::semantic::target_binding_plan) fn prepared(
     approved: &[GeneratedBodyAdapterInputV1<'_>],
     contracts: &[crate::semantic::request::HelperContract],
     representations: &[GeneratedBodyRepresentationInputV1<'_>],
-    inputs: &super::super::semantic_inputs::SemanticInputs<'_>,
+    inputs: &crate::semantic::target_binding_plan::semantic_inputs::SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let mut found = 0;
@@ -58,7 +62,7 @@ pub(in crate::semantic::target_binding_plan) fn prepared(
         return Err(R::HelperMismatch.into());
     }
     selected(value.binding, contracts, inputs, k)?;
-    use super::super::BindingReturnV1 as Return;
+    use crate::semantic::target_binding_plan::BindingReturnV1 as Return;
     let compatible = match value.signature {
         GeneratedBodySignatureV1::TypeOperation(s) => value.binding.convention == s.convention,
         GeneratedBodySignatureV1::Binding(s) => match &s.returns {
@@ -145,7 +149,7 @@ pub(in crate::semantic::target_binding_plan) fn prepared(
     Ok(())
 }
 
-pub(super) fn validate(
+pub(in crate::semantic::target_binding_plan) fn validate(
     value: GeneratedBodyAdapterInputV1<'_>,
     approved: &[GeneratedBodyAdapterInputV1<'_>],
     admission: &GeneratedBodyAdmissionV1<'_>,
@@ -157,7 +161,7 @@ pub(super) fn validate(
         approved,
         admission.contracts,
         admission.representations,
-        &super::super::semantic_inputs::SemanticInputs::from_final(inputs),
+        &crate::semantic::target_binding_plan::semantic_inputs::SemanticInputs::from_final(inputs),
         k,
     )
 }
