@@ -20,16 +20,16 @@
 #![deny(missing_docs)]
 
 pub mod semantic;
+mod swift;
 pub mod bundle;
 pub mod model;
 pub mod naming;
 pub mod parse;
-pub mod render_swift;
 pub mod render_ts;
-mod swift_union;
 mod union;
 
 pub use bundle::Bundle;
 pub use model::{Case, Constant, Decl, Field, Ty, Variant};
 pub use parse::ParseError;
-pub use render_swift::SwiftOptions;
+pub use swift::render_swift;
+pub use swift::render_swift::SwiftOptions;

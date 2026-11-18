@@ -206,7 +206,7 @@ pub fn render(options: &SwiftOptions<'_>, constants: &[Constant], decls: &[Decl]
                     );
                     out.push('\n');
                 }
-                crate::swift_union::render(&mut out, name, doc.as_deref(), tag, cases);
+                crate::swift::swift_union::render(&mut out, name, doc.as_deref(), tag, cases);
             }
         }
     }

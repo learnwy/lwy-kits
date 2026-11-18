@@ -65,7 +65,7 @@ pub(crate) fn render(out: &mut String, name: &str, doc: Option<&str>, tag: &str,
 #[cfg(test)]
 mod tests {
     use crate::model::{Case, Decl, Field, Ty};
-    use crate::render_swift::{SwiftOptions, render};
+    use crate::swift::render_swift::{SwiftOptions, render};
 
     #[test]
     fn renders_a_tagged_union_as_an_enum_over_case_structs() {
