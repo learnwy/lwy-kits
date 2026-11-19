@@ -30,7 +30,7 @@ fn restricted_graph_and_wire_operations_retain_the_original_meter_and_terminal()
                 assert!(k.equal(&graph.request().graph.semantics, &validation.semantics)?);
                 Ok::<_, E>(k.performed())
             },
-            super::super::source::mapped,
+            super::super::super::super::source::mapped,
         )
         .unwrap();
     let error = checked
@@ -45,7 +45,7 @@ fn restricted_graph_and_wire_operations_retain_the_original_meter_and_terminal()
                     probe.0.set(RenderControlStateV1::Invalidated);
                     k.unit()
                 },
-                super::super::source::mapped,
+                super::super::super::super::source::mapped,
             )
         })
         .unwrap_err();
@@ -81,13 +81,13 @@ fn ordinary_identity_pass_charges_even_non_nominal_graph_inspections() {
     let result = owner.with_wire(
         &request,
         |k| {
-            super::super::definitions::identities(
+            super::super::super::super::definitions::identities(
                 &request.graph.nodes,
-                super::super::definitions::IdentityDomain::OriginalGraph,
+                super::super::super::super::definitions::IdentityDomain::OriginalGraph,
                 k,
             )
         },
-        super::super::source::mapped,
+        super::super::super::super::source::mapped,
     );
     assert_eq!(code(result), RenderRejectCode::Limit);
     assert_eq!(owner.performed(), ceiling);
@@ -162,7 +162,7 @@ fn ordinary_lease_retains_spent_work_and_cannot_raise_a_lowered_ceiling() {
             }
             Ok::<_, E>(())
         },
-        super::super::source::mapped,
+        super::super::super::super::source::mapped,
     );
     assert_eq!(code(result), RenderRejectCode::Limit);
     assert_eq!(visits.get(), 64);
@@ -212,7 +212,7 @@ fn original_final_poll_and_first_terminal_survive_both_callback_results() {
                             probe.0.set(stop);
                             if reject { Err(E::GraphInvalid) } else { Ok(()) }
                         },
-                        super::super::source::mapped,
+                        super::super::super::super::source::mapped,
                     )
                     .unwrap_err();
                 let expected = if stop == RenderControlStateV1::Cancelled {

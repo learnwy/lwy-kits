@@ -5,21 +5,21 @@ thread_local! {
     static RESERVED: Cell<usize> = const { Cell::new(0) };
     static ADOPTED: Cell<usize> = const { Cell::new(0) };
 }
-pub(super) fn reset() {
+pub(in crate::semantic::target_resource) fn reset() {
     ATTEMPT.with(|value| value.set(None));
     RESERVED.with(|value| value.set(0));
     ADOPTED.with(|value| value.set(0));
 }
-pub(super) fn attempting(performed: u64, capacity: usize) {
+pub(in crate::semantic::target_resource) fn attempting(performed: u64, capacity: usize) {
     ATTEMPT.with(|value| value.set(Some((performed, capacity))));
 }
-pub(super) fn reserved() {
+pub(in crate::semantic::target_resource) fn reserved() {
     RESERVED.with(|value| value.set(value.get() + 1));
 }
-pub(super) fn adopted() {
+pub(in crate::semantic::target_resource) fn adopted() {
     ADOPTED.with(|value| value.set(value.get() + 1));
 }
-pub(super) fn counts() -> (Option<(u64, usize)>, usize, usize) {
+pub(in crate::semantic::target_resource) fn counts() -> (Option<(u64, usize)>, usize, usize) {
     (
         ATTEMPT.with(Cell::get),
         RESERVED.with(Cell::get),

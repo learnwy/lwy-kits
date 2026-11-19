@@ -1,5 +1,6 @@
 //! Ordinary preparation uses the supplied graph, helpers and original meter only.
-use super::{preparation_test_support::*, *};
+use super::super::preparation_test_support::*;
+use super::super::super::*;
 use crate::semantic::codec_plan::{CodecIdentity, CodecRequest};
 use crate::semantic::{graph::*, render_control::*, request::*, target_types::*, validate::*};
 use TargetResourceReadErrorV1 as E;
@@ -81,7 +82,7 @@ fn ordinary_graph_helpers_opaque_and_layouts_traverse_without_a_request_binding(
                 ));
                 Ok::<_, E>(node)
             },
-            super::source::mapped,
+            super::super::super::source::mapped,
         )
         .unwrap();
     checked.with_work(|owner| owner.unit()).unwrap();
@@ -302,7 +303,7 @@ fn structural_signature_metadata_does_not_weaken_bound_external_body_checks() {
                 )?);
                 Ok::<_, E>(())
             },
-            super::source::mapped,
+            super::super::super::source::mapped,
         )
         .unwrap();
     drop(checked);

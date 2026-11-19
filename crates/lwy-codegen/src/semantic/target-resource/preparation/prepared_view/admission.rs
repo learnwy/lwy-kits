@@ -1,7 +1,7 @@
 //! Admit the original pre-emission view before returning its checked owner.
 use super::*;
 
-pub(super) fn prepare(
+pub(in crate::semantic::target_resource) fn prepare(
     request: &TypeEmissionRequest,
     options: &TargetTypeAssemblyOptionsV1<'_>,
     validation: &RenderValidationContext,
@@ -10,8 +10,8 @@ pub(super) fn prepare(
 ) -> Result<PreparedTargetTypeViewV1, (&'static str, E)> {
     let mut stage = "preparation.request";
     let result: Result<PreparedTargetTypeViewV1, E> = (|| {
-        super::super::provenance::range_request_bounds(request, k)?;
-        super::super::provenance::request(request, k)?;
+        super::super::super::provenance::range_request_bounds(request, k)?;
+        super::super::super::provenance::request(request, k)?;
         stage = "preparation.binding";
         if !k.equal(&request.graph.semantics, &validation.semantics)?
             || !k.equal(&options.binding.semantics, &request.graph.semantics)?
@@ -23,7 +23,7 @@ pub(super) fn prepare(
             return Err(E::RequestMismatch);
         }
         stage = "preparation.internal-hasher";
-        let admitted = super::super::internal_hasher::admit(
+        let admitted = super::super::super::internal_hasher::admit(
             request,
             &options.resource_inputs.declarations,
             options.binding,
@@ -40,7 +40,7 @@ pub(super) fn prepare(
             } = body
             {
                 for support in &options.resource_inputs.support_types {
-                    super::super::internal_hasher::reject_symbols(support, declaration, k)?;
+                    super::super::super::internal_hasher::reject_symbols(support, declaration, k)?;
                 }
             }
         }
@@ -70,7 +70,7 @@ pub(super) fn prepare(
             request: None,
             closure: None,
             layouts: Vec::new(),
-            references: super::super::key_index::KeyIndex::empty(),
+            references: super::super::super::key_index::KeyIndex::empty(),
             identity,
             cleanup: Cleanup::new(capacity)?,
         };
@@ -94,7 +94,7 @@ pub(super) fn prepare(
             }
         }
         stage = "preparation.definition-closure";
-        result.closure = Some(super::super::build::build_admitted(
+        result.closure = Some(super::super::super::build::build_admitted(
             request,
             None,
             options.resource_inputs,
@@ -105,8 +105,8 @@ pub(super) fn prepare(
         super::super::preparation_observer::adopted();
         let closure = result.closure.as_ref().ok_or(E::Encoding)?;
         stage = "preparation.definitions";
-        super::super::definitions::validate_core(
-            &super::super::definitions::DefinitionInputs {
+        super::super::super::definitions::validate_core(
+            &super::super::super::definitions::DefinitionInputs {
                 request,
                 declarations: &closure.declarations,
                 definitions: &closure.definitions,

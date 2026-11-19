@@ -1,5 +1,5 @@
 //! Request/support preparation without any emitted API, artifact or fake reader.
-use super::{
+use super::super::{
     kernel::Kernel,
     wire::{Cleanup, Wire},
     *,
@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 mod projection;
 pub use projection::PreparedTargetProjectionV1;
-pub(super) use projection::ProjectionMetadataOrigin;
+pub(in crate::semantic::target_resource) use projection::ProjectionMetadataOrigin;
 pub(in crate::semantic) use projection::{
     AdmittedProjectionSource, PreparedProjectionParts, PreparedProjectionSource,
 };
@@ -20,7 +20,7 @@ pub struct PreparedTargetTypeViewV1 {
     request: Option<TypeEmissionRequest>,
     closure: Option<TargetDefinitionClosureV1>,
     layouts: Vec<FrameLayoutV1>,
-    references: super::key_index::KeyIndex<DefinitionIdV1>,
+    references: super::super::key_index::KeyIndex<DefinitionIdV1>,
     identity: WorkIdentity,
     cleanup: Cleanup,
 }
@@ -42,7 +42,7 @@ impl PreparedTargetTypeViewV1 {
         &'s self,
         owner: &mut SourceTargetWorkV1<'_, '_>,
         run: impl FnOnce(
-            super::checked_graph::CheckedTargetGraphV1<'s>,
+            super::super::checked_graph::CheckedTargetGraphV1<'s>,
             &mut Kernel<'_, '_>,
         ) -> Result<T, X>,
         rejected: impl FnOnce(X) -> RenderRejected,
@@ -51,7 +51,7 @@ impl PreparedTargetTypeViewV1 {
             owner,
             |request, _, layouts, k| {
                 run(
-                    super::checked_graph::CheckedTargetGraphV1::new(request, layouts),
+                    super::super::checked_graph::CheckedTargetGraphV1::new(request, layouts),
                     k,
                 )
             },
@@ -111,7 +111,7 @@ impl PreparedTargetTypeViewV1 {
                     .get(id.0 as usize)
                     .ok_or(E::MissingReference)
             },
-            super::source::mapped,
+            super::super::source::mapped,
         )
     }
     /// Borrow a checked declaration and its real binders or signature.
@@ -125,13 +125,13 @@ impl PreparedTargetTypeViewV1 {
         owner.with_wire(
             request,
             |k| {
-                super::declarations::find(
+                super::super::declarations::find(
                     &self.closure.as_ref().ok_or(E::Encoding)?.declarations,
                     symbol,
                     k,
                 )
             },
-            super::source::mapped,
+            super::super::source::mapped,
         )
     }
     /// Borrow a checked dense definition without replacing its original TypeId.
@@ -153,7 +153,7 @@ impl PreparedTargetTypeViewV1 {
                     .get(id.0 as usize)
                     .ok_or(E::MissingReference)
             },
-            super::source::mapped,
+            super::super::source::mapped,
         )
     }
 }
@@ -164,7 +164,7 @@ pub struct PreparedTargetTypeInputsV1<'a> {
     options: TargetTypeAssemblyOptionsV1<'a>,
     validation: &'a RenderValidationContext,
     view: PreparedTargetTypeViewV1,
-    pub(super) projection_metadata: Option<ProjectionMetadataOrigin>,
+    pub(in crate::semantic::target_resource) projection_metadata: Option<ProjectionMetadataOrigin>,
 }
 impl<'a> PreparedTargetTypeInputsV1<'a> {
     /// Check and retain the exact immutable request, structural options and validation.
@@ -209,12 +209,12 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
             || !std::ptr::eq(self.validation, validation)
             || !same_hasher
         {
-            return owner.reject(super::source::mapped(E::RequestMismatch));
+            return owner.reject(super::super::source::mapped(E::RequestMismatch));
         }
         Ok(())
     }
 
-    pub(super) fn check_work(
+    pub(in crate::semantic::target_resource) fn check_work(
         &self,
         owner: &mut SourceTargetWorkV1<'_, '_>,
     ) -> Result<(), SourceTypeRenderErrorV1> {
@@ -237,7 +237,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
             self.request,
             |k| {
                 let closure = self.view.closure.as_ref().ok_or(E::Encoding)?;
-                super::build::validate_api_closure(
+                super::super::build::validate_api_closure(
                     api,
                     self.options.resource_inputs,
                     &closure.definitions,
@@ -247,7 +247,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
                 )?;
                 Ok(closure)
             },
-            super::source::mapped,
+            super::super::source::mapped,
         )
     }
 
@@ -261,7 +261,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
         self.check_work(owner)?;
         super::prepared_assembly::prepare_types(
             self.request,
-            super::assembly_candidate::AssemblyCandidate::Borrowed(types),
+            super::super::assembly_candidate::AssemblyCandidate::Borrowed(types),
             projection,
             &self.options,
             self.validation,
@@ -284,7 +284,7 @@ pub(in crate::semantic) fn prepare_target_type_view_with_work_v1(
     owner.with_wire(
         request,
         |k| prepare(request, options, validation, identity, k),
-        |(stage, error)| super::source::mapped_at(error, stage),
+        |(stage, error)| super::super::source::mapped_at(error, stage),
     )
 }
 mod admission;

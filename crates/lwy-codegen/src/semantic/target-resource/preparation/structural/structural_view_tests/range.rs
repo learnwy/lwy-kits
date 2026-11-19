@@ -179,7 +179,7 @@ fn genuine_structural_range_imports_once_and_traverses_the_original_attachment()
                 assert!(matches!(node.shape, TypeShape::Range(TypeId(2))));
                 Ok::<_, E>(())
             },
-            super::super::source::mapped,
+            super::super::super::super::source::mapped,
         )
         .unwrap();
     let spent = checked

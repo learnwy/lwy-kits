@@ -1,5 +1,5 @@
 //! Fresh or retained structural admission of distinct emitted outputs.
-use super::super::{assembly::RetainedAssembly, assembly_candidate::AssemblyCandidate};
+use super::super::super::{assembly::RetainedAssembly, assembly_candidate::AssemblyCandidate};
 use super::*;
 
 pub(in crate::semantic::target_resource) enum AssemblyChecks<'a> {
@@ -76,13 +76,13 @@ pub(in crate::semantic::target_resource) fn prepare_types(
                         .map_err(|_| E::Limit)?;
                     for index in 0..original.codecs.len() {
                         k.unit()?;
-                        plans.push(super::super::plan_codec_projection_with_kernel_v1(
+                        plans.push(super::super::super::plan_codec_projection_with_kernel_v1(
                             original, bindings, index, k,
                         )?);
                     }
                     Ok::<_, E>(plans)
                 },
-                |error| super::super::source::mapped_at(error, "assembly.codec-projection"),
+                |error| super::super::super::source::mapped_at(error, "assembly.codec-projection"),
             )?
         }
     };
@@ -92,20 +92,20 @@ pub(in crate::semantic::target_resource) fn prepare_types(
     owner.with_wire(
         request,
         |k| {
-            super::super::work::with_resource_limits(k, |k| {
+            super::super::super::work::with_resource_limits(k, |k| {
                 let assembly = if matches!(checks, AssemblyChecks::Admitted(_)) {
-                    super::super::assembly::prepare_output(
+                    super::super::super::assembly::prepare_output(
                         request, candidate, projection, options, codec, k,
                     )
                 } else {
-                    super::super::assembly::prepare_with_codec(
+                    super::super::super::assembly::prepare_with_codec(
                         request,
                         candidate,
                         projection,
                         options,
-                        super::super::assembly::ProjectionAdmission {
+                        super::super::super::assembly::ProjectionAdmission {
                             validation,
-                            attachment: super::super::assembly::AssemblyRange {
+                            attachment: super::super::super::assembly::AssemblyRange {
                                 inputs: range,
                                 source_binding,
                             },

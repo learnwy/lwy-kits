@@ -87,7 +87,7 @@ fn same_and_moved_owner_lend_checked_metadata_without_borrowing_the_work_lifetim
                 assert!(std::ptr::eq(k.work, original_work));
                 inspect(r, c, l, k)
             },
-            super::super::source::mapped,
+            super::super::super::source::mapped,
         )
         .unwrap();
     assert!(owner.performed() > before);
@@ -102,7 +102,7 @@ fn same_and_moved_owner_lend_checked_metadata_without_borrowing_the_work_lifetim
                 assert!(std::ptr::eq(k.work, moved_work));
                 inspect(r, c, l, k)
             },
-            super::super::source::mapped,
+            super::super::super::source::mapped,
         )
         .unwrap();
     assert!(moved.performed() > before);
@@ -134,7 +134,7 @@ fn fresh_and_independently_bound_mixed_owners_never_observe_metadata() {
                         observed.set(true);
                         Ok::<_, E>(())
                     },
-                    super::super::source::mapped,
+                    super::super::super::source::mapped,
                 )
                 .unwrap_err();
             assert!(matches!(
@@ -147,7 +147,7 @@ fn fresh_and_independently_bound_mixed_owners_never_observe_metadata() {
             assert!(!observed.get());
         }
     }
-    view.with_checked_metadata(&mut owner, inspect, super::super::source::mapped)
+    view.with_checked_metadata(&mut owner, inspect, super::super::super::source::mapped)
         .unwrap();
 }
 
@@ -182,7 +182,7 @@ fn pending_and_latched_terminal_block_callback_observation() {
                     observed.set(true);
                     Ok::<_, E>(())
                 },
-                super::super::source::mapped,
+                super::super::super::source::mapped,
             )
         };
         assert_eq!(attempt(&mut owner).unwrap_err(), terminal(stop));
@@ -221,7 +221,7 @@ fn final_poll_and_pending_rejection_preserve_callback_stop() {
                         probe.0.set(stop);
                         if reject { Err(E::GraphInvalid) } else { Ok(()) }
                     },
-                    super::super::source::mapped,
+                    super::super::super::source::mapped,
                 )
                 .unwrap_err();
             assert_eq!(error, terminal(stop));
@@ -254,7 +254,7 @@ fn in_callback_first_terminal_survives_resource_error_mapping() {
                 probe.0.set(RenderControlStateV1::Invalidated);
                 k.unit()
             },
-            super::super::source::mapped,
+            super::super::super::source::mapped,
         )
         .unwrap_err();
     assert_eq!(error, SourceTypeRenderErrorV1::Cancelled);
@@ -289,7 +289,7 @@ fn callback_cannot_reset_cumulative_work_or_raise_a_tightened_ceiling() {
                 }
                 Ok::<_, E>(())
             },
-            super::super::source::mapped,
+            super::super::super::source::mapped,
         )
         .unwrap_err();
     assert!(matches!(
@@ -310,7 +310,7 @@ fn callback_cannot_reset_cumulative_work_or_raise_a_tightened_ceiling() {
                 observed.set(true);
                 Ok::<_, E>(())
             },
-            super::super::source::mapped
+            super::super::super::source::mapped
         )
         .is_err()
     );

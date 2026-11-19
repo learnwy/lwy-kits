@@ -122,7 +122,7 @@ impl PreparedTargetTypeInputsV1<'_> {
                 let projection = self.copy_projection_metadata(parts, k)?;
                 Ok((projection, ProjectionMetadataOrigin(Rc::new(()))))
             },
-            super::super::source::mapped,
+            super::super::super::source::mapped,
         )?;
         self.projection_metadata = Some(metadata.clone());
         Ok(PreparedTargetProjectionV1 {

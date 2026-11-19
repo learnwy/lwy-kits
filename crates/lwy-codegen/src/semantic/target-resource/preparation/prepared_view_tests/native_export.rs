@@ -179,9 +179,9 @@ fn final_reader_keeps_native_callable_body_rejection_as_an_independent_control()
     // Keep canonical Wire encoding/integrity valid so rejection reaches the role law.
     let mut work = RenderWorkV1::new(control, request.limits.steps).unwrap();
     let mut decoded =
-        super::super::admit::decode(&artifact.bytes, request.limits.clone(), &mut work).unwrap();
+        super::super::super::admit::decode(&artifact.bytes, request.limits.clone(), &mut work).unwrap();
     decoded.data.as_mut().unwrap().declarations[0].body = DeclarationBodyV1::IdentityOnly;
-    let bad = super::super::wire_write::encode(
+    let bad = super::super::super::wire_write::encode(
         decoded.data.as_ref().unwrap(),
         request.limits.artifact_bytes,
         &mut work,

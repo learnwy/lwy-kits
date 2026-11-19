@@ -1,5 +1,5 @@
 //! Ordinary structural preparation borrows the original owner instead of a bound identity.
-use super::{checked_graph::CheckedTargetGraphV1, closed_wire::Kernel, *};
+use super::super::super::{checked_graph::CheckedTargetGraphV1, closed_wire::Kernel, *};
 use crate::semantic::{render_control::*, request::*, target_types::*, validate::*};
 
 /// Call-local checked graph lease; no request/support copy or source capability is made.
@@ -62,7 +62,7 @@ pub(in crate::semantic) fn prepare_structural_target_type_view_with_work_v1<'i, 
     if range.as_ref().is_some_and(|range| {
         !std::ptr::eq(range.request, request) || !std::ptr::eq(range.validation, validation)
     }) {
-        return owner.reject(super::source::mapped(
+        return owner.reject(super::super::super::source::mapped(
             TargetResourceReadErrorV1::RequestMismatch,
         ));
     }

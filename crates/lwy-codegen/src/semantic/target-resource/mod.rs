@@ -50,43 +50,26 @@ pub use resolver::*;
 pub use source::*;
 pub use work::*;
 
-mod preparation_checks;
-mod prepared_assembly;
-mod prepared_view;
-mod projection_admission;
-pub use prepared_assembly::*;
-pub(in crate::semantic) use prepared_view::prepare_target_type_view_with_work_v1;
-pub(in crate::semantic) use prepared_view::{
+mod preparation;
+pub use preparation::prepared_assembly::*;
+pub(in crate::semantic) use preparation::prepared_view::prepare_target_type_view_with_work_v1;
+pub(in crate::semantic) use preparation::prepared_view::{
     AdmittedProjectionSource, PreparedProjectionParts, PreparedProjectionSource,
 };
-pub use prepared_view::{
+pub use preparation::prepared_view::{
     PreparedTargetProjectionV1, PreparedTargetTypeInputsV1, PreparedTargetTypeViewV1,
 };
-pub use projection_admission::AdmittedTargetProjectionV1;
+pub use preparation::projection_admission::AdmittedTargetProjectionV1;
 
 #[cfg(test)]
-mod preparation_test_support;
-#[cfg(test)]
-mod prepared_view_tests;
+pub(in crate::semantic::target_resource) use preparation::preparation_test_support;
 
 pub(in crate::semantic) use work::WorkIdentity;
 
-#[cfg(test)]
-mod preparation_observer;
-
-#[cfg(test)]
-mod preparation_scan_observer;
-
-mod structural_checks;
-mod structural_view;
-#[cfg(test)]
-mod structural_work;
 pub(in crate::semantic) use graph::checked_graph::CheckedTargetGraphV1;
 #[cfg(test)]
-pub(in crate::semantic) use structural_view::PreparedStructuralTargetTypeViewV1;
-pub(in crate::semantic) use structural_view::prepare_structural_target_type_view_with_work_v1;
+pub(in crate::semantic) use preparation::structural::structural_view::PreparedStructuralTargetTypeViewV1;
+pub(in crate::semantic)
+    use preparation::structural::structural_view::prepare_structural_target_type_view_with_work_v1;
 #[cfg(test)]
-pub(in crate::semantic) use structural_work::StructuralTargetWorkV1;
-
-#[cfg(test)]
-mod structural_view_tests;
+pub(in crate::semantic) use preparation::structural::structural_work::StructuralTargetWorkV1;

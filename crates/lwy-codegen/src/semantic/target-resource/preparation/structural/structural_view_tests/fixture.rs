@@ -1,5 +1,5 @@
 use super::*;
-pub(super) fn ordinary() -> (
+pub(in crate::semantic::target_resource) fn ordinary() -> (
     TypeEmissionRequest,
     TargetRenderOptionsV1,
     RenderValidationContext,

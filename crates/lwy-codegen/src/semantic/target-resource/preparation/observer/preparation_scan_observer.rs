@@ -2,21 +2,21 @@
 use crate::semantic::graph::TypeId;
 use std::cell::Cell;
 #[derive(Clone, Copy, Debug, Default)]
-pub(super) struct Scan {
-    pub(super) active: bool,
-    pub(super) start: u64,
-    pub(super) last_work: u64,
-    pub(super) visits: usize,
-    pub(super) first: Option<TypeId>,
-    pub(super) last: Option<TypeId>,
-    pub(super) id_sum: u64,
-    pub(super) uncharged: usize,
-    pub(super) polls: usize,
-    pub(super) since_poll: usize,
-    pub(super) max_gap: usize,
+pub(in crate::semantic::target_resource) struct Scan {
+    pub(in crate::semantic::target_resource) active: bool,
+    pub(in crate::semantic::target_resource) start: u64,
+    pub(in crate::semantic::target_resource) last_work: u64,
+    pub(in crate::semantic::target_resource) visits: usize,
+    pub(in crate::semantic::target_resource) first: Option<TypeId>,
+    pub(in crate::semantic::target_resource) last: Option<TypeId>,
+    pub(in crate::semantic::target_resource) id_sum: u64,
+    pub(in crate::semantic::target_resource) uncharged: usize,
+    pub(in crate::semantic::target_resource) polls: usize,
+    pub(in crate::semantic::target_resource) since_poll: usize,
+    pub(in crate::semantic::target_resource) max_gap: usize,
 }
 thread_local! { static SCAN: Cell<Scan> = Cell::new(Scan::default()); }
-pub(super) struct Inspection;
+pub(in crate::semantic::target_resource) struct Inspection;
 impl Drop for Inspection {
     fn drop(&mut self) {
         SCAN.with(|state| {
@@ -27,7 +27,7 @@ impl Drop for Inspection {
         });
     }
 }
-pub(super) fn begin(performed: u64) -> Inspection {
+pub(in crate::semantic::target_resource) fn begin(performed: u64) -> Inspection {
     SCAN.with(|state| {
         state.set(Scan {
             active: true,
@@ -38,7 +38,7 @@ pub(super) fn begin(performed: u64) -> Inspection {
     });
     Inspection
 }
-pub(super) fn visit(id: TypeId, performed: u64) {
+pub(in crate::semantic::target_resource) fn visit(id: TypeId, performed: u64) {
     SCAN.with(|state| {
         let mut scan = state.get();
         assert!(scan.active);
@@ -57,7 +57,7 @@ pub(super) fn visit(id: TypeId, performed: u64) {
     });
 }
 // Only the actual test probe calls this. No observer creates a Work poll/unit.
-pub(super) fn poll() -> Scan {
+pub(in crate::semantic::target_resource) fn poll() -> Scan {
     SCAN.with(|state| {
         let mut scan = state.get();
         if scan.active {
@@ -69,6 +69,6 @@ pub(super) fn poll() -> Scan {
         scan
     })
 }
-pub(super) fn snapshot() -> Scan {
+pub(in crate::semantic::target_resource) fn snapshot() -> Scan {
     SCAN.with(Cell::get)
 }

@@ -2,9 +2,8 @@
 use super::{
     prepared_assembly::{AssemblyChecks, prepare_types},
     prepared_view::ProjectionMetadataOrigin,
-    work::RangeAttachment,
-    *,
 };
+use super::super::{work::RangeAttachment, *};
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1, request::TypeEmissionRequest,
     target_types::TargetTypesV1, validate::RenderValidationContext,
@@ -18,7 +17,7 @@ pub struct AdmittedTargetProjectionV1<'a> {
     metadata: Option<ProjectionMetadataOrigin>,
 }
 impl AdmittedTargetProjectionV1<'_> {
-    pub(super) fn check(
+    pub(in crate::semantic::target_resource) fn check(
         &self,
         request: &TypeEmissionRequest,
         projection: &TargetResourceProjectionV1,
@@ -30,18 +29,18 @@ impl AdmittedTargetProjectionV1<'_> {
             .check_inputs(request, options, validation, owner)?;
         if !std::ptr::eq(self.projection, projection) || !self.range.same(&owner.range_attachment())
         {
-            return owner.reject(super::source::mapped(
+            return owner.reject(super::super::source::mapped(
                 TargetResourceReadErrorV1::RequestMismatch,
             ));
         }
         Ok(())
     }
 
-    pub(super) fn view(&self) -> &PreparedTargetTypeViewV1 {
+    pub(in crate::semantic::target_resource) fn view(&self) -> &PreparedTargetTypeViewV1 {
         self.inputs.view()
     }
 
-    pub(super) fn metadata_origin(&self) -> Option<&ProjectionMetadataOrigin> {
+    pub(in crate::semantic::target_resource) fn metadata_origin(&self) -> Option<&ProjectionMetadataOrigin> {
         self.metadata.as_ref()
     }
 
@@ -56,7 +55,7 @@ impl AdmittedTargetProjectionV1<'_> {
     ) -> Result<PreparedTargetTypesV1, SourceTypeRenderErrorV1> {
         prepare_types(
             owner.request(),
-            super::assembly_candidate::AssemblyCandidate::Borrowed(types),
+            super::super::assembly_candidate::AssemblyCandidate::Borrowed(types),
             projection,
             options,
             validation,
@@ -77,7 +76,7 @@ impl AdmittedTargetProjectionV1<'_> {
         let mut candidate = Some(candidate);
         prepare_types(
             owner.request(),
-            super::assembly_candidate::AssemblyCandidate::Owned(&mut candidate),
+            super::super::assembly_candidate::AssemblyCandidate::Owned(&mut candidate),
             projection,
             options,
             validation,
@@ -103,7 +102,7 @@ impl PreparedTargetTypeInputsV1<'_> {
             .as_ref()
             .is_some_and(|origin| origin.same(projection.metadata()))
         {
-            return owner.reject(super::source::mapped(
+            return owner.reject(super::super::source::mapped(
                 TargetResourceReadErrorV1::RequestMismatch,
             ));
         }

@@ -29,7 +29,7 @@ pub fn prepare_target_types_codec_with_work_v2(
 ) -> Result<PreparedTargetTypesV1, SourceTypeRenderErrorV1> {
     prepare_types(
         request,
-        super::super::assembly_candidate::AssemblyCandidate::Borrowed(types),
+        super::super::super::assembly_candidate::AssemblyCandidate::Borrowed(types),
         projection,
         options,
         validation,

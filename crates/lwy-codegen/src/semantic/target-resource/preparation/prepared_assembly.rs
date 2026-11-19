@@ -2,13 +2,13 @@
 mod codec;
 mod frame_layout;
 mod prepare;
-use super::{wire::Cleanup, *};
+use super::super::{wire::Cleanup, *};
 use crate::semantic::symbol::RenderedTypes;
 use crate::semantic::{render_control::*, request::*, target_types::*, validate::*};
 use TargetResourceReadErrorV1 as E;
 pub use codec::prepare_target_types_codec_with_work_v2;
 pub use prepare::prepare_target_types_with_work_v1;
-pub(super) use prepare::{AssemblyChecks, prepare_types};
+pub(in crate::semantic::target_resource) use prepare::{AssemblyChecks, prepare_types};
 /// Shared structural assembly inputs, independent of any source control wrapper.
 pub struct TargetTypeAssemblyOptionsV1<'a> {
     /// Exact package, helper and frame options.
@@ -24,7 +24,7 @@ pub struct TargetTypeAssemblyOptionsV1<'a> {
 pub struct PreparedTargetTypesV1 {
     artifacts: TypeOutputStorage,
     resource: ResolvedTargetTypeResourceV1,
-    codec_runtime: Option<super::codec_runtime::CodecPayload>,
+    codec_runtime: Option<super::super::codec_runtime::CodecPayload>,
     expected_codecs: Vec<CodecProjectionV1>,
     resource_artifact: ArtifactRefV1,
     identity: WorkIdentity,
@@ -66,7 +66,7 @@ impl PreparedTargetTypesV1 {
     ) -> Result<Vec<u8>, SourceTypeRenderErrorV1> {
         let projection = self.codec_projection_with_work(request_index, owner)?;
         let request = owner.request();
-        owner.with_wire(request, |k| k.key(projection), super::source::mapped)
+        owner.with_wire(request, |k| k.key(projection), super::super::source::mapped)
     }
     /// Check original identity before exposing any provisional data.
     pub fn read_with_work<'s>(
@@ -86,7 +86,7 @@ impl PreparedTargetTypesV1 {
 
     pub(in crate::semantic) fn share_output(
         &self,
-        k: &mut super::kernel::Kernel<'_, '_>,
+        k: &mut super::super::kernel::Kernel<'_, '_>,
     ) -> Result<Option<SharedTypeOutput>, E> {
         self.artifacts.share(k)
     }
@@ -183,7 +183,7 @@ impl PreparedTargetTypesV1 {
                 }
                 Ok(projection)
             },
-            super::source::mapped,
+            super::super::source::mapped,
         )
     }
 
@@ -260,7 +260,7 @@ impl PreparedTargetTypesV1 {
                 };
                 Ok([value, encode, decode, to_json, from_json, schema, identity])
             },
-            super::source::mapped,
+            super::super::source::mapped,
         )
     }
 
@@ -327,7 +327,7 @@ impl PreparedTargetTypesV1 {
                 }
                 found.ok_or(E::MissingReference)
             },
-            super::source::mapped,
+            super::super::source::mapped,
         )
     }
 }
