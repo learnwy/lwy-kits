@@ -1,5 +1,5 @@
 //! Reconstructed output facts must retain callbacks and real native associations.
-use super::super::test_support::*;
+use super::super::super::test_support::*;
 use super::*;
 use crate::semantic::render_control::*;
 fn target() -> ControlTypeTargetV1 {
@@ -27,7 +27,7 @@ fn callback<'a>(
 }
 #[test]
 fn actual_control_preserves_callback_ownership_and_native_protocol_identity() {
-    let mut request = super::super::text::tests::request();
+    let mut request = super::super::super::text::tests::request();
     request.limits.steps = 5_000_000;
     request.limits.artifact_bytes = 100_000;
     let probe = Continue;
@@ -121,7 +121,7 @@ fn actual_control_preserves_callback_ownership_and_native_protocol_identity() {
 }
 #[test]
 fn divergent_emitted_callback_return_is_rejected_before_record_publication() {
-    let mut request = super::super::text::tests::request();
+    let mut request = super::super::super::text::tests::request();
     request.limits.steps = 5_000_000;
     request.limits.artifact_bytes = 100_000;
     let probe = Continue;

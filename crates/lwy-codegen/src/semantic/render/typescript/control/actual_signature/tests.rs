@@ -1,10 +1,10 @@
-use super::super::test_support::*;
+use super::super::super::test_support::*;
 use super::*;
 use crate::semantic::{graph::*, render_control::*, target_binding_plan::BindingRoleKindV1};
 
 #[test]
 fn actual_signature_owns_its_recursive_references_after_source_ir_is_disposed() {
-    let mut request = super::super::text::tests::request();
+    let mut request = super::super::super::text::tests::request();
     request.limits.steps = 1_000_000;
     let probe = Continue;
     let control = SourceRenderControlV1 {

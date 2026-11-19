@@ -7,9 +7,9 @@ use crate::semantic::{
     target_types::*,
     validate::*,
 };
-pub(super) use planned::materialize_plan;
+pub(in crate::semantic::render::typescript) use planned::materialize_plan;
 
-pub(super) struct ActualSignature {
+pub(in crate::semantic::render::typescript) struct ActualSignature {
     value: Option<ConcreteTargetSignatureV1>,
     parameters: Vec<TargetParameterV1>,
     returns: Option<TargetTypeRefV1>,
@@ -25,7 +25,7 @@ impl Drop for ActualSignature {
 }
 
 impl ActualSignature {
-    pub(super) fn read(&self) -> &ConcreteTargetSignatureV1 {
+    pub(in crate::semantic::render::typescript) fn read(&self) -> &ConcreteTargetSignatureV1 {
         self.value
             .as_ref()
             .expect("completed actual signature materialization")
@@ -44,7 +44,7 @@ fn rejected(error: E) -> RenderRejected {
     }
 }
 
-pub(super) fn materialize(
+pub(in crate::semantic::render::typescript) fn materialize(
     ir: &RoleIr<'_>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<ActualSignature, SourceTypeRenderErrorV1> {

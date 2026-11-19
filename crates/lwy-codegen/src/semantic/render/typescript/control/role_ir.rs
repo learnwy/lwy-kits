@@ -8,7 +8,7 @@ use crate::semantic::{
 };
 
 /// Flat borrowed ABI operands; no recursive owned DTO is adopted by this IR.
-pub(super) enum ParameterIr<'a> {
+pub(in crate::semantic::render::typescript) enum ParameterIr<'a> {
     Source(&'a TargetParameterV1),
     HelperFrame,
     CallbackReturn,
@@ -20,7 +20,7 @@ pub(super) enum ParameterIr<'a> {
         ownership: ReturnOwnership,
     },
 }
-pub(super) enum ReturnIr<'a> {
+pub(in crate::semantic::render::typescript) enum ReturnIr<'a> {
     Call {
         result: &'a TargetTypeRefV1,
         ownership: ReturnOwnership,
@@ -33,16 +33,16 @@ pub(super) enum ReturnIr<'a> {
     CleanupStep,
 }
 /// One context-first ABI produced independently from the candidate role DTO.
-pub(super) struct RoleIr<'a> {
+pub(in crate::semantic::render::typescript) struct RoleIr<'a> {
     pub role: BindingRoleKindV1,
     pub parameters: Vec<ParameterIr<'a>>,
     pub returns: ReturnIr<'a>,
 }
 /// Ordinary API operations retain their actual concrete signature, without a
 /// synthetic source declaration/key or a candidate binding-plan role.
-pub(super) fn type_operation_ir<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn type_operation_ir<'r, 'a>(
     signature: &'a crate::semantic::target_types::ConcreteTargetSignatureV1,
-    owner: &mut impl super::work::EmissionWork<'r>,
+    owner: &mut impl super::super::work::EmissionWork<'r>,
 ) -> Result<RoleIr<'a>, SourceTypeRenderErrorV1> {
     use crate::semantic::target_types::TargetContextV1;
     if signature.context != TargetContextV1::Call
@@ -74,7 +74,7 @@ pub(super) fn type_operation_ir<'r, 'a>(
 }
 /// The convention is the already checked semantic preparation result. The source
 /// types/ownership here come exclusively from the independent operation facts.
-pub(super) fn role_ir<'a>(
+pub(in crate::semantic::render::typescript) fn role_ir<'a>(
     operation: &'a BindingOperationInputV1<'a>,
     convention: TargetConventionV1,
     owner: &mut SourceTargetWorkV1<'_, '_>,

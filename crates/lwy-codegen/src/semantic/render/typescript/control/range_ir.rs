@@ -7,13 +7,13 @@ use crate::semantic::{
     validate::{RenderRejectCode, RenderRejected, ValidationIssue},
 };
 /// Closed eight-kind domain. Counts/magnitudes remain unsigned64 even for Int8.
-pub(super) struct IntegerDomain {
+pub(in crate::semantic::render::typescript) struct IntegerDomain {
     pub kind: ScalarKind,
     pub bits: u8,
     pub lower: i128,
     pub upper: i128,
 }
-pub(super) fn domain(kind: ScalarKind) -> Option<IntegerDomain> {
+pub(in crate::semantic::render::typescript) fn domain(kind: ScalarKind) -> Option<IntegerDomain> {
     use ScalarKind::*;
     let (bits, lower, upper) = match kind {
         Int8 => (8, i128::from(i8::MIN), i128::from(i8::MAX)),
@@ -34,7 +34,7 @@ pub(super) fn domain(kind: ScalarKind) -> Option<IntegerDomain> {
     })
 }
 /// This IR never reconstructs an owner identity or a private factory from spelling.
-pub(super) struct RangeIr<'a> {
+pub(in crate::semantic::render::typescript) struct RangeIr<'a> {
     pub range: TypeId,
     pub domain: IntegerDomain,
     pub binding: &'a RangeProtocolBindingV1,
@@ -53,7 +53,7 @@ fn limit() -> RenderRejected {
         diagnostics: vec![],
     }
 }
-pub(super) fn ranges<'a>(
+pub(in crate::semantic::render::typescript) fn ranges<'a>(
     owner: &mut SourceTargetWorkV1<'a, '_>,
 ) -> Result<Vec<RangeIr<'a>>, SourceTypeRenderErrorV1> {
     let Some(inputs) = owner.range_inputs()? else {

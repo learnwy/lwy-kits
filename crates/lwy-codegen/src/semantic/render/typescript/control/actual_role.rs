@@ -8,7 +8,7 @@ use crate::semantic::{
     validate::{RenderRejectCode, RenderRejected, ValidationIssue},
 };
 /// An actual emission record, never a copy of the expected plan's role signature.
-pub(super) struct ActualRole {
+pub(in crate::semantic::render::typescript) struct ActualRole {
     role: Option<BindingRoleV1>,
     parameters: Vec<BindingParameterV1>,
     returns: Option<BindingReturnV1>,
@@ -22,7 +22,7 @@ impl Drop for ActualRole {
     }
 }
 impl ActualRole {
-    pub(super) fn declaration(&self) -> &BindingRoleV1 {
+    pub(in crate::semantic::render::typescript) fn declaration(&self) -> &BindingRoleV1 {
         self.role
             .as_ref()
             .expect("completed actual role materialization")
@@ -64,7 +64,7 @@ fn reserve(ir: &RoleIr<'_>, k: &mut Kernel<'_, '_>) -> Result<Cleanup, E> {
 }
 /// The symbol/ABI come from actual selected declaration/import placement. Its
 /// source/control signature is derived exclusively from the actual syntax IR.
-pub(super) fn actual_role(
+pub(in crate::semantic::render::typescript) fn actual_role(
     ir: &RoleIr<'_>,
     target: &TargetSymbol,
     abi: &BoundaryAbi,

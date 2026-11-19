@@ -12,7 +12,7 @@ use crate::semantic::{
 };
 
 /// Owns every recursive intermediate until the complete actual plan is adopted.
-pub(super) struct ActualControl {
+pub(in crate::semantic::render::typescript) struct ActualControl {
     plan: Option<BindingControlPlanV1>,
     channels: Vec<BindingChannelV1>,
     signature: Option<DeclSignature>,
@@ -32,7 +32,7 @@ impl Drop for ActualControl {
     }
 }
 impl ActualControl {
-    pub(super) fn declaration(&self) -> &BindingControlPlanV1 {
+    pub(in crate::semantic::render::typescript) fn declaration(&self) -> &BindingControlPlanV1 {
         self.plan
             .as_ref()
             .expect("completed control materialization")
@@ -158,7 +158,7 @@ fn check_callbacks(
     }
     Ok(())
 }
-pub(super) fn actual_control(
+pub(in crate::semantic::render::typescript) fn actual_control(
     family: &ControlFamily<'_>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<ActualControl, SourceTypeRenderErrorV1> {

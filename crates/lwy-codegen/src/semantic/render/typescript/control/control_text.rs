@@ -1,15 +1,13 @@
 //! Concrete callback sums and opaque runtime control declarations.
-use super::{
-    control_ir::*,
-    role_text::{TypeName, name},
-    text::*,
-    tokens::Tokens,
-};
+use super::control_ir::*;
+use super::role_text::{TypeName, name};
+use super::super::text::*;
+use super::super::tokens::Tokens;
 use crate::semantic::render_control::SourceTypeRenderErrorV1;
 use TypeScriptKeywordV1 as K;
 use TypeScriptPunctuationV1 as P;
 use TypeScriptTokenV1 as T;
-pub(super) struct ControlTextNames<'a> {
+pub(in crate::semantic::render::typescript) struct ControlTextNames<'a> {
     pub frame: &'a str,
     pub call: &'a str,
 }
@@ -107,7 +105,7 @@ fn callback<'r, 'a>(
     }
     tokens.push(T::Punctuation(P::CloseBrace), owner)
 }
-pub(super) fn declaration_tokens<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn declaration_tokens<'r, 'a>(
     declaration: &ControlDeclaration<'a>,
     types: &'a [TypeName<'a>],
     ports: &ControlTextNames<'a>,

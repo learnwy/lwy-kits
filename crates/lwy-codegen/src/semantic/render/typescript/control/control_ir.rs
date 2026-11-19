@@ -9,7 +9,7 @@ use crate::semantic::{
     validate::{RenderRejectCode, RenderRejected, ValidationIssue},
 };
 /// Each callback case retains concrete projected source and callable types.
-pub(super) struct CallbackCase<'a> {
+pub(in crate::semantic::render::typescript) struct CallbackCase<'a> {
     pub index: u32,
     pub origin: OriginId,
     pub signature: &'a DeclSignature,
@@ -20,7 +20,7 @@ pub(super) struct CallbackCase<'a> {
 }
 /// Native event references remain exact protocol/member associations. They are
 /// not reinterpreted as source Graph/Named values or a generic unknown payload.
-pub(super) enum EventCase<'a> {
+pub(in crate::semantic::render::typescript) enum EventCase<'a> {
     Callback(CallbackCase<'a>),
     Native {
         index: u32,
@@ -31,7 +31,7 @@ pub(super) enum EventCase<'a> {
         disposal: &'a str,
     },
 }
-pub(super) enum ControlBody<'a> {
+pub(in crate::semantic::render::typescript) enum ControlBody<'a> {
     HelperFrame,
     CallbackRequest(Vec<CallbackCase<'a>>),
     CallbackReturn(Vec<CallbackCase<'a>>),
@@ -46,11 +46,11 @@ pub(super) enum ControlBody<'a> {
         ownership: ReturnOwnership,
     },
 }
-pub(super) struct ControlDeclaration<'a> {
+pub(in crate::semantic::render::typescript) struct ControlDeclaration<'a> {
     pub target: &'a ControlTypeTargetV1,
     pub body: ControlBody<'a>,
 }
-pub(super) struct ControlFamily<'a> {
+pub(in crate::semantic::render::typescript) struct ControlFamily<'a> {
     pub key: &'a ConcreteBindingKeyV1,
     pub frame: &'a RenderSymbolId,
     pub declarations: Vec<ControlDeclaration<'a>>,
@@ -108,7 +108,7 @@ fn callbacks<'a>(
 }
 /// Build actual control definitions from the independently supplied operation.
 /// Candidate type records are not an output-side signature oracle.
-pub(super) fn control_ir<'a>(
+pub(in crate::semantic::render::typescript) fn control_ir<'a>(
     operation: &'a BindingOperationInputV1<'a>,
     convention: TargetConventionV1,
     owner: &mut SourceTargetWorkV1<'_, '_>,

@@ -1,5 +1,6 @@
 //! Adapter declaration syntax comes from actual ABI IR and resolved local imports.
-use super::{role_ir::*, text::*};
+use super::role_ir::*;
+use super::super::text::*;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_binding_plan::ControlTypeRoleV1,
@@ -11,15 +12,15 @@ use crate::semantic::{
 use crate::semantic::{target_resource::SourceTargetWorkV1, target_types::TargetVisibilityV1};
 /// Local names assigned by the import/type planner; strings are identifier tokens,
 /// never target type expressions or source authority.
-pub(super) struct TypeName<'a> {
+pub(in crate::semantic::render::typescript) struct TypeName<'a> {
     pub reference: &'a TargetTypeRefV1,
     pub local: &'a str,
 }
-pub(super) struct ControlName<'a> {
+pub(in crate::semantic::render::typescript) struct ControlName<'a> {
     pub role: ControlTypeRoleV1,
     pub local: &'a str,
 }
-pub(super) struct RuntimeNames<'a> {
+pub(in crate::semantic::render::typescript) struct RuntimeNames<'a> {
     pub context: &'a str,
     pub call: &'a str,
     pub action: &'a str,
@@ -39,7 +40,7 @@ fn limit() -> RenderRejected {
         diagnostics: vec![],
     }
 }
-pub(super) fn name<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn name<'r, 'a>(
     ty: &TargetTypeRefV1,
     names: &'a [TypeName<'a>],
     owner: &mut impl crate::semantic::render::typescript::work::EmissionWork<'r>,
@@ -86,7 +87,7 @@ fn control<'r, 'a>(
 /// Emit a real context-first declaration. Type, control and runtime identifiers
 /// have already been reserved/imported; the text sink still validates each token.
 #[cfg(test)]
-pub(super) fn declaration_tokens<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn declaration_tokens<'r, 'a>(
     symbol: &'a str,
     role: &RoleIr<'a>,
     types: &'a [TypeName<'a>],
@@ -105,7 +106,7 @@ pub(super) fn declaration_tokens<'r, 'a>(
     )
 }
 #[cfg(test)]
-pub(super) fn declaration_with_visibility<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn declaration_with_visibility<'r, 'a>(
     symbol: &'a str,
     role: &RoleIr<'a>,
     types: &'a [TypeName<'a>],
@@ -126,7 +127,7 @@ pub(super) fn declaration_with_visibility<'r, 'a>(
 }
 /// A body forwards to the exact function resolved for this consuming scope.
 /// The callee is a local binding, never a runtime operation name or source text.
-pub(super) fn implementation_tokens<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn implementation_tokens<'r, 'a>(
     symbol: &'a str,
     callee: &'a str,
     role: &RoleIr<'a>,
@@ -146,7 +147,7 @@ pub(super) fn implementation_tokens<'r, 'a>(
     )
 }
 mod constructors;
-pub(super) use constructors::{unit_tokens, void_unit_tokens};
+pub(in crate::semantic::render::typescript) use constructors::{unit_tokens, void_unit_tokens};
 #[derive(Clone, Copy)]
 enum RoleForm<'a> {
     #[cfg(test)]
