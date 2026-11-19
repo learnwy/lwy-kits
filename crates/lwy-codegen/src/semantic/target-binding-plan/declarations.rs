@@ -6,7 +6,6 @@ use crate::semantic::{
     target_resource::{DeclarationBodyV1, TargetResourceReadErrorV1 as R, closed_wire::*},
 };
 use TargetBindingReadErrorV1 as E;
-#[path = "declarations-cleanup.rs"]
 mod cleanup;
 pub(super) mod conversion;
 pub(super) fn argument_kind(value: &DeclArgument) -> Result<BindingArgumentKindV1, E> {
@@ -293,5 +292,4 @@ pub(super) fn validate(
 }
 
 #[cfg(test)]
-#[path = "declarations-tests.rs"]
 mod tests;

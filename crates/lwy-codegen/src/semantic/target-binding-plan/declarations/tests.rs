@@ -257,5 +257,4 @@ fn self_and_effect_substitutions_require_their_actual_owner_inputs() {
     );
 }
 
-#[path = "self-cleanup-tests.rs"]
 mod self_cleanup;
