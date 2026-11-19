@@ -3,18 +3,10 @@
 mod plan_model;
 mod declaration_association;
 pub use declaration_association::*;
-mod error;
-mod diagnostics;
-mod key;
-mod symbols;
-#[path = "finite-helper.rs"]
-mod finite_helper;
+mod primitives;
 mod closure;
 mod owner;
-pub use error::*;
-pub use finite_helper::{
-    FiniteSyntaxHelperInputsV1, FiniteSyntaxHelperV1, finite_syntax_helper_with_work_v1,
-};
+pub use primitives::*;
 pub use syntax::format::*;
 mod validate;
 mod canonical;
@@ -26,12 +18,8 @@ mod projection;
 mod artifact;
 mod admit;
 pub use admit::*;
-pub use key::encode_concrete_binding_key_with_work_v1;
 pub use owner::ResolvedTargetBindingPlanV1;
 pub use plan_model::*;
-pub use symbols::{
-    BindingSymbolLocationV1, TargetBindingSymbolsV1, allocate_target_binding_symbols_with_work_v1,
-};
 
 mod bound;
 pub use bound::*;

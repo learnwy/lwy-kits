@@ -1,5 +1,5 @@
 //! Call-local diagnostic provenance; never source authority or reusable work state.
-use super::TargetBindingReadErrorV1;
+use super::super::TargetBindingReadErrorV1;
 use crate::semantic::{
     graph::OriginId,
     target_resource::{TargetResourceReadErrorV1 as R, closed_wire::Kernel},
@@ -7,35 +7,35 @@ use crate::semantic::{
 };
 use std::cell::{Cell, RefCell};
 #[derive(Default)]
-pub(super) struct Context {
+pub(in crate::semantic::target_binding_plan) struct Context {
     origin: Cell<Option<OriginId>>,
     related: Cell<Option<OriginId>>,
     lengths: Cell<Option<(u64, u64)>>,
     preparation: RefCell<Option<RenderDiagnostic>>,
 }
 impl Context {
-    pub(super) fn at(&self, origin: OriginId) {
+    pub(in crate::semantic::target_binding_plan) fn at(&self, origin: OriginId) {
         self.origin.set(Some(origin));
         self.related.set(None);
         self.lengths.set(None);
     }
-    pub(super) fn collision(&self, origin: OriginId) {
+    pub(in crate::semantic::target_binding_plan) fn collision(&self, origin: OriginId) {
         self.related.set(Some(origin));
     }
-    pub(super) fn limit(&self, required: u64, available: u64) {
+    pub(in crate::semantic::target_binding_plan) fn limit(&self, required: u64, available: u64) {
         self.lengths.set(Some((required, available)));
     }
-    pub(super) fn stage(&self, k: &mut Kernel<'_, '_>, stage: &'static str) {
+    pub(in crate::semantic::target_binding_plan) fn stage(&self, k: &mut Kernel<'_, '_>, stage: &'static str) {
         k.limit_stage(stage);
     }
-    pub(super) fn prepare<T>(
+    pub(in crate::semantic::target_binding_plan) fn prepare<T>(
         &self,
         k: &mut Kernel<'_, '_>,
         run: impl FnOnce(&mut Kernel<'_, '_>) -> Result<T, TargetBindingReadErrorV1>,
     ) -> Result<T, TargetBindingReadErrorV1> {
         self.capture(k, "binding_inputs", "render.binding.bound", run)
     }
-    pub(super) fn finalize<T>(
+    pub(in crate::semantic::target_binding_plan) fn finalize<T>(
         &self,
         retained: bool,
         k: &mut Kernel<'_, '_>,
@@ -83,7 +83,7 @@ impl Context {
         }
         result
     }
-    pub(super) fn rejected(&self, error: TargetBindingReadErrorV1) -> RenderRejected {
+    pub(in crate::semantic::target_binding_plan) fn rejected(&self, error: TargetBindingReadErrorV1) -> RenderRejected {
         let related = self.related.get().into_iter().collect();
         let mut result = super::error::diagnostic(error, self.origin.get(), related);
         if let Some((required, available)) = self.lengths.get() {

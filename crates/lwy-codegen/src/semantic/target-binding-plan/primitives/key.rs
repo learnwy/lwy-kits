@@ -1,5 +1,5 @@
 //! One canonical concrete-key normalization and encoding implementation.
-use super::{owner::Owned, *};
+use super::super::{owner::Owned, *};
 use crate::semantic::{
     graph::DeclarationKind,
     render_control::*,
@@ -120,7 +120,7 @@ fn normalize_tasks(mut tasks: Stack<Task<'_>>, k: &mut Kernel<'_, '_>) -> Result
     }
     Ok(())
 }
-pub(super) fn normalized_signature(
+pub(in crate::semantic::target_binding_plan) fn normalized_signature(
     value: &DeclSignature,
     k: &mut Kernel<'_, '_>,
 ) -> Result<Owned<DeclSignature>, E> {
@@ -130,7 +130,7 @@ pub(super) fn normalized_signature(
     normalize_tasks(tasks, k)?;
     Ok(owner)
 }
-pub(super) fn canonical(
+pub(in crate::semantic::target_binding_plan) fn canonical(
     value: &ConcreteBindingKeyV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<Owned<ConcreteBindingKeyV1>, E> {

@@ -1,5 +1,5 @@
 //! Actual syntax-helper bytes precede their externally derived revision and DTO.
-use super::{owner::Owned, *};
+use super::super::{owner::Owned, *};
 use crate::semantic::{
     graph::*,
     render_control::*,
@@ -45,7 +45,7 @@ pub struct FiniteSyntaxHelperInputsV1<'a> {
     /// Genuine request-local uses, retained outside semantic identity.
     pub origins: &'a [OriginId],
 }
-pub(super) fn project(
+pub(in crate::semantic::target_binding_plan) fn project(
     request: &TypeEmissionRequest,
     body: &FiniteHelperBodyV1,
     inputs: &FiniteSyntaxHelperInputsV1<'_>,
@@ -135,7 +135,7 @@ pub(super) fn project(
             return Err(R::HelperMismatch.into());
         }
     }
-    let used = super::closure::complete(
+    let used = super::super::closure::complete(
         &body.transitive,
         inputs.dependencies,
         &request.helper_contracts,

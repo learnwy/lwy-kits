@@ -1,5 +1,5 @@
 //! Single full reversible symbol allocator; no hash, ordinal or truncation fallback.
-use super::*;
+use super::super::*;
 use crate::semantic::{
     graph::OriginId,
     render_control::*,
@@ -28,7 +28,7 @@ pub struct TargetBindingSymbolsV1 {
     /// Complete ordered Call or Begin/Resume/Cancel/Ack targets.
     pub roles: Vec<(BindingRoleKindV1, TargetSymbol)>,
 }
-pub(super) fn stem(
+pub(in crate::semantic::target_binding_plan) fn stem(
     leaf: &str,
     key: &ConcreteBindingKeyV1,
     k: &mut Kernel<'_, '_>,
@@ -39,7 +39,7 @@ pub(super) fn stem(
     let key = super::key::canonical(key, k)?;
     stem_canonical(leaf, key.get(), k)
 }
-pub(super) fn stem_canonical(
+pub(in crate::semantic::target_binding_plan) fn stem_canonical(
     leaf: &str,
     key: &ConcreteBindingKeyV1,
     k: &mut Kernel<'_, '_>,
@@ -72,7 +72,7 @@ pub(super) fn stem_canonical(
     }
     String::from_utf8(k.finish(buffer).map_err(|_| R::Limit)?).map_err(|_| R::Encoding.into())
 }
-pub(super) fn role_suffix(role: BindingRoleKindV1) -> &'static str {
+pub(in crate::semantic::target_binding_plan) fn role_suffix(role: BindingRoleKindV1) -> &'static str {
     match role {
         BindingRoleKindV1::Call => "",
         BindingRoleKindV1::Begin => "_begin",
@@ -81,7 +81,7 @@ pub(super) fn role_suffix(role: BindingRoleKindV1) -> &'static str {
         BindingRoleKindV1::Ack => "_ack",
     }
 }
-pub(super) fn roles(convention: TargetConventionV1) -> &'static [BindingRoleKindV1] {
+pub(in crate::semantic::target_binding_plan) fn roles(convention: TargetConventionV1) -> &'static [BindingRoleKindV1] {
     use BindingRoleKindV1::*;
     if convention == TargetConventionV1::Leaf {
         &[Call]
@@ -89,7 +89,7 @@ pub(super) fn roles(convention: TargetConventionV1) -> &'static [BindingRoleKind
         &[Begin, Resume, Cancel, Ack]
     }
 }
-pub(super) fn token(
+pub(in crate::semantic::target_binding_plan) fn token(
     stem: &str,
     role: BindingRoleKindV1,
     k: &mut Kernel<'_, '_>,
@@ -101,7 +101,7 @@ pub(super) fn token(
     k.append(&mut b, suffix.as_bytes()).map_err(|_| R::Limit)?;
     String::from_utf8(k.finish(b).map_err(|_| R::Limit)?).map_err(|_| R::Encoding.into())
 }
-pub(super) fn same_namespace(
+pub(in crate::semantic::target_binding_plan) fn same_namespace(
     package: &NativePackageRef,
     module: &[String],
     other: &BindingOccupiedNameV1,
@@ -131,7 +131,7 @@ fn copy_module(values: &[String], k: &mut Kernel<'_, '_>) -> Result<Vec<String>,
     }
     Ok(result)
 }
-pub(super) fn copy_text(value: &str, k: &mut Kernel<'_, '_>) -> Result<String, E> {
+pub(in crate::semantic::target_binding_plan) fn copy_text(value: &str, k: &mut Kernel<'_, '_>) -> Result<String, E> {
     let mut buffer = k.buffer(value.len() as u64).map_err(|_| R::Limit)?;
     k.append(&mut buffer, value.as_bytes())
         .map_err(|_| R::Limit)?;
