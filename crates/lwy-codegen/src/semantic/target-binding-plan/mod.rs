@@ -41,15 +41,9 @@ pub use symbols::{
 };
 
 mod pre_inputs;
-mod bound_output;
-pub(crate) use bound_output::publish_target_bound_types_with_work_v1;
-pub use bound_output::{FinalizedTargetBoundTypesV1, SourceTargetBoundTypesV1, TargetBoundTypesV1};
+mod bound;
+pub use bound::*;
 pub use pre_inputs::*;
-
-mod bound_final;
-
-#[cfg(test)]
-mod bound_output_checks;
 
 mod semantic_inputs;
 mod preparation;

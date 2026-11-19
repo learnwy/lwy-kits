@@ -1,14 +1,14 @@
 //! Final aggregate ownership and original-work publication; no public constructor.
-use super::*;
+use super::super::*;
 use crate::semantic::target_resource::closed_wire::{Cleanup, Wire};
 use crate::semantic::{render_control::*, target_resource::*, target_types::*};
 /// Finally admitted structural metadata, retaining the complete finite file set.
 pub struct TargetBoundTypesV1 {
-    pub(super) types: Option<TargetTypesV1>,
-    pub(super) binding: TargetRequestBindingV1,
-    pub(super) plan: ResolvedTargetBindingPlanV1,
-    pub(super) cleanup: Cleanup,
-    pub(super) body_links: Vec<GeneratedBodyLinkV1>,
+    pub(in crate::semantic::target_binding_plan) types: Option<TargetTypesV1>,
+    pub(in crate::semantic::target_binding_plan) binding: TargetRequestBindingV1,
+    pub(in crate::semantic::target_binding_plan) plan: ResolvedTargetBindingPlanV1,
+    pub(in crate::semantic::target_binding_plan) cleanup: Cleanup,
+    pub(in crate::semantic::target_binding_plan) body_links: Vec<GeneratedBodyLinkV1>,
 }
 impl TargetBoundTypesV1 {
     /// Complete ordinary types/API plus binding/helper/resource artifacts.
@@ -60,8 +60,8 @@ impl SourceTargetBoundTypesV1 {
 }
 /// Admitted but unpublished aggregate, bound to the original ledger identity.
 pub struct FinalizedTargetBoundTypesV1 {
-    pub(super) output: TargetBoundTypesV1,
-    pub(super) identity: WorkIdentity,
+    pub(in crate::semantic::target_binding_plan) output: TargetBoundTypesV1,
+    pub(in crate::semantic::target_binding_plan) identity: WorkIdentity,
 }
 impl FinalizedTargetBoundTypesV1 {
     /// Borrow final structural associations only under the original live work owner.
@@ -114,7 +114,7 @@ impl FinalizedTargetBoundTypesV1 {
                 }
                 Ok(())
             },
-            |error| super::error::rejected(error.into()),
+            |error| super::super::error::rejected(error.into()),
         )?;
         Ok(&self.output)
     }

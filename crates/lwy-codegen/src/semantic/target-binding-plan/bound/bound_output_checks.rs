@@ -1,6 +1,6 @@
 //! Synthetic private-owner boundary tests; these do not qualify pre/final admission.
-use super::owner::Owned;
-use super::*;
+use super::super::owner::Owned;
+use super::super::*;
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, symbol::*, target_resource::*, target_types::*,
@@ -19,7 +19,7 @@ fn digest() -> Digest {
         Sha256::digest(b"synthetic substitution contract")
     ))
 }
-pub(super) fn symbol(name: &str) -> RenderSymbolId {
+pub(in crate::semantic::target_binding_plan) fn symbol(name: &str) -> RenderSymbolId {
     RenderSymbolId {
         module: ModuleId {
             package: PackageInstanceId {
@@ -40,7 +40,7 @@ pub(super) fn symbol(name: &str) -> RenderSymbolId {
         occurrence: None,
     }
 }
-pub(super) fn request() -> TypeEmissionRequest {
+pub(in crate::semantic::target_binding_plan) fn request() -> TypeEmissionRequest {
     let revision = Revision {
         component: "synthetic".into(),
         major: 1,
@@ -146,7 +146,7 @@ fn finalized(
                 };
                 Ok::<_, TargetBindingReadErrorV1>(FinalizedTargetBoundTypesV1 { output, identity })
             },
-            super::error::rejected,
+            super::super::error::rejected,
         )
         .unwrap()
 }
@@ -313,7 +313,7 @@ fn actual_aggregate_copier_reserves_wide_and_deep_reference_cleanup_before_a_sto
                 };
                 super::bound_final::copy_output(&types, &binding, plan, k)
             },
-            super::error::rejected,
+            super::super::error::rejected,
         )
         .unwrap();
     let identity = owner.bind_identity().unwrap();

@@ -1,5 +1,5 @@
 //! Final association consumes only a real retained assembly and the same attempt.
-use super::{owner::PreparedBindingPlan, *};
+use super::super::{owner::PreparedBindingPlan, *};
 use crate::semantic::target_resource::closed_wire::*;
 use crate::semantic::{
     render_control::*, request::*, symbol::*, target_resource::*, target_types::*,
@@ -10,7 +10,7 @@ use TargetResourceReadErrorV1 as R;
     clippy::too_many_arguments,
     reason = "Bind independent facts, actual assembly and original identity without constructing a provisional resource."
 )]
-pub(super) fn finalize_inputs_with_work(
+pub(in crate::semantic::target_binding_plan) fn finalize_inputs_with_work(
     request: &TypeEmissionRequest,
     plan: &PreparedBindingPlan<'_>,
     facts: &TargetBindingPreInputsV1<'_>,
@@ -27,11 +27,11 @@ pub(super) fn finalize_inputs_with_work(
     let facts = retained.map_or(facts, |plan| plan.facts());
     let inputs = facts.final_inputs(view, declarations);
     let admitted = if let Some(plan) = retained {
-        super::admit::read_retained_with_work(request, path, assembly, plan, &inputs, owner)?
+        super::super::admit::read_retained_with_work(request, path, assembly, plan, &inputs, owner)?
     } else {
         read_distinct_with_work(request, plan.get(), path, assembly, &inputs, owner)?
     };
-    let diagnostic = super::diagnostics::Context::default();
+    let diagnostic = super::super::diagnostics::Context::default();
     let identity = owner.bind_identity()?;
     let view = assembly.read_with_work(owner)?;
     owner.with_wire(
@@ -39,9 +39,12 @@ pub(super) fn finalize_inputs_with_work(
         |k| {
             diagnostic.finalize(retained.is_some(), k, "binding_final_body", |k| {
                 let body_links = match body {
-                    Some(body) => {
-                        super::generated_body::admit(admitted.resolved.plan(), &inputs, body, k)?
-                    }
+                    Some(body) => super::super::generated_body::admit(
+                        admitted.resolved.plan(),
+                        &inputs,
+                        body,
+                        k,
+                    )?,
                     None => Vec::new(),
                 };
                 diagnostic.stage(k, "binding_final_retention");
@@ -84,13 +87,13 @@ fn read_distinct_with_work(
                 return Err(TargetBindingReadErrorV1::Resource(R::Integrity));
             }
             let resource = view.resource.admitted_data();
-            let path = super::symbols::copy_text(path, k)?;
+            let path = super::super::symbols::copy_text(path, k)?;
             let artifact = k
                 .find(&resource.artifacts, &path, |a| &a.path)?
                 .ok_or(R::Integrity)?;
             Ok((actual, k.copy(artifact)?))
         },
-        super::error::rejected,
+        super::super::error::rejected,
     )?;
     read_target_binding_plan_with_work_v1(
         request,
@@ -104,7 +107,7 @@ fn read_distinct_with_work(
     )
 }
 
-pub(super) fn copy_output(
+pub(in crate::semantic::target_binding_plan) fn copy_output(
     types: &TargetTypesV1,
     binding: &TargetRequestBindingV1,
     plan: ResolvedTargetBindingPlanV1,
