@@ -13,17 +13,17 @@ pub(in crate::semantic::render::typescript) use images::{
 };
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) use images::type_text;
-mod codecs;
-mod codec_source;
+mod batch;
+pub(in crate::semantic::render::typescript) use batch::{
+    codec_source, codecs, native_members, operation_obligations,
+};
+#[cfg(test)]
+pub(in crate::semantic::render::typescript) use batch::{binding_batch, type_batch};
 mod attempt;
 mod artifacts;
 #[cfg(test)]
 mod finalization;
 mod names;
-#[cfg(test)]
-mod binding_batch;
-#[cfg(test)]
-mod type_batch;
 mod output_owner;
 #[cfg(test)]
 mod completion;
@@ -33,8 +33,6 @@ mod factory_names;
 mod generated_completion;
 mod generated_completion_v2;
 mod signature_plan;
-mod native_members;
-mod operation_obligations;
 mod operation_plan;
 mod builtin_sums;
 #[cfg(test)]
