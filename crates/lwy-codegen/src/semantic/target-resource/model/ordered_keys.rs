@@ -1,25 +1,25 @@
 //! Validated canonical keys retain their immutable input and sorted permutation.
-use super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
 pub(in crate::semantic) struct OrderedKeys<'a, T> {
     values: &'a [T],
     keys: Vec<Vec<u8>>,
     order: Vec<usize>,
 }
 impl<'a, T> OrderedKeys<'a, T> {
-    pub(super) fn new(values: &'a [T], keys: Vec<Vec<u8>>, order: Vec<usize>) -> Self {
+    pub(in crate::semantic::target_resource) fn new(values: &'a [T], keys: Vec<Vec<u8>>, order: Vec<usize>) -> Self {
         Self {
             values,
             keys,
             order,
         }
     }
-    pub(super) fn into_order(self) -> Vec<usize> {
+    pub(in crate::semantic::target_resource) fn into_order(self) -> Vec<usize> {
         self.order
     }
-    pub(super) fn values(&self) -> &'a [T] {
+    pub(in crate::semantic::target_resource) fn values(&self) -> &'a [T] {
         self.values
     }
-    pub(super) fn order(&self) -> &[usize] {
+    pub(in crate::semantic::target_resource) fn order(&self) -> &[usize] {
         &self.order
     }
     pub(in crate::semantic) fn key(&self, row: usize) -> &[u8] {
@@ -32,7 +32,7 @@ impl<'a, T> OrderedKeys<'a, T> {
     ) -> Result<Option<&'a T>, E> {
         Ok(self.find_index(key, k)?.map(|row| &self.values[row]))
     }
-    pub(super) fn find_index(
+    pub(in crate::semantic::target_resource) fn find_index(
         &self,
         key: &[u8],
         k: &mut Kernel<'_, '_>,

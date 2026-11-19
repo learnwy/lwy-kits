@@ -5,12 +5,12 @@ mod request_identity;
 pub use internal_hasher_reader::*;
 pub(in crate::semantic) mod internal_hasher;
 mod model;
+pub(in crate::semantic::target_resource) use model::{equivalence, key_index, ordered_keys, shape_map};
 mod codec_runtime;
 pub(in crate::semantic) use codec_runtime::validate_codec_receipt_binding;
 pub(in crate::semantic) use codec_runtime::validate_codec_runtime_descriptor;
 pub(in crate::semantic) use codec_runtime::validate_codec_source_associations;
 pub use codec_runtime::*;
-mod shape;
 pub use internal_hasher::{
     InternalHasherAdmissionContextV1, InternalHasherRepresentationApprovalV1,
     InternalHasherSupportInputsV1, InternalHasherSupportSelectionV1,
@@ -19,7 +19,6 @@ mod kernel;
 mod kernel_scope;
 #[cfg(test)]
 mod kernel_sort_tests;
-mod ordered_keys;
 mod wire;
 pub(in crate::semantic::target_resource) use wire::{wire_compare, wire_materialize};
 pub(in crate::semantic) use wire::closed_wire;
@@ -35,7 +34,6 @@ mod codecs;
 mod declaration_expressions;
 mod declarations;
 mod definitions;
-mod equivalence;
 mod graph;
 #[path = "helper-metadata.rs"]
 mod helper_metadata;
@@ -61,12 +59,8 @@ mod companion;
 #[path = "companion-polling-tests.rs"]
 mod companion_polling_tests;
 mod joins;
-#[path = "key-index.rs"]
-mod key_index;
 mod ranges;
 mod resolver;
-#[path = "shape-map.rs"]
-mod shape_map;
 mod source;
 mod work;
 pub use admit::{read_target_type_resource_v1, target_type_resource_v1};
@@ -76,7 +70,6 @@ pub use build::*;
 pub use companion::*;
 pub use model::*;
 pub use resolver::*;
-pub use shape::*;
 pub use source::*;
 pub use work::*;
 

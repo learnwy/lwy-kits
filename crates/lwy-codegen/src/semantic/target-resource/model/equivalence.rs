@@ -1,5 +1,5 @@
 //! Request-local structural agreement, never a durable graph identity or fingerprint.
-use super::{
+use super::super::{
     TargetResourceReadErrorV1 as E,
     graph::{references, rewrite},
     kernel::Kernel,
@@ -7,7 +7,7 @@ use super::{
 };
 use crate::semantic::graph::*;
 use std::collections::{BTreeMap, BTreeSet};
-pub(super) fn equal(
+pub(in crate::semantic::target_resource) fn equal(
     start: TypeId,
     other: TypeId,
     nodes: &[TypeNode],
@@ -59,7 +59,7 @@ pub(super) fn equal(
     }
     Ok(true)
 }
-pub(super) fn identity(
+pub(in crate::semantic::target_resource) fn identity(
     left: &ConcreteTypeIdentity,
     right: &ConcreteTypeIdentity,
     nodes: &[TypeNode],

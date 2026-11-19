@@ -1,5 +1,6 @@
 //! Borrowed substitution avoids provisional recursive reference owners on failure.
-use super::{kernel::Kernel, key_index::KeyIndex, *};
+use super::key_index::KeyIndex;
+use super::super::{kernel::Kernel, *};
 use crate::semantic::target_types::TargetTypeRefV1;
 use TargetResourceReadErrorV1 as E;
 fn vector<T, U>(
@@ -66,7 +67,7 @@ fn field(
         origin: value.origin,
     })
 }
-pub(super) fn shape(
+pub(in crate::semantic::target_resource) fn shape(
     value: &SupportTypeShapeV1,
     map: &KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
@@ -180,7 +181,7 @@ pub(super) fn shape(
     })
 }
 /// Nominal support metadata must describe the concrete instance used as its key.
-pub(super) fn bind(
+pub(in crate::semantic::target_resource) fn bind(
     reference: &TargetTypeRefV1,
     shape: &ResourceTypeShapeV1,
     map: &KeyIndex<DefinitionIdV1>,
@@ -203,8 +204,8 @@ pub(super) fn bind(
         | LibraryOpaque { identity, .. } => identity,
         _ => return Ok(()),
     };
-    super::declarations::find(declarations, declaration, k)?;
-    super::declarations::find(declarations, &identity.declaration, k)?;
+    super::super::declarations::find(declarations, declaration, k)?;
+    super::super::declarations::find(declarations, &identity.declaration, k)?;
     if !k.equal(declaration, &identity.declaration)?
         || arguments.len() != identity.type_arguments.len()
     {

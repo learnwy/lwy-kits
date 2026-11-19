@@ -1,24 +1,24 @@
 //! Canonical byte-key index with controlled comparisons and preadmitted capacity.
-use super::TargetResourceReadErrorV1 as E;
+use super::super::TargetResourceReadErrorV1 as E;
 use crate::semantic::render_control::RenderWorkV1;
-pub(super) struct KeyIndex<T> {
+pub(in crate::semantic::target_resource) struct KeyIndex<T> {
     entries: Vec<(Vec<u8>, T)>,
 }
 impl<T> KeyIndex<T> {
-    pub(super) fn empty() -> Self {
+    pub(in crate::semantic::target_resource) fn empty() -> Self {
         Self {
             entries: Vec::new(),
         }
     }
-    pub(super) fn new(capacity: usize) -> Result<Self, E> {
+    pub(in crate::semantic::target_resource) fn new(capacity: usize) -> Result<Self, E> {
         let mut entries = Vec::new();
         entries.try_reserve_exact(capacity).map_err(|_| E::Limit)?;
         Ok(Self { entries })
     }
-    pub(super) fn len(&self) -> usize {
+    pub(in crate::semantic::target_resource) fn len(&self) -> usize {
         self.entries.len()
     }
-    pub(super) fn get(&self, key: &[u8], work: &mut RenderWorkV1<'_>) -> Result<Option<&T>, E> {
+    pub(in crate::semantic::target_resource) fn get(&self, key: &[u8], work: &mut RenderWorkV1<'_>) -> Result<Option<&T>, E> {
         for (candidate, value) in &self.entries {
             work.unit().map_err(|_| E::Limit)?;
             if work
@@ -31,7 +31,7 @@ impl<T> KeyIndex<T> {
         }
         Ok(None)
     }
-    pub(super) fn insert(
+    pub(in crate::semantic::target_resource) fn insert(
         &mut self,
         key: Vec<u8>,
         value: T,
