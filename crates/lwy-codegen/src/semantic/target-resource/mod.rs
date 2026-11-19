@@ -1,9 +1,8 @@
 //! Closed request-bound resource, strict admission and owned resolution.
 mod binding;
-mod internal_hasher_reader;
 mod request_identity;
-pub use internal_hasher_reader::*;
-pub(in crate::semantic) mod internal_hasher;
+pub use kernel::internal_hasher_reader::*;
+pub(in crate::semantic) use kernel::internal_hasher;
 mod model;
 pub(in crate::semantic::target_resource) use model::{equivalence, key_index, ordered_keys, shape_map};
 mod codec_runtime;
@@ -11,21 +10,18 @@ pub(in crate::semantic) use codec_runtime::validate_codec_receipt_binding;
 pub(in crate::semantic) use codec_runtime::validate_codec_runtime_descriptor;
 pub(in crate::semantic) use codec_runtime::validate_codec_source_associations;
 pub use codec_runtime::*;
-pub use internal_hasher::{
+pub use kernel::internal_hasher::{
     InternalHasherAdmissionContextV1, InternalHasherRepresentationApprovalV1,
     InternalHasherSupportInputsV1, InternalHasherSupportSelectionV1,
 };
 mod kernel;
-mod kernel_scope;
-#[cfg(test)]
-mod kernel_sort_tests;
 mod wire;
 pub(in crate::semantic::target_resource) use wire::{wire_compare, wire_materialize};
 pub(in crate::semantic) use wire::closed_wire;
 pub(in crate::semantic::target_resource) use wire::codec::{
     wire_parse, wire_read, wire_stack, wire_write,
 };
-pub(in crate::semantic) use kernel_scope::with_independent_kernel;
+pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
 mod artifacts;
 #[path = "codec-shape.rs"]
 mod codec_shape;

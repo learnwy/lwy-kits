@@ -1,5 +1,6 @@
 //! Existing sort regressions moved without behavioral edits.
-use super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::Kernel;
+use super::super::TargetResourceReadErrorV1 as E;
 use crate::semantic::render_control::*;
 use std::cell::Cell;
 fn values() -> Vec<String> {
@@ -12,7 +13,7 @@ fn values() -> Vec<String> {
 #[test]
 fn task78_sort_preserves_values_and_full_canonical_order() {
     let control = SourceRenderControlV1 {
-        probe: &super::admit::Continue,
+        probe: &super::super::admit::Continue,
         max_work_between_polls: 1,
     };
     for mut values in [Vec::new(), vec!["one".into()], values()] {
@@ -37,7 +38,7 @@ fn task78_sort_preserves_values_and_full_canonical_order() {
 #[test]
 fn task78_sort_rejects_duplicate_complete_keys() {
     let control = SourceRenderControlV1 {
-        probe: &super::admit::Continue,
+        probe: &super::super::admit::Continue,
         max_work_between_polls: 1,
     };
     let mut work = RenderWorkV1::new(control, 1_000_000).unwrap();
@@ -73,7 +74,7 @@ fn task78_sort_latches_control_after_key_encoding() {
     let units = Cell::new(0);
     let mut work = RenderWorkV1::new(
         SourceRenderControlV1 {
-            probe: &super::admit::Continue,
+            probe: &super::super::admit::Continue,
             max_work_between_polls: 1,
         },
         1_000_000,

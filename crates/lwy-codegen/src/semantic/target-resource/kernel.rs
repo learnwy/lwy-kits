@@ -7,6 +7,11 @@ use crate::semantic::{
     render_control::{RenderBufferV1, RenderWorkV1, render_digest_v1},
 };
 mod limit_capture;
+pub(in crate::semantic) mod internal_hasher;
+pub(in crate::semantic::target_resource) mod internal_hasher_reader;
+pub(in crate::semantic::target_resource) mod kernel_scope;
+#[cfg(test)]
+pub(in crate::semantic::target_resource) mod kernel_sort_tests;
 
 pub(in crate::semantic) struct Kernel<'w, 'p> {
     pub(super) work: &'w mut RenderWorkV1<'p>,

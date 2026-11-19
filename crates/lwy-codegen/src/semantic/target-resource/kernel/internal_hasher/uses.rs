@@ -1,5 +1,6 @@
 //! Non-value lookup and precise use-site confinement.
-use super::super::{kernel::Kernel, wire::Wire, wire_write, *};
+use super::super::Kernel;
+use super::super::super::{wire::Wire, wire_write, *};
 use super::admission::{Admitted, bodies};
 use crate::semantic::{graph::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
