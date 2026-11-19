@@ -47,6 +47,7 @@ pub fn inputs() -> (
         declaration: support::symbol(name, kind),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     };
     for (id, shape) in [
         (700, TypeShape::Scalar(ScalarKind::Json)),

@@ -55,6 +55,7 @@ fn wrong_range_owner_wire_kind_factory_and_companion_associations_reject() {
                         declaration: symbol("Fake", DeclarationKind::Newtype),
                         type_arguments: vec![],
                         const_arguments: vec![],
+                        argument_order: vec![],
                     },
                     underlying: TypeId(2),
                 }

@@ -117,6 +117,7 @@ pub fn run() {
                     declaration: wire_decl,
                     type_arguments: vec![],
                     const_arguments: vec![],
+                    argument_order: vec![],
                 },
                 fields: vec![
                     wire_field("first", integer_id),
@@ -144,6 +145,7 @@ pub fn run() {
                 declaration: decl.clone(),
                 type_arguments: vec![integer_id],
                 const_arguments: vec![],
+                argument_order: vec![NominalArgumentV1::Type],
             },
             to_wire: in_range_module(&format!("toWire{label}"), DeclarationKind::Function),
             from_wire: in_range_module(&format!("fromWire{label}"), DeclarationKind::Function),

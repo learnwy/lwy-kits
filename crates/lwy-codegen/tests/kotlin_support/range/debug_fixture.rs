@@ -45,6 +45,7 @@ pub(super) fn run(
         declaration: declaration.clone(),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     };
     request.graph.nodes.extend([
         support::node(

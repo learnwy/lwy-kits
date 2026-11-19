@@ -65,6 +65,7 @@ fn non_value_rejects_value_collision_nested_alias_and_unused_selection() {
                         declaration: fixture.hasher.clone(),
                         type_arguments: vec![],
                         const_arguments: vec![],
+                        argument_order: vec![],
                     },
                     fields: vec![],
                 };

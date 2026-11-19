@@ -40,6 +40,7 @@ pub fn identity(name: &str, kind: DeclarationKind) -> ConcreteTypeIdentity {
         declaration: symbol(name, kind),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     }
 }
 pub fn node(id: u32, shape: TypeShape) -> TypeNode {
@@ -120,6 +121,7 @@ pub fn codec(root: u32) -> CodecRequest {
 pub fn tree() -> TypeEmissionRequest {
     let mut id = identity("Tree", DeclarationKind::Union);
     id.type_arguments = vec![TypeId(1)];
+    id.argument_order = vec![NominalArgumentV1::Type];
     let mut r = request(
         vec![
             node(1, TypeShape::Scalar(ScalarKind::Decimal)),

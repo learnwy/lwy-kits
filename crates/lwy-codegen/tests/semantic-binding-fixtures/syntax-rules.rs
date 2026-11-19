@@ -200,6 +200,7 @@ pub(super) fn rule_data(
                                 declaration: size_error.clone(),
                                 type_arguments: vec![],
                                 const_arguments: vec![],
+                                argument_order: vec![],
                             },
                             cases: vec![EnumCase {
                                 name: "Limit".into(),

@@ -220,6 +220,7 @@ impl PlanFixture {
                     declaration: ty_symbol.clone(),
                     type_arguments: vec![],
                     const_arguments: vec![],
+                    argument_order: vec![],
                 },
                 cases: vec![EnumCase {
                     name: "On".into(),

@@ -61,6 +61,7 @@ fn each_trusted_opaque_role_retains_its_exact_admission_and_missing_layout_join(
             declaration: declaration.clone(),
             type_arguments: vec![TypeId(1); arity],
             const_arguments: vec![],
+            argument_order: vec![NominalArgumentV1::Type; arity],
         };
         let r = admitted(request(
             vec![

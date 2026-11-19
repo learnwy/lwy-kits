@@ -207,6 +207,7 @@ fn legacy_lanes_reject_new_exact_or_recursive_or_ambiguous_shapes() {
 fn nominal_phantom_arguments_do_not_become_codec_payloads() {
     let mut id = identity("Phantom", DeclarationKind::Enum);
     id.type_arguments.push(TypeId(2));
+    id.argument_order = vec![NominalArgumentV1::Type];
     let mut r = request(
         vec![
             node(1, TypeShape::Scalar(ScalarKind::Unit)),
@@ -240,6 +241,7 @@ fn nominal_phantom_arguments_do_not_become_codec_payloads() {
 fn phantom_derives_do_not_require_capabilities_of_non_payload_arguments() {
     let mut id = identity("Phantom", DeclarationKind::Enum);
     id.type_arguments.push(TypeId(2));
+    id.argument_order = vec![NominalArgumentV1::Type];
     let mut r = request(
         vec![
             node(1, TypeShape::Scalar(ScalarKind::Unit)),

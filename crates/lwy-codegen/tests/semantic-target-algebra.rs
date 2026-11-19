@@ -60,6 +60,7 @@ fn identity(declaration: &DeclarationBindingV1) -> ConcreteTypeIdentity {
         declaration: declaration.symbol.clone(),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     }
 }
 fn field() -> RenderedField {

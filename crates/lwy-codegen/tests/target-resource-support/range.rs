@@ -155,6 +155,7 @@ pub fn range_fixture_for(
                     declaration: wire.clone(),
                     type_arguments: vec![],
                     const_arguments: vec![],
+                    argument_order: vec![],
                 },
                 fields: [
                     ("first", 2),
@@ -221,6 +222,7 @@ pub fn range_fixture_for(
             declaration: range.clone(),
             type_arguments: vec![TypeId(2)],
             const_arguments: vec![],
+            argument_order: vec![NominalArgumentV1::Type],
         },
         wire: TypeId(5),
         to_wire: to_wire.clone(),

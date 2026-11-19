@@ -59,6 +59,7 @@ fn support_inputs() -> (
                     declaration: tree,
                     type_arguments: vec![TargetTypeRefV1::Graph(TypeId(17))],
                     const_arguments: vec![],
+                    argument_order: vec![NominalArgumentV1::Type],
                 },
                 fields: vec![ProjectedFieldV1 {
                     name: "children".into(),

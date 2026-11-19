@@ -63,6 +63,7 @@ fn productive_recursive_support_resolves_by_finite_tables_after_input_owners_end
                             declaration: tree,
                             type_arguments: vec![TargetTypeRefV1::Graph(TypeId(17))],
                             const_arguments: vec![],
+                            argument_order: vec![NominalArgumentV1::Type],
                         },
                         fields: vec![ProjectedFieldV1 {
                             name: "children".into(),

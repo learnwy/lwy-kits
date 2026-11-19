@@ -31,6 +31,7 @@ pub fn inputs() -> (
                 declaration: mirror.clone(),
                 type_arguments: vec![],
                 const_arguments: vec![],
+                argument_order: vec![],
             },
             fields: vec![RenderedField {
                 name: "value".into(),
@@ -76,6 +77,7 @@ pub fn inputs() -> (
         declaration: declaration.clone(),
         type_arguments: vec![],
         const_arguments: vec![],
+        argument_order: vec![],
     };
     let field = |name: &str, ty, optional| ProjectedFieldV1 {
         name: name.into(),

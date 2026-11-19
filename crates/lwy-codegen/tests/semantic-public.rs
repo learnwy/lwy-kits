@@ -122,6 +122,7 @@ fn unproductive_cycle_rejects_but_zero_array_and_function_bases_are_inhabited() 
 fn cycle_cannot_change_the_same_declarations_concrete_arguments() {
     let mut a = identity("Node", DeclarationKind::Record);
     a.type_arguments.push(TypeId(1));
+    a.argument_order = vec![NominalArgumentV1::Type];
     let mut b = a.clone();
     b.type_arguments = vec![TypeId(2)];
     let r = request(
