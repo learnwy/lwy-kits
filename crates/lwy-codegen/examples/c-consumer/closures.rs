@@ -45,7 +45,7 @@ pub fn emit(output: &std::path::Path) -> Result<(), Box<dyn Error>> {
                 "alignas(max_align_t) static unsigned char memory[1048576];lwy_num_arena numbers;assert(lwy_num_arena_init(&numbers,memory,sizeof memory,1024,65536,LWY_NUMERIC_STACK_BYTES,1000000)==LWY_NUM_OK);lwy_value value={{0}};lwy_numeric_value_status s={make}(opened.context,&numbers,(lwy_num_value){{.kind=LWY_NUM_U64,.value.bits=UINT64_MAX}},&value);assert(s.numeric==LWY_NUM_OK && s.value==LWY_VALUE_OK);lwy_num_value native; s={view}(opened.context,&numbers,value,&native);assert(s.numeric==LWY_NUM_OK && s.value==LWY_VALUE_OK && native.kind==LWY_NUM_U64 && native.value.bits==UINT64_MAX);assert({release}(opened.context,&value)==LWY_VALUE_OK);"
             )
         };
-        let fixture = include_str!("../../tests/c-support/closure.c")
+        let fixture = include_str!("../../tests/semantic_core/c_support/closure.c")
             .replace("@HEADER@", &api.header)
             .replace("@REGISTER@", api.registration.as_ref().unwrap())
             .replace("@BODY@", &body);

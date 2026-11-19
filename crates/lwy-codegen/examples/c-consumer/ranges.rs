@@ -55,7 +55,7 @@ pub fn fragment(rendered: &RenderedTypes, json: bool) -> Result<String, Box<dyn 
         ));
     }
     let mut source =
-        include_str!("../../tests/c-support/range-cases.c").replace("@RANGE_ROWS@", &rows);
+        include_str!("../../tests/semantic_core/c_support/range-cases.c").replace("@RANGE_ROWS@", &rows);
     source = source
         .replace(
             "@RANGE_ENV_TYPE@",
@@ -87,7 +87,7 @@ pub fn emit(output: &Path) -> Result<(), Box<dyn Error>> {
     for f in &rendered.files {
         fs::write(directory.join(&f.path), &f.bytes)?;
     }
-    let fixture = include_str!("../../tests/c-support/range-consumer.c")
+    let fixture = include_str!("../../tests/semantic_core/c_support/range-consumer.c")
         .replace("@HEADER@", &api.header)
         .replace(
             "@REGISTER@",
@@ -104,7 +104,7 @@ pub fn emit(output: &Path) -> Result<(), Box<dyn Error>> {
         .ok_or("missing Range C source")?
         .path;
     let cmake =
-        include_str!("../../tests/c-support/range-CMakeLists.txt").replace("@SOURCE@", source);
+        include_str!("../../tests/semantic_core/c_support/range-CMakeLists.txt").replace("@SOURCE@", source);
     fs::write(directory.join("CMakeLists.txt"), cmake)?;
     Ok(())
 }

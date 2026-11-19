@@ -5,7 +5,7 @@ use crate::semantic::{graph::*, render_control::*, target_resource::*, validate:
 mod fixture;
 mod support;
 mod codecs;
-#[path = "../../../../tests/swift_support/library.rs"]
+#[path = "../../../../tests/semantic_swift/library.rs"]
 mod library;
 struct Continue;
 impl RenderControlProbeV1 for Continue {

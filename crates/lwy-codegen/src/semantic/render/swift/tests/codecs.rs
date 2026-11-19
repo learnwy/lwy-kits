@@ -193,7 +193,7 @@ fn export(output: &TargetTypesV1) {
     }
     std::fs::write(
         root.join("CodecConsumer.swift"),
-        include_str!("../../../../../tests/swift_support/CodecConsumer.swift.in"),
+        include_str!("../../../../../tests/semantic_swift/CodecConsumer.swift.in"),
     )
     .unwrap();
 }

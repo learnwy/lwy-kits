@@ -1,7 +1,7 @@
 //! Synthetic public-API producer for the explicit relocated C17 consumer recipe.
-#[path = "../tests/support/mod.rs"]
+#[path = "../tests/semantic_core/support/mod.rs"]
 mod support;
-#[path = "../tests/c-support/mod.rs"]
+#[path = "../tests/semantic_core/c_support/mod.rs"]
 mod c_support;
 #[path = "c-consumer/closures.rs"]
 mod closures;
@@ -19,13 +19,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (request, options) = c_support::native();
     let rendered = render_c(&request, &options)?;
     let api = c_module_api(&rendered)?;
-    let mut fixture = include_str!("../tests/c-support/consumer.c")
+    let mut fixture = include_str!("../tests/semantic_core/c_support/consumer.c")
         .replace("@HEADER@", &api.header)
         .replace(
             "@REGISTER@",
             api.registration.as_ref().ok_or("missing registration")?,
         );
-    let mut cases = include_str!("../tests/c-support/codec-cases.c").to_owned();
+    let mut cases = include_str!("../tests/semantic_core/c_support/codec-cases.c").to_owned();
     let mut matrix = String::new();
     for (root, index, value, expected, negative) in [
         (
@@ -270,7 +270,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::write(output.join(&f.path), &f.bytes)?;
     }
     fs::write(output.join("consumer.c"), fixture)?;
-    let cmake = include_str!("../tests/c-support/CMakeLists.txt").replace(
+    let cmake = include_str!("../tests/semantic_core/c_support/CMakeLists.txt").replace(
         "@SOURCE@",
         rendered
             .files
