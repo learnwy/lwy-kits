@@ -1,12 +1,9 @@
 //! Legacy publication consumes the retained assembly without new work or identity.
-use super::{
-    assembly::RetainedAssembly,
-    wire::{Cleanup, Wire},
-    *,
-};
+use super::RetainedAssembly;
+use super::super::{wire::{Cleanup, Wire}, *};
 use crate::semantic::{symbol::RenderedTypes, target_types::TargetTypesV1};
 use TargetResourceReadErrorV1 as E;
-pub(super) fn publish(retained: RetainedAssembly) -> Result<SourceTargetTypesV1, E> {
+pub(in crate::semantic::target_resource) fn publish(retained: RetainedAssembly) -> Result<SourceTargetTypesV1, E> {
     let RetainedAssembly {
         files,
         mut resource,

@@ -1,8 +1,7 @@
 //! Test-only witnesses for actual Range encoding and hashing work, never telemetry.
-use super::{
-    SourceTargetWorkV1, kernel::Kernel, range_module_artifact_v1,
-    range_module_artifact_with_work_v1, source::mapped, wire_write,
-};
+use super::companion::{range_module_artifact_v1, range_module_artifact_with_work_v1};
+use super::source::mapped;
+use super::super::super::{SourceTargetWorkV1, kernel::Kernel, wire_write};
 use crate::semantic::{graph::*, range_protocol::*, render_control::*, request::*};
 use std::cell::Cell;
 struct Probe<'a> {

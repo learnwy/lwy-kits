@@ -1,5 +1,5 @@
 //! One finite shared allocation plan for original graph IDs and concrete support.
-use super::{
+use super::super::{
     kernel::Kernel,
     wire::{Cleanup, Wire},
     wire_write, *,
@@ -44,7 +44,7 @@ pub fn target_definition_closure_with_work_v1(
     };
     match result {
         Ok(value) => Ok(value),
-        Err(error) => work.reject(super::source::mapped(error)),
+        Err(error) => work.reject(super::admission::source::mapped(error)),
     }
 }
 /// Allocate the complete mixed closure after independent early admission, under the original owner.
@@ -56,11 +56,11 @@ pub fn target_definition_closure_from_assembly_with_work_v1(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<TargetDefinitionClosureV1, SourceTypeRenderErrorV1> {
     owner.check(request, None)?;
-    let view = super::prepare_target_type_view_with_work_v1(request, options, validation, owner)?;
+    let view = super::super::prepare_target_type_view_with_work_v1(request, options, validation, owner)?;
     drop(view);
     definition_closure_after_preparation(request, api, options, owner)
 }
-pub(super) fn definition_closure_after_preparation(
+pub(in crate::semantic::target_resource) fn definition_closure_after_preparation(
     request: &TypeEmissionRequest,
     api: &TargetTypeApiV1,
     options: &TargetTypeAssemblyOptionsV1<'_>,
@@ -69,7 +69,7 @@ pub(super) fn definition_closure_after_preparation(
     owner.with_wire(
         request,
         |k| {
-            let admitted = super::internal_hasher::admit(
+            let admitted = super::super::internal_hasher::admit(
                 request,
                 &options.resource_inputs.declarations,
                 options.binding,
@@ -86,7 +86,7 @@ pub(super) fn definition_closure_after_preparation(
                 k,
             )
         },
-        super::source::mapped,
+        super::admission::source::mapped,
     )
 }
 struct Draft {
@@ -101,7 +101,7 @@ impl Drop for Draft {
         std::mem::take(&mut self.definitions).discard(&mut self.cleanup);
     }
 }
-pub(super) fn build(
+pub(in crate::semantic::target_resource) fn build(
     request: &TypeEmissionRequest,
     api: Option<&TargetTypeApiV1>,
     inputs: &TargetResourceInputsV1,
@@ -109,7 +109,7 @@ pub(super) fn build(
 ) -> Result<TargetDefinitionClosureV1, E> {
     build_admitted(request, api, inputs, &[], k)
 }
-pub(super) fn build_admitted(
+pub(in crate::semantic::target_resource) fn build_admitted(
     request: &TypeEmissionRequest,
     api: Option<&TargetTypeApiV1>,
     inputs: &TargetResourceInputsV1,
@@ -158,7 +158,7 @@ pub(super) fn build_admitted(
     }
     for body in non_values {
         k.unit()?;
-        support_refs.push(super::internal_hasher::reference(body));
+        support_refs.push(super::super::internal_hasher::reference(body));
     }
     let order = k.order(&support_refs, |reference| *reference)?;
     let capacity = ids.len().checked_add(order.len()).ok_or(E::Limit)?;
@@ -190,7 +190,7 @@ pub(super) fn build_admitted(
         .map_err(|_| E::Limit)?;
     let definitions = &mut draft.definitions;
     let type_map = &mut draft.type_map;
-    let mut map = super::key_index::KeyIndex::new(capacity)?;
+    let mut map = super::super::key_index::KeyIndex::new(capacity)?;
     for id in ids {
         k.unit()?;
         let definition = DefinitionIdV1(u32::try_from(definitions.len()).map_err(|_| E::Limit)?);
@@ -219,7 +219,7 @@ pub(super) fn build_admitted(
         k.unit()?;
         if index >= inputs.support_types.len() {
             let body = &non_values[index - inputs.support_types.len()];
-            let key = k.key(super::internal_hasher::reference(body))?;
+            let key = k.key(super::super::internal_hasher::reference(body))?;
             let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
             definitions.push(DefinitionV1 {
                 id,
@@ -230,8 +230,8 @@ pub(super) fn build_admitted(
         let support = &inputs.support_types[index];
         let key = k.key(&support.reference)?;
         let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
-        let shape = super::shape_map::shape(&support.shape, &map, k)?;
-        super::shape_map::bind(&support.reference, &shape, &map, &inputs.declarations, k)?;
+        let shape = super::super::shape_map::shape(&support.shape, &map, k)?;
+        super::super::shape_map::bind(&support.reference, &shape, &map, &inputs.declarations, k)?;
         let derives = k.copy(&support.derives)?;
         let reference = k.copy(&support.reference)?;
         definitions.push(DefinitionV1 {
@@ -258,12 +258,12 @@ pub(super) fn build_admitted(
 }
 
 /// Validate actual API references and the reachable support suffix against one allocation.
-pub(super) fn validate_api_closure(
+pub(in crate::semantic::target_resource) fn validate_api_closure(
     api: &TargetTypeApiV1,
     inputs: &TargetResourceInputsV1,
     definitions: &[DefinitionV1],
     request_count: usize,
-    map: &super::key_index::KeyIndex<DefinitionIdV1>,
+    map: &super::super::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let mut used = BTreeSet::new();

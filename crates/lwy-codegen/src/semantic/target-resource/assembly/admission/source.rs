@@ -1,9 +1,6 @@
 //! Source-neutral controlled kernels; these never fabricate a checked program.
-use super::{
-    admit::{Continue, encode_with_work},
-    kernel::Kernel,
-    *,
-};
+use super::admit::{Continue, encode_with_work};
+use super::super::super::{kernel::Kernel, *};
 use crate::semantic::{
     graph::*, range_protocol::*, render_control::*, request::*, symbol::*, target_types::*,
     validate::*,
@@ -24,10 +21,10 @@ pub struct SourceTargetRenderOptionsV1<'a> {
 }
 /// Privately assembled output; structural metadata does not confer source checking.
 pub struct SourceTargetTypesV1 {
-    pub(super) types: Option<TargetTypesV1>,
-    pub(super) binding: TargetRequestBindingV1,
-    pub(super) cleanup: super::wire::Cleanup,
-    pub(super) terminal: std::cell::Cell<Option<RenderControlStateV1>>,
+    pub(in crate::semantic::target_resource) types: Option<TargetTypesV1>,
+    pub(in crate::semantic::target_resource) binding: TargetRequestBindingV1,
+    pub(in crate::semantic::target_resource) cleanup: super::super::super::wire::Cleanup,
+    pub(in crate::semantic::target_resource) terminal: std::cell::Cell<Option<RenderControlStateV1>>,
 }
 impl SourceTargetTypesV1 {
     /// Poll the current caller guard before exposing any returned symbols or bytes.
@@ -45,19 +42,19 @@ impl SourceTargetTypesV1 {
 }
 impl Drop for SourceTargetTypesV1 {
     fn drop(&mut self) {
-        use super::wire::Wire;
+        use super::super::super::wire::Wire;
         if let Some(types) = self.types.take() {
             types.api.discard(&mut self.cleanup);
             drop(types.rendered);
         }
     }
 }
-pub(super) fn mapped(error: E) -> RenderRejected {
+pub(in crate::semantic::target_resource) fn mapped(error: E) -> RenderRejected {
     mapped_at(error, "resource")
 }
 /// Stage labels are static source literals; reasons are the closed unit error enum.
 /// No request content, identity or raw source is included in this diagnostic.
-pub(super) fn mapped_at(error: E, stage: &'static str) -> RenderRejected {
+pub(in crate::semantic::target_resource) fn mapped_at(error: E, stage: &'static str) -> RenderRejected {
     let (code, issue) = match error {
         E::Limit => (RenderRejectCode::Limit, ValidationIssue::Steps),
         E::GraphInvalid | E::MissingReference | E::DuplicateKey => {
@@ -115,11 +112,11 @@ pub struct ValidatedRangeRequestV1<'a> {
     request: &'a TypeEmissionRequest,
     context: &'a RangeValidationContextV1<'a>,
     codecs: Vec<CodecProjectionV1>,
-    pub(super) spent: u64,
+    pub(in crate::semantic::target_resource) spent: u64,
 }
 impl<'a> ValidatedRangeRequestV1<'a> {
-    pub(super) fn inputs(&'a self) -> super::RangeRenderInputsV1<'a> {
-        super::RangeRenderInputsV1 {
+    pub(in crate::semantic::target_resource) fn inputs(&'a self) -> super::super::super::RangeRenderInputsV1<'a> {
+        super::super::super::RangeRenderInputsV1 {
             request: self.request,
             validation: self.context.validation,
             bindings: self.context.approved_bindings,
@@ -141,15 +138,15 @@ impl<'a> ValidatedRangeRequestV1<'a> {
 }
 /// Controlled Range owner binds the accepted structural plan to one exact attempt.
 pub struct SourceValidatedRangeRequestV1<'a> {
-    pub(super) structural: ValidatedRangeRequestV1<'a>,
+    pub(in crate::semantic::target_resource) structural: ValidatedRangeRequestV1<'a>,
     binding: &'a TargetRequestBindingV1,
     terminal: std::cell::Cell<Option<RenderControlStateV1>>,
 }
 impl SourceValidatedRangeRequestV1<'_> {
-    pub(super) fn retained_terminal(&self) -> Option<RenderControlStateV1> {
+    pub(in crate::semantic::target_resource) fn retained_terminal(&self) -> Option<RenderControlStateV1> {
         self.terminal.get()
     }
-    pub(super) fn read_with_work(
+    pub(in crate::semantic::target_resource) fn read_with_work(
         &self,
         work: &mut RenderWorkV1<'_>,
     ) -> Result<&ValidatedRangeRequestV1<'_>, SourceTypeRenderErrorV1> {
@@ -187,8 +184,8 @@ fn range_kernel<'a>(
     context: &'a RangeValidationContextV1<'a>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<ValidatedRangeRequestV1<'a>, E> {
-    super::provenance::range_request_bounds(request, k)?;
-    super::provenance::request(request, k)?;
+    super::super::super::provenance::range_request_bounds(request, k)?;
+    super::super::super::provenance::request(request, k)?;
     if !k.equal(&request.graph.semantics, &context.validation.semantics)? {
         return Err(E::RequestMismatch);
     }
@@ -198,7 +195,7 @@ fn range_kernel<'a>(
     let mut kinds = std::collections::BTreeSet::new();
     for integer in context.integer_declarations {
         k.unit()?;
-        if !super::graph::fixed_integer(integer.kind) || !kinds.insert(integer.kind) {
+        if !super::super::super::graph::fixed_integer(integer.kind) || !kinds.insert(integer.kind) {
             return Err(E::RangeMismatch);
         }
     }
@@ -234,10 +231,10 @@ fn range_kernel<'a>(
             return Err(E::DuplicateKey);
         }
     }
-    super::graph::validate(&request.graph.nodes, &origins, k)?;
-    super::ranges::bindings(request, context.approved_bindings, k)?;
-    super::helpers::range_requirements(request, context.approved_bindings, k)?;
-    super::codecs::eligibility(request, context.approved_bindings, k)?;
+    super::super::super::graph::validate(&request.graph.nodes, &origins, k)?;
+    super::super::super::ranges::bindings(request, context.approved_bindings, k)?;
+    super::super::super::helpers::range_requirements(request, context.approved_bindings, k)?;
+    super::super::super::codecs::eligibility(request, context.approved_bindings, k)?;
     for binding in context.approved_bindings {
         if !k.equal(&binding.identity.declaration, context.range_declaration)? {
             return Err(E::RangeMismatch);
@@ -288,7 +285,7 @@ fn range_kernel<'a>(
         .map_err(|_| E::Limit)?;
     for index in 0..request.codecs.len() {
         k.unit()?;
-        codecs.push(super::codecs::plan(
+        codecs.push(super::super::super::codecs::plan(
             request,
             context.approved_bindings,
             index,

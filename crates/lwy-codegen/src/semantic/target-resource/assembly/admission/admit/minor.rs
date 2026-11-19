@@ -1,5 +1,5 @@
 use super::*;
-pub(super) fn expected_minor(
+pub(in crate::semantic::target_resource) fn expected_minor(
     api: &TargetTypeApiV1,
     has_hash: bool,
     k: &mut Kernel<'_, '_>,

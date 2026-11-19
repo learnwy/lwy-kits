@@ -1,5 +1,5 @@
 //! Host-issued request instances; hashes never replace source authority.
-use super::{ArtifactRefV1, SourceTargetWorkV1, kernel::Kernel};
+use super::super::super::{ArtifactRefV1, SourceTargetWorkV1, kernel::Kernel};
 use crate::semantic::{
     graph::Revision, render_control::SourceTypeRenderErrorV1, request::RenderLimits,
 };
@@ -80,7 +80,7 @@ impl TargetRequestBindingV1 {
         )
     }
 
-    pub(super) fn sort_input_rows(
+    pub(in crate::semantic::target_resource) fn sort_input_rows(
         &mut self,
         k: &mut Kernel<'_, '_>,
     ) -> Result<(), TargetResourceReadErrorV1> {
@@ -88,7 +88,7 @@ impl TargetRequestBindingV1 {
     }
 }
 
-pub(super) fn distinct_input_key(
+pub(in crate::semantic::target_resource) fn distinct_input_key(
     previous: &TargetInputRevisionV1,
     input: &TargetInputRevisionV1,
     k: &mut Kernel<'_, '_>,

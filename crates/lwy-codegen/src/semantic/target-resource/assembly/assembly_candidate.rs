@@ -1,5 +1,5 @@
 //! Provisional ownership of exact composed files and their typed API.
-use super::{
+use super::super::{
     TargetResourceReadErrorV1 as E,
     kernel::Kernel,
     wire::{Cleanup, Wire},
@@ -19,7 +19,7 @@ impl BindingPlanOrigin {
         Self(storage)
     }
 
-    pub(super) fn same(&self, other: &Self) -> bool {
+    pub(in crate::semantic::target_resource) fn same(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
 }
@@ -75,7 +75,7 @@ impl OwnedTargetTypesCandidateV1 {
         self.types.as_ref().expect("live composed candidate")
     }
 
-    pub(super) fn take_files(&mut self) -> Vec<ArtifactFile> {
+    pub(in crate::semantic::target_resource) fn take_files(&mut self) -> Vec<ArtifactFile> {
         std::mem::take(
             &mut self
                 .types
@@ -86,7 +86,7 @@ impl OwnedTargetTypesCandidateV1 {
         )
     }
 
-    pub(super) fn into_api(mut self) -> (TargetTypeApiV1, Cleanup, Option<BindingPlanOrigin>) {
+    pub(in crate::semantic::target_resource) fn into_api(mut self) -> (TargetTypeApiV1, Cleanup, Option<BindingPlanOrigin>) {
         let TargetTypesV1 { api, rendered: _ } =
             self.types.take().expect("live composed candidate");
         (
@@ -104,12 +104,12 @@ impl Drop for OwnedTargetTypesCandidateV1 {
     }
 }
 
-pub(super) enum AssemblyCandidate<'a> {
+pub(in crate::semantic::target_resource) enum AssemblyCandidate<'a> {
     Borrowed(&'a TargetTypesV1),
     Owned(&'a mut Option<OwnedTargetTypesCandidateV1>),
 }
 impl AssemblyCandidate<'_> {
-    pub(super) fn types(&self) -> &TargetTypesV1 {
+    pub(in crate::semantic::target_resource) fn types(&self) -> &TargetTypesV1 {
         match self {
             Self::Borrowed(types) => types,
             Self::Owned(candidate) => candidate.as_ref().expect("live assembly candidate").types(),

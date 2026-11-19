@@ -1,5 +1,5 @@
 //! Immutable fresh-reader owner; no source or factory capability can be reconstructed.
-use super::{
+use super::super::super::{
     wire::{Cleanup, Wire},
     wire_write, *,
 };
@@ -16,13 +16,13 @@ impl RenderControlProbeV1 for Continue {
 }
 /// Owned, fully admitted structural metadata. All accessors borrow this owner.
 pub struct ResolvedTargetTypeResourceV1 {
-    pub(super) data: Option<TargetTypeResourceV1>,
-    pub(super) range: Option<RangeModuleApiV1>,
-    pub(super) graph: BTreeMap<TypeId, usize>,
-    pub(super) references: super::key_index::KeyIndex<DefinitionIdV1>,
-    pub(super) binding_key: Vec<u8>,
-    pub(super) limits: RenderLimits,
-    pub(super) cleanup: Cleanup,
+    pub(in crate::semantic::target_resource) data: Option<TargetTypeResourceV1>,
+    pub(in crate::semantic::target_resource) range: Option<RangeModuleApiV1>,
+    pub(in crate::semantic::target_resource) graph: BTreeMap<TypeId, usize>,
+    pub(in crate::semantic::target_resource) references: super::super::super::key_index::KeyIndex<DefinitionIdV1>,
+    pub(in crate::semantic::target_resource) binding_key: Vec<u8>,
+    pub(in crate::semantic::target_resource) limits: RenderLimits,
+    pub(in crate::semantic::target_resource) cleanup: Cleanup,
 }
 impl ResolvedTargetTypeResourceV1 {
     fn data(&self) -> &TargetTypeResourceV1 {

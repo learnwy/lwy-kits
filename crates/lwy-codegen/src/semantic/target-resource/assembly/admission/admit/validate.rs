@@ -1,8 +1,8 @@
 //! Shared old and Codec resource validation under one Work owner.
 use super::*;
-pub(super) fn inner(
+pub(in crate::semantic::target_resource) fn inner(
     owner: &mut ResolvedTargetTypeResourceV1,
-    bundle: &super::super::artifact_source::ArtifactSource<'_>,
+    bundle: &super::super::super::super::artifact_source::ArtifactSource<'_>,
     resource_bytes: u64,
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     codec: Option<&CodecRuntimeResourceV1>,
@@ -60,14 +60,14 @@ pub(super) fn inner(
         }
         k.work.resource_stage("validate_provenance");
         if let Some(codec) = codec {
-            super::super::provenance::validate_codec(resource, codec, k)?
+            super::super::super::super::provenance::validate_codec(resource, codec, k)?
         } else {
-            super::super::provenance::validate(resource, k)?
+            super::super::super::super::provenance::validate(resource, k)?
         }
     };
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_definitions");
-    let admitted = super::super::internal_hasher::admit(
+    let admitted = super::super::super::super::internal_hasher::admit(
         &resource.request,
         &resource.declarations,
         &resource.binding,
@@ -76,36 +76,36 @@ pub(super) fn inner(
         None,
         k,
     )?;
-    super::super::internal_hasher::bodies(&resource.definitions, &admitted, k)?;
-    super::super::definitions::validate(resource, &mut owner.graph, &mut owner.references, k)?;
+    super::super::super::super::internal_hasher::bodies(&resource.definitions, &admitted, k)?;
+    super::super::super::super::definitions::validate(resource, &mut owner.graph, &mut owner.references, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_declarations");
-    super::super::declarations::validate(resource, k)?;
+    super::super::super::super::declarations::validate(resource, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_artifacts");
-    let symbols = super::super::artifacts::validate(resource, bundle, &origins, k)?;
+    let symbols = super::super::super::super::artifacts::validate(resource, bundle, &origins, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_helpers");
     if let Some(codec) = codec {
-        super::super::validate_codec_source_associations(
+        super::super::super::super::validate_codec_source_associations(
             &codec.abi,
             &resource.request,
             &resource.helper_requirements,
             &resource.request.helper_contracts,
             k,
         )?;
-        super::super::helpers::validate_codec(resource, codec, bundle, k)?;
+        super::super::super::super::helpers::validate_codec(resource, codec, bundle, k)?;
     } else {
-        super::super::helpers::validate(resource, k)?;
+        super::super::super::super::helpers::validate(resource, k)?;
     }
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_codecs");
-    super::super::codecs::validate(resource, k)?;
+    super::super::super::super::codecs::validate(resource, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_range");
-    owner.range = super::super::ranges::companion(resource, bundle, &symbols, k)?;
+    owner.range = super::super::super::super::ranges::companion(resource, bundle, &symbols, k)?;
     k.work.resource_stage("validate_joins");
-    super::super::joins::validate(
+    super::super::super::super::joins::validate(
         resource,
         &owner.graph,
         &origins,
@@ -113,9 +113,9 @@ pub(super) fn inner(
         owner.range.as_ref(),
         k,
     )?;
-    super::super::internal_hasher::api(resource, &admitted, k)?;
+    super::super::super::super::internal_hasher::api(resource, &admitted, k)?;
     if let Some(input) = internal_hasher {
-        super::super::internal_hasher::imports(resource, input, k)?;
+        super::super::super::super::internal_hasher::imports(resource, input, k)?;
     }
     owner.binding_key = k.key(&resource.binding)?;
     k.work.poll().map_err(|_| E::Limit)?;

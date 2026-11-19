@@ -1,7 +1,15 @@
 //! Shared controlled completion for actual target-emitter output, never a target stub.
-use super::{admit, assembly_candidate::AssemblyCandidate, kernel::Kernel, *};
+use super::{kernel::Kernel, *};
 use crate::semantic::{render_control::*, request::*, symbol::*, target_types::*, validate::*};
+use admission::admit;
+use assembly_candidate::AssemblyCandidate;
 use TargetResourceReadErrorV1 as E;
+
+pub(in crate::semantic::target_resource) mod admission;
+pub(in crate::semantic::target_resource) mod assembly_candidate;
+pub(in crate::semantic::target_resource) mod build;
+pub(in crate::semantic::target_resource) mod legacy_assembly;
+pub(in crate::semantic::target_resource) mod output_storage;
 mod projection;
 use projection::admit_projection;
 /// Complete an actual target's in-memory output under the accepted shared source kernels.
@@ -59,11 +67,11 @@ pub fn assemble_source_target_types_with_work_v1(
             },
             &mut k,
         )
-        .and_then(super::legacy_assembly::publish)
+        .and_then(legacy_assembly::publish)
     };
     match result {
         Ok(owner) => Ok(owner),
-        Err(error) => work.reject(super::source::mapped(error)),
+        Err(error) => work.reject(admission::source::mapped(error)),
     }
 }
 pub(super) struct AssemblyRange<'a> {

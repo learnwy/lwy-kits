@@ -1,8 +1,8 @@
 //! Compare the original owner request with the resource's canonical table ordering.
-use super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
 use crate::semantic::request::TypeEmissionRequest;
 
-pub(super) fn equal(
+pub(in crate::semantic::target_resource) fn equal(
     expected: &TypeEmissionRequest,
     actual: &TypeEmissionRequest,
     k: &mut Kernel<'_, '_>,

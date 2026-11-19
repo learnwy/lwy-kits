@@ -1,21 +1,21 @@
 //! Single real reader/encoder pipeline, with integrity before strict parsing.
-use super::{kernel::Kernel, wire_parse, wire_read::Reader, wire_write, *};
+use super::super::super::{kernel::Kernel, wire_parse, wire_read::Reader, wire_write, *};
 use crate::semantic::{render_control::*, request::*, symbol::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeMap;
-pub(super) struct Continue;
+pub(in crate::semantic::target_resource) struct Continue;
 impl RenderControlProbeV1 for Continue {
     fn poll(&self) -> RenderControlStateV1 {
         RenderControlStateV1::Continue
     }
 }
-pub(super) const PATH: &str = "lwy.target-type-resource.v1.json";
-pub(super) const MEDIA: &str = "application/vnd.lwy.target-type-resource+json";
+pub(in crate::semantic::target_resource) const PATH: &str = "lwy.target-type-resource.v1.json";
+pub(in crate::semantic::target_resource) const MEDIA: &str = "application/vnd.lwy.target-type-resource+json";
 mod minor;
 mod validate;
-pub(super) use minor::limits as validate_limits;
+pub(in crate::semantic::target_resource) use minor::limits as validate_limits;
 use minor::{expected_minor, limits};
-pub(super) fn decode(
+pub(in crate::semantic::target_resource) fn decode(
     bytes: &[u8],
     limits: RenderLimits,
     work: &mut RenderWorkV1<'_>,
@@ -35,24 +35,24 @@ fn decode_document(
         data: Some(resource),
         range: None,
         graph: BTreeMap::new(),
-        references: super::key_index::KeyIndex::empty(),
+        references: super::super::super::key_index::KeyIndex::empty(),
         binding_key: Vec::new(),
         limits,
         cleanup,
     })
 }
-pub(super) fn validate(
+pub(in crate::semantic::target_resource) fn validate(
     owner: &mut ResolvedTargetTypeResourceV1,
-    bundle: &super::artifact_source::ArtifactSource<'_>,
+    bundle: &super::super::super::artifact_source::ArtifactSource<'_>,
     resource_bytes: u64,
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     validate::inner(owner, bundle, resource_bytes, internal_hasher, None, k)
 }
-pub(super) fn validate_codec(
+pub(in crate::semantic::target_resource) fn validate_codec(
     owner: &mut ResolvedTargetTypeResourceV1,
-    bundle: &super::artifact_source::ArtifactSource<'_>,
+    bundle: &super::super::super::artifact_source::ArtifactSource<'_>,
     resource_bytes: u64,
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     codec: &CodecRuntimeResourceV1,
@@ -67,7 +67,7 @@ pub(super) fn validate_codec(
         k,
     )
 }
-pub(super) fn read_with_work(
+pub(in crate::semantic::target_resource) fn read_with_work(
     bytes: &[u8],
     admission: &TargetResourceAdmissionV1,
     bundle: &dyn TargetArtifactBytesV1,
@@ -75,7 +75,7 @@ pub(super) fn read_with_work(
 ) -> Result<ResolvedTargetTypeResourceV1, E> {
     read_with_internal_hasher_work(bytes, admission, bundle, None, None, work)
 }
-pub(super) fn read_with_internal_hasher_work(
+pub(in crate::semantic::target_resource) fn read_with_internal_hasher_work(
     bytes: &[u8],
     admission: &TargetResourceAdmissionV1,
     bundle: &dyn TargetArtifactBytesV1,
@@ -134,7 +134,7 @@ pub(super) fn read_with_internal_hasher_work(
     }
     validate(
         &mut owner,
-        &super::artifact_source::ArtifactSource::External(bundle),
+        &super::super::super::artifact_source::ArtifactSource::External(bundle),
         bytes.len() as u64,
         internal_hasher,
         &mut k,
@@ -163,16 +163,16 @@ pub fn read_target_type_resource_v1(
 // Only this encoder constructs the pair, after canonical encoding and validation.
 // Validation mutates reader indexes/caches, never the encoded data. Both values
 // stay owned together until a caller consumes the handoff.
-pub(super) struct ValidatedEncoding {
+pub(in crate::semantic::target_resource) struct ValidatedEncoding {
     artifact: ArtifactFile,
     owner: ResolvedTargetTypeResourceV1,
 }
 impl ValidatedEncoding {
-    pub(super) fn into_parts(self) -> (ArtifactFile, ResolvedTargetTypeResourceV1) {
+    pub(in crate::semantic::target_resource) fn into_parts(self) -> (ArtifactFile, ResolvedTargetTypeResourceV1) {
         (self.artifact, self.owner)
     }
 }
-pub(super) fn encode_with_work(
+pub(in crate::semantic::target_resource) fn encode_with_work(
     request: &TypeEmissionRequest,
     types: &TargetTypesV1,
     projection: &TargetResourceProjectionV1,
@@ -181,7 +181,7 @@ pub(super) fn encode_with_work(
     let encoded = encode_validated_with_work(request, types, projection, work)?;
     Ok(encoded.artifact)
 }
-pub(super) fn encode_validated_with_work(
+pub(in crate::semantic::target_resource) fn encode_validated_with_work(
     request: &TypeEmissionRequest,
     types: &TargetTypesV1,
     projection: &TargetResourceProjectionV1,
@@ -189,7 +189,7 @@ pub(super) fn encode_validated_with_work(
 ) -> Result<ValidatedEncoding, E> {
     encode_validated_with_internal_hasher_work(request, types, projection, None, work)
 }
-pub(super) fn encode_validated_with_internal_hasher_work(
+pub(in crate::semantic::target_resource) fn encode_validated_with_internal_hasher_work(
     request: &TypeEmissionRequest,
     types: &TargetTypesV1,
     projection: &TargetResourceProjectionV1,
@@ -239,7 +239,7 @@ pub(super) fn encode_validated_with_internal_hasher_work(
     k.work.resource_stage("decode_record");
     // The closed Writer supplies the draft syntax directly to the typed tape.
     // Keep the strict Reader and the same control boundary before decoding.
-    let document = super::wire_materialize::materialize_record(
+    let document = super::super::super::wire_materialize::materialize_record(
         &[
             ("schema", &schema),
             ("major", &major),
@@ -275,7 +275,7 @@ pub(super) fn encode_validated_with_internal_hasher_work(
     k.work.resource_stage("validate_resource");
     validate(
         &mut owner,
-        &super::artifact_source::ArtifactSource::Owned(&types.rendered.files),
+        &super::super::super::artifact_source::ArtifactSource::Owned(&types.rendered.files),
         bytes.len() as u64,
         internal_hasher,
         &mut k,
@@ -303,7 +303,7 @@ pub(super) fn encode_validated_with_internal_hasher_work(
         owner,
     })
 }
-pub(super) fn canonicalize(
+pub(in crate::semantic::target_resource) fn canonicalize(
     resource: &mut TargetTypeResourceV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {

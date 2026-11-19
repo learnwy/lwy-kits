@@ -1,5 +1,6 @@
 //! One request/control owner for target planning, emission and shared completion.
-use super::{SourceValidatedRangeRequestV1, TargetResourceReadErrorV1 as E, source::mapped};
+use super::source::mapped;
+use super::super::super::{SourceValidatedRangeRequestV1, TargetResourceReadErrorV1 as E};
 use crate::semantic::{graph::Digest, render_control::*, request::TypeEmissionRequest};
 
 use crate::semantic::validate::{RenderDiagnostic, RenderRejected, Severity};
@@ -11,11 +12,11 @@ use crate::semantic::validate::{RenderDiagnostic, RenderRejected, Severity};
 /// No raw mutable meter escapes, so replacing a meter cannot reset spent work.
 /// Dropping the owner never polls or allocates. It carries no source authority.
 pub struct SourceTargetWorkV1<'a, 'p> {
-    pub(super) request: &'a TypeEmissionRequest,
-    pub(super) work: RenderWorkV1<'p>,
-    pub(super) range: Option<&'a SourceValidatedRangeRequestV1<'a>>,
+    pub(in crate::semantic::target_resource) request: &'a TypeEmissionRequest,
+    pub(in crate::semantic::target_resource) work: RenderWorkV1<'p>,
+    pub(in crate::semantic::target_resource) range: Option<&'a SourceValidatedRangeRequestV1<'a>>,
     control: &'p SourceRenderControlV1<'p>,
-    structural_range: Option<&'a super::ValidatedRangeRequestV1<'a>>,
+    structural_range: Option<&'a super::super::super::ValidatedRangeRequestV1<'a>>,
     identity: Option<WorkIdentity>,
 }
 impl<'a, 'p> SourceTargetWorkV1<'a, 'p> {
@@ -49,7 +50,7 @@ impl<'a, 'p> SourceTargetWorkV1<'a, 'p> {
     }
     /// Import a real structural Range admission once, without source authentication.
     pub fn from_structural_range(
-        range: &'a super::ValidatedRangeRequestV1<'a>,
+        range: &'a super::super::super::ValidatedRangeRequestV1<'a>,
         control: &'p SourceRenderControlV1<'p>,
     ) -> Result<Self, SourceTypeRenderErrorV1> {
         let mut owner = Self::new(range.inputs().request, control, None)?;
@@ -58,7 +59,7 @@ impl<'a, 'p> SourceTargetWorkV1<'a, 'p> {
         owner.poll()?;
         Ok(owner)
     }
-    pub(super) fn range_attachment(&self) -> RangeAttachment<'a> {
+    pub(in crate::semantic::target_resource) fn range_attachment(&self) -> RangeAttachment<'a> {
         if let Some(source) = self.range {
             RangeAttachment::Source(source)
         } else if let Some(structural) = self.structural_range {
@@ -225,11 +226,11 @@ impl<'a, 'p> SourceTargetWorkV1<'a, 'p> {
     pub(in crate::semantic) fn with_wire<T, E>(
         &mut self,
         request: &TypeEmissionRequest,
-        run: impl FnOnce(&mut super::kernel::Kernel<'_, '_>) -> Result<T, E>,
+        run: impl FnOnce(&mut super::super::super::kernel::Kernel<'_, '_>) -> Result<T, E>,
         rejected: impl FnOnce(E) -> crate::semantic::validate::RenderRejected,
     ) -> Result<T, SourceTypeRenderErrorV1> {
         self.check(request, None)?;
-        let result = run(&mut super::kernel::Kernel {
+        let result = run(&mut super::super::super::kernel::Kernel {
             work: &mut self.work,
             bytes: request.limits.artifact_bytes,
         });
@@ -253,13 +254,13 @@ impl<'a, 'p> SourceTargetWorkV1<'a, 'p> {
     }
 }
 
-pub(super) enum RangeAttachment<'a> {
+pub(in crate::semantic::target_resource) enum RangeAttachment<'a> {
     None,
     Source(&'a SourceValidatedRangeRequestV1<'a>),
-    Structural(&'a super::ValidatedRangeRequestV1<'a>),
+    Structural(&'a super::super::super::ValidatedRangeRequestV1<'a>),
 }
 impl RangeAttachment<'_> {
-    pub(super) fn same(&self, other: &RangeAttachment<'_>) -> bool {
+    pub(in crate::semantic::target_resource) fn same(&self, other: &RangeAttachment<'_>) -> bool {
         match (self, other) {
             (Self::None, RangeAttachment::None) => true,
             (Self::Source(a), RangeAttachment::Source(b)) => std::ptr::eq(*a, *b),
@@ -280,13 +281,13 @@ pub struct RangeRenderInputsV1<'a> {
     /// Exact approved protocol selections.
     pub bindings: &'a [crate::semantic::range_protocol::RangeProtocolBindingV1],
     /// Original admitted codec projections.
-    pub codecs: &'a [super::CodecProjectionV1],
+    pub codecs: &'a [super::super::super::CodecProjectionV1],
 }
 
 /// Carry one closed numeric limit observation through the existing rejection envelope.
-pub(super) fn with_resource_limits<T>(
-    k: &mut super::kernel::Kernel<'_, '_>,
-    run: impl FnOnce(&mut super::kernel::Kernel<'_, '_>) -> Result<T, E>,
+pub(in crate::semantic::target_resource) fn with_resource_limits<T>(
+    k: &mut super::super::super::kernel::Kernel<'_, '_>,
+    run: impl FnOnce(&mut super::super::super::kernel::Kernel<'_, '_>) -> Result<T, E>,
 ) -> Result<T, RenderRejected> {
     k.work.begin_resource_limits("assembly_join");
     let result = run(k);

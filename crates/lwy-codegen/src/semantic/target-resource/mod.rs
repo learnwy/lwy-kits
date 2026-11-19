@@ -1,6 +1,4 @@
 //! Closed request-bound resource, strict admission and owned resolution.
-mod binding;
-mod request_identity;
 pub use kernel::internal_hasher_reader::*;
 pub(in crate::semantic) use kernel::internal_hasher;
 mod model;
@@ -33,22 +31,15 @@ pub(in crate::semantic::target_resource) use graph::provenance::{
     artifact_source, artifacts, provenance,
 };
 pub(in crate::semantic) use codec::codecs::plan as plan_codec_projection_with_kernel_v1;
-mod admit;
 mod assembly;
-mod assembly_candidate;
+pub(in crate::semantic::target_resource) use assembly::{assembly_candidate, build, output_storage};
+pub(in crate::semantic::target_resource) use assembly::admission::{
+    admit, binding, companion, request_identity, resolver, source, work,
+};
 pub use assembly_candidate::OwnedTargetTypesCandidateV1;
 pub(in crate::semantic) use assembly_candidate::{BindingPlanOrigin, ComposedBindingArtifact};
-mod output_storage;
 pub(in crate::semantic) use output_storage::SharedTypeOutput;
 use output_storage::TypeOutputStorage;
-mod build;
-mod companion;
-#[cfg(test)]
-#[path = "companion-polling-tests.rs"]
-mod companion_polling_tests;
-mod resolver;
-mod source;
-mod work;
 pub use admit::{read_target_type_resource_v1, target_type_resource_v1};
 pub use assembly::*;
 pub use binding::*;
@@ -79,8 +70,6 @@ mod preparation_test_support;
 mod prepared_view_tests;
 
 pub(in crate::semantic) use work::WorkIdentity;
-
-mod legacy_assembly;
 
 #[cfg(test)]
 mod preparation_observer;
