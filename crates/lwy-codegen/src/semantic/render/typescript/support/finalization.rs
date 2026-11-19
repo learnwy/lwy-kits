@@ -14,7 +14,7 @@ use crate::semantic::{
 };
 /// The caller keeps actual emission IR alive while final admission borrows its
 /// records. It must dispose that IR and preparation before S8 publication.
-pub(super) fn retain_and_finalize(
+pub(in crate::semantic::render::typescript) fn retain_and_finalize(
     prepared: &PreparedTargetBindingV1<'_>,
     emitted: &TargetTypesV1,
     projection: &TargetResourceProjectionV1,

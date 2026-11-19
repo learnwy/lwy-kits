@@ -8,7 +8,7 @@ use crate::semantic::{
     target_resource::{SourceTargetWorkV1, closed_wire::Kernel},
     validate::RenderRejected,
 };
-pub(super) trait EmissionWork<'r> {
+pub(in crate::semantic::render::typescript) trait EmissionWork<'r> {
     fn request(&self) -> &'r TypeEmissionRequest;
     fn unit(&mut self) -> Result<(), SourceTypeRenderErrorV1>;
     fn poll(&mut self) -> Result<(), SourceTypeRenderErrorV1>;

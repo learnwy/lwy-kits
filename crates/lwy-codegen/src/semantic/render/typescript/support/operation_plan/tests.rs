@@ -1,12 +1,12 @@
 //! Constructor signatures derive from actual checked operands, not expected API rows.
-use super::super::test_support::*;
+use super::super::super::test_support::*;
 use super::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_resource::*, target_types::*,
 };
 
 fn request(shapes: Vec<(u32, TypeShape)>) -> TypeEmissionRequest {
-    let mut request = super::super::text::tests::request();
+    let mut request = super::super::super::text::tests::request();
     request.limits.steps = 20_000_000;
     request.limits.artifact_bytes = 200_000;
     request.origins.entries.push(OriginEntry {

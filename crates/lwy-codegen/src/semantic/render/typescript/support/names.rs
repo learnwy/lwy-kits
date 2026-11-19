@@ -8,7 +8,7 @@ use crate::semantic::{
     target_types::TargetTypeRefV1,
     validate::{RenderDiagnostic, RenderRejectCode, RenderRejected, Severity, ValidationIssue},
 };
-pub(super) struct GraphName {
+pub(in crate::semantic::render::typescript) struct GraphName {
     pub id: TypeId,
     pub local: String,
     pub module: Vec<String>,
@@ -28,7 +28,7 @@ fn reject(error: E) -> RenderRejected {
         diagnostics: vec![],
     }
 }
-pub(super) fn append(output: &mut String, part: &str, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::render::typescript) fn append(output: &mut String, part: &str, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     let next = output.len().checked_add(part.len()).ok_or(E::Limit)?;
     if next as u64 > k.byte_limit() {
         return Err(E::Limit);
@@ -91,7 +91,7 @@ fn same_module(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result<boo
 }
 /// Bound type planning uses the real logical source map supplied independently
 /// to preparation. Graph renumbering leaves that canonical source order unchanged.
-pub(super) fn graph_names(
+pub(in crate::semantic::render::typescript) fn graph_names(
     prepared: &PreparedTargetBindingV1<'_>,
     facts: &TargetBindingPreInputsV1<'_>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
@@ -283,12 +283,12 @@ pub(super) fn graph_names(
 }
 
 /// Metered text construction shared by this target's module/package planners.
-pub(super) fn own_text(value: &str, k: &mut Kernel<'_, '_>) -> Result<String, E> {
+pub(in crate::semantic::render::typescript) fn own_text(value: &str, k: &mut Kernel<'_, '_>) -> Result<String, E> {
     let mut output = String::new();
     append(&mut output, value, k)?;
     Ok(output)
 }
-pub(super) fn indexed(prefix: &str, position: usize, k: &mut Kernel<'_, '_>) -> Result<String, E> {
+pub(in crate::semantic::render::typescript) fn indexed(prefix: &str, position: usize, k: &mut Kernel<'_, '_>) -> Result<String, E> {
     let mut output = own_text(prefix, k)?;
     rank(&mut output, position, k)?;
     Ok(output)

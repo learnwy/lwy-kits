@@ -1,12 +1,12 @@
 //! Synthetic metadata only; these helpers confer no source or runtime authority.
 use crate::semantic::{graph::*, render_control::*, request::*, target_types::*};
-pub(super) struct Continue;
+pub(in crate::semantic::render::typescript) struct Continue;
 impl RenderControlProbeV1 for Continue {
     fn poll(&self) -> RenderControlStateV1 {
         RenderControlStateV1::Continue
     }
 }
-pub(super) fn revision(component: &str) -> Revision {
+pub(in crate::semantic::render::typescript) fn revision(component: &str) -> Revision {
     Revision {
         component: component.into(),
         major: 1,
@@ -15,7 +15,7 @@ pub(super) fn revision(component: &str) -> Revision {
         content: Digest("1".repeat(64)),
     }
 }
-pub(super) fn frame() -> RenderSymbolId {
+pub(in crate::semantic::render::typescript) fn frame() -> RenderSymbolId {
     RenderSymbolId {
         module: ModuleId {
             package: PackageInstanceId {
@@ -36,7 +36,7 @@ pub(super) fn frame() -> RenderSymbolId {
         occurrence: None,
     }
 }
-pub(super) fn signature() -> DeclSignature {
+pub(in crate::semantic::render::typescript) fn signature() -> DeclSignature {
     DeclSignature {
         type_parameters: vec![],
         const_parameters: vec![],
@@ -48,7 +48,7 @@ pub(super) fn signature() -> DeclSignature {
         effects: vec![],
     }
 }
-pub(super) fn package() -> NativePackageRef {
+pub(in crate::semantic::render::typescript) fn package() -> NativePackageRef {
     NativePackageRef {
         ecosystem: PackageEcosystemV1::Npm,
         identity: "synthetic".into(),
@@ -57,7 +57,7 @@ pub(super) fn package() -> NativePackageRef {
         public_entry: "synthetic".into(),
     }
 }
-pub(super) fn with_type_view(
+pub(in crate::semantic::render::typescript) fn with_type_view(
     request: &TypeEmissionRequest,
     control: &SourceRenderControlV1<'_>,
     run: impl FnOnce(
@@ -73,7 +73,7 @@ pub(super) fn with_type_view(
         run(&view, owner);
     });
 }
-pub(super) fn with_assembly(
+pub(in crate::semantic::render::typescript) fn with_assembly(
     request: &TypeEmissionRequest,
     control: &SourceRenderControlV1<'_>,
     run: impl FnOnce(

@@ -10,7 +10,7 @@ use crate::semantic::{
     target_types::TargetTypesV1,
     validate::*,
 };
-pub(super) struct OutputOwner {
+pub(in crate::semantic::render::typescript) struct OutputOwner {
     types: Option<TargetTypesV1>,
     projection: Option<TargetResourceProjectionV1>,
     cleanup: Cleanup,
@@ -38,7 +38,7 @@ fn rejected(error: E) -> RenderRejected {
 impl OutputOwner {
     /// Retain actual emitter metadata, never a plan-derived expected declaration.
     /// The caller retains its own staging owners until this copy has completed.
-    pub(super) fn retain(
+    pub(in crate::semantic::render::typescript) fn retain(
         types: &TargetTypesV1,
         projection: &TargetResourceProjectionV1,
         owner: &mut SourceTargetWorkV1<'_, '_>,
@@ -95,7 +95,7 @@ impl OutputOwner {
         owner.poll()?;
         Ok(result)
     }
-    pub(super) fn read(&self) -> (&TargetTypesV1, &TargetResourceProjectionV1) {
+    pub(in crate::semantic::render::typescript) fn read(&self) -> (&TargetTypesV1, &TargetResourceProjectionV1) {
         (
             self.types.as_ref().expect("retained actual output"),
             self.projection

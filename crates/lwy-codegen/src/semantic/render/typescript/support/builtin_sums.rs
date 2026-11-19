@@ -1,7 +1,7 @@
 //! Closed source case order shared by semantic obligations and native family adapters.
 use crate::semantic::graph::TypeShape;
 
-pub(super) enum BuiltinSum {
+pub(in crate::semantic::render::typescript) enum BuiltinSum {
     Option,
     Nullable,
     Presence,
@@ -9,7 +9,7 @@ pub(super) enum BuiltinSum {
     Outcome,
 }
 impl BuiltinSum {
-    pub(super) fn cases(&self) -> &'static [&'static str] {
+    pub(in crate::semantic::render::typescript) fn cases(&self) -> &'static [&'static str] {
         match self {
             Self::Option => &["none", "some"],
             Self::Nullable => &["null", "value"],
@@ -26,7 +26,7 @@ impl BuiltinSum {
         }
     }
 }
-pub(super) fn required(shape: &TypeShape) -> &'static [&'static str] {
+pub(in crate::semantic::render::typescript) fn required(shape: &TypeShape) -> &'static [&'static str] {
     match shape {
         TypeShape::Option(_) => BuiltinSum::Option.cases(),
         TypeShape::Nullable(_) => BuiltinSum::Nullable.cases(),

@@ -104,7 +104,7 @@ pub(in crate::semantic::render::typescript) fn constructors<'a>(
     Ok(result)
 }
 
-pub(super) fn presence<'a>(
+pub(in crate::semantic::render::typescript) fn presence<'a>(
     child: TypeId,
     request: &crate::semantic::request::TypeEmissionRequest,
     closure: &'a TargetDefinitionClosureV1,

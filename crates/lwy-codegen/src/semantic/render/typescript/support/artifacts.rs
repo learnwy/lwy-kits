@@ -17,7 +17,7 @@ fn rejected(error: TargetResourceReadErrorV1) -> RenderRejected {
         diagnostics: vec![],
     }
 }
-pub(super) fn copy_artifact(
+pub(in crate::semantic::render::typescript) fn copy_artifact(
     artifact: &ArtifactFile,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<ArtifactFile, SourceTypeRenderErrorV1> {
@@ -47,7 +47,7 @@ pub(super) fn copy_artifact(
 }
 /// S5 retains precisely the shared canonical plan and actual materialized helper
 /// artifacts. No expected digest or second serializer manufactures those bytes.
-pub(super) fn binding_resources(
+pub(in crate::semantic::render::typescript) fn binding_resources(
     prepared: &PreparedTargetBindingV1<'_>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<ArtifactFile>, SourceTypeRenderErrorV1> {

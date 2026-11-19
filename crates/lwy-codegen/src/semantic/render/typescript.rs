@@ -26,18 +26,13 @@ pub(in crate::semantic::render::typescript) use factory::{
 };
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) use factory::completion;
-mod artifacts;
+mod support;
+pub(in crate::semantic::render::typescript) use support::{
+    artifacts, builtin_sums, names, operation_plan, output_owner, work,
+};
 #[cfg(test)]
-mod finalization;
-mod names;
-mod output_owner;
-mod operation_plan;
-mod builtin_sums;
-#[cfg(test)]
-mod test_support;
+pub(in crate::semantic::render::typescript) use support::{finalization, test_support};
 
 mod package;
 mod driver;
 pub use driver::*;
-
-mod work;
