@@ -1,5 +1,5 @@
 //! Borrowed producer inputs are metadata, not source or executable capabilities.
-use super::*;
+use super::super::*;
 use crate::semantic::{
     graph::*, request::*, symbol::EmittedSymbol, target_resource::*, target_types::*,
 };

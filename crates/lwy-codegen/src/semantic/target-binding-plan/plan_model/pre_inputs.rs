@@ -1,5 +1,5 @@
 //! Independent pre-emission facts; no final resource or generated artifact is fabricated.
-use super::*;
+use super::super::*;
 use crate::semantic::{graph::*, request::*, target_resource::*, target_types::*, validate::*};
 /// Immutable independently supplied facts before any declaration is emitted.
 #[derive(Clone, Copy)]
@@ -54,7 +54,7 @@ pub struct TargetBindingPreInputsV1<'a> {
     pub dependency_artifacts: &'a dyn TargetArtifactBytesV1,
 }
 impl<'a> TargetBindingPreInputsV1<'a> {
-    pub(super) fn final_inputs<'s>(
+    pub(in crate::semantic::target_binding_plan) fn final_inputs<'s>(
         &'s self,
         assembly: PreparedTargetTypesViewV1<'s>,
         declarations: &'s [BindingArtifactInputV1<'s>],

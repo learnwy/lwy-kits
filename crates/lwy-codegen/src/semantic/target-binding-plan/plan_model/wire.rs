@@ -1,5 +1,5 @@
 //! Binding schemas use the original closed Wire, never serde JSON conversion.
-use super::*;
+use super::super::*;
 use crate::semantic::target_resource::TargetResourceReadErrorV1 as E;
 use crate::semantic::{graph::*, request::*, target_resource::closed_wire::*, target_types::*};
 wire_record!(SourceResourceRefV1;path:String,content:Digest);

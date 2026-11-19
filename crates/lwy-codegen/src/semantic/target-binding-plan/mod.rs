@@ -1,14 +1,10 @@
 //! Neutral compiler binding records and shared identity/helper primitives.
 //! These records never confer a checked or executable proof.
-mod identity;
-mod model;
+mod plan_model;
 mod declaration_association;
 pub use declaration_association::*;
-mod roles;
-mod inputs;
 mod error;
 mod diagnostics;
-mod wire;
 mod key;
 mod symbols;
 #[path = "finite-helper.rs"]
@@ -30,20 +26,15 @@ mod projection;
 mod artifact;
 mod admit;
 pub use admit::*;
-pub use identity::*;
-pub use inputs::*;
 pub use key::encode_concrete_binding_key_with_work_v1;
-pub use model::*;
 pub use owner::ResolvedTargetBindingPlanV1;
-pub use roles::*;
+pub use plan_model::*;
 pub use symbols::{
     BindingSymbolLocationV1, TargetBindingSymbolsV1, allocate_target_binding_symbols_with_work_v1,
 };
 
-mod pre_inputs;
 mod bound;
 pub use bound::*;
-pub use pre_inputs::*;
 
 mod semantic_inputs;
 mod preparation;

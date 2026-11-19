@@ -1,5 +1,5 @@
 //! Semantic identity excludes all request-local allocation and origin IDs.
-use super::FormatIdentityV1;
+use super::super::FormatIdentityV1;
 use crate::semantic::{graph::*, request::*};
 /// Exact syntax resource location and bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
