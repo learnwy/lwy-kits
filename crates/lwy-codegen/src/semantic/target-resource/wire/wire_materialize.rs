@@ -1,20 +1,16 @@
 //! Controlled typed tape construction from the existing closed schema writer.
-use super::{
-    TargetResourceReadErrorV1 as E,
-    wire::Wire,
-    wire_stack::Stack,
-    wire_write::{Task, Writer},
-};
+use super::super::TargetResourceReadErrorV1 as E;
+use super::{codec::{wire_stack::Stack, wire_write::{Task, Writer}}, wire::Wire};
 use crate::semantic::render_control::RenderWorkV1;
 
 /// Materialize the existing closed schema directly into its flat typed tape.
 /// No serialized byte buffer or byte-parser admission is needed for a typed value.
 /// The original Reader still owns reconstruction and partial iterative disposal.
-pub(super) fn materialize(
+pub(in crate::semantic::target_resource) fn materialize(
     value: &dyn Wire,
     limit: u64,
     work: &mut RenderWorkV1<'_>,
-) -> Result<super::wire_parse::Document, E> {
+) -> Result<super::codec::wire_parse::Document, E> {
     materialize_with(limit, work, |writer| {
         writer.tasks.push(Task::Value(value));
         Ok(())
@@ -22,11 +18,11 @@ pub(super) fn materialize(
 }
 
 /// Use the same closed record writer as the provisional byte path.
-pub(super) fn materialize_record(
+pub(in crate::semantic::target_resource) fn materialize_record(
     fields: &[(&'static str, &dyn Wire)],
     limit: u64,
     work: &mut RenderWorkV1<'_>,
-) -> Result<super::wire_parse::Document, E> {
+) -> Result<super::codec::wire_parse::Document, E> {
     materialize_with(limit, work, |writer| writer.record(fields))
 }
 
@@ -34,8 +30,8 @@ fn materialize_with<'a>(
     limit: u64,
     work: &mut RenderWorkV1<'_>,
     seed: impl FnOnce(&mut Writer<'a, '_, '_>) -> Result<(), E>,
-) -> Result<super::wire_parse::Document, E> {
-    use super::wire_parse::{Document, Kind, Token};
+) -> Result<super::codec::wire_parse::Document, E> {
+    use super::codec::wire_parse::{Document, Kind, Token};
     struct Tape {
         tokens: Vec<Token>,
         open: Vec<usize>,

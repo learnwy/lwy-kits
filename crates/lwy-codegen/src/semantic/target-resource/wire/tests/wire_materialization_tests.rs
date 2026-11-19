@@ -1,16 +1,11 @@
 //! Typed materialization ownership, limit and iterative-cleanup regressions.
-use super::wire_stack::Stack;
-use super::{
-    TargetResourceReadErrorV1 as E,
-    wire::Wire,
-    wire_materialize::materialize,
-    wire_write::{Writer, encode},
-};
-use super::{
-    kernel::Kernel,
-    wire::{Cleanup, wire_record},
-    wire_read::Reader,
-};
+use super::super::codec::wire_stack::Stack;
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::super::{wire::Wire, wire_materialize::materialize};
+use super::super::codec::wire_write::{Writer, encode};
+use super::super::super::kernel::Kernel;
+use super::super::wire::{Cleanup, wire_record};
+use super::super::codec::wire_read::Reader;
 use crate::semantic::{
     graph::*,
     render_control::*,
@@ -21,8 +16,8 @@ use crate::semantic::{
 use std::cell::Cell;
 
 #[derive(Debug, PartialEq)]
-pub(super) struct Value {
-    pub(super) text: String,
+pub(in crate::semantic::target_resource) struct Value {
+    pub(in crate::semantic::target_resource) text: String,
     optional: Option<Vec<String>>,
     flags: Vec<bool>,
     signed: i32,
@@ -32,7 +27,7 @@ pub(super) struct Value {
     control: BindingControlPlanV1,
 }
 wire_record!(Value;text:String,optional:Option<Vec<String>>,flags:Vec<bool>,signed:i32,unsigned:u64,tree:DeclType,target:TargetTypeRefV1,control:BindingControlPlanV1);
-pub(super) struct Guard<T: Wire>(pub(super) Option<T>, pub(super) Cleanup);
+pub(in crate::semantic::target_resource) struct Guard<T: Wire>(pub(in crate::semantic::target_resource) Option<T>, pub(in crate::semantic::target_resource) Cleanup);
 impl<T: Wire> Drop for Guard<T> {
     fn drop(&mut self) {
         if let Some(value) = self.0.take() {
@@ -61,7 +56,7 @@ fn symbol() -> RenderSymbolId {
         occurrence: Some(7),
     }
 }
-pub(super) fn value() -> Value {
+pub(in crate::semantic::target_resource) fn value() -> Value {
     Value {
         target: TargetTypeRefV1::Library {
             declaration: symbol(),
@@ -98,9 +93,9 @@ pub(super) fn value() -> Value {
         ]),
     }
 }
-pub(super) fn control() -> SourceRenderControlV1<'static> {
+pub(in crate::semantic::target_resource) fn control() -> SourceRenderControlV1<'static> {
     SourceRenderControlV1 {
-        probe: &super::admit::Continue,
+        probe: &super::super::super::admit::Continue,
         max_work_between_polls: 1,
     }
 }

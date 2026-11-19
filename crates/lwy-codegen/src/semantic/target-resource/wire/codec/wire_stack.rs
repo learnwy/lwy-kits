@@ -19,7 +19,7 @@ impl<T> Stack<T> {
         self.0 = next;
         Some(item)
     }
-    pub(super) fn top_mut(&mut self) -> Option<&mut T> {
+    pub(in crate::semantic::target_resource) fn top_mut(&mut self) -> Option<&mut T> {
         self.0.as_mut().map(|link| &mut link.item)
     }
 }

@@ -1,10 +1,11 @@
 //! Compare independently validated canonical bytes, including late failures.
-use super::{TargetResourceReadErrorV1 as E, wire::Wire, wire_compare, wire_write};
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::super::{codec::wire_write, wire::Wire, wire_compare};
 use crate::semantic::{graph::*, render_control::*, request::*};
 use std::cell::Cell;
 fn control() -> SourceRenderControlV1<'static> {
     SourceRenderControlV1 {
-        probe: &super::admit::Continue,
+        probe: &super::super::super::admit::Continue,
         max_work_between_polls: 1,
     }
 }
@@ -194,7 +195,8 @@ fn canonical_comparison_keeps_deep_inputs_guarded_on_partial_sequence_failure() 
     std::thread::Builder::new()
         .stack_size(128 * 1024)
         .spawn(|| {
-            use super::{wire::Cleanup, wire_materialization_tests::Guard};
+            use super::super::wire::Cleanup;
+            use super::wire_materialization_tests::Guard;
             let mut input = DeclType::Tuple((0..2048).map(DeclType::Parameter).collect());
             for _ in 0..10000 {
                 input = DeclType::Tuple(vec![input]);
@@ -229,12 +231,12 @@ fn canonical_comparison_keeps_deep_inputs_guarded_on_partial_sequence_failure() 
 }
 #[test]
 fn canonical_comparison_static_field_skip_never_skips_payload_or_misaligned_bytes() {
-    use super::wire_sequence::{Atom, Sequence};
+    use super::super::wire_sequence::{Atom, Sequence};
     let mut work = RenderWorkV1::new(control(), 1_000_000).unwrap();
     let mut left = Sequence::new(1_000_000);
     let mut right = Sequence::new(1_000_000);
     static KEY: &str = "field";
-    const BYTES: u64 = super::wire_write::Writer::field_bytes("field");
+    const BYTES: u64 = super::super::codec::wire_write::Writer::field_bytes("field");
     left.push(
         Atom::Field {
             name: KEY,

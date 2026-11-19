@@ -1,7 +1,8 @@
 //! Flat canonical JSON tape; nesting never consumes the host call stack.
-use super::{TargetResourceReadErrorV1 as E, wire_stack::Stack};
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::wire_stack::Stack;
 use crate::semantic::render_control::RenderWorkV1;
-pub(super) enum Kind {
+pub(in crate::semantic::target_resource) enum Kind {
     Object,
     Array,
     Text(String),
@@ -10,12 +11,12 @@ pub(super) enum Kind {
     Bool(bool),
     Null,
 }
-pub(super) struct Token {
-    pub(super) kind: Kind,
-    pub(super) end: usize,
+pub(in crate::semantic::target_resource) struct Token {
+    pub(in crate::semantic::target_resource) kind: Kind,
+    pub(in crate::semantic::target_resource) end: usize,
 }
 pub(in crate::semantic) struct Document {
-    pub(super) tokens: Vec<Token>,
+    pub(in crate::semantic::target_resource) tokens: Vec<Token>,
 }
 #[derive(Clone, Copy)]
 enum Phase {

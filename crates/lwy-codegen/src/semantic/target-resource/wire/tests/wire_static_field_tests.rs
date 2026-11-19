@@ -1,14 +1,9 @@
 //! Static schema-key and legacy byte-codec compatibility regressions.
 use super::wire_materialization_tests::{Guard, Value, control, value};
-use super::{
-    TargetResourceReadErrorV1 as E,
-    wire_materialize::materialize,
-    wire_write::{Writer, encode},
-};
-use super::{
-    wire_parse::{self, Kind},
-    wire_read::Reader,
-};
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::super::wire_materialize::materialize;
+use super::super::codec::wire_write::{Writer, encode};
+use super::super::codec::{wire_parse::{self, Kind}, wire_read::Reader};
 use crate::semantic::render_control::RenderWorkV1;
 #[test]
 fn typed_materialization_static_schema_keys_do_not_borrow_payload_and_keep_byte_reader_compatible()

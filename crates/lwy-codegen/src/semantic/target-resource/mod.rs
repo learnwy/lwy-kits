@@ -21,38 +21,11 @@ mod kernel_scope;
 mod kernel_sort_tests;
 mod ordered_keys;
 mod wire;
-mod wire_compare;
-#[cfg(test)]
-mod wire_copy_tests;
-#[cfg(test)]
-mod wire_comparison_tests;
-#[path = "wire-map.rs"]
-mod wire_map;
-#[cfg(test)]
-mod wire_materialization_tests;
-mod wire_materialize;
-#[path = "wire-parse.rs"]
-mod wire_parse;
-#[path = "wire-read.rs"]
-mod wire_read;
-mod wire_record_sequence;
-#[cfg(test)]
-mod wire_record_sequence_tests;
-#[path = "wire-resource.rs"]
-mod wire_resource;
-#[path = "wire-schema.rs"]
-mod wire_schema;
-mod wire_sequence;
-#[path = "wire-shapes.rs"]
-mod wire_shapes;
-#[cfg(test)]
-mod wire_size_tests;
-#[path = "wire-stack.rs"]
-mod wire_stack;
-#[cfg(test)]
-mod wire_static_field_tests;
-#[path = "wire-write.rs"]
-mod wire_write;
+pub(in crate::semantic::target_resource) use wire::{wire_compare, wire_materialize};
+pub(in crate::semantic) use wire::closed_wire;
+pub(in crate::semantic::target_resource) use wire::codec::{
+    wire_parse, wire_read, wire_stack, wire_write,
+};
 pub(in crate::semantic) use kernel_scope::with_independent_kernel;
 mod artifacts;
 #[path = "codec-shape.rs"]
@@ -106,9 +79,6 @@ pub use resolver::*;
 pub use shape::*;
 pub use source::*;
 pub use work::*;
-
-#[path = "closed-wire.rs"]
-pub(in crate::semantic) mod closed_wire;
 
 mod preparation_checks;
 mod prepared_assembly;

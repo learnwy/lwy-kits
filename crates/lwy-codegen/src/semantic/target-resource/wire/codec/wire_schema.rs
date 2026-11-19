@@ -1,5 +1,7 @@
 //! Exact closed schemas for committed public DESIGN DTOs.
-use super::{wire::*, wire_read::Reader, wire_stack::Stack, wire_write::Writer, *};
+use super::super::super::*;
+use super::super::wire::*;
+use super::{wire_read::Reader, wire_stack::Stack, wire_write::Writer};
 use crate::semantic::{codec_plan::*, graph::*, request::*, symbol::*};
 use TargetResourceReadErrorV1 as E;
 wire_newtype!(TypeId, u32);

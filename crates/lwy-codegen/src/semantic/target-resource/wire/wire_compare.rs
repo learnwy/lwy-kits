@@ -1,7 +1,8 @@
 //! Complete independent validation precedes canonical byte comparison.
-use super::{TargetResourceReadErrorV1 as E, wire::Wire, wire_write};
+use super::super::TargetResourceReadErrorV1 as E;
+use super::{codec::wire_write, wire::Wire};
 use crate::semantic::render_control::RenderWorkV1;
-pub(super) fn equal(
+pub(in crate::semantic::target_resource) fn equal(
     a: &dyn Wire,
     b: &dyn Wire,
     limit: u64,

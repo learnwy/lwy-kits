@@ -1,8 +1,8 @@
 //! Borrowed canonical instructions; no semantic payload or encoded buffer is cloned.
-use super::TargetResourceReadErrorV1 as E;
+use super::super::TargetResourceReadErrorV1 as E;
 use crate::semantic::render_control::RenderWorkV1;
 mod chunks;
-pub(super) enum Atom<'a> {
+pub(in crate::semantic::target_resource) enum Atom<'a> {
     Raw(&'static [u8]),
     Text(&'a str),
     // Immutable schema instruction emitted only from the owner-proven Field path.
@@ -23,20 +23,20 @@ enum SizeProof {
     Upper(u64),
     Exact(u64),
 }
-pub(super) struct Sequence<'a> {
+pub(in crate::semantic::target_resource) struct Sequence<'a> {
     atoms: chunks::Chunks<'a>,
     size: SizeProof,
     limit: u64,
 }
 impl<'a> Sequence<'a> {
-    pub(super) fn new(limit: u64) -> Self {
+    pub(in crate::semantic::target_resource) fn new(limit: u64) -> Self {
         Self {
             atoms: chunks::Chunks::new(),
             size: SizeProof::Upper(0),
             limit,
         }
     }
-    pub(super) fn push(&mut self, atom: Atom<'a>, work: &mut RenderWorkV1<'_>) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn push(&mut self, atom: Atom<'a>, work: &mut RenderWorkV1<'_>) -> Result<(), E> {
         // Proof visits no payload bytes. If it cannot prove fit, measure
         // the accumulated value exactly once, then stay exact for later atoms.
         self.size = match self.size {
@@ -61,14 +61,14 @@ impl<'a> Sequence<'a> {
         self.atoms.push(atom, work)?;
         Ok(())
     }
-    pub(super) fn iter(&self) -> Stream<'_, 'a> {
+    pub(in crate::semantic::target_resource) fn iter(&self) -> Stream<'_, 'a> {
         Stream {
             atoms: self.atoms.iter().peekable(),
             current: None,
         }
     }
     /// Establish the exact output reservation without visiting typed values again.
-    pub(super) fn exact_len(&mut self, work: &mut RenderWorkV1<'_>) -> Result<u64, E> {
+    pub(in crate::semantic::target_resource) fn exact_len(&mut self, work: &mut RenderWorkV1<'_>) -> Result<u64, E> {
         if let SizeProof::Exact(size) = self.size {
             return Ok(size);
         }
@@ -80,7 +80,7 @@ impl<'a> Sequence<'a> {
         Ok(size)
     }
 }
-pub(super) struct Stream<'s, 'a> {
+pub(in crate::semantic::target_resource) struct Stream<'s, 'a> {
     atoms: std::iter::Peekable<chunks::Iter<'s, 'a>>,
     current: Option<Cursor<'s>>,
 }
@@ -93,7 +93,7 @@ impl Stream<'_, '_> {
     }
     /// Only immutable schema-label instructions may take this path. Dynamic
     /// payload text is a distinct Atom and can never match by pointer identity.
-    pub(super) fn skip_same_field(&mut self, other: &mut Stream<'_, '_>) -> bool {
+    pub(in crate::semantic::target_resource) fn skip_same_field(&mut self, other: &mut Stream<'_, '_>) -> bool {
         if !self.boundary() || !other.boundary() {
             return false;
         }

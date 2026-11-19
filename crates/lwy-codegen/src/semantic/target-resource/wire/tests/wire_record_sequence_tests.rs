@@ -1,10 +1,7 @@
 //! Grouped schema prefixes must emit the exact old canonical bytes and visit late data.
-use super::{
-    TargetResourceReadErrorV1 as E, wire_compare,
-    wire_materialization_tests::{control, value},
-    wire_sequence::{Atom, Sequence},
-    wire_write,
-};
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::super::{codec::wire_write, wire_compare, wire_sequence::{Atom, Sequence}};
+use super::wire_materialization_tests::{control, value};
 use crate::semantic::{graph::Digest, render_control::*};
 #[test]
 fn canonical_comparison_grouped_records_keep_output_and_independent_payload() {

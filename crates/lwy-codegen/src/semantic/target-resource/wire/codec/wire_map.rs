@@ -1,8 +1,7 @@
 //! Descriptor-local keyed definitions preserve their existing numeric index order.
-use super::{
-    TargetResourceReadErrorV1 as E, wire::*, wire_read::Reader, wire_stack::Stack,
-    wire_write::Writer,
-};
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::super::wire::*;
+use super::{wire_read::Reader, wire_stack::Stack, wire_write::Writer};
 use crate::semantic::codec_plan::*;
 use std::collections::BTreeMap;
 impl Wire for BTreeMap<SchemaId, SchemaNode> {

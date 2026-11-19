@@ -1,6 +1,7 @@
 //! Size-only preparation keeps canonical validation without output allocation.
 use super::wire_materialization_tests::{control, value};
-use super::{TargetResourceReadErrorV1 as E, kernel::Kernel, wire::Wire};
+use super::super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::super::wire::Wire;
 use crate::semantic::{
     graph::{Digest, Revision},
     render_control::RenderWorkV1,

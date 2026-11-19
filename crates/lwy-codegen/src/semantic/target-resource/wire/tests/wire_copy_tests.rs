@@ -1,10 +1,7 @@
 //! Preparation copies keep typed ownership, validation and guarded reconstruction.
-use super::{
-    TargetResourceReadErrorV1 as E,
-    kernel::Kernel,
-    wire::Cleanup,
-    wire_materialization_tests::{Guard, control, value},
-};
+use super::super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::super::wire::Cleanup;
+use super::wire_materialization_tests::{Guard, control, value};
 use crate::semantic::{graph::Digest, render_control::*, request::DeclType};
 use std::cell::Cell;
 
@@ -170,7 +167,7 @@ fn preparation_byte_work_copy_cleans_deep_partial_values_on_small_stack() {
             let mut work = RenderWorkV1::new(control(), 10_000_000).unwrap();
             work.count_units(&units);
             drop(
-                super::wire_materialize::materialize(
+                super::super::wire_materialize::materialize(
                     original.0.as_ref().unwrap(),
                     10_000_000,
                     &mut work,

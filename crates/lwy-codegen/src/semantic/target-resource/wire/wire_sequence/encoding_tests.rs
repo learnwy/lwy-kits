@@ -1,5 +1,5 @@
 //! Encoding preserves canonical bytes, quotas and control while eliminating a traversal.
-use super::super::{wire::Wire, wire_stack::Stack, wire_write};
+use super::super::super::{wire::Wire, wire_stack::Stack, wire_write};
 use super::*;
 use crate::semantic::render_control::*;
 use std::cell::Cell;

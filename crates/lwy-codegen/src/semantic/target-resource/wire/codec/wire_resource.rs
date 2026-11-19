@@ -1,5 +1,7 @@
 //! Shared target/resource DTO schemas, using the same closed wire engine.
-use super::{wire::*, wire_read::Reader, wire_stack::Stack, wire_write::Writer, *};
+use super::super::super::*;
+use super::super::wire::*;
+use super::{wire_read::Reader, wire_stack::Stack, wire_write::Writer};
 use crate::semantic::{
     codec_plan::*, graph::*, range_protocol::*, request::*, symbol::*, target_types::*,
 };

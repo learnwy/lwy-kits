@@ -1,13 +1,10 @@
 //! Iterative typed reconstruction from the flat tape.
-use super::{
-    TargetResourceReadErrorV1 as E,
-    wire::{Cleanup, Wire},
-    wire_parse::{Document, Kind},
-    wire_stack::Stack,
-};
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::super::wire::{Cleanup, Wire};
+use super::{wire_parse::{Document, Kind}, wire_stack::Stack};
 use crate::semantic::render_control::RenderWorkV1;
 use std::any::Any;
-pub(super) trait Stored {
+pub(in crate::semantic::target_resource) trait Stored {
     fn into_any(self: Box<Self>) -> Box<dyn Any>;
     fn dispose(self: Box<Self>, cleanup: &mut Cleanup);
 }
@@ -24,8 +21,8 @@ pub(in crate::semantic) struct Reader<'w, 'p> {
     document: Document,
     slots: Vec<Option<Box<dyn Stored>>>,
     tasks: Stack<Task>,
-    pub(super) work: &'w mut RenderWorkV1<'p>,
-    pub(super) cleanup: Cleanup,
+    pub(in crate::semantic::target_resource) work: &'w mut RenderWorkV1<'p>,
+    pub(in crate::semantic::target_resource) cleanup: Cleanup,
 }
 impl<'w, 'p> Reader<'w, 'p> {
     pub(in crate::semantic) fn take_cleanup(&mut self) -> Cleanup {
@@ -103,27 +100,27 @@ impl<'w, 'p> Reader<'w, 'p> {
             .map(|value| *value)
             .map_err(|_| E::Encoding)
     }
-    pub(super) fn is_null(&self, node: usize) -> bool {
+    pub(in crate::semantic::target_resource) fn is_null(&self, node: usize) -> bool {
         matches!(
             self.document.tokens.get(node).map(|token| &token.kind),
             Some(Kind::Null)
         )
     }
-    pub(super) fn text(&mut self, node: usize) -> Result<String, E> {
+    pub(in crate::semantic::target_resource) fn text(&mut self, node: usize) -> Result<String, E> {
         self.work.unit().map_err(|_| E::Limit)?;
         match &mut self.document.tokens.get_mut(node).ok_or(E::Encoding)?.kind {
             Kind::Text(value) => Ok(std::mem::take(value)),
             _ => Err(E::Encoding),
         }
     }
-    pub(super) fn boolean(&mut self, node: usize) -> Result<bool, E> {
+    pub(in crate::semantic::target_resource) fn boolean(&mut self, node: usize) -> Result<bool, E> {
         self.work.unit().map_err(|_| E::Limit)?;
         match self.document.tokens.get(node).map(|token| &token.kind) {
             Some(Kind::Bool(value)) => Ok(*value),
             _ => Err(E::Encoding),
         }
     }
-    pub(super) fn children(&mut self, node: usize, object: bool) -> Result<Vec<usize>, E> {
+    pub(in crate::semantic::target_resource) fn children(&mut self, node: usize, object: bool) -> Result<Vec<usize>, E> {
         let token = self.document.tokens.get(node).ok_or(E::Encoding)?;
         if !matches!(
             (&token.kind, object),
@@ -203,7 +200,7 @@ impl<'w, 'p> Reader<'w, 'p> {
         let fields = self.record(node, &["tag", "fields"])?;
         Ok((self.text(fields[0])?, self.children(fields[1], false)?))
     }
-    pub(super) fn unsigned(&mut self, node: usize, maximum: u64) -> Result<u64, E> {
+    pub(in crate::semantic::target_resource) fn unsigned(&mut self, node: usize, maximum: u64) -> Result<u64, E> {
         let text = self.text(node)?;
         if text.is_empty() || (text.len() > 1 && text.as_bytes()[0] == b'0') {
             return Err(E::Encoding);
@@ -222,7 +219,7 @@ impl<'w, 'p> Reader<'w, 'p> {
         }
         Ok(value)
     }
-    pub(super) fn editor(&mut self, node: usize) -> Result<i32, E> {
+    pub(in crate::semantic::target_resource) fn editor(&mut self, node: usize) -> Result<i32, E> {
         let text = self.text(node)?;
         let (negative, digits) = match text.strip_prefix('-') {
             Some(digits) => (true, digits),

@@ -1,5 +1,7 @@
 //! Exact shape substitution schemas; the 23 cases share one maintained declaration.
-use super::{wire::*, wire_read::Reader, wire_stack::Stack, wire_write::Writer, *};
+use super::super::super::*;
+use super::super::wire::*;
+use super::{wire_read::Reader, wire_stack::Stack, wire_write::Writer};
 use crate::semantic::{graph::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 macro_rules! shapes {

@@ -1,9 +1,6 @@
 //! Comparison-only schema grouping removes redundant queue tasks, not payload work.
-use super::{
-    TargetResourceReadErrorV1 as E,
-    wire::Wire,
-    wire_write::{Task, Writer},
-};
+use super::super::TargetResourceReadErrorV1 as E;
+use super::{codec::wire_write::{Task, Writer}, wire::Wire};
 impl<'a> Writer<'a, '_, '_> {
     pub(in crate::semantic) fn record_sequence(
         &mut self,

@@ -1,7 +1,9 @@
 //! Iterative closed wire writer, shared by resources and canonical key encoding.
-use super::{TargetResourceReadErrorV1 as E, wire::Wire, wire_stack::Stack};
+use super::super::super::TargetResourceReadErrorV1 as E;
+use super::super::wire::Wire;
+use super::wire_stack::Stack;
 use crate::semantic::render_control::{RenderBufferV1, RenderWorkV1};
-pub(super) enum Task<'a> {
+pub(in crate::semantic::target_resource) enum Task<'a> {
     Raw(&'static [u8]),
     String(&'a str),
     Field {
@@ -18,15 +20,15 @@ pub(super) enum Task<'a> {
     Editor(i32),
 }
 pub(in crate::semantic) struct Writer<'a, 'w, 'p> {
-    pub(super) tasks: Stack<Task<'a>>,
-    pub(super) pending: Stack<Task<'a>>,
-    pub(super) work: &'w mut RenderWorkV1<'p>,
-    pub(super) output: Option<RenderBufferV1>,
-    pub(super) length: u64,
-    pub(super) limit: u64,
+    pub(in crate::semantic::target_resource) tasks: Stack<Task<'a>>,
+    pub(in crate::semantic::target_resource) pending: Stack<Task<'a>>,
+    pub(in crate::semantic::target_resource) work: &'w mut RenderWorkV1<'p>,
+    pub(in crate::semantic::target_resource) output: Option<RenderBufferV1>,
+    pub(in crate::semantic::target_resource) length: u64,
+    pub(in crate::semantic::target_resource) limit: u64,
 }
 impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
-    pub(super) fn unit(&mut self) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn unit(&mut self) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)
     }
     fn bytes(&mut self, bytes: &[u8]) -> Result<(), E> {
@@ -50,27 +52,27 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
         self.length = length;
         Ok(())
     }
-    pub(super) fn raw(&mut self, value: &'static [u8]) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn raw(&mut self, value: &'static [u8]) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::Raw(value));
         Ok(())
     }
-    pub(super) fn text(&mut self, value: &'a str) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn text(&mut self, value: &'a str) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::String(value));
         Ok(())
     }
-    pub(super) fn value(&mut self, value: &'a dyn Wire) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn value(&mut self, value: &'a dyn Wire) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::Value(value));
         Ok(())
     }
-    pub(super) fn unsigned(&mut self, value: u64) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn unsigned(&mut self, value: u64) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::Unsigned(value));
         Ok(())
     }
-    pub(super) fn editor(&mut self, value: i32) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn editor(&mut self, value: i32) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::Editor(value));
         Ok(())
@@ -188,7 +190,7 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
         self.run_visit(value, &mut |_, _| Ok(()))
     }
     #[cfg(test)]
-    pub(super) fn run_for_test(&mut self, value: &'a dyn Wire) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn run_for_test(&mut self, value: &'a dyn Wire) -> Result<(), E> {
         self.run(value)
     }
     fn run_visit(
@@ -243,7 +245,7 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
         Ok(())
     }
 }
-pub(super) fn encode_record(
+pub(in crate::semantic::target_resource) fn encode_record(
     fields: &[(&'static str, &dyn Wire)],
     limit: u64,
     work: &mut RenderWorkV1<'_>,
@@ -287,7 +289,7 @@ pub(super) fn encode_record(
         .finish(writer.work)
         .map_err(|_| E::Limit)
 }
-pub(super) fn visit(
+pub(in crate::semantic::target_resource) fn visit(
     value: &dyn Wire,
     limit: u64,
     work: &mut RenderWorkV1<'_>,
@@ -303,7 +305,7 @@ pub(super) fn visit(
     };
     writer.run_visit(value, visitor)
 }
-pub(super) fn measure(
+pub(in crate::semantic::target_resource) fn measure(
     value: &dyn Wire,
     limit: u64,
     work: &mut RenderWorkV1<'_>,
@@ -320,7 +322,7 @@ pub(super) fn measure(
     writer.work.poll().map_err(|_| E::Limit)?;
     usize::try_from(writer.length).map_err(|_| E::Limit)
 }
-pub(super) fn encode(
+pub(in crate::semantic::target_resource) fn encode(
     value: &dyn Wire,
     limit: u64,
     work: &mut RenderWorkV1<'_>,
@@ -335,12 +337,12 @@ pub(super) fn encode(
 }
 
 /// Fully visit one independent typed value before exposing its canonical stream.
-pub(super) fn sequence<'a>(
+pub(in crate::semantic::target_resource) fn sequence<'a>(
     value: &'a dyn Wire,
     limit: u64,
     work: &mut RenderWorkV1<'_>,
-) -> Result<super::wire_sequence::Sequence<'a>, E> {
-    use super::wire_sequence::{Atom, Sequence};
+) -> Result<super::super::wire_sequence::Sequence<'a>, E> {
+    use super::super::wire_sequence::{Atom, Sequence};
     let mut writer = Writer {
         tasks: Stack::new(),
         pending: Stack::new(),
