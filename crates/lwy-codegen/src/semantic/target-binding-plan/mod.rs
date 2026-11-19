@@ -1,7 +1,6 @@
 //! Neutral compiler binding records and shared identity/helper primitives.
 //! These records never confer a checked or executable proof.
 mod identity;
-mod format;
 mod model;
 mod declaration_association;
 pub use declaration_association::*;
@@ -20,7 +19,7 @@ pub use error::*;
 pub use finite_helper::{
     FiniteSyntaxHelperInputsV1, FiniteSyntaxHelperV1, finite_syntax_helper_with_work_v1,
 };
-pub use format::*;
+pub use syntax::format::*;
 mod validate;
 mod canonical;
 mod syntax;

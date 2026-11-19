@@ -1,8 +1,10 @@
 //! Checked Format semantics and real admitted scalar identities.
-use super::semantic_inputs::SemanticInputs;
-use super::*;
+use super::super::super::semantic_inputs::SemanticInputs;
+use super::super::super::*;
+use crate::semantic::target_resource::TargetResourceReadErrorV1 as R;
+use crate::semantic::{graph::*, request::*, target_resource::closed_wire::*, target_types::*};
 use TargetBindingReadErrorV1 as E;
-pub(super) fn scalar(
+pub(in crate::semantic::target_binding_plan) fn scalar(
     ty: &DeclType,
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
@@ -25,7 +27,7 @@ pub(super) fn scalar(
     }
     found.ok_or(E::SignatureMismatch)
 }
-pub(super) fn has_scalar(
+pub(in crate::semantic::target_binding_plan) fn has_scalar(
     ty: &DeclType,
     kind: ScalarKind,
     inputs: &SemanticInputs<'_>,
@@ -44,7 +46,7 @@ fn named(ty: &DeclType, symbol: &RenderSymbolId, k: &mut Kernel<'_, '_>) -> Resu
         Ok(false)
     }
 }
-pub(super) fn format(
+pub(in crate::semantic::target_binding_plan) fn format(
     plan: &FormatIdentityV1,
     signature: &DeclSignature,
     inputs: &SemanticInputs<'_>,
