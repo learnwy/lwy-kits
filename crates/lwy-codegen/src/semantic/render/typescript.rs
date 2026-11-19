@@ -1,8 +1,11 @@
 //! TypeScript target emission. Provisional IR stays internal to this renderer.
 mod control;
 pub(in crate::semantic::render::typescript) use control::{
-    actual_control, actual_role, actual_signature, control_ir, control_text, range_ir, role_ir,
-    role_text,
+    actual_role, actual_signature, range_ir, role_ir, role_text,
+};
+#[cfg(test)]
+pub(in crate::semantic::render::typescript) use control::{
+    actual_control, control_ir, control_text,
 };
 mod text;
 mod codecs;
