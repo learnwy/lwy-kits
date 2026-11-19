@@ -1,5 +1,5 @@
 //! Closed original Codec source-to-public-runtime associations.
-use super::*;
+use super::super::*;
 use crate::semantic::{
     codec_plan::CodecIdentity,
     graph::{CodecProfile, Ownership, ReturnOwnership, Revision, TypeId},
@@ -21,8 +21,8 @@ mod prepared;
 pub(in crate::semantic) use associations::source_associations as validate_codec_source_associations;
 pub(in crate::semantic) use descriptor::receipt_binding as validate_codec_receipt_binding;
 pub(in crate::semantic) use descriptor::shape as validate_codec_runtime_descriptor;
-pub(super) use encode::encode_structure as encode_codec_structure;
-pub(super) use owner::CodecPayload;
+pub(in crate::semantic::target_resource) use encode::encode_structure as encode_codec_structure;
+pub(in crate::semantic::target_resource) use owner::CodecPayload;
 pub use prepared::*;
 /// Actual supported public function signatures; variants carry no arbitrary type text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,5 +1,5 @@
 //! Schema shape and frozen legacy-profile projection laws.
-use super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
 use crate::semantic::{codec_plan::*, graph::*};
 use std::collections::BTreeMap;
 fn fields(
@@ -25,7 +25,7 @@ fn fields(
     }
     Ok(output)
 }
-pub(super) fn project(
+pub(in crate::semantic::target_resource) fn project(
     node: &TypeNode,
     ids: &BTreeMap<TypeId, SchemaId>,
     nodes: &BTreeMap<TypeId, &TypeNode>,
@@ -142,7 +142,7 @@ pub(super) fn project(
         _ => return Err(E::ProjectionMismatch),
     })
 }
-pub(super) fn legacy(
+pub(in crate::semantic::target_resource) fn legacy(
     node: &TypeNode,
     nodes: &BTreeMap<TypeId, &TypeNode>,
     k: &mut Kernel<'_, '_>,

@@ -1,5 +1,5 @@
 //! Controlled frozen helper metadata laws, shared by resource and Range admission.
-use super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
 use crate::semantic::{graph::*, request::*};
 fn mapped(error: E) -> E {
     if error == E::Limit {
@@ -50,7 +50,7 @@ fn abi(value: &RenderAbiContract, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     }
     revision(&value.thread_contract, k)
 }
-pub(super) fn validate(contracts: &[HelperContract], k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(contracts: &[HelperContract], k: &mut Kernel<'_, '_>) -> Result<(), E> {
     k.order(contracts, |contract| &contract.id)
         .map_err(mapped)?;
     for contract in contracts {

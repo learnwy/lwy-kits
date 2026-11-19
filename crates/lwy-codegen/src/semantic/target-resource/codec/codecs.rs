@@ -1,6 +1,6 @@
 //! Exact per-root source/schema projection, including the accepted Range append order.
 use super::codec_shape::{legacy, project};
-use super::{kernel::Kernel, wire_stack::Stack, *};
+use super::super::{kernel::Kernel, wire_stack::Stack, *};
 use crate::semantic::{codec_plan::*, graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
@@ -88,7 +88,7 @@ pub(in crate::semantic) fn plan(
             }
             _ => {}
         }
-        for child in super::graph::references(&node.shape, true, k)? {
+        for child in super::super::graph::references(&node.shape, true, k)? {
             pending.push((child, false));
         }
     }
@@ -223,7 +223,7 @@ pub(in crate::semantic) fn plan(
         range_support,
     })
 }
-pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     eligibility(&resource.request, &resource.range_bindings, k)?;
     let mut indexes = BTreeSet::new();
     for projection in &resource.codec_projections {
@@ -246,7 +246,7 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
             return Err(E::MissingReference);
         }
         let limit = k.bytes;
-        super::wire_write::visit(&projection.descriptor, limit, k.work, &mut |value, work| {
+        super::super::wire_write::visit(&projection.descriptor, limit, k.work, &mut |value, work| {
             if let Some(id) = value.as_any().downcast_ref::<SchemaId>() {
                 work.unit().map_err(|_| E::Limit)?;
                 if !projection.descriptor.definitions.contains_key(id) {
@@ -291,7 +291,7 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
     }
     Ok(())
 }
-pub(super) fn eligibility(
+pub(in crate::semantic::target_resource) fn eligibility(
     request: &TypeEmissionRequest,
     bindings: &[crate::semantic::range_protocol::RangeProtocolBindingV1],
     k: &mut Kernel<'_, '_>,
@@ -380,7 +380,7 @@ pub(super) fn eligibility(
                 }
                 _ => {}
             }
-            for child in super::graph::references(&node.shape, true, k)? {
+            for child in super::super::graph::references(&node.shape, true, k)? {
                 pending.push((child, false));
             }
         }

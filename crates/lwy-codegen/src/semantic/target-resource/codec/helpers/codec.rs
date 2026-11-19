@@ -17,7 +17,7 @@ fn operation_role(role: CodecRuntimeRoleV1) -> crate::semantic::target_types::Va
 pub(super) fn references(
     resource: &TargetTypeResourceV1,
     codec: &CodecRuntimeResourceV1,
-    artifacts: &super::super::artifact_source::ArtifactSource<'_>,
+    artifacts: &super::super::super::artifact_source::ArtifactSource<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     for (index, import) in codec.imports.iter().enumerate() {
@@ -186,7 +186,7 @@ pub(super) fn references(
 }
 
 fn span(
-    artifacts: &super::super::artifact_source::ArtifactSource<'_>,
+    artifacts: &super::super::super::artifact_source::ArtifactSource<'_>,
     path: &str,
     span: &crate::semantic::request::ByteRange,
     expected: &[&[u8]],

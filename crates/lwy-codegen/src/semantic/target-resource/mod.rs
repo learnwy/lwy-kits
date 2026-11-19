@@ -5,11 +5,14 @@ pub use kernel::internal_hasher_reader::*;
 pub(in crate::semantic) use kernel::internal_hasher;
 mod model;
 pub(in crate::semantic::target_resource) use model::{equivalence, key_index, ordered_keys, shape_map};
-mod codec_runtime;
-pub(in crate::semantic) use codec_runtime::validate_codec_receipt_binding;
-pub(in crate::semantic) use codec_runtime::validate_codec_runtime_descriptor;
-pub(in crate::semantic) use codec_runtime::validate_codec_source_associations;
-pub use codec_runtime::*;
+mod codec;
+// `codec_shape` is reached only carrier-internally (`codec::codecs` -> `super::codec_shape`),
+// so it is declared in the `codec` facade but not re-exported at this parent scope.
+pub(in crate::semantic::target_resource) use codec::{codec_runtime, codecs, helper_metadata, helpers};
+pub(in crate::semantic) use codec::codec_runtime::validate_codec_receipt_binding;
+pub(in crate::semantic) use codec::codec_runtime::validate_codec_runtime_descriptor;
+pub(in crate::semantic) use codec::codec_runtime::validate_codec_source_associations;
+pub use codec::codec_runtime::*;
 pub use kernel::internal_hasher::{
     InternalHasherAdmissionContextV1, InternalHasherRepresentationApprovalV1,
     InternalHasherSupportInputsV1, InternalHasherSupportSelectionV1,
@@ -23,22 +26,16 @@ pub(in crate::semantic::target_resource) use wire::codec::{
 };
 pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
 mod artifacts;
-#[path = "codec-shape.rs"]
-mod codec_shape;
-mod codecs;
 #[path = "declaration-expressions.rs"]
 mod declaration_expressions;
 mod declarations;
 mod definitions;
 mod graph;
-#[path = "helper-metadata.rs"]
-mod helper_metadata;
-mod helpers;
 mod provenance;
 #[path = "provenance-table.rs"]
 mod provenance_table;
 mod topology;
-pub(in crate::semantic) use codecs::plan as plan_codec_projection_with_kernel_v1;
+pub(in crate::semantic) use codec::codecs::plan as plan_codec_projection_with_kernel_v1;
 mod admit;
 #[path = "artifact-source.rs"]
 mod artifact_source;

@@ -48,6 +48,6 @@ pub fn prepare_codec_runtime_resource_with_work_v1(
             let payload = super::owner::CodecPayload::adopt(value, cleanup);
             Ok(PreparedCodecRuntimeResourceV1 { payload, identity })
         },
-        super::super::source::mapped,
+        super::super::super::source::mapped,
     )
 }

@@ -1,5 +1,5 @@
 //! Exact contract, callable, import and transitive requirement joins.
-use super::{kernel::Kernel, *};
+use super::super::{kernel::Kernel, *};
 use crate::semantic::request::*;
 use TargetResourceReadErrorV1 as E;
 fn contract<'a>(
@@ -18,7 +18,7 @@ fn contract<'a>(
     }
     Err(E::HelperMismatch)
 }
-pub(super) fn requirement(
+pub(in crate::semantic::target_resource) fn requirement(
     requirement: &HelperRequirement,
     contracts: &[HelperContract],
     k: &mut Kernel<'_, '_>,
@@ -50,7 +50,7 @@ pub(super) fn requirement(
     }
     Ok(())
 }
-pub(super) fn range_requirements(
+pub(in crate::semantic::target_resource) fn range_requirements(
     request: &TypeEmissionRequest,
     bindings: &[crate::semantic::range_protocol::RangeProtocolBindingV1],
     k: &mut Kernel<'_, '_>,
@@ -83,7 +83,7 @@ pub(super) fn range_requirements(
         }
     }
     for (start, _) in request.helper_contracts.iter().enumerate() {
-        let mut pending = super::wire_stack::Stack::new();
+        let mut pending = super::super::wire_stack::Stack::new();
         let mut seen = std::collections::BTreeSet::new();
         pending.push(start);
         while let Some(index) = pending.pop() {
@@ -107,15 +107,15 @@ pub(super) fn range_requirements(
 }
 mod codec;
 
-pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     validate_inner(resource, None, k)
 }
 
 /// Minor-3 source closure; existing direct imports retain their original checks.
-pub(super) fn validate_codec(
+pub(in crate::semantic::target_resource) fn validate_codec(
     resource: &TargetTypeResourceV1,
     codec: &CodecRuntimeResourceV1,
-    artifacts: &super::artifact_source::ArtifactSource<'_>,
+    artifacts: &super::super::artifact_source::ArtifactSource<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     codec::references(resource, codec, artifacts, k)?;
@@ -141,7 +141,7 @@ fn validate_inner(
     }
     // Repeated bounded reachability detects cycles without recursive contract expansion.
     for (start, _) in contracts.iter().enumerate() {
-        let mut pending = super::wire_stack::Stack::new();
+        let mut pending = super::super::wire_stack::Stack::new();
         pending.push(start);
         let mut seen = std::collections::BTreeSet::new();
         while let Some(index) = pending.pop() {
