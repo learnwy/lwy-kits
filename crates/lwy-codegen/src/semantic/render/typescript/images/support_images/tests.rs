@@ -1,5 +1,5 @@
 //! The common preparation owns equivalence; renderer aliases keep the real graph ID.
-use super::super::{
+use super::super::super::{
     family_source::*, native_types::*, representation, test_support::*, text::*, tokens::Tokens,
 };
 use super::*;
@@ -9,7 +9,7 @@ use crate::semantic::{
 #[test]
 fn library_nominal_reuses_only_the_same_prepared_graph_owner() {
     for foreign in [false, true] {
-        let mut request = super::super::text::tests::request();
+        let mut request = super::super::super::text::tests::request();
         request.limits.steps = 100_000_000;
         request.origins.entries.push(OriginEntry {
             id: OriginId(1),
@@ -167,7 +167,7 @@ fn library_nominal_reuses_only_the_same_prepared_graph_owner() {
             let mut tokens = Tokens::new();
             image_binding(
                 &mut tokens,
-                super::super::signature_plan::ReferencePlan::Supplied(&reference),
+                super::super::super::signature_plan::ReferencePlan::Supplied(&reference),
                 &families,
                 owner,
             )

@@ -1,6 +1,6 @@
 //! Private declaration-stage syntax tests use synthetic resolved import names.
-use super::super::test_support::Continue;
-use super::super::{names::GraphName, representation::*, text::*};
+use super::super::super::test_support::Continue;
+use super::super::super::{names::GraphName, representation::*, text::*};
 use super::*;
 use crate::semantic::render_control::*;
 use crate::semantic::{graph::*, target_resource::SourceTargetWorkV1};
@@ -10,7 +10,7 @@ fn ports() -> StorageNames<'static> {
         owned: "Owned",
         token: "RuntimeToken",
         presence: "Presence",
-        scalars: super::super::scalar_image::ScalarPorts {
+        scalars: super::super::super::scalar_image::ScalarPorts {
             values: "Values",
             standard: "Standard",
         },
@@ -26,7 +26,7 @@ fn unit_declarations_use_the_selected_canonical_token_type() {
     assert_eq!(emit(&ir, &[]), "export type Subject=Values.Unit;\n");
 }
 fn emit(ir: &TypeIr<'_>, names: &[GraphName]) -> String {
-    let request = super::super::text::tests::request();
+    let request = super::super::super::text::tests::request();
     let probe = Continue;
     let control = SourceRenderControlV1 {
         probe: &probe,
@@ -56,7 +56,7 @@ fn name(id: u32, local: &str) -> GraphName {
 #[test]
 fn optional_record_storage_wraps_presence_once_and_keeps_private_construction() {
     let identity = ConcreteTypeIdentity {
-        declaration: super::super::test_support::frame(),
+        declaration: super::super::super::test_support::frame(),
         type_arguments: vec![],
         const_arguments: vec![],
         argument_order: vec![],

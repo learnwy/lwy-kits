@@ -7,5 +7,5 @@ pub(in crate::semantic::render::typescript) struct StorageNames<'a> {
     pub owned: &'a str,
     pub token: &'a str,
     pub presence: &'a str,
-    pub scalars: super::super::scalar_image::ScalarPorts<'a>,
+    pub scalars: super::super::super::scalar_image::ScalarPorts<'a>,
 }

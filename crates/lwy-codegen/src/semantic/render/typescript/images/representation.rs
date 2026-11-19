@@ -8,7 +8,7 @@ use crate::semantic::{
 
 /// Scalars have explicit target storage; wide and floating values cannot silently
 /// fall back to host Number or native math.
-pub(super) enum ScalarStorage {
+pub(in crate::semantic::render::typescript) enum ScalarStorage {
     Boolean,
     UnitToken,
     Uninhabited,
@@ -24,7 +24,7 @@ pub(super) enum ScalarStorage {
     DurationNanos,
     JsonRoot,
 }
-pub(super) fn scalar_storage(kind: ScalarKind) -> ScalarStorage {
+pub(in crate::semantic::render::typescript) fn scalar_storage(kind: ScalarKind) -> ScalarStorage {
     use ScalarKind::*;
     match kind {
         Bool => ScalarStorage::Boolean,
@@ -46,7 +46,7 @@ pub(super) fn scalar_storage(kind: ScalarKind) -> ScalarStorage {
     }
 }
 /// Sum tags are closed typed cases, not arbitrary JS property maps.
-pub(super) enum SumStorage {
+pub(in crate::semantic::render::typescript) enum SumStorage {
     Option { value: TypeId },
     Nullable { value: TypeId },
     Presence { value: TypeId },
@@ -55,7 +55,7 @@ pub(super) enum SumStorage {
 }
 /// Ordinary storage owns an immutable typed root. Payloads contain typed child
 /// handles; the IR never chooses native recursively owning arrays or objects.
-pub(super) enum RootPayload<'a> {
+pub(in crate::semantic::render::typescript) enum RootPayload<'a> {
     Tuple(&'a [TypeId]),
     Array {
         element: TypeId,
@@ -87,12 +87,12 @@ pub(super) enum RootPayload<'a> {
     },
 }
 #[cfg(test)]
-pub(super) enum AffineStorage {
+pub(in crate::semantic::render::typescript) enum AffineStorage {
     Task { value: TypeId, error: TypeId },
     Resource,
     Stream { element: TypeId, error: TypeId },
 }
-pub(super) enum StorageIr<'a> {
+pub(in crate::semantic::render::typescript) enum StorageIr<'a> {
     Scalar(ScalarStorage),
     Root(RootPayload<'a>),
     /// Concrete affine envelope; host aliases do not duplicate its success guard.
@@ -123,7 +123,7 @@ pub(super) enum StorageIr<'a> {
 }
 /// Declaration plan retains source identity and private access
 /// independently of the binding plan's expected output declaration records.
-pub(super) struct TypeIr<'a> {
+pub(in crate::semantic::render::typescript) struct TypeIr<'a> {
     pub id: TypeId,
     pub origin: OriginId,
     pub storage: StorageIr<'a>,
@@ -241,7 +241,7 @@ fn storage(shape: &TypeShape, affine: bool) -> StorageIr<'_> {
 }
 /// All graph definitions are visited under the original prepared Kernel. The
 /// returned IR borrows checked metadata, so cancellation disposal is flat.
-pub(super) fn type_ir<'a>(
+pub(in crate::semantic::render::typescript) fn type_ir<'a>(
     view: &'a PreparedTargetTypeViewV1,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Vec<TypeIr<'a>>, SourceTypeRenderErrorV1> {
@@ -263,4 +263,4 @@ pub(super) fn type_ir<'a>(
 mod tests;
 mod checked;
 #[cfg(test)]
-pub(super) use checked::transform as type_ir_from_graph;
+pub(in crate::semantic::render::typescript) use checked::transform as type_ir_from_graph;

@@ -1,18 +1,18 @@
 //! Concrete private storage declarations retain typed children and exact widths.
-use super::super::{names::GraphName, representation::*, text::*, tokens::Tokens};
+use super::super::super::{names::GraphName, representation::*, text::*, tokens::Tokens};
 use super::model::*;
 use crate::semantic::{graph::*, render_control::SourceTypeRenderErrorV1, validate::*};
 use TypeScriptKeywordV1 as K;
 use TypeScriptPunctuationV1 as P;
 use TypeScriptTokenV1 as T;
-pub(super) fn missing() -> RenderRejected {
+pub(in crate::semantic::render::typescript) fn missing() -> RenderRejected {
     RenderRejected {
         code: RenderRejectCode::ContractMismatch,
         issue: ValidationIssue::Kind,
         diagnostics: vec![],
     }
 }
-pub(super) fn graph_name<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn graph_name<'r, 'a>(
     id: TypeId,
     names: &'a [GraphName],
     owner: &mut impl crate::semantic::render::typescript::work::EmissionWork<'r>,
@@ -32,7 +32,7 @@ pub(super) fn graph_name<'r, 'a>(
         None => owner.reject(missing()),
     }
 }
-pub(super) fn field<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn field<'r, 'a>(
     tokens: &mut Tokens<'a>,
     name: &'a str,
     ty: TypeId,
@@ -62,7 +62,7 @@ pub(super) fn field<'r, 'a>(
     }
     tokens.push(T::Punctuation(P::Semicolon), owner)
 }
-pub(super) fn child<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn child<'r, 'a>(
     tokens: &mut Tokens<'a>,
     ty: TypeId,
     names: &'a [GraphName],
@@ -70,7 +70,7 @@ pub(super) fn child<'r, 'a>(
 ) -> Result<(), SourceTypeRenderErrorV1> {
     tokens.push(T::Identifier(graph_name(ty, names, owner)?), owner)
 }
-pub(super) fn tuple<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn tuple<'r, 'a>(
     tokens: &mut Tokens<'a>,
     children: &[TypeId],
     names: &'a [GraphName],
@@ -93,7 +93,7 @@ pub(super) fn tuple<'r, 'a>(
     }
     tokens.push(T::Punctuation(P::CloseBracket), owner)
 }
-pub(super) fn sum<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn sum<'r, 'a>(
     tokens: &mut Tokens<'a>,
     sum: &SumStorage,
     names: &'a [GraphName],
@@ -157,7 +157,7 @@ pub(super) fn sum<'r, 'a>(
     }
     Ok(())
 }
-pub(super) fn payload<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn payload<'r, 'a>(
     tokens: &mut Tokens<'a>,
     payload: &RootPayload<'a>,
     names: &'a [GraphName],

@@ -1,10 +1,10 @@
 //! Storage classification uses the real controlled shared pre-emission view.
-use super::super::test_support::*;
+use super::super::super::test_support::*;
 use super::*;
 use crate::semantic::{render_control::*, request::*};
 use std::cell::Cell;
 fn request(task: u32) -> TypeEmissionRequest {
-    let mut request = super::super::text::tests::request();
+    let mut request = super::super::super::text::tests::request();
     request.limits.steps = 10_000_000;
     request.limits.artifact_bytes = 100_000;
     request.origins.entries.push(OriginEntry {

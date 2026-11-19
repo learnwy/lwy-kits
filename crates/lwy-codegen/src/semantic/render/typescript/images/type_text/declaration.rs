@@ -1,5 +1,5 @@
 //! Concrete private storage declarations retain typed children and exact widths.
-use super::super::{names::GraphName, representation::*, text::*, tokens::Tokens};
+use super::super::super::{names::GraphName, representation::*, text::*, tokens::Tokens};
 use super::{model::*, payload::*};
 use crate::semantic::render_control::SourceTypeRenderErrorV1;
 use TypeScriptKeywordV1 as K;
@@ -19,11 +19,11 @@ pub(in crate::semantic::render::typescript) fn declaration_tokens<'r, 'a>(
         tokens.syntax("export type ", owner)?;
         tokens.identifier(local, owner)?;
         tokens.syntax("=", owner)?;
-        super::super::scalar_image::emit(&mut tokens, storage, &ports.scalars, owner)?;
+        super::super::super::scalar_image::emit(&mut tokens, storage, &ports.scalars, owner)?;
         tokens.syntax(";\n", owner)?;
         return Ok(tokens.finish());
     }
-    super::super::nominal_image::ambient_header(&mut tokens, local, owner)?;
+    super::super::super::nominal_image::ambient_header(&mut tokens, local, owner)?;
     match &ir.storage {
         StorageIr::Root(body) => {
             tokens.extend(

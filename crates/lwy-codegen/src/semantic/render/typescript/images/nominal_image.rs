@@ -1,8 +1,9 @@
 //! One nominal class recipe serves graph and admitted library images.
-use super::{tokens::Tokens, work::EmissionWork};
+use super::tokens::Tokens;
+use super::super::work::EmissionWork;
 use crate::semantic::render_control::SourceTypeRenderErrorV1;
 
-pub(super) fn ambient_header<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn ambient_header<'r, 'a>(
     tokens: &mut Tokens<'a>,
     name: &'a str,
     owner: &mut impl EmissionWork<'r>,
@@ -11,13 +12,13 @@ pub(super) fn ambient_header<'r, 'a>(
     tokens.identifier(name, owner)?;
     tokens.syntax("{private constructor();private readonly state:", owner)
 }
-pub(super) fn ambient_end<'r>(
+pub(in crate::semantic::render::typescript) fn ambient_end<'r>(
     tokens: &mut Tokens<'_>,
     owner: &mut impl EmissionWork<'r>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
     tokens.syntax(";}\n", owner)
 }
-pub(super) fn runtime<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn runtime<'r, 'a>(
     tokens: &mut Tokens<'a>,
     name: &'a str,
     wrapper: &'a str,

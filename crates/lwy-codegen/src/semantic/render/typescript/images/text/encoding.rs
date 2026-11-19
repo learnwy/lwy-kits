@@ -4,7 +4,7 @@ use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     validate::{RenderDiagnostic, RenderRejectCode, RenderRejected, Severity, ValidationIssue},
 };
-pub(super) fn keyword(value: TypeScriptKeywordV1) -> &'static str {
+pub(in crate::semantic::render::typescript) fn keyword(value: TypeScriptKeywordV1) -> &'static str {
     use TypeScriptKeywordV1::*;
     match value {
         #[cfg(test)]
@@ -30,7 +30,7 @@ pub(super) fn keyword(value: TypeScriptKeywordV1) -> &'static str {
         Return => "return",
     }
 }
-pub(super) fn punctuation(value: TypeScriptPunctuationV1) -> &'static str {
+pub(in crate::semantic::render::typescript) fn punctuation(value: TypeScriptPunctuationV1) -> &'static str {
     use TypeScriptPunctuationV1::*;
     match value {
         Space => " ",
@@ -53,7 +53,7 @@ pub(super) fn punctuation(value: TypeScriptPunctuationV1) -> &'static str {
         CloseBracket => "]",
     }
 }
-pub(super) fn error(code: RenderRejectCode, issue: ValidationIssue) -> RenderRejected {
+pub(in crate::semantic::render::typescript) fn error(code: RenderRejectCode, issue: ValidationIssue) -> RenderRejected {
     RenderRejected {
         code,
         issue,
@@ -66,7 +66,7 @@ pub(super) fn error(code: RenderRejectCode, issue: ValidationIssue) -> RenderRej
         }],
     }
 }
-pub(super) fn identifier<'r, W: crate::semantic::render::typescript::work::EmissionWork<'r>>(
+pub(in crate::semantic::render::typescript) fn identifier<'r, W: crate::semantic::render::typescript::work::EmissionWork<'r>>(
     value: &str,
     owner: &mut W,
 ) -> Result<(), SourceTypeRenderErrorV1> {
@@ -150,7 +150,7 @@ pub(super) fn identifier<'r, W: crate::semantic::render::typescript::work::Emiss
     }
     Ok(())
 }
-pub(super) fn token_bytes<'r, W: crate::semantic::render::typescript::work::EmissionWork<'r>>(
+pub(in crate::semantic::render::typescript) fn token_bytes<'r, W: crate::semantic::render::typescript::work::EmissionWork<'r>>(
     token: TypeScriptTokenV1<'_>,
     owner: &mut W,
     sink: &mut impl FnMut(&[u8], &mut W) -> Result<(), SourceTypeRenderErrorV1>,

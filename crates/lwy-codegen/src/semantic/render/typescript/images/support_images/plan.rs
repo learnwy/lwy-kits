@@ -1,5 +1,5 @@
-use super::super::native_members::rejected;
-use super::super::{
+use super::super::super::native_members::rejected;
+use super::super::super::{
     native_members::{NativeMemberPlan, NativeRecipe},
     native_types::NativeType,
     signature_plan::ReferencePlan as R,
@@ -284,7 +284,7 @@ fn plan_impl<'a>(
         let mut kind = kinds[index];
         if matches!(kind, SupportKind::Stored) {
             if let Some(id) = super::aliases::graph_alias(definition, owner)? {
-                super::super::native_types::find(id, graph, owner)?;
+                super::super::super::native_types::find(id, graph, owner)?;
                 kind = SupportKind::Alias(id);
             }
         }

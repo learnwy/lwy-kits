@@ -52,6 +52,6 @@ pub(in crate::semantic::render::typescript) fn graph_alias(
             }
             Ok(None)
         },
-        super::super::native_members::rejected,
+        super::super::super::native_members::rejected,
     )
 }

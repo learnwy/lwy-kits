@@ -1,5 +1,5 @@
 //! Original Codec representation positions select native owners rather than Store wrappers.
-use super::super::native_members::rejected;
+use super::super::super::native_members::rejected;
 use super::model::*;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1, target_resource::*, target_types::TargetTypeRefV1,

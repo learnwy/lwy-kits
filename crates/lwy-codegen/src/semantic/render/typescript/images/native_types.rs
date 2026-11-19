@@ -1,25 +1,27 @@
 //! Types shared with the genuine APP ports, with generated nominal leases.
-use super::{representation::*, text::TypeScriptTokenV1, tokens::Tokens};
+use super::representation::*;
+use super::text::TypeScriptTokenV1;
+use super::tokens::Tokens;
 use crate::semantic::{
     graph::*, render_control::SourceTypeRenderErrorV1, target_resource::SourceTargetWorkV1,
     validate::*,
 };
 
 /// Names come from the module namespace planner, never from a graph-number cast.
-pub(super) struct NativeType<'a> {
+pub(in crate::semantic::render::typescript) struct NativeType<'a> {
     pub source: &'a TypeIr<'a>,
     pub name: &'a str,
     pub binding: &'a str,
     pub wrapper: &'a str,
 }
 
-pub(super) struct NativeNamespaces<'a> {
+pub(in crate::semantic::render::typescript) struct NativeNamespaces<'a> {
     pub runtime: &'a str,
     pub values: &'a str,
     pub standard: &'a str,
 }
 
-pub(super) fn mismatch() -> RenderRejected {
+pub(in crate::semantic::render::typescript) fn mismatch() -> RenderRejected {
     RenderRejected {
         code: RenderRejectCode::ContractMismatch,
         issue: ValidationIssue::Kind,
@@ -27,7 +29,7 @@ pub(super) fn mismatch() -> RenderRejected {
     }
 }
 
-pub(super) fn find<'a>(
+pub(in crate::semantic::render::typescript) fn find<'a>(
     id: TypeId,
     types: &'a [NativeType<'a>],
     owner: &mut SourceTargetWorkV1<'_, '_>,
@@ -48,7 +50,7 @@ pub(super) fn find<'a>(
     }
 }
 
-pub(super) fn qualified<'a>(
+pub(in crate::semantic::render::typescript) fn qualified<'a>(
     tokens: &mut Tokens<'a>,
     namespace: &'a str,
     member: &'a str,
@@ -59,7 +61,7 @@ pub(super) fn qualified<'a>(
     tokens.identifier(member, owner)
 }
 
-pub(super) fn child<'a>(
+pub(in crate::semantic::render::typescript) fn child<'a>(
     tokens: &mut Tokens<'a>,
     id: TypeId,
     types: &'a [NativeType<'a>],
@@ -68,7 +70,7 @@ pub(super) fn child<'a>(
     tokens.identifier(find(id, types, owner)?.name, owner)
 }
 
-pub(super) fn tuple<'a>(
+pub(in crate::semantic::render::typescript) fn tuple<'a>(
     tokens: &mut Tokens<'a>,
     children: &[TypeId],
     types: &'a [NativeType<'a>],
@@ -85,7 +87,7 @@ pub(super) fn tuple<'a>(
     tokens.syntax("]", owner)
 }
 
-pub(super) fn scalar<'a>(
+pub(in crate::semantic::render::typescript) fn scalar<'a>(
     tokens: &mut Tokens<'a>,
     storage: &ScalarStorage,
     ports: &NativeNamespaces<'a>,
@@ -193,7 +195,7 @@ fn nominal<'a>(
     )
 }
 
-pub(super) fn declarations<'a>(
+pub(in crate::semantic::render::typescript) fn declarations<'a>(
     tokens: &mut Tokens<'a>,
     types: &'a [NativeType<'a>],
     ports: &NativeNamespaces<'a>,
@@ -269,7 +271,7 @@ pub(super) fn declarations<'a>(
 }
 
 /// Preserve the selected type-level codec profile in every generated TS type.
-pub(super) fn codec_profile_argument<'a>(
+pub(in crate::semantic::render::typescript) fn codec_profile_argument<'a>(
     tokens: &mut Tokens<'a>,
     profile: &CodecProfile,
     owner: &mut SourceTargetWorkV1<'_, '_>,

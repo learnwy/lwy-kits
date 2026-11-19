@@ -1,15 +1,16 @@
 //! Scalar declarations share the actual APP family image on every renderer route.
-use super::{
-    representation::ScalarStorage, text::TypeScriptTokenV1 as T, tokens::Tokens, work::EmissionWork,
-};
+use super::representation::ScalarStorage;
+use super::text::TypeScriptTokenV1 as T;
+use super::tokens::Tokens;
+use super::super::work::EmissionWork;
 use crate::semantic::{graph::ScalarKind, render_control::SourceTypeRenderErrorV1, validate::*};
 
-pub(super) struct ScalarPorts<'a> {
+pub(in crate::semantic::render::typescript) struct ScalarPorts<'a> {
     pub values: &'a str,
     pub standard: &'a str,
 }
 
-pub(super) fn integer_kind(storage: &ScalarStorage) -> Option<&'static str> {
+pub(in crate::semantic::render::typescript) fn integer_kind(storage: &ScalarStorage) -> Option<&'static str> {
     let (ScalarStorage::CheckedNumber(kind) | ScalarStorage::CheckedBigInt(kind)) = storage else {
         return None;
     };
@@ -25,7 +26,7 @@ pub(super) fn integer_kind(storage: &ScalarStorage) -> Option<&'static str> {
         _ => return None,
     })
 }
-pub(super) fn primitive_method(storage: &ScalarStorage) -> &'static str {
+pub(in crate::semantic::render::typescript) fn primitive_method(storage: &ScalarStorage) -> &'static str {
     match storage {
         ScalarStorage::Boolean => "boolean",
         ScalarStorage::UnitToken => "unit",
@@ -61,7 +62,7 @@ fn mismatch() -> RenderRejected {
     }
 }
 
-pub(super) fn emit<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn emit<'r, 'a>(
     tokens: &mut Tokens<'a>,
     storage: &ScalarStorage,
     ports: &ScalarPorts<'a>,

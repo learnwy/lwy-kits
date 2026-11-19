@@ -1,12 +1,12 @@
 //! Flat syntax storage grows only after metered capacity admission.
 use super::text::TypeScriptTokenV1;
 use crate::semantic::{render_control::SourceTypeRenderErrorV1, validate::*};
-pub(super) struct Tokens<'a>(Vec<TypeScriptTokenV1<'a>>);
+pub(in crate::semantic::render::typescript) struct Tokens<'a>(Vec<TypeScriptTokenV1<'a>>);
 /// Keep non-exported ambient declarations local even in an import-free module.
 #[cfg(test)]
-pub(super) fn module_prefix<'r, 'a>(
+pub(in crate::semantic::render::typescript) fn module_prefix<'r, 'a>(
     imports: &[TypeScriptTokenV1<'a>],
-    owner: &mut impl super::work::EmissionWork<'r>,
+    owner: &mut impl super::super::work::EmissionWork<'r>,
 ) -> Result<Vec<TypeScriptTokenV1<'a>>, SourceTypeRenderErrorV1> {
     let mut tokens = Tokens::new();
     tokens.syntax("export {};\n", owner)?;
@@ -16,10 +16,10 @@ pub(super) fn module_prefix<'r, 'a>(
     Ok(tokens.finish())
 }
 impl<'a> Tokens<'a> {
-    pub(super) fn new() -> Self {
+    pub(in crate::semantic::render::typescript) fn new() -> Self {
         Self(Vec::new())
     }
-    pub(super) fn push<'r>(
+    pub(in crate::semantic::render::typescript) fn push<'r>(
         &mut self,
         token: TypeScriptTokenV1<'a>,
         owner: &mut impl crate::semantic::render::typescript::work::EmissionWork<'r>,
@@ -41,7 +41,7 @@ impl<'a> Tokens<'a> {
         Ok(())
     }
     #[cfg(test)]
-    pub(super) fn extend<'r, const N: usize>(
+    pub(in crate::semantic::render::typescript) fn extend<'r, const N: usize>(
         &mut self,
         tokens: [TypeScriptTokenV1<'a>; N],
         owner: &mut impl crate::semantic::render::typescript::work::EmissionWork<'r>,
@@ -51,24 +51,24 @@ impl<'a> Tokens<'a> {
         }
         Ok(())
     }
-    pub(super) fn finish(self) -> Vec<TypeScriptTokenV1<'a>> {
+    pub(in crate::semantic::render::typescript) fn finish(self) -> Vec<TypeScriptTokenV1<'a>> {
         self.0
     }
-    pub(super) fn syntax<'r>(
+    pub(in crate::semantic::render::typescript) fn syntax<'r>(
         &mut self,
         syntax: &'static str,
         owner: &mut impl crate::semantic::render::typescript::work::EmissionWork<'r>,
     ) -> Result<(), SourceTypeRenderErrorV1> {
         self.push(TypeScriptTokenV1::CompilerSyntax(syntax), owner)
     }
-    pub(super) fn identifier<'r>(
+    pub(in crate::semantic::render::typescript) fn identifier<'r>(
         &mut self,
         name: &'a str,
         owner: &mut impl crate::semantic::render::typescript::work::EmissionWork<'r>,
     ) -> Result<(), SourceTypeRenderErrorV1> {
         self.push(TypeScriptTokenV1::Identifier(name), owner)
     }
-    pub(super) fn string<'r>(
+    pub(in crate::semantic::render::typescript) fn string<'r>(
         &mut self,
         value: &'a str,
         owner: &mut impl crate::semantic::render::typescript::work::EmissionWork<'r>,
