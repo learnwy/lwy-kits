@@ -16,7 +16,6 @@ use crate::semantic::{
 };
 use std::sync::Arc;
 #[cfg(test)]
-#[path = "cleanup-observer.rs"]
 pub(super) mod cleanup_observer;
 pub(super) struct Owned<T: Wire> {
     pub(super) value: Option<T>,

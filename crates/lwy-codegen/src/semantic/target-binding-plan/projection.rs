@@ -8,7 +8,6 @@ use crate::semantic::{
     target_types::*,
 };
 use TargetBindingReadErrorV1 as E;
-#[path = "projection-shape.rs"]
 mod shape_view;
 use shape_view::*;
 /// Reuse the existing metered table lookup for a retained helper/representation reference.
