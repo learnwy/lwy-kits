@@ -19,20 +19,18 @@ pub(in crate::semantic::render::typescript) use batch::{
 };
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) use batch::{binding_batch, type_batch};
-mod attempt;
+mod factory;
+pub(in crate::semantic::render::typescript) use factory::{
+    attempt, factory_names, factory_source, family_source, generated_completion,
+    generated_completion_v2, signature_plan,
+};
+#[cfg(test)]
+pub(in crate::semantic::render::typescript) use factory::completion;
 mod artifacts;
 #[cfg(test)]
 mod finalization;
 mod names;
 mod output_owner;
-#[cfg(test)]
-mod completion;
-mod factory_source;
-mod family_source;
-mod factory_names;
-mod generated_completion;
-mod generated_completion_v2;
-mod signature_plan;
 mod operation_plan;
 mod builtin_sums;
 #[cfg(test)]
