@@ -8,12 +8,7 @@ mod closure;
 mod owner;
 pub use primitives::*;
 pub use syntax::format::*;
-mod validate;
 mod syntax;
-mod projection;
-mod artifact;
-mod admit;
-pub use admit::*;
 pub use owner::ResolvedTargetBindingPlanV1;
 pub use plan_model::*;
 

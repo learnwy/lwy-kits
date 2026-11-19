@@ -1,7 +1,7 @@
 //! Total index, selected instance set and independent producer/resource agreement.
-use super::diagnostics::Context;
-use super::semantic_inputs::SemanticInputs;
-use super::*;
+use super::super::diagnostics::Context;
+use super::super::semantic_inputs::SemanticInputs;
+use super::super::*;
 use crate::semantic::{
     graph::*,
     request::*,
@@ -9,9 +9,9 @@ use crate::semantic::{
 };
 use TargetBindingReadErrorV1 as E;
 mod catalogue;
-pub(super) use catalogue::PreparedCatalogue;
+pub(in crate::semantic::target_binding_plan) use catalogue::PreparedCatalogue;
 use catalogue::index;
-pub(super) fn keyed_equal<T: Wire, K: Wire>(
+pub(in crate::semantic::target_binding_plan) fn keyed_equal<T: Wire, K: Wire>(
     a: &[T],
     b: &[T],
     key: impl Fn(&T) -> &K + Copy,
@@ -32,7 +32,7 @@ pub(super) fn keyed_equal<T: Wire, K: Wire>(
     Ok(())
 }
 fn leaf_key(leaf: &str, k: &mut Kernel<'_, '_>) -> Result<Vec<u8>, E> {
-    let leaf = super::symbols::copy_text(leaf, k)?;
+    let leaf = super::super::symbols::copy_text(leaf, k)?;
     Ok(k.key(&leaf)?)
 }
 fn operation_key(leaf: &str, canonical: &[u8], k: &mut Kernel<'_, '_>) -> Result<Vec<u8>, E> {
@@ -63,7 +63,7 @@ fn operations(
     }
     let rows = k.ordered_keys(&plan.index, |row| &row.leaf)?;
     let operations = k.ordered_keys_by(inputs.operations, |op, k| {
-        let normalized = super::key::canonical(op.key, k)?;
+        let normalized = super::super::key::canonical(op.key, k)?;
         let key = k.key(normalized.get())?;
         operation_key(op.leaf, &key, k)
     })?;
@@ -75,7 +75,7 @@ fn operations(
             context.at(*origin);
         }
         k.unit()?;
-        let canonical = super::key::canonical(&instance.key, k)?;
+        let canonical = super::super::key::canonical(&instance.key, k)?;
         if !k.equal(canonical.get(), &instance.key)? {
             return Err(E::SignatureMismatch);
         }
@@ -105,7 +105,7 @@ fn operations(
         {
             return Err(E::SignatureMismatch);
         }
-        let signature = super::key::normalized_signature(&instance.normalized_signature, k)?;
+        let signature = super::super::key::normalized_signature(&instance.normalized_signature, k)?;
         if !k.equal(signature.get(), &instance.key.signature)? {
             return Err(E::SignatureMismatch);
         }
@@ -133,7 +133,7 @@ fn operations(
             }
             OperationIdentityV1::SyntaxFinite { .. } => {
                 syntax_count += 1;
-                super::syntax::validate(instance, row, inputs, k)?;
+                super::super::syntax::validate(instance, row, inputs, k)?;
             }
         }
         context.stage(k, "binding_control");
@@ -168,14 +168,14 @@ fn operations(
             k.unit()?;
             roots.push(k.copy(root)?);
         }
-        super::closure::complete(&instance.requirements, &roots, inputs.helpers, k)?;
+        super::super::closure::complete(&instance.requirements, &roots, inputs.helpers, k)?;
     }
     if syntax_count != inputs.finite_helpers.len() {
         return Err(R::HelperMismatch.into());
     }
     Ok(())
 }
-pub(super) fn semantics(
+pub(in crate::semantic::target_binding_plan) fn semantics(
     plan: &TargetBindingPlanV1,
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
@@ -194,13 +194,13 @@ fn semantics_with_catalogue(
     catalogue: impl FnOnce(&mut Kernel<'_, '_>) -> Result<(), E>,
 ) -> Result<(), E> {
     k.poll().map_err(|_| R::Limit)?;
-    if !super::syntax::same(&plan.schema, "lwy.target-binding-plan", k)?
+    if !super::super::syntax::same(&plan.schema, "lwy.target-binding-plan", k)?
         || plan.major != 1
         || plan.minor != super::declaration_association::minor(inputs.index)
     {
         return Err(R::Encoding.into());
     }
-    if !super::syntax::same(&inputs.contract.component, "lwy.app.target-binding", k)?
+    if !super::super::syntax::same(&inputs.contract.component, "lwy.app.target-binding", k)?
         || inputs.contract.major != 1
         || inputs.contract.minor != 0
         || inputs.contract.patch != 0
@@ -236,7 +236,7 @@ fn semantics_with_catalogue(
     Ok(())
 }
 
-pub(super) fn validate(
+pub(in crate::semantic::target_binding_plan) fn validate(
     plan: &TargetBindingPlanV1,
     inputs: &TargetBindingInputsV1<'_>,
     k: &mut Kernel<'_, '_>,
@@ -247,7 +247,7 @@ pub(super) fn validate(
     })
 }
 
-pub(super) fn validate_with_catalogue(
+pub(in crate::semantic::target_binding_plan) fn validate_with_catalogue(
     plan: &TargetBindingPlanV1,
     inputs: &TargetBindingInputsV1<'_>,
     files: Option<&VerifiedAssemblyArtifacts<'_>>,

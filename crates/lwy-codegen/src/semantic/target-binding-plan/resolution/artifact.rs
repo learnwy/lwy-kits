@@ -1,13 +1,13 @@
 //! Common artifact media and origin indexing for canonical binding files.
-use super::TargetBindingReadErrorV1 as E;
+use super::super::TargetBindingReadErrorV1 as E;
 use crate::semantic::{
     graph::OriginId,
     target_resource::{TargetResourceReadErrorV1 as R, closed_wire::Kernel},
 };
 
-pub(super) const MEDIA: &str = "application/vnd.lwy.target-binding-plan+json";
+pub(in crate::semantic::target_binding_plan) const MEDIA: &str = "application/vnd.lwy.target-binding-plan+json";
 
-pub(super) fn insert_origin(
+pub(in crate::semantic::target_binding_plan) fn insert_origin(
     values: &mut Vec<OriginId>,
     origin: OriginId,
     k: &mut Kernel<'_, '_>,

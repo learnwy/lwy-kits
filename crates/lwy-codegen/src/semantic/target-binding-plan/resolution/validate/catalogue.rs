@@ -100,7 +100,7 @@ impl<'a> PreparedCatalogue<'a> {
             }
             match check {
                 Some(FinalCheck::Association(raw)) => {
-                    super::super::declaration_association::validate_index(row, raw, inputs, k)?;
+                    super::super::super::declaration_association::validate_index(row, raw, inputs, k)?;
                 }
                 Some(FinalCheck::StaticCallable(raw)) => {
                     super::static_functions::validate_with_lookup(
@@ -223,7 +223,7 @@ fn disposition<'a>(
             LeafDispositionKindV1::AssociatedDeclarationTemplate { .. },
             BuiltinSourceRef::Symbol(_),
         ) => {
-            super::super::declaration_association::validate_index(row, raw, inputs, k)?;
+            super::super::super::declaration_association::validate_index(row, raw, inputs, k)?;
             return Ok(Some(FinalCheck::Association(raw)));
         }
         (C::Type, LeafDispositionKindV1::IdentityOnly(I::Type), _)
@@ -239,14 +239,14 @@ fn disposition<'a>(
                 return Err(E::IndexMismatch);
             }
             let SyntaxSourceRefV1::Syntax { production: anchor } = &basis.source;
-            if !super::super::syntax::same(production, anchor, k)?
+            if !super::super::super::syntax::same(production, anchor, k)?
                 || !k.equal(&basis.semantics, &row.semantics)?
             {
                 return Err(E::IndexMismatch);
             }
             // Catalogue basis uses only the original library, contract and resource
             // references. Concrete syntax operations still validate against B.
-            let expected = super::super::syntax::basis(&row.leaf, basis, inputs, k)?;
+            let expected = super::super::super::syntax::basis(&row.leaf, basis, inputs, k)?;
             if rules.len() != expected.len() {
                 return Err(E::IndexMismatch);
             }
@@ -288,7 +288,7 @@ fn disposition<'a>(
                     &row.disposition,
                     LeafDispositionKindV1::CallableTemplate { .. }
                 ) && raw.category != C::Intrinsic
-                    && super::super::declarations::conversion::mode(symbol, inputs, k)?.is_some())
+                    && super::super::super::declarations::conversion::mode(symbol, inputs, k)?.is_some())
                 || !k.equal(declaration, symbol)?
                 || !k.equal(signature, raw.signature.ok_or(E::IndexMismatch)?)?
                 || !matches!(

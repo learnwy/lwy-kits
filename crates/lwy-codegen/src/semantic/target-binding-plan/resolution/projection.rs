@@ -1,6 +1,6 @@
 //! Concrete source-type/resource correspondence; nominal bodies stay table references.
-use super::semantic_inputs::SemanticInputs;
-use super::*;
+use super::super::semantic_inputs::SemanticInputs;
+use super::super::*;
 use crate::semantic::{
     graph::*,
     request::*,
@@ -11,7 +11,7 @@ use TargetBindingReadErrorV1 as E;
 mod shape_view;
 use shape_view::*;
 /// Reuse the existing metered table lookup for a retained helper/representation reference.
-pub(super) fn resolve_reference(
+pub(in crate::semantic::target_binding_plan) fn resolve_reference(
     reference: &TargetTypeRefV1,
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
@@ -278,7 +278,7 @@ fn source_value<T: Wire>(
     }
     Ok(())
 }
-pub(super) fn matches<'a>(
+pub(in crate::semantic::target_binding_plan) fn matches<'a>(
     source: &'a DeclType,
     target: &'a TargetTypeRefV1,
     inputs: &SemanticInputs<'a>,
@@ -291,7 +291,7 @@ pub(super) fn matches<'a>(
     }
     compare(source, Ref::Target(target), inputs, k)
 }
-pub(super) fn callable<'a>(
+pub(in crate::semantic::target_binding_plan) fn callable<'a>(
     signature: &'a DeclSignature,
     target: &'a TargetTypeRefV1,
     inputs: &SemanticInputs<'a>,
@@ -319,7 +319,7 @@ pub(super) fn callable<'a>(
     }
     Ok(())
 }
-pub(super) fn contains_callable(
+pub(in crate::semantic::target_binding_plan) fn contains_callable(
     source: &DeclType,
     inputs: &SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,

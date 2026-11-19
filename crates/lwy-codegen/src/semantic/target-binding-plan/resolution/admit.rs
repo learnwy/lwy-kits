@@ -1,10 +1,8 @@
 //! Bounded canonical encoding and final independent admission of the sibling product.
-use super::diagnostics::Context;
-use super::{
-    artifact::{MEDIA, insert_origin},
-    owner::{Owned, RetainedBindingPlan},
-    *,
-};
+use super::super::diagnostics::Context;
+use super::super::owner::{Owned, RetainedBindingPlan};
+use super::artifact::{MEDIA, insert_origin};
+use super::super::*;
 use crate::semantic::{
     graph::*,
     render_control::*,
@@ -17,7 +15,7 @@ use crate::semantic::{
 };
 use TargetBindingReadErrorV1 as E;
 mod retained;
-pub(super) use retained::read_retained_with_work;
+pub(in crate::semantic::target_binding_plan) use retained::read_retained_with_work;
 fn bounds(limits: &RenderLimits) -> Result<(), E> {
     if limits.steps == 0
         || limits.artifact_bytes == 0
@@ -72,7 +70,7 @@ fn total(
         k.unit()?;
         count = count.checked_add(1).ok_or(R::Limit)?;
         length = length.checked_add(a.bytes).ok_or(R::Limit)?;
-        if super::syntax::same(&a.path, path, k)? {
+        if super::super::syntax::same(&a.path, path, k)? {
             let computed;
             let digest = match plan_digest {
                 Some(digest) => digest,
@@ -150,7 +148,7 @@ fn admitted(
     context.stage(k, "binding_final_bounds");
     tightened(limits, inputs, k)?;
     k.path(path)?;
-    if super::syntax::same(path, &inputs.resource_artifact.path, k)? {
+    if super::super::syntax::same(path, &inputs.resource_artifact.path, k)? {
         return Err(R::Integrity.into());
     }
     if bytes.len() as u64 > k.byte_limit() {
@@ -219,13 +217,13 @@ pub fn encode_target_binding_plan_with_work_v1(
             super::canonical::canonicalize(copy.get_mut(), k)?;
             Ok(k.key(copy.get())?)
         },
-        super::error::rejected,
+        super::super::error::rejected,
     )
 }
 /// Controlled final neutral-plan owner. Every read checks the caller's live control;
 /// the owner still conveys structural metadata, not genuine compiler authority.
 pub struct SourceTargetBindingPlanV1 {
-    pub(super) resolved: ResolvedTargetBindingPlanV1,
+    pub(in crate::semantic::target_binding_plan) resolved: ResolvedTargetBindingPlanV1,
 }
 impl SourceTargetBindingPlanV1 {
     /// Recheck the exact first terminal state before borrowing admitted metadata.
@@ -284,7 +282,7 @@ pub fn target_binding_plan_with_work_v1(
                     insert_origin(&mut origins, *origin, k)?;
                 }
             }
-            let path = super::symbols::copy_text(path, k)?;
+            let path = super::super::symbols::copy_text(path, k)?;
             let content = k.digest(&bytes).map_err(|_| R::Limit)?;
             Ok(ArtifactFile {
                 path,
@@ -313,7 +311,7 @@ fn read(
     };
     bounds(admission.limits)?;
     if admission.artifact.kind != ArtifactKind::Resource
-        || !super::syntax::same(&admission.artifact.media_type, MEDIA, k)?
+        || !super::super::syntax::same(&admission.artifact.media_type, MEDIA, k)?
         || admission.artifact.bytes != bytes.len() as u64
     {
         return Err(R::Integrity.into());

@@ -9,5 +9,10 @@ pub(in crate::semantic::target_binding_plan) mod canonical;
 pub(in crate::semantic::target_binding_plan) mod declarations;
 pub(in crate::semantic::target_binding_plan) mod associations;
 pub(in crate::semantic::target_binding_plan) mod controls;
+pub(in crate::semantic::target_binding_plan) mod admit;
+pub(in crate::semantic::target_binding_plan) mod validate;
+pub(in crate::semantic::target_binding_plan) mod projection;
+pub(in crate::semantic::target_binding_plan) mod artifact;
 
 pub use declaration_association::*;
+pub use admit::*;

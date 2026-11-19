@@ -59,7 +59,7 @@ pub(in crate::semantic::target_binding_plan) fn read_retained_with_work(
                 context.stage(k, "binding_final_artifact");
                 k.path(path)?;
                 let bytes = view.artifacts.get(path).ok_or(R::Integrity)?;
-                let path = super::super::symbols::copy_text(path, k)?;
+                let path = super::super::super::symbols::copy_text(path, k)?;
                 let artifact = k
                     .find(&view.resource.admitted_data().artifacts, &path, |a| &a.path)?
                     .ok_or(R::Integrity)?;
