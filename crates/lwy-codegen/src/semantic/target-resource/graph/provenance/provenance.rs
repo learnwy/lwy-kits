@@ -1,9 +1,6 @@
 //! Identity values and provenance DAG checks without ambient source lookup.
-use super::{
-    kernel::Kernel,
-    provenance_table::{OriginIndex, indexed_table, table},
-    wire_write, *,
-};
+use super::provenance_table::{OriginIndex, indexed_table, table};
+use super::super::super::{kernel::Kernel, wire_write, *};
 use crate::semantic::{graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeSet;
@@ -19,13 +16,13 @@ fn ascii(value: &str, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     }
     Ok(())
 }
-pub(super) fn validate<'a>(
+pub(in crate::semantic::target_resource) fn validate<'a>(
     resource: &'a TargetTypeResourceV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<OriginIndex<'a>, E> {
     validate_inner(resource, None, k)
 }
-pub(super) fn validate_codec<'a>(
+pub(in crate::semantic::target_resource) fn validate_codec<'a>(
     resource: &'a TargetTypeResourceV1,
     codec: &CodecRuntimeResourceV1,
     k: &mut Kernel<'_, '_>,
@@ -94,7 +91,7 @@ fn validate_inner<'a>(
             return Err(E::RequestMismatch);
         }
         if let Some(old) = previous {
-            super::binding::distinct_input_key(old, input, k)?;
+            super::super::super::binding::distinct_input_key(old, input, k)?;
         }
         previous = Some(input);
     }
@@ -125,7 +122,7 @@ fn validate_inner<'a>(
     values(resource, k)?;
     Ok(origins)
 }
-pub(super) fn values(value: &dyn super::wire::Wire, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn values(value: &dyn super::super::super::wire::Wire, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     let bytes = k.bytes;
     wire_write::visit(value, bytes, k.work, &mut |value, work| {
         let mut k = Kernel { work, bytes };
@@ -194,7 +191,7 @@ pub(super) fn values(value: &dyn super::wire::Wire, k: &mut Kernel<'_, '_>) -> R
         Ok(())
     })
 }
-pub(super) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     if request.graph.schema != "lwy.semantic-types"
         || request.graph.major != 1
         || request.graph.minor != 0
@@ -210,7 +207,7 @@ fn request_metadata(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     table(&request.origins, k)?;
-    super::helper_metadata::validate(&request.helper_contracts, k)?;
+    super::super::super::helper_metadata::validate(&request.helper_contracts, k)?;
     let modules = if canonical {
         k.canonical_keys(&request.module_names, |mapping| &mapping.module)?
     } else {
@@ -281,7 +278,7 @@ fn request_metadata(
     Ok(())
 }
 /// Request-level admission before either opaque Range owner can be published.
-pub(super) fn range_request_bounds(
+pub(in crate::semantic::target_resource) fn range_request_bounds(
     request: &TypeEmissionRequest,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {

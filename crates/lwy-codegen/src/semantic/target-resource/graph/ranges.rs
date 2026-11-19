@@ -1,8 +1,8 @@
 //! Exact accepted Range binding, private wire support and companion associations.
-use super::{kernel::Kernel, *};
+use super::super::{kernel::Kernel, *};
 use crate::semantic::{graph::*, range_protocol::*, request::*};
 use TargetResourceReadErrorV1 as E;
-pub(super) fn bindings(
+pub(in crate::semantic::target_resource) fn bindings(
     request: &TypeEmissionRequest,
     bindings: &[RangeProtocolBindingV1],
     k: &mut Kernel<'_, '_>,
@@ -131,10 +131,10 @@ pub(super) fn bindings(
     }
     Ok(())
 }
-pub(super) fn companion(
+pub(in crate::semantic::target_resource) fn companion(
     resource: &TargetTypeResourceV1,
-    bundle: &super::artifact_source::ArtifactSource<'_>,
-    symbols: &super::artifacts::SymbolIndex<'_>,
+    bundle: &super::provenance::artifact_source::ArtifactSource<'_>,
+    symbols: &super::provenance::artifacts::SymbolIndex<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<Option<RangeModuleApiV1>, E> {
     bindings(&resource.request, &resource.range_bindings, k)?;
@@ -148,14 +148,14 @@ pub(super) fn companion(
         return Err(E::RangeMismatch);
     }
     let bytes = bundle.get(path, k)?.ok_or(E::RangeMismatch)?;
-    let document = super::wire_parse::parse(bytes, k.work).map_err(|error| {
+    let document = super::super::wire_parse::parse(bytes, k.work).map_err(|error| {
         if error == E::Limit {
             error
         } else {
             E::RangeMismatch
         }
     })?;
-    let api = super::wire_read::Reader::new(document, k.work)?
+    let api = super::super::wire_read::Reader::new(document, k.work)?
         .decode::<RangeModuleApiV1>()
         .map_err(|error| {
             if error == E::Limit {
@@ -208,7 +208,7 @@ pub(super) fn companion(
             }
             keys.push((operation.role, k.copy(&operation.codec_identity)?));
             let (_, symbol) =
-                super::artifacts::symbol(symbols, &operation.target, k).map_err(range_error)?;
+                super::provenance::artifacts::symbol(symbols, &operation.target, k).map_err(range_error)?;
             for requirement in &operation.helper_requirements {
                 let selected = k
                     .find(

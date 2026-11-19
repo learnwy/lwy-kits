@@ -25,20 +25,15 @@ pub(in crate::semantic::target_resource) use wire::codec::{
     wire_parse, wire_read, wire_stack, wire_write,
 };
 pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
-mod artifacts;
-#[path = "declaration-expressions.rs"]
-mod declaration_expressions;
-mod declarations;
-mod definitions;
 mod graph;
-mod provenance;
-#[path = "provenance-table.rs"]
-mod provenance_table;
-mod topology;
+pub(in crate::semantic::target_resource) use graph::{
+    checked_graph, declaration_expressions, declarations, definitions, joins, ranges,
+};
+pub(in crate::semantic::target_resource) use graph::provenance::{
+    artifact_source, artifacts, provenance,
+};
 pub(in crate::semantic) use codec::codecs::plan as plan_codec_projection_with_kernel_v1;
 mod admit;
-#[path = "artifact-source.rs"]
-mod artifact_source;
 mod assembly;
 mod assembly_candidate;
 pub use assembly_candidate::OwnedTargetTypesCandidateV1;
@@ -51,8 +46,6 @@ mod companion;
 #[cfg(test)]
 #[path = "companion-polling-tests.rs"]
 mod companion_polling_tests;
-mod joins;
-mod ranges;
 mod resolver;
 mod source;
 mod work;
@@ -95,12 +88,11 @@ mod preparation_observer;
 #[cfg(test)]
 mod preparation_scan_observer;
 
-mod checked_graph;
 mod structural_checks;
 mod structural_view;
 #[cfg(test)]
 mod structural_work;
-pub(in crate::semantic) use checked_graph::CheckedTargetGraphV1;
+pub(in crate::semantic) use graph::checked_graph::CheckedTargetGraphV1;
 #[cfg(test)]
 pub(in crate::semantic) use structural_view::PreparedStructuralTargetTypeViewV1;
 pub(in crate::semantic) use structural_view::prepare_structural_target_type_view_with_work_v1;

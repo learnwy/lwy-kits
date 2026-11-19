@@ -1,28 +1,28 @@
 //! Total symbol/declaration closure and local generic binder checks.
 mod identities;
-use super::{kernel::Kernel, wire_write, *};
+use super::super::{kernel::Kernel, wire_write, *};
 use crate::semantic::{graph::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 
 /// One immutable admitted declaration table with complete canonical keys.
-pub(super) struct CanonicalIndex<'a>(super::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>);
+pub(in crate::semantic::target_resource) struct CanonicalIndex<'a>(super::super::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>);
 impl<'a> CanonicalIndex<'a> {
     fn new(declarations: &'a [DeclarationBindingV1], k: &mut Kernel<'_, '_>) -> Result<Self, E> {
         Ok(Self(k.canonical_keys(declarations, |declaration| {
             &declaration.symbol
         })?))
     }
-    pub(super) fn view(&self) -> CanonicalDeclarations<'_> {
+    pub(in crate::semantic::target_resource) fn view(&self) -> CanonicalDeclarations<'_> {
         CanonicalDeclarations(&self.0)
     }
 }
 /// Borrowed order proof; keys cannot outlive their immutable admitted table.
 #[derive(Clone, Copy)]
-pub(super) struct CanonicalDeclarations<'a>(
-    &'a super::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>,
+pub(in crate::semantic::target_resource) struct CanonicalDeclarations<'a>(
+    &'a super::super::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>,
 );
 impl<'a> CanonicalDeclarations<'a> {
-    pub(super) fn find(
+    pub(in crate::semantic::target_resource) fn find(
         self,
         symbol: &RenderSymbolId,
         k: &mut Kernel<'_, '_>,
@@ -32,12 +32,12 @@ impl<'a> CanonicalDeclarations<'a> {
     }
 }
 #[derive(Clone, Copy)]
-pub(super) enum DeclarationLookup<'a> {
+pub(in crate::semantic::target_resource) enum DeclarationLookup<'a> {
     Unordered(&'a [DeclarationBindingV1]),
     Canonical(CanonicalDeclarations<'a>),
 }
 impl<'a> DeclarationLookup<'a> {
-    pub(super) fn find(
+    pub(in crate::semantic::target_resource) fn find(
         self,
         symbol: &RenderSymbolId,
         k: &mut Kernel<'_, '_>,
@@ -48,7 +48,7 @@ impl<'a> DeclarationLookup<'a> {
         }
     }
 }
-pub(super) fn find<'a>(
+pub(in crate::semantic::target_resource) fn find<'a>(
     declarations: &'a [DeclarationBindingV1],
     symbol: &RenderSymbolId,
     k: &mut Kernel<'_, '_>,
@@ -61,14 +61,14 @@ pub(super) fn find<'a>(
     }
     Err(E::MissingReference)
 }
-pub(super) fn helper_signature_canonical(
+pub(in crate::semantic::target_resource) fn helper_signature_canonical(
     signature: &DeclSignature,
     declarations: CanonicalDeclarations<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     super::declaration_expressions::helper_signature_canonical(signature, declarations, k)
 }
-pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     let canonical = CanonicalIndex::new(&resource.declarations, k)?;
     let declarations = canonical.view();
     for contract in &resource.request.helper_contracts {
@@ -119,14 +119,14 @@ pub(super) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) 
     bodies(declarations, k)?;
     validate_values_canonical(resource, declarations, k)
 }
-pub(super) fn validate_values_canonical<T: super::wire::Wire>(
+pub(in crate::semantic::target_resource) fn validate_values_canonical<T: super::super::wire::Wire>(
     value: &T,
     declarations: CanonicalDeclarations<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     identities::validate_values_with(value, DeclarationLookup::Canonical(declarations), k)
 }
-pub(super) fn validate_bodies<'a>(
+pub(in crate::semantic::target_resource) fn validate_bodies<'a>(
     declarations: &'a [DeclarationBindingV1],
     k: &mut Kernel<'_, '_>,
 ) -> Result<CanonicalIndex<'a>, E> {
@@ -178,7 +178,7 @@ fn bodies(declarations: CanonicalDeclarations<'_>, k: &mut Kernel<'_, '_>) -> Re
     Ok(())
 }
 
-pub(super) fn native_exports(
+pub(in crate::semantic::target_resource) fn native_exports(
     request: &TypeEmissionRequest,
     declarations: &[DeclarationBindingV1],
     k: &mut Kernel<'_, '_>,
@@ -203,7 +203,7 @@ fn validate_native_exports(
 
 #[cfg(test)]
 mod task78_canonical_lookup_tests {
-    use super::super::preparation_test_support as fixture;
+    use super::super::super::preparation_test_support as fixture;
     use super::*;
     use crate::semantic::render_control::*;
     use std::cell::Cell;

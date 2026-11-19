@@ -1,18 +1,18 @@
 //! Controlled origin entries, DAG and original/generated mapping laws.
-use super::{kernel::Kernel, wire_stack::Stack, *};
+use super::super::super::{kernel::Kernel, wire_stack::Stack, *};
 use crate::semantic::{
     graph::OriginId,
     request::{OriginEntry, OriginTable, OriginTransform},
 };
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
-pub(super) type OriginIndex<'a> = BTreeMap<OriginId, &'a OriginEntry>;
+pub(in crate::semantic::target_resource) type OriginIndex<'a> = BTreeMap<OriginId, &'a OriginEntry>;
 
-pub(super) fn table(table: &OriginTable, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn table(table: &OriginTable, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     indexed_table(table, k).map(drop)
 }
 
-pub(super) fn indexed_table<'a>(
+pub(in crate::semantic::target_resource) fn indexed_table<'a>(
     table: &'a OriginTable,
     k: &mut Kernel<'_, '_>,
 ) -> Result<OriginIndex<'a>, E> {
@@ -155,5 +155,4 @@ fn revisions(table: &OriginTable, k: &mut Kernel<'_, '_>) -> Result<(), E> {
 }
 
 #[cfg(test)]
-#[path = "provenance-table/tests.rs"]
 mod tests;

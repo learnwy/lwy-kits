@@ -8,7 +8,7 @@ pub(in crate::semantic) struct CheckedTargetGraphV1<'a> {
     layouts: &'a [FrameLayoutV1],
 }
 impl<'a> CheckedTargetGraphV1<'a> {
-    pub(super) fn new(request: &'a TypeEmissionRequest, _layouts: &'a [FrameLayoutV1]) -> Self {
+    pub(in crate::semantic::target_resource) fn new(request: &'a TypeEmissionRequest, _layouts: &'a [FrameLayoutV1]) -> Self {
         Self {
             request,
             #[cfg(test)]

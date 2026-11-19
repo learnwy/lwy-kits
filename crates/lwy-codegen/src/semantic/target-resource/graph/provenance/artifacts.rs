@@ -1,10 +1,11 @@
 //! Integrity, confined paths, provenance and actual UTF-8 declaration spans.
-use super::{kernel::Kernel, *};
-use super::{ordered_keys::OrderedKeys, provenance_table::OriginIndex};
+use super::super::super::{kernel::Kernel, *};
+use super::provenance_table::OriginIndex;
+use super::super::super::ordered_keys::OrderedKeys;
 use crate::semantic::{render_control::render_digest_v1, symbol::*};
 use TargetResourceReadErrorV1 as E;
-pub(super) type SymbolIndex<'a> = OrderedKeys<'a, SymbolBindingV1>;
-pub(super) fn validate<'a>(
+pub(in crate::semantic::target_resource) type SymbolIndex<'a> = OrderedKeys<'a, SymbolBindingV1>;
+pub(in crate::semantic::target_resource) fn validate<'a>(
     resource: &'a TargetTypeResourceV1,
     bundle: &super::artifact_source::ArtifactSource<'_>,
     origins: &OriginIndex<'_>,
@@ -146,7 +147,7 @@ fn utf8(bytes: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
     Ok(())
 }
 fn symbol_key(target: &EmittedSymbol, k: &mut Kernel<'_, '_>) -> Result<Vec<u8>, E> {
-    super::wire_write::encode_record(
+    super::super::super::wire_write::encode_record(
         &[
             ("artifact", &target.artifact),
             ("module", &target.module),
@@ -156,7 +157,7 @@ fn symbol_key(target: &EmittedSymbol, k: &mut Kernel<'_, '_>) -> Result<Vec<u8>,
         k.work,
     )
 }
-pub(super) fn symbol<'a>(
+pub(in crate::semantic::target_resource) fn symbol<'a>(
     symbols: &SymbolIndex<'a>,
     target: &EmittedSymbol,
     k: &mut Kernel<'_, '_>,

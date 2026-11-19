@@ -1,18 +1,18 @@
 //! Complete finite request/support definition closure and exact request-local maps.
-use super::{kernel::Kernel, wire_write, *};
+use super::super::{kernel::Kernel, wire_write, *};
 use crate::semantic::{graph::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
-pub(super) struct DefinitionInputs<'a> {
+pub(in crate::semantic::target_resource) struct DefinitionInputs<'a> {
     pub request: &'a crate::semantic::request::TypeEmissionRequest,
     pub declarations: &'a [DeclarationBindingV1],
     pub definitions: &'a [DefinitionV1],
     pub type_map: &'a [TypeMapEntryV1],
 }
-pub(super) fn validate(
+pub(in crate::semantic::target_resource) fn validate(
     resource: &TargetTypeResourceV1,
     graph: &mut BTreeMap<TypeId, usize>,
-    references: &mut super::key_index::KeyIndex<DefinitionIdV1>,
+    references: &mut super::super::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     validate_core(
@@ -28,13 +28,13 @@ pub(super) fn validate(
     )?;
     reachable(resource, references, k)
 }
-pub(super) fn validate_core(
+pub(in crate::semantic::target_resource) fn validate_core(
     resource: &DefinitionInputs<'_>,
     graph: &mut BTreeMap<TypeId, usize>,
-    references: &mut super::key_index::KeyIndex<DefinitionIdV1>,
+    references: &mut super::super::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    *references = super::key_index::KeyIndex::new(resource.definitions.len())?;
+    *references = super::super::key_index::KeyIndex::new(resource.definitions.len())?;
     if resource.request.graph.nodes.len() as u64 > resource.request.limits.type_nodes {
         return Err(E::Limit);
     }
@@ -146,9 +146,9 @@ pub(super) fn validate_core(
                 shape,
             } => {
                 let bytes = k.key(shape)?;
-                let document = super::wire_parse::parse(&bytes, k.work)?;
+                let document = super::super::wire_parse::parse(&bytes, k.work)?;
                 let shape =
-                    super::wire_read::Reader::new(document, k.work)?.decode::<TypeShape>()?;
+                    super::super::wire_read::Reader::new(document, k.work)?.decode::<TypeShape>()?;
                 nodes.push(TypeNode {
                     id: TypeId(definition.id.0),
                     origin: *origin,
@@ -163,7 +163,7 @@ pub(super) fn validate_core(
             reference, shape, ..
         } = &definition.body
         {
-            super::internal_hasher::reject_reference(reference, resource.definitions, k)?;
+            super::super::internal_hasher::reject_reference(reference, resource.definitions, k)?;
             for non_value in resource.definitions {
                 k.unit()?;
                 if let DefinitionBodyV1::InternalHasherBorrow {
@@ -171,10 +171,10 @@ pub(super) fn validate_core(
                     ..
                 } = &non_value.body
                 {
-                    super::internal_hasher::reject_symbols(shape, declaration, k)?;
+                    super::super::internal_hasher::reject_symbols(shape, declaration, k)?;
                 }
             }
-            super::shape_map::bind(reference, shape, references, resource.declarations, k)?;
+            super::super::shape_map::bind(reference, shape, references, resource.declarations, k)?;
         }
     }
     let mut origins = BTreeSet::new();
@@ -214,12 +214,12 @@ pub(super) fn validate_core(
 }
 fn reachable(
     resource: &TargetTypeResourceV1,
-    references: &super::key_index::KeyIndex<DefinitionIdV1>,
+    references: &super::super::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let bytes = k.bytes;
     let mut used = BTreeSet::new();
-    let mut pending = super::wire_stack::Stack::new();
+    let mut pending = super::super::wire_stack::Stack::new();
     wire_write::visit(&resource.api, bytes, k.work, &mut |value, work| {
         if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
             let mut k = Kernel { work, bytes };
@@ -274,13 +274,13 @@ fn reachable(
 
 /// The original prefix uses exact nominal identity; support bodies retain equivalence checks.
 #[derive(Clone, Copy)]
-pub(super) enum IdentityDomain {
+pub(in crate::semantic::target_resource) enum IdentityDomain {
     /// Preserve the accepted resource pass's work order and prefix/support distinction.
     ResourcePrefix(usize),
     /// Every original ordinary-graph inspection is charged, including scalar nodes.
     OriginalGraph,
 }
-pub(super) fn identities(
+pub(in crate::semantic::target_resource) fn identities(
     nodes: &[TypeNode],
     domain: IdentityDomain,
     k: &mut Kernel<'_, '_>,
@@ -300,8 +300,8 @@ pub(super) fn identities(
                     let original = other_index < original_prefix && index < original_prefix;
                     if (original && k.equal(identity, other_identity)?)
                         || (!original
-                            && super::equivalence::identity(identity, other_identity, nodes, k)?
-                            && !super::equivalence::equal(node.id, other.id, nodes, k)?)
+                            && super::super::equivalence::identity(identity, other_identity, nodes, k)?
+                            && !super::super::equivalence::equal(node.id, other.id, nodes, k)?)
                     {
                         return Err(E::GraphInvalid);
                     }

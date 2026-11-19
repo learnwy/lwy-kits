@@ -1,5 +1,5 @@
 //! Iterative local-binder validation for callable metadata and type/trait bounds.
-use super::{kernel::Kernel, wire_stack::Stack, *};
+use super::super::{kernel::Kernel, wire_stack::Stack, *};
 use crate::semantic::{graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 #[derive(Clone, Copy)]
@@ -216,7 +216,7 @@ fn run(
     }
     Ok(())
 }
-pub(super) fn helper_signature_canonical(
+pub(in crate::semantic::target_resource) fn helper_signature_canonical(
     signature: &DeclSignature,
     declarations: super::declarations::CanonicalDeclarations<'_>,
     k: &mut Kernel<'_, '_>,
@@ -233,7 +233,7 @@ pub(super) fn helper_signature_canonical(
         k,
     )
 }
-pub(super) fn declaration_signature(
+pub(in crate::semantic::target_resource) fn declaration_signature(
     signature: &DeclSignature,
     declarations: super::declarations::CanonicalDeclarations<'_>,
     self_type: bool,
@@ -251,7 +251,7 @@ pub(super) fn declaration_signature(
         k,
     )
 }
-pub(super) fn bounds(
+pub(in crate::semantic::target_resource) fn bounds(
     types: &[TypeParameterDecl],
     consts: &[ConstParameterDecl],
     profiles: &[String],
@@ -282,7 +282,7 @@ pub(super) fn bounds(
 }
 
 /// Validate explicit callable syntax without inventing external declaration bodies.
-pub(super) fn structural_signature(
+pub(in crate::semantic::target_resource) fn structural_signature(
     signature: &DeclSignature,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
@@ -295,5 +295,4 @@ pub(super) fn structural_signature(
 }
 
 #[cfg(test)]
-#[path = "declaration-expressions/source_nested_tests.rs"]
 mod source_nested_tests;

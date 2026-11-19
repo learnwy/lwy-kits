@@ -1,7 +1,7 @@
 //! Exact nominal identity and original declaration checks.
 use super::*;
 
-pub(super) fn validate_values_with<T: super::super::wire::Wire>(
+pub(super) fn validate_values_with<T: super::super::super::wire::Wire>(
     value: &T,
     declarations: DeclarationLookup<'_>,
     k: &mut Kernel<'_, '_>,

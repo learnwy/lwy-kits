@@ -1,10 +1,10 @@
 //! Operation, symbol, alias, layout and helper backlink agreement.
-use super::{artifacts::SymbolIndex, provenance_table::OriginIndex};
-use super::{kernel::Kernel, *};
+use super::provenance::{artifacts::SymbolIndex, provenance_table::OriginIndex};
+use super::super::{kernel::Kernel, *};
 use crate::semantic::{graph::*, symbol::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
-pub(super) fn validate(
+pub(in crate::semantic::target_resource) fn validate(
     resource: &TargetTypeResourceV1,
     graph: &BTreeMap<TypeId, usize>,
     origins: &OriginIndex<'_>,
@@ -205,7 +205,7 @@ pub(super) fn validate(
                 return Err(E::SymbolMismatch);
             }
         }
-        let (index, _) = super::artifacts::symbol(symbols, &symbol.target, k)?;
+        let (index, _) = super::provenance::artifacts::symbol(symbols, &symbol.target, k)?;
         used.insert(index);
     }
     k.order(&resource.alias_symbols, |symbol| &symbol.symbol)?;
@@ -219,7 +219,7 @@ pub(super) fn validate(
         if source.target != alias.target {
             return Err(E::SymbolMismatch);
         }
-        let (index, _) = super::artifacts::symbol(symbols, &alias.emitted, k)?;
+        let (index, _) = super::provenance::artifacts::symbol(symbols, &alias.emitted, k)?;
         used.insert(index);
     }
     for alias in &resource.request.graph.aliases {
@@ -283,7 +283,7 @@ pub(super) fn validate(
             &frame.drop_values,
             &frame.transfer_guard,
         ] {
-            let (index, _) = super::artifacts::symbol(symbols, target, k)?;
+            let (index, _) = super::provenance::artifacts::symbol(symbols, target, k)?;
             used.insert(index);
         }
     }
@@ -291,7 +291,7 @@ pub(super) fn validate(
         for entry in &range.ranges {
             for operation in &entry.operations {
                 let (index, _) =
-                    super::artifacts::symbol(symbols, &operation.target, k).map_err(|error| {
+                    super::provenance::artifacts::symbol(symbols, &operation.target, k).map_err(|error| {
                         if error == E::Limit {
                             error
                         } else {
@@ -310,12 +310,12 @@ pub(super) fn validate(
 fn affine(resource: &TargetTypeResourceV1, id: TypeId, k: &mut Kernel<'_, '_>) -> Result<bool, E> {
     affine_request(&resource.request, id, k)
 }
-pub(super) fn affine_request(
+pub(in crate::semantic::target_resource) fn affine_request(
     request: &crate::semantic::request::TypeEmissionRequest,
     id: TypeId,
     k: &mut Kernel<'_, '_>,
 ) -> Result<bool, E> {
-    let mut pending = super::wire_stack::Stack::new();
+    let mut pending = super::super::wire_stack::Stack::new();
     pending.push(id);
     let mut seen = BTreeSet::new();
     while let Some(id) = pending.pop() {

@@ -1,12 +1,12 @@
 //! Live source assembly never calls the external fresh-reader bundle callback.
-use super::{TargetArtifactBytesV1, TargetResourceReadErrorV1 as E, kernel::Kernel};
+use super::super::super::{TargetArtifactBytesV1, TargetResourceReadErrorV1 as E, kernel::Kernel};
 use crate::semantic::symbol::ArtifactFile;
-pub(super) enum ArtifactSource<'a> {
+pub(in crate::semantic::target_resource) enum ArtifactSource<'a> {
     External(&'a dyn TargetArtifactBytesV1),
     Owned(&'a [ArtifactFile]),
 }
 impl ArtifactSource<'_> {
-    pub(super) fn get<'a>(
+    pub(in crate::semantic::target_resource) fn get<'a>(
         &'a self,
         path: &str,
         k: &mut Kernel<'_, '_>,

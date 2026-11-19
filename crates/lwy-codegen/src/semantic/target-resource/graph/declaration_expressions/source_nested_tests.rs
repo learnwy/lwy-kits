@@ -1,4 +1,4 @@
-use super::super::preparation_test_support as fixture;
+use super::super::super::preparation_test_support as fixture;
 use super::*;
 use crate::semantic::render_control::*;
 fn signature() -> DeclSignature {
@@ -56,7 +56,7 @@ fn nested(value: &mut DeclSignature) -> &mut DeclSignature {
 fn source(value: &DeclSignature) -> Result<(), E> {
     let mut work = RenderWorkV1::new(
         SourceRenderControlV1 {
-            probe: &super::super::admit::Continue,
+            probe: &super::super::super::admit::Continue,
             max_work_between_polls: 1,
         },
         1_000_000,
@@ -109,7 +109,7 @@ fn task78_source_nested_fix_preserves_local_helper_signature_rules() {
     let mut value = signature();
     let mut work = RenderWorkV1::new(
         SourceRenderControlV1 {
-            probe: &super::super::admit::Continue,
+            probe: &super::super::super::admit::Continue,
             max_work_between_polls: 1,
         },
         1_000_000,

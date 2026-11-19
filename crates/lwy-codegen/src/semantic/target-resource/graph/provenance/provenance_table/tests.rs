@@ -1,4 +1,4 @@
-use super::super::{SourceTargetWorkV1, preparation_test_support as fixture};
+use super::super::super::super::{SourceTargetWorkV1, preparation_test_support as fixture};
 use super::*;
 use crate::semantic::{
     graph::*,
@@ -55,7 +55,7 @@ fn phases(request: &TypeEmissionRequest) -> (u64, u64, u64) {
                 super::super::provenance::request(request, k)?;
                 Ok::<_, E>((bounds, table_work, k.performed() - begin))
             },
-            super::super::source::mapped,
+            super::super::super::super::source::mapped,
         )
         .unwrap()
 }
@@ -97,7 +97,7 @@ fn task78_provenance_revision_identity_and_conflict_are_exact() {
         owner.with_wire(
             &request,
             |k| table(&request.origins, k),
-            super::super::source::mapped
+            super::super::super::super::source::mapped
         ),
         Err(SourceTypeRenderErrorV1::Rejected(RenderRejected {
             code: RenderRejectCode::GraphInvalid,
@@ -152,7 +152,7 @@ fn task78_provenance_revision_identity_and_conflict_are_exact() {
         owner.with_wire(
             &request,
             |k| table(&request.origins, k),
-            super::super::source::mapped
+            super::super::super::super::source::mapped
         ),
         Err(SourceTypeRenderErrorV1::Rejected(RenderRejected {
             code: RenderRejectCode::GraphInvalid,
@@ -175,7 +175,7 @@ fn task78_provenance_revision_preserves_the_original_limit_and_first_terminal() 
             .with_wire(
                 &request,
                 |k| table(&request.origins, k),
-                super::super::source::mapped
+                super::super::super::super::source::mapped
             )
             .is_err()
     );
@@ -185,7 +185,7 @@ fn task78_provenance_revision_preserves_the_original_limit_and_first_terminal() 
             .with_wire(
                 &request,
                 |k| table(&request.origins, k),
-                super::super::source::mapped
+                super::super::super::super::source::mapped
             )
             .is_err()
     );
@@ -196,7 +196,7 @@ fn task78_provenance_revision_preserves_the_original_limit_and_first_terminal() 
         owner.with_wire(
             &request,
             |k| table(&request.origins, k),
-            super::super::source::mapped
+            super::super::super::super::source::mapped
         ),
         Err(SourceTypeRenderErrorV1::Cancelled)
     ));
@@ -240,7 +240,7 @@ fn task78_provenance_revision_stop_is_latched_inside_the_index_pass() {
             .with_wire(
                 &request,
                 |k| revisions(&request.origins, k),
-                super::super::source::mapped,
+                super::super::super::super::source::mapped,
             )
             .unwrap_err();
         assert!(matches!(
@@ -287,7 +287,7 @@ fn task78_provenance_revision_one_less_cumulative_work_cannot_finish_the_index_p
         .with_wire(
             &request,
             |k| revisions(&request.origins, k),
-            super::super::source::mapped,
+            super::super::super::super::source::mapped,
         )
         .unwrap();
     let complete = measuring.performed();
@@ -300,7 +300,7 @@ fn task78_provenance_revision_one_less_cumulative_work_cannot_finish_the_index_p
         limited.with_wire(
             &request,
             |k| revisions(&request.origins, k),
-            super::super::source::mapped
+            super::super::super::super::source::mapped
         ),
         Err(SourceTypeRenderErrorV1::Rejected(RenderRejected {
             code: RenderRejectCode::Limit,
@@ -314,7 +314,7 @@ fn task78_provenance_revision_one_less_cumulative_work_cannot_finish_the_index_p
             .with_wire(
                 &request,
                 |k| revisions(&request.origins, k),
-                super::super::source::mapped
+                super::super::super::super::source::mapped
             )
             .is_err()
     );
