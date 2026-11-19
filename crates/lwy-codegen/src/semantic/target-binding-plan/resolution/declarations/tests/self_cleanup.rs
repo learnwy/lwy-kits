@@ -76,7 +76,7 @@ fn wide_mismatched_self_rejects_without_allocating_during_owned_cleanup() {
     let result = work.with_wire(
         &request,
         |k| instantiate(&source, &key, &input, "synthetic/method", k),
-        super::super::super::error::rejected,
+        super::super::super::super::error::rejected,
     );
     assert!(matches!(
         result,
@@ -118,7 +118,7 @@ fn stop_after_wide_self_adoption_drains_reserved_storage_and_latches_the_first_s
         let result = work.with_wire(
             &request,
             |k| instantiate(&source, &key, &input, "synthetic/method", k),
-            super::super::super::error::rejected,
+            super::super::super::super::error::rejected,
         );
         match stop {
             RenderControlStateV1::Cancelled => {
@@ -147,7 +147,7 @@ fn stop_after_wide_self_adoption_drains_reserved_storage_and_latches_the_first_s
         let later = work.with_wire(
             &request,
             |_| Ok::<_, E>(()),
-            super::super::super::error::rejected,
+            super::super::super::super::error::rejected,
         );
         match stop {
             RenderControlStateV1::Cancelled => {
@@ -176,7 +176,7 @@ fn insufficient_substitution_admission_stops_before_any_actual_self_is_adopted()
     let result = work.with_wire(
         &request,
         |k| instantiate(&source, &key, &input, "synthetic/method", k),
-        super::super::super::error::rejected,
+        super::super::super::super::error::rejected,
     );
     assert!(matches!(
         result,

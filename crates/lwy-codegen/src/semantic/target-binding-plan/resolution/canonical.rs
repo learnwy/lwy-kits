@@ -1,5 +1,5 @@
 //! Canonical unordered tables; semantically ordered operands/channels remain unchanged.
-use super::*;
+use super::super::*;
 use crate::semantic::{
     request::*,
     target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
@@ -15,7 +15,7 @@ fn canonical_requirements(
     }
     Ok(())
 }
-pub(super) fn canonicalize(
+pub(in crate::semantic::target_binding_plan) fn canonicalize(
     plan: &mut TargetBindingPlanV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
@@ -36,7 +36,7 @@ pub(super) fn canonicalize(
         }
     }
     for instance in &mut plan.instances {
-        let mut canonical = super::key::canonical(&instance.key, k)?;
+        let mut canonical = super::super::key::canonical(&instance.key, k)?;
         let next = canonical.value.take().ok_or(R::Encoding)?;
         let previous = std::mem::replace(&mut instance.key, next);
         previous.discard(&mut canonical.cleanup);

@@ -1,6 +1,6 @@
 //! Resource, actual emitted declarations, namespace and finite artifact joins.
-use super::diagnostics::Context;
-use super::*;
+use super::super::diagnostics::Context;
+use super::super::*;
 use crate::semantic::{
     graph::*,
     target_resource::{TargetResourceReadErrorV1 as R, VerifiedAssemblyArtifacts, closed_wire::*},
@@ -12,7 +12,7 @@ mod namespaces;
 use lookup::Lookups;
 use namespaces::Namespaces;
 mod artifacts;
-pub(super) use artifacts::artifact;
+pub(in crate::semantic::target_binding_plan) use artifacts::artifact;
 use artifacts::{declared, modules, verified_bytes};
 
 struct Name<'a> {
@@ -37,7 +37,7 @@ fn same_namespace(a: &Name<'_>, b: &Name<'_>, k: &mut Kernel<'_, '_>) -> Result<
     let b = k.path_key(b.name)?;
     Ok(k.compare_bytes(&a, &b).map_err(|_| R::Limit)?.is_eq())
 }
-pub(super) fn validate(
+pub(in crate::semantic::target_binding_plan) fn validate(
     plan: &TargetBindingPlanV1,
     inputs: &TargetBindingInputsV1<'_>,
     verified: Option<&VerifiedAssemblyArtifacts<'_>>,
@@ -67,15 +67,15 @@ pub(super) fn validate(
     let mut lookup = None;
     for instance in &plan.instances {
         context.at(instance.origins[0]);
-        let stem = super::symbols::stem(&instance.leaf, &instance.key, k)?;
+        let stem = super::super::symbols::stem(&instance.leaf, &instance.key, k)?;
         if verified.is_some() && lookup.is_none() {
             lookup = Some(Lookups::new(inputs, k)?);
         }
         for role in &instance.roles {
             k.unit()?;
-            if !super::syntax::same(
+            if !super::super::syntax::same(
                 &role.target.name,
-                &super::symbols::token(&stem, role.role, k)?,
+                &super::super::symbols::token(&stem, role.role, k)?,
                 k,
             )? {
                 return Err(R::SymbolMismatch.into());
@@ -122,7 +122,7 @@ pub(super) fn validate(
                 else {
                     return Err(E::ControlMismatch);
                 };
-                let canonical = super::key::canonical(key, k)?;
+                let canonical = super::super::key::canonical(key, k)?;
                 if role != ty.role
                     || !k.equal(canonical.get(), &instance.key)?
                     || !super::controls::same_control(actual, control, k)?
@@ -139,7 +139,7 @@ pub(super) fn validate(
             }
         }
         let (_, contract) =
-            super::closure::requirement(&instance.selection.requirement, inputs.helpers, k)?;
+            super::super::closure::requirement(&instance.selection.requirement, inputs.helpers, k)?;
         let mut matched = 0;
         if let Some(lookup) = &lookup {
             for ordinal in lookup.imports(&contract.id, &instance.selection.symbol_id, k)? {
@@ -150,8 +150,8 @@ pub(super) fn validate(
         } else {
             for import in &resource.helper_imports {
                 k.unit()?;
-                if super::syntax::same(&import.key.contract_id, &contract.id, k)?
-                    && super::syntax::same(&import.key.symbol, &instance.selection.symbol_id, k)?
+                if super::super::syntax::same(&import.key.contract_id, &contract.id, k)?
+                    && super::super::syntax::same(&import.key.symbol, &instance.selection.symbol_id, k)?
                 {
                     validate_import(import, instance, contract, k)?;
                     matched += 1;
@@ -265,8 +265,8 @@ fn validate_import(
     if !k.equal(&import.key.revision, &contract.revision)?
         || !k.equal(&import.declaration, &instance.selection.declaration)?
         || !modules(&import.module, &instance.selection.target.module, k)?
-        || !super::syntax::same(&import.name, &instance.selection.target.name, k)?
-        || !super::syntax::same(
+        || !super::super::syntax::same(&import.name, &instance.selection.target.name, k)?
+        || !super::super::syntax::same(
             &import.public_entry,
             &instance.selection.target.package.public_entry,
             k,
@@ -302,4 +302,4 @@ fn occupied_namespace(
 }
 
 mod planned_names;
-pub(super) use planned_names::planned_names;
+pub(in crate::semantic::target_binding_plan) use planned_names::planned_names;

@@ -1,5 +1,5 @@
 //! Resolve declaration witnesses against their exact artifact bytes and origins.
-use super::super::*;
+use super::super::super::*;
 use super::lookup::Lookups;
 use crate::semantic::{
     target_resource::{ArtifactRefV1, TargetResourceReadErrorV1 as R, closed_wire::*},
@@ -20,7 +20,7 @@ pub(in crate::semantic::target_binding_plan) fn artifact(
     }
     Ok(())
 }
-pub(super) fn verified_bytes<'a>(
+pub(in crate::semantic::target_binding_plan) fn verified_bytes<'a>(
     reference: &ArtifactRefV1,
     inputs: &TargetBindingInputsV1<'a>,
     k: &mut Kernel<'_, '_>,
@@ -33,7 +33,7 @@ pub(super) fn verified_bytes<'a>(
     Ok(bytes)
 }
 
-pub(super) fn declared<'a>(
+pub(in crate::semantic::target_binding_plan) fn declared<'a>(
     package: &NativePackageRef,
     module: &[String],
     name: &str,
@@ -54,7 +54,7 @@ pub(super) fn declared<'a>(
             k.unit()?;
             if k.equal(item.package, package)?
                 && modules(module, &item.symbol.module, k)?
-                && super::super::syntax::same(name, &item.symbol.name, k)?
+                && super::super::super::syntax::same(name, &item.symbol.name, k)?
             {
                 if found.is_some() {
                     return Err(R::DuplicateKey.into());
@@ -120,12 +120,12 @@ pub(super) fn declared<'a>(
     }
     Ok(item)
 }
-pub(super) fn modules(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result<bool, E> {
+pub(in crate::semantic::target_binding_plan) fn modules(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result<bool, E> {
     if a.len() != b.len() {
         return Ok(false);
     }
     for (a, b) in a.iter().zip(b) {
-        if !super::super::syntax::same(a, b, k)? {
+        if !super::super::super::syntax::same(a, b, k)? {
             return Ok(false);
         }
     }

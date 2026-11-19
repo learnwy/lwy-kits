@@ -173,7 +173,7 @@ fn mixed_formal_order_substitutes_type_length_and_profile_without_reordering_ide
             assert_eq!(actual.get(), &concrete);
             Ok::<_, E>(())
         },
-        super::super::error::rejected,
+        super::super::super::error::rejected,
     )
     .unwrap();
     let wrong = BindingDeclarationInputV1 {
@@ -184,7 +184,7 @@ fn mixed_formal_order_substitutes_type_length_and_profile_without_reordering_ide
         work.with_wire(
             &request,
             |k| instantiate(&source, &key, &wrong, "synthetic/operation", k),
-            super::super::error::rejected
+            super::super::super::error::rejected
         )
         .is_err()
     );
@@ -222,7 +222,7 @@ fn self_and_effect_substitutions_require_their_actual_owner_inputs() {
         work.with_wire(
             &request,
             |k| instantiate(&source, &key, &input, "synthetic/method", k),
-            super::super::error::rejected
+            super::super::super::error::rejected
         )
         .is_ok()
     );
@@ -234,7 +234,7 @@ fn self_and_effect_substitutions_require_their_actual_owner_inputs() {
         work.with_wire(
             &request,
             |k| instantiate(&source, &key, &missing, "synthetic/method", k),
-            super::super::error::rejected
+            super::super::super::error::rejected
         )
         .is_err()
     );
@@ -251,7 +251,7 @@ fn self_and_effect_substitutions_require_their_actual_owner_inputs() {
         work.with_wire(
             &request,
             |k| instantiate(&source, &key, &changed, "Q/try_map", k),
-            super::super::error::rejected
+            super::super::super::error::rejected
         )
         .is_err()
     );

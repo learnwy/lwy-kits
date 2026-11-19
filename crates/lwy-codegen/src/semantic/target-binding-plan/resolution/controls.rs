@@ -1,6 +1,6 @@
 //! Convention precedence and exact operation-indexed adapter roles/channels.
-use super::semantic_inputs::SemanticInputs;
-use super::*;
+use super::super::semantic_inputs::SemanticInputs;
+use super::super::*;
 use crate::semantic::{
     graph::*,
     request::*,
@@ -18,7 +18,7 @@ fn runtime_signature(s: &DeclSignature, k: &mut Kernel<'_, '_>) -> Result<bool, 
     }
     Ok(runtime)
 }
-pub(super) fn convention(
+pub(in crate::semantic::target_binding_plan) fn convention(
     instance: &BindingInstanceV1,
     input: &BindingOperationInputV1<'_>,
     inputs: &SemanticInputs<'_>,
@@ -28,7 +28,7 @@ pub(super) fn convention(
         input.runtime_required || runtime_signature(&instance.normalized_signature, k)?;
     let mut callable = input.accepts_callable;
     for p in &instance.normalized_signature.parameters {
-        callable |= super::projection::contains_callable(&p.ty, inputs, k)?;
+        callable |= super::super::projection::contains_callable(&p.ty, inputs, k)?;
     }
     if let Some(control) = input.control {
         for channel in &control.channels {
@@ -87,7 +87,7 @@ fn result(
     }
     Ok(())
 }
-pub(super) fn same_control(
+pub(in crate::semantic::target_binding_plan) fn same_control(
     actual: &BindingControlPlanV1,
     expected: &BindingControlPlanV1,
     k: &mut Kernel<'_, '_>,
@@ -110,7 +110,7 @@ pub(super) fn same_control(
     }
     Ok(true)
 }
-pub(super) fn validate(
+pub(in crate::semantic::target_binding_plan) fn validate(
     instance: &BindingInstanceV1,
     input: &BindingOperationInputV1<'_>,
     inputs: &SemanticInputs<'_>,
@@ -121,7 +121,7 @@ pub(super) fn validate(
     {
         return Err(E::ConventionMismatch);
     }
-    if instance.roles.len() != super::symbols::roles(instance.convention).len() {
+    if instance.roles.len() != super::super::symbols::roles(instance.convention).len() {
         return Err(E::ControlMismatch);
     }
     let control = match (&instance.control, input.control, instance.convention) {
@@ -141,13 +141,13 @@ pub(super) fn validate(
         if p.ownership != source.ownership {
             return Err(E::SignatureMismatch);
         }
-        super::projection::matches(&source.ty, &p.r#type, inputs, k)?;
+        super::super::projection::matches(&source.ty, &p.r#type, inputs, k)?;
     }
-    super::projection::matches(&input.signature.returns, input.result, inputs, k)?;
+    super::super::projection::matches(&input.signature.returns, input.result, inputs, k)?;
     for (actual, expected) in instance
         .roles
         .iter()
-        .zip(super::symbols::roles(instance.convention))
+        .zip(super::super::symbols::roles(instance.convention))
     {
         k.unit()?;
         if actual.role != *expected || !k.equal(&actual.abi, &instance.selection.abi)? {
@@ -221,7 +221,7 @@ pub(super) fn validate(
     }
     Ok(())
 }
-pub(super) fn channels(
+pub(in crate::semantic::target_binding_plan) fn channels(
     control: &BindingControlPlanV1,
     instance: &BindingInstanceV1,
     inputs: &SemanticInputs<'_>,
@@ -229,7 +229,7 @@ pub(super) fn channels(
 ) -> Result<(), E> {
     channels_for_convention(control, instance.convention, inputs, k)
 }
-pub(super) fn channels_for_convention(
+pub(in crate::semantic::target_binding_plan) fn channels_for_convention(
     control: &BindingControlPlanV1,
     convention: TargetConventionV1,
     inputs: &SemanticInputs<'_>,
@@ -267,7 +267,7 @@ pub(super) fn channels_for_convention(
                 callable_type,
             } => {
                 callbacks = true;
-                super::key::normalized_signature(signature, k)?;
+                super::super::key::normalized_signature(signature, k)?;
                 if parameters.len() != signature.parameters.len()
                     || *return_ownership != signature.return_ownership
                 {
@@ -278,11 +278,11 @@ pub(super) fn channels_for_convention(
                     if p.ownership != s.ownership {
                         return Err(E::ControlMismatch);
                     }
-                    super::projection::matches(&s.ty, &p.r#type, inputs, k)?;
+                    super::super::projection::matches(&s.ty, &p.r#type, inputs, k)?;
                 }
-                super::projection::matches(&signature.returns, result, inputs, k)?;
+                super::super::projection::matches(&signature.returns, result, inputs, k)?;
                 // Borrowed signature comparison avoids cloning recursive callback types.
-                super::projection::callable(signature, callable_type, inputs, k)?;
+                super::super::projection::callable(signature, callable_type, inputs, k)?;
                 if convention == TargetConventionV1::CallbackFrame
                     && runtime_signature(signature, k)?
                 {

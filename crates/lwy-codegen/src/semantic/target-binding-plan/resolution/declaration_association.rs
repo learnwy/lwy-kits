@@ -1,5 +1,5 @@
 //! Exact checked source definitions and public/private implementation relations.
-use super::*;
+use super::super::*;
 use crate::semantic::{graph::*, request::*, target_types::*};
 /// Original catalogue-facing or implementation declaration template.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,4 +74,4 @@ pub struct BindingImplementationAssociationV1 {
     pub paths: Vec<Vec<BindingCheckedCallEdgeV1>>,
 }
 mod validation;
-pub(super) use validation::{minor, validate_index, validate_instance};
+pub(in crate::semantic::target_binding_plan) use validation::{minor, validate_index, validate_instance};

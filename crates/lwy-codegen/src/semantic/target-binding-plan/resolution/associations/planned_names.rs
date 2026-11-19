@@ -51,7 +51,7 @@ impl Namespace {
 /// Planned names are checked without fabricated emission symbols or spans.
 pub(in crate::semantic::target_binding_plan) fn planned_names(
     plan: &TargetBindingPlanV1,
-    inputs: &super::super::semantic_inputs::SemanticInputs<'_>,
+    inputs: &super::super::super::semantic_inputs::SemanticInputs<'_>,
     k: &mut Kernel<'_, '_>,
     context: &Context,
 ) -> Result<(), E> {
@@ -60,15 +60,15 @@ pub(in crate::semantic::target_binding_plan) fn planned_names(
         k.unit()?;
         context.at(instance.origins[0]);
         // Preparation already canonicalized and checked this exact key.
-        let stem = super::super::symbols::stem_canonical(&instance.leaf, &instance.key, k)?;
+        let stem = super::super::super::symbols::stem_canonical(&instance.leaf, &instance.key, k)?;
         for role in &instance.roles {
             k.unit()?;
             if role.target.kind != instance.selection.target.kind {
                 return Err(R::SymbolMismatch.into());
             }
-            if !super::super::syntax::same(
+            if !super::super::super::syntax::same(
                 &role.target.name,
-                &super::super::symbols::token(&stem, role.role, k)?,
+                &super::super::super::symbols::token(&stem, role.role, k)?,
                 k,
             )? {
                 return Err(R::SymbolMismatch.into());

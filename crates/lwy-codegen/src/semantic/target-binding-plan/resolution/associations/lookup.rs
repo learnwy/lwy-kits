@@ -1,16 +1,16 @@
 //! Metered exact keys for immutable final association tables.
-use super::{super::semantic_inputs::Origins, *};
+use super::{super::super::semantic_inputs::Origins, *};
 use crate::semantic::{
     symbol::EmittedSymbol,
     target_resource::{ArtifactRefV1, SymbolBindingV1},
 };
 
-pub(super) struct Index {
+pub(in crate::semantic::target_binding_plan) struct Index {
     keys: Vec<Vec<u8>>,
     rows: Vec<usize>,
 }
 impl Index {
-    pub(super) fn new<T>(
+    pub(in crate::semantic::target_binding_plan) fn new<T>(
         values: &[T],
         k: &mut Kernel<'_, '_>,
         mut key: impl FnMut(&T, &mut Kernel<'_, '_>) -> Result<Vec<u8>, E>,
@@ -29,7 +29,7 @@ impl Index {
         Ok(Self { keys, rows })
     }
 
-    pub(super) fn matching(&self, key: &[u8], k: &mut Kernel<'_, '_>) -> Result<&[usize], E> {
+    pub(in crate::semantic::target_binding_plan) fn matching(&self, key: &[u8], k: &mut Kernel<'_, '_>) -> Result<&[usize], E> {
         let start = lower_bound(&self.keys, key, k, Vec::as_slice)?;
         let mut end = start;
         while end < self.keys.len() && k.compare_bytes(&self.keys[end], key)?.is_eq() {
@@ -39,7 +39,7 @@ impl Index {
     }
 }
 
-pub(super) fn lower_bound<T>(
+pub(in crate::semantic::target_binding_plan) fn lower_bound<T>(
     rows: &[T],
     expected: &[u8],
     k: &mut Kernel<'_, '_>,
@@ -59,7 +59,7 @@ pub(super) fn lower_bound<T>(
     Ok(low)
 }
 
-pub(super) fn component(key: &mut Vec<u8>, value: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_binding_plan) fn component(key: &mut Vec<u8>, value: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
     let length = (value.len() as u64).to_be_bytes();
     let additional = value.len().checked_add(length.len()).ok_or(R::Limit)?;
     k.admit_items(additional as u64)?;
@@ -99,15 +99,15 @@ fn import_key(contract: &str, symbol: &str, k: &mut Kernel<'_, '_>) -> Result<Ve
     Ok(key)
 }
 
-pub(super) struct Lookups<'a> {
+pub(in crate::semantic::target_binding_plan) struct Lookups<'a> {
     declarations: Index,
     files: Index,
     symbols: Index,
     imports: Index,
-    pub(super) origins: Origins<'a>,
+    pub(in crate::semantic::target_binding_plan) origins: Origins<'a>,
 }
 impl<'a> Lookups<'a> {
-    pub(super) fn new(
+    pub(in crate::semantic::target_binding_plan) fn new(
         inputs: &TargetBindingInputsV1<'a>,
         k: &mut Kernel<'_, '_>,
     ) -> Result<Self, E> {
@@ -127,7 +127,7 @@ impl<'a> Lookups<'a> {
         })
     }
 
-    pub(super) fn declaration(
+    pub(in crate::semantic::target_binding_plan) fn declaration(
         &self,
         inputs: &TargetBindingInputsV1<'a>,
         package: &NativePackageRef,
@@ -143,7 +143,7 @@ impl<'a> Lookups<'a> {
         }
     }
 
-    pub(super) fn file(
+    pub(in crate::semantic::target_binding_plan) fn file(
         &self,
         inputs: &TargetBindingInputsV1<'a>,
         symbol: &EmittedSymbol,
@@ -156,7 +156,7 @@ impl<'a> Lookups<'a> {
         Ok(&inputs.resource.admitted_data().artifacts[*ordinal])
     }
 
-    pub(super) fn symbol(
+    pub(in crate::semantic::target_binding_plan) fn symbol(
         &self,
         inputs: &TargetBindingInputsV1<'a>,
         symbol: &EmittedSymbol,
@@ -172,7 +172,7 @@ impl<'a> Lookups<'a> {
         }
     }
 
-    pub(super) fn imports(
+    pub(in crate::semantic::target_binding_plan) fn imports(
         &self,
         contract: &str,
         symbol: &str,

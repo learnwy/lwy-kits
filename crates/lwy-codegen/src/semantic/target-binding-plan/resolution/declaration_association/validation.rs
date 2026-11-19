@@ -131,7 +131,7 @@ pub(in crate::semantic::target_binding_plan) fn validate_index(
     };
     // The expected index and package/profile selection are external inputs. The
     // selected extension has one supported revision, never a candidate-defined law.
-    if !super::super::syntax::same(
+    if !super::super::super::syntax::same(
         &association_contract.component,
         "lwy.app.target-declaration-association",
         k,
@@ -140,7 +140,7 @@ pub(in crate::semantic::target_binding_plan) fn validate_index(
         association_contract.minor,
         association_contract.patch,
     ) != (1, 0, 0)
-        || !super::super::syntax::same(&association_contract.content.0, CONTENT, k)?
+        || !super::super::super::syntax::same(&association_contract.content.0, CONTENT, k)?
         || raw.static_only
         || implementations.is_empty()
     {
@@ -149,7 +149,7 @@ pub(in crate::semantic::target_binding_plan) fn validate_index(
     let mut selected = false;
     for resource in inputs.resources {
         k.unit()?;
-        if super::super::syntax::same(
+        if super::super::super::syntax::same(
             &resource.path,
             "contracts/target-declaration-association-v1.md",
             k,

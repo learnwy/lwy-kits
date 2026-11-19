@@ -21,18 +21,18 @@ pub(in crate::semantic::target_binding_plan) fn mode(
         _ => return Ok(None),
     };
     Ok(
-        (super::super::syntax::same(&inputs.library.name, "lwy.std.l1", k)?
+        (super::super::super::syntax::same(&inputs.library.name, "lwy.std.l1", k)?
             && k.equal(&symbol.module.package, inputs.library)?)
         .then_some(name),
     )
 }
 
-pub(super) struct ConversionDeclaration<'a> {
-    pub(super) finite: &'a DeclSignature,
-    pub(super) header: &'a DeclSignature,
-    pub(super) declaration_origin: crate::semantic::graph::OriginId,
+pub(in crate::semantic::target_binding_plan) struct ConversionDeclaration<'a> {
+    pub(in crate::semantic::target_binding_plan) finite: &'a DeclSignature,
+    pub(in crate::semantic::target_binding_plan) header: &'a DeclSignature,
+    pub(in crate::semantic::target_binding_plan) declaration_origin: crate::semantic::graph::OriginId,
 }
-pub(super) fn validate(
+pub(in crate::semantic::target_binding_plan) fn validate(
     mode: &str,
     instance: &BindingInstanceV1,
     row: &LeafDispositionV1,
@@ -62,7 +62,7 @@ pub(super) fn validate(
     if origin.transform != OriginTransform::Source
         || !k.equal(anchor, symbol)?
         || !k.equal(&source.file.package, inputs.library)?
-        || !super::super::syntax::same(&source.file.path, "std/numbers/numeric.lwy", k)?
+        || !super::super::super::syntax::same(&source.file.path, "std/numbers/numeric.lwy", k)?
     {
         return Err(E::IdentityMismatch);
     }
@@ -201,12 +201,12 @@ fn validate_header(
     Ok(())
 }
 
-pub(super) fn require_concrete(
+pub(in crate::semantic::target_binding_plan) fn require_concrete(
     signature: &DeclSignature,
     key: &ConcreteBindingKeyV1,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    let normalized = super::super::key::normalized_signature(signature, k)?;
+    let normalized = super::super::super::key::normalized_signature(signature, k)?;
     if !k.equal(normalized.get(), &key.signature)? {
         return Err(E::SignatureMismatch);
     }

@@ -30,7 +30,7 @@ fn types<'a>(
     Ok(())
 }
 
-pub(super) fn reserve<'a>(
+pub(in crate::semantic::target_binding_plan) fn reserve<'a>(
     template: &'a DeclSignature,
     key: &'a ConcreteBindingKeyV1,
     input: &BindingDeclarationInputV1<'a>,

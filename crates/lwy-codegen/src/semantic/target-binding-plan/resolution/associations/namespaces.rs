@@ -4,13 +4,13 @@ use super::{
     *,
 };
 
-pub(super) struct Namespaces {
+pub(in crate::semantic::target_binding_plan) struct Namespaces {
     planned: Vec<(Vec<u8>, OriginId)>,
     generated: Index,
     native: Index,
 }
 impl Namespaces {
-    pub(super) fn new(
+    pub(in crate::semantic::target_binding_plan) fn new(
         count: usize,
         inputs: &TargetBindingInputsV1<'_>,
         k: &mut Kernel<'_, '_>,
@@ -31,7 +31,7 @@ impl Namespaces {
         })
     }
 
-    pub(super) fn validate(
+    pub(in crate::semantic::target_binding_plan) fn validate(
         &mut self,
         name: &Name<'_>,
         inputs: &TargetBindingInputsV1<'_>,

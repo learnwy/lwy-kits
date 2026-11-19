@@ -1,14 +1,14 @@
 //! Exact source/helper template instantiation using explicit formal-order binder maps.
-use super::semantic_inputs::SemanticInputs;
-use super::{owner::Owned, *};
+use super::super::semantic_inputs::SemanticInputs;
+use super::super::{owner::Owned, *};
 use crate::semantic::{
     request::*,
     target_resource::{DeclarationBodyV1, TargetResourceReadErrorV1 as R, closed_wire::*},
 };
 use TargetBindingReadErrorV1 as E;
 mod cleanup;
-pub(super) mod conversion;
-pub(super) fn argument_kind(value: &DeclArgument) -> Result<BindingArgumentKindV1, E> {
+pub(in crate::semantic::target_binding_plan) mod conversion;
+pub(in crate::semantic::target_binding_plan) fn argument_kind(value: &DeclArgument) -> Result<BindingArgumentKindV1, E> {
     match value {
         DeclArgument::Type(_) => Ok(BindingArgumentKindV1::Type),
         DeclArgument::Length(_) => Ok(BindingArgumentKindV1::Length),
@@ -31,7 +31,7 @@ enum Task<'a> {
     Type(&'a mut DeclType),
     Argument(&'a mut DeclArgument),
 }
-pub(super) fn instantiate(
+pub(in crate::semantic::target_binding_plan) fn instantiate(
     template: &DeclSignature,
     key: &ConcreteBindingKeyV1,
     input: &BindingDeclarationInputV1<'_>,
@@ -126,7 +126,7 @@ pub(super) fn instantiate(
                 DeclType::SelfType => {
                     *ty = k.copy(input.self_type.ok_or(E::SignatureMismatch)?)?;
                     #[cfg(test)]
-                    super::owner::cleanup_observer::adopted(ty);
+                    super::super::owner::cleanup_observer::adopted(ty);
                 }
                 DeclType::Named { args, .. } => {
                     for arg in args {
@@ -163,13 +163,13 @@ pub(super) fn instantiate(
         }
     }
     drop(tasks);
-    let normalized = super::key::normalized_signature(result.get(), k)?;
+    let normalized = super::super::key::normalized_signature(result.get(), k)?;
     if !k.equal(normalized.get(), &key.signature)? {
         return Err(E::SignatureMismatch);
     }
     Ok(normalized)
 }
-pub(super) fn validate(
+pub(in crate::semantic::target_binding_plan) fn validate(
     instance: &BindingInstanceV1,
     row: &LeafDispositionV1,
     inputs: &SemanticInputs<'_>,
@@ -267,7 +267,7 @@ pub(super) fn validate(
     }
     instantiate(source, &instance.key, input, &instance.leaf, k)?;
     let (_, contract) =
-        super::closure::requirement(&instance.selection.requirement, inputs.helpers, k)?;
+        super::super::closure::requirement(&instance.selection.requirement, inputs.helpers, k)?;
     let helper = k
         .find(&contract.symbols, &instance.selection.symbol_id, |s| &s.id)?
         .ok_or(R::HelperMismatch)?;
