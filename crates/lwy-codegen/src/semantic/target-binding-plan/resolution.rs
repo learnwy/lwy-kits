@@ -5,14 +5,14 @@
 //! modules relied on resolvable through the parent glob.
 
 pub(in crate::semantic::target_binding_plan) mod declaration_association;
-pub(in crate::semantic::target_binding_plan) mod canonical;
 pub(in crate::semantic::target_binding_plan) mod declarations;
 pub(in crate::semantic::target_binding_plan) mod associations;
 pub(in crate::semantic::target_binding_plan) mod controls;
 pub(in crate::semantic::target_binding_plan) mod admit;
 pub(in crate::semantic::target_binding_plan) mod validate;
 pub(in crate::semantic::target_binding_plan) mod projection;
-pub(in crate::semantic::target_binding_plan) mod artifact;
+pub(in crate::semantic::target_binding_plan) mod support;
 
 pub use declaration_association::*;
 pub use admit::*;
+pub(in crate::semantic::target_binding_plan) use support::{artifact, canonical};
