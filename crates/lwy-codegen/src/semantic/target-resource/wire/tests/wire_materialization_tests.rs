@@ -95,7 +95,7 @@ pub(in crate::semantic::target_resource) fn value() -> Value {
 }
 pub(in crate::semantic::target_resource) fn control() -> SourceRenderControlV1<'static> {
     SourceRenderControlV1 {
-        probe: &super::super::super::admit::Continue,
+        probe: &super::super::super::assembly::admission::admit::Continue,
         max_work_between_polls: 1,
     }
 }

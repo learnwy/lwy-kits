@@ -84,7 +84,7 @@ pub(in crate::semantic::target_resource) fn prepare_types(
                     }
                     Ok::<_, E>(plans)
                 },
-                |error| super::super::super::source::mapped_at(error, "assembly.codec-projection"),
+                |error| super::super::super::assembly::admission::source::mapped_at(error, "assembly.codec-projection"),
             )?
         }
     };
@@ -94,7 +94,7 @@ pub(in crate::semantic::target_resource) fn prepare_types(
     owner.with_wire(
         request,
         |k| {
-            super::super::super::work::with_resource_limits(k, |k| {
+            super::super::super::assembly::admission::work::with_resource_limits(k, |k| {
                 let assembly = if matches!(checks, AssemblyChecks::Admitted(_)) {
                     super::super::super::assembly::prepare_output(
                         request, candidate, projection, options, codec, k,

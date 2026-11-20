@@ -5,7 +5,7 @@ use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeSet;
 
 fn error(code: RenderRejectCode, issue: ValidationIssue) -> RenderRejected {
-    let mut result = super::super::super::source::mapped_at(E::RequestMismatch, "structural.rule");
+    let mut result = super::super::super::assembly::admission::source::mapped_at(E::RequestMismatch, "structural.rule");
     result.code = code;
     result.issue = issue;
     result.diagnostics[0].message = format!(
@@ -15,7 +15,7 @@ fn error(code: RenderRejectCode, issue: ValidationIssue) -> RenderRejected {
     result
 }
 fn graph_error(value: E) -> RenderRejected {
-    let mut result = super::super::super::source::mapped_at(value, "structural");
+    let mut result = super::super::super::assembly::admission::source::mapped_at(value, "structural");
     if value == E::HelperMismatch {
         result.code = RenderRejectCode::GraphInvalid;
         result.issue = ValidationIssue::Helper;
@@ -26,7 +26,7 @@ fn codec_error(value: E) -> RenderRejected {
     match value {
         E::Limit | E::MissingReference => graph_error(value),
         _ => {
-            let mut result = super::super::super::source::mapped_at(value, "structural.codec");
+            let mut result = super::super::super::assembly::admission::source::mapped_at(value, "structural.codec");
             result.code = RenderRejectCode::UnsupportedCodec;
             result.issue = ValidationIssue::Codec;
             result

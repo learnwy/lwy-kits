@@ -3,7 +3,7 @@ use super::{
     prepared_assembly::{AssemblyChecks, prepare_types},
     prepared_view::ProjectionMetadataOrigin,
 };
-use super::super::{work::RangeAttachment, *};
+use super::super::{assembly::admission::work::RangeAttachment, *};
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1, request::TypeEmissionRequest,
     target_types::TargetTypesV1, validate::RenderValidationContext,
@@ -29,7 +29,7 @@ impl AdmittedTargetProjectionV1<'_> {
             .check_inputs(request, options, validation, owner)?;
         if !std::ptr::eq(self.projection, projection) || !self.range.same(&owner.range_attachment())
         {
-            return owner.reject(super::super::source::mapped(
+            return owner.reject(super::super::assembly::admission::source::mapped(
                 TargetResourceReadErrorV1::RequestMismatch,
             ));
         }
@@ -102,7 +102,7 @@ impl PreparedTargetTypeInputsV1<'_> {
             .as_ref()
             .is_some_and(|origin| origin.same(projection.metadata()))
         {
-            return owner.reject(super::super::source::mapped(
+            return owner.reject(super::super::assembly::admission::source::mapped(
                 TargetResourceReadErrorV1::RequestMismatch,
             ));
         }

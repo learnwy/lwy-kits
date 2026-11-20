@@ -32,7 +32,7 @@ pub(in crate::semantic::target_resource) fn encode_structure(
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<CodecResourceEncoding, E> {
-    super::super::super::admit::validate_limits(&request.limits)?;
+    super::super::super::assembly::admission::admit::validate_limits(&request.limits)?;
     let mut k = Kernel {
         work,
         bytes: request.limits.artifact_bytes,
@@ -55,7 +55,7 @@ pub(in crate::semantic::target_resource) fn encode_structure(
         .map_err(|_| E::Limit)?;
     for file in &types.rendered.files {
         k.unit()?;
-        if file.path == super::super::super::admit::PATH {
+        if file.path == super::super::super::assembly::admission::admit::PATH {
             return Err(E::Integrity);
         }
         artifacts.push(ArtifactRefV1 {
@@ -100,7 +100,7 @@ pub(in crate::semantic::target_resource) fn encode_structure(
         k.work,
     )?;
     let mut owner = super::read::decode(&first, request.limits.clone(), k.work)?;
-    super::super::super::admit::canonicalize(
+    super::super::super::assembly::admission::admit::canonicalize(
         owner
             .base
             .as_mut()
@@ -142,7 +142,7 @@ pub(in crate::semantic::target_resource) fn encode_structure(
         k.bytes,
         k.work,
     )?;
-    super::super::super::admit::validate_codec(
+    super::super::super::assembly::admission::admit::validate_codec(
         owner.base.as_mut().ok_or(E::Encoding)?,
         &ArtifactSource::Owned(&types.rendered.files),
         bytes.len() as u64,
@@ -162,9 +162,9 @@ pub(in crate::semantic::target_resource) fn encode_structure(
     k.work.poll().map_err(|_| E::Limit)?;
     Ok(CodecResourceEncoding {
         artifact: ArtifactFile {
-            path: super::super::super::admit::PATH.into(),
+            path: super::super::super::assembly::admission::admit::PATH.into(),
             kind: ArtifactKind::Resource,
-            media_type: super::super::super::admit::MEDIA.into(),
+            media_type: super::super::super::assembly::admission::admit::MEDIA.into(),
             bytes,
             content,
             origin_ids,

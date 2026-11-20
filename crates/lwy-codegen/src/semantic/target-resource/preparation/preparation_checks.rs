@@ -244,7 +244,7 @@ pub(in crate::semantic::target_resource) fn graph_opaque(
 pub(in crate::semantic::target_resource) fn task78_origin_index_preserves_exact_ids_and_limits() {
     use crate::semantic::render_control::*;
     let control = SourceRenderControlV1 {
-        probe: &super::super::admit::Continue,
+        probe: &super::super::assembly::admission::admit::Continue,
         max_work_between_polls: 1,
     };
     let mut request = super::preparation_test_support::request();

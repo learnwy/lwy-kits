@@ -18,7 +18,7 @@ impl PreparedTargetTypesV1 {
                 })?
                 .ok_or(E::MissingReference)
             },
-            super::super::super::source::mapped,
+            super::super::super::assembly::admission::source::mapped,
         )
     }
 }

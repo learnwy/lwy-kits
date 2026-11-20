@@ -46,10 +46,10 @@ pub(super) fn read_structure(
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     work: &mut RenderWorkV1<'_>,
 ) -> Result<CodecResourceRead, E> {
-    super::super::super::admit::validate_limits(&admission.limits)?;
-    if admission.resource.path != super::super::super::admit::PATH
+    super::super::super::assembly::admission::admit::validate_limits(&admission.limits)?;
+    if admission.resource.path != super::super::super::assembly::admission::admit::PATH
         || admission.resource.kind != crate::semantic::symbol::ArtifactKind::Resource
-        || admission.resource.media_type != super::super::super::admit::MEDIA
+        || admission.resource.media_type != super::super::super::assembly::admission::admit::MEDIA
         || admission.resource.bytes != bytes.len() as u64
         || bytes.len() as u64 > admission.limits.artifact_bytes
     {
@@ -76,7 +76,7 @@ pub(super) fn read_structure(
     if !k
         .compare_bytes(base.schema.as_bytes(), b"lwy.target-type-resource")?
         .is_eq()
-        || !super::super::super::request_identity::equal(expected_request, &base.request, &mut k)?
+        || !super::super::super::assembly::admission::request_identity::equal(expected_request, &base.request, &mut k)?
         || !k.equal(&base.binding, &admission.expected_binding)?
         || !k.equal(&codec.abi, expected_abi)?
     {
@@ -90,7 +90,7 @@ pub(super) fn read_structure(
         }
     }
     super::validate_codec_runtime_descriptor(&codec.abi, package, &mut k)?;
-    super::super::super::admit::validate_codec(
+    super::super::super::assembly::admission::admit::validate_codec(
         result.base.as_mut().ok_or(E::Encoding)?,
         &ArtifactSource::External(artifacts),
         bytes.len() as u64,

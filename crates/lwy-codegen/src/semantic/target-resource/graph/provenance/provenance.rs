@@ -91,7 +91,7 @@ fn validate_inner<'a>(
             return Err(E::RequestMismatch);
         }
         if let Some(old) = previous {
-            super::super::super::binding::distinct_input_key(old, input, k)?;
+            super::super::super::assembly::admission::binding::distinct_input_key(old, input, k)?;
         }
         previous = Some(input);
     }

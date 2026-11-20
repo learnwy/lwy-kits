@@ -111,7 +111,7 @@ impl PreparedTargetTypeViewV1 {
                     .get(id.0 as usize)
                     .ok_or(E::MissingReference)
             },
-            super::super::source::mapped,
+            super::super::assembly::admission::source::mapped,
         )
     }
     /// Borrow a checked declaration and its real binders or signature.
@@ -131,7 +131,7 @@ impl PreparedTargetTypeViewV1 {
                     k,
                 )
             },
-            super::super::source::mapped,
+            super::super::assembly::admission::source::mapped,
         )
     }
     /// Borrow a checked dense definition without replacing its original TypeId.
@@ -153,7 +153,7 @@ impl PreparedTargetTypeViewV1 {
                     .get(id.0 as usize)
                     .ok_or(E::MissingReference)
             },
-            super::super::source::mapped,
+            super::super::assembly::admission::source::mapped,
         )
     }
 }
@@ -209,7 +209,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
             || !std::ptr::eq(self.validation, validation)
             || !same_hasher
         {
-            return owner.reject(super::super::source::mapped(E::RequestMismatch));
+            return owner.reject(super::super::assembly::admission::source::mapped(E::RequestMismatch));
         }
         Ok(())
     }
@@ -247,7 +247,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
                 )?;
                 Ok(closure)
             },
-            super::super::source::mapped,
+            super::super::assembly::admission::source::mapped,
         )
     }
 
@@ -284,7 +284,7 @@ pub(in crate::semantic) fn prepare_target_type_view_with_work_v1(
     owner.with_wire(
         request,
         |k| prepare(request, options, validation, identity, k),
-        |(stage, error)| super::super::source::mapped_at(error, stage),
+        |(stage, error)| super::super::assembly::admission::source::mapped_at(error, stage),
     )
 }
 mod admission;

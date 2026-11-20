@@ -62,7 +62,7 @@ pub(in crate::semantic) fn prepare_structural_target_type_view_with_work_v1<'i, 
     if range.as_ref().is_some_and(|range| {
         !std::ptr::eq(range.request, request) || !std::ptr::eq(range.validation, validation)
     }) {
-        return owner.reject(super::super::super::source::mapped(
+        return owner.reject(super::super::super::assembly::admission::source::mapped(
             TargetResourceReadErrorV1::RequestMismatch,
         ));
     }

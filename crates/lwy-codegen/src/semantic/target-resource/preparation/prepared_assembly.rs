@@ -66,7 +66,7 @@ impl PreparedTargetTypesV1 {
     ) -> Result<Vec<u8>, SourceTypeRenderErrorV1> {
         let projection = self.codec_projection_with_work(request_index, owner)?;
         let request = owner.request();
-        owner.with_wire(request, |k| k.key(projection), super::super::source::mapped)
+        owner.with_wire(request, |k| k.key(projection), super::super::assembly::admission::source::mapped)
     }
     /// Check original identity before exposing any provisional data.
     pub fn read_with_work<'s>(
@@ -183,7 +183,7 @@ impl PreparedTargetTypesV1 {
                 }
                 Ok(projection)
             },
-            super::super::source::mapped,
+            super::super::assembly::admission::source::mapped,
         )
     }
 
@@ -260,7 +260,7 @@ impl PreparedTargetTypesV1 {
                 };
                 Ok([value, encode, decode, to_json, from_json, schema, identity])
             },
-            super::super::source::mapped,
+            super::super::assembly::admission::source::mapped,
         )
     }
 
@@ -327,7 +327,7 @@ impl PreparedTargetTypesV1 {
                 }
                 found.ok_or(E::MissingReference)
             },
-            super::super::source::mapped,
+            super::super::assembly::admission::source::mapped,
         )
     }
 }

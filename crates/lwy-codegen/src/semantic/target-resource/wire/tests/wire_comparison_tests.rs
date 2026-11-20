@@ -5,7 +5,7 @@ use crate::semantic::{graph::*, render_control::*, request::*};
 use std::cell::Cell;
 fn control() -> SourceRenderControlV1<'static> {
     SourceRenderControlV1 {
-        probe: &super::super::super::admit::Continue,
+        probe: &super::super::super::assembly::admission::admit::Continue,
         max_work_between_polls: 1,
     }
 }

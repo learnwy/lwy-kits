@@ -82,7 +82,7 @@ fn ordinary_graph_helpers_opaque_and_layouts_traverse_without_a_request_binding(
                 ));
                 Ok::<_, E>(node)
             },
-            super::super::super::source::mapped,
+            super::super::super::assembly::admission::source::mapped,
         )
         .unwrap();
     checked.with_work(|owner| owner.unit()).unwrap();
@@ -303,7 +303,7 @@ fn structural_signature_metadata_does_not_weaken_bound_external_body_checks() {
                 )?);
                 Ok::<_, E>(())
             },
-            super::super::super::source::mapped,
+            super::super::super::assembly::admission::source::mapped,
         )
         .unwrap();
     drop(checked);
