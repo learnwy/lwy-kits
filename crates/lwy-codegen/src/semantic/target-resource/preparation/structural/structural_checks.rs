@@ -134,8 +134,8 @@ pub(in crate::semantic::target_resource) fn validate(
     range: Option<&RangeRenderInputsV1<'_>>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), RenderRejected> {
-    super::super::super::provenance::range_request_bounds(request, k).map_err(graph_error)?;
-    super::super::super::provenance::request(request, k).map_err(graph_error)?;
+    super::super::super::graph::provenance::provenance::range_request_bounds(request, k).map_err(graph_error)?;
+    super::super::super::graph::provenance::provenance::request(request, k).map_err(graph_error)?;
     if !k
         .equal(&request.graph.semantics, &validation.semantics)
         .map_err(graph_error)?
@@ -157,7 +157,7 @@ pub(in crate::semantic::target_resource) fn validate(
         k,
     )
     .map_err(graph_error)?;
-    super::super::super::provenance::values(options, k).map_err(graph_error)?;
+    super::super::super::graph::provenance::provenance::values(options, k).map_err(graph_error)?;
     super::super::preparation_checks::layouts(request, &options.layouts, None, k).map_err(graph_error)?;
     super::super::preparation_checks::graph_opaque(request, options, validation, k)
         .map_err(graph_error)?;

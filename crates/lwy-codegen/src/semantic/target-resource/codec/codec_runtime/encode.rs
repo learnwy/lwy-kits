@@ -5,7 +5,8 @@ use crate::semantic::{
     request::TypeEmissionRequest,
     symbol::{ArtifactFile, ArtifactKind},
     target_resource::{
-        artifact_source::ArtifactSource, kernel::Kernel, wire::codec::wire_write,
+        graph::provenance::artifact_source::ArtifactSource, kernel::Kernel,
+        wire::codec::wire_write,
         TargetResourceReadErrorV1 as E,
     },
     target_types::{TargetPackagePlanV1, TargetTypesV1, ValueOperationRoleV1},

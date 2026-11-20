@@ -184,8 +184,8 @@ fn range_kernel<'a>(
     context: &'a RangeValidationContextV1<'a>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<ValidatedRangeRequestV1<'a>, E> {
-    super::super::super::provenance::range_request_bounds(request, k)?;
-    super::super::super::provenance::request(request, k)?;
+    super::super::super::graph::provenance::provenance::range_request_bounds(request, k)?;
+    super::super::super::graph::provenance::provenance::request(request, k)?;
     if !k.equal(&request.graph.semantics, &context.validation.semantics)? {
         return Err(E::RequestMismatch);
     }

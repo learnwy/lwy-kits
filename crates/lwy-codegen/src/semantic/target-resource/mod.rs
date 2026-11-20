@@ -17,9 +17,6 @@ mod wire;
 pub(in crate::semantic) use wire::closed_wire;
 pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
 mod graph;
-pub(in crate::semantic::target_resource) use graph::provenance::{
-    artifact_source, artifacts, provenance,
-};
 pub(in crate::semantic) use codec::codecs::plan as plan_codec_projection_with_kernel_v1;
 mod assembly;
 pub(in crate::semantic::target_resource) use assembly::{assembly_candidate, build, output_storage};

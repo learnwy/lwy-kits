@@ -10,8 +10,8 @@ pub(in crate::semantic::target_resource) fn prepare(
 ) -> Result<PreparedTargetTypeViewV1, (&'static str, E)> {
     let mut stage = "preparation.request";
     let result: Result<PreparedTargetTypeViewV1, E> = (|| {
-        super::super::super::provenance::range_request_bounds(request, k)?;
-        super::super::super::provenance::request(request, k)?;
+        super::super::super::graph::provenance::provenance::range_request_bounds(request, k)?;
+        super::super::super::graph::provenance::provenance::request(request, k)?;
         stage = "preparation.binding";
         if !k.equal(&request.graph.semantics, &validation.semantics)?
             || !k.equal(&options.binding.semantics, &request.graph.semantics)?

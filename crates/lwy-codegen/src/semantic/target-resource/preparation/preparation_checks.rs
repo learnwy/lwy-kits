@@ -22,7 +22,7 @@ pub(in crate::semantic::target_resource) fn validate(
         canonical.view(),
         k,
     )?;
-    super::super::provenance::values(options.resource_inputs, k)?;
+    super::super::graph::provenance::provenance::values(options.resource_inputs, k)?;
     let origins = origin_index(request, k)?;
     for declaration in declarations {
         k.unit()?;

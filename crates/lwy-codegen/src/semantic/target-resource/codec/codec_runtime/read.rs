@@ -4,7 +4,8 @@ use crate::semantic::{
     render_control::{RenderWorkV1, render_digest_v1},
     request::{RenderLimits, TypeEmissionRequest},
     target_resource::{
-        TargetResourceReadErrorV1 as E, artifact_source::ArtifactSource, kernel::Kernel,
+        TargetResourceReadErrorV1 as E, graph::provenance::artifact_source::ArtifactSource,
+        kernel::Kernel,
         wire::Wire, wire::codec::wire_parse, wire::codec::wire_read::Reader,
     },
     target_types::TargetPackagePlanV1,

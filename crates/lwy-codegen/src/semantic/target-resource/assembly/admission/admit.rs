@@ -46,7 +46,7 @@ fn decode_document(
 }
 pub(in crate::semantic::target_resource) fn validate(
     owner: &mut ResolvedTargetTypeResourceV1,
-    bundle: &super::super::super::artifact_source::ArtifactSource<'_>,
+    bundle: &super::super::super::graph::provenance::artifact_source::ArtifactSource<'_>,
     resource_bytes: u64,
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     k: &mut Kernel<'_, '_>,
@@ -55,7 +55,7 @@ pub(in crate::semantic::target_resource) fn validate(
 }
 pub(in crate::semantic::target_resource) fn validate_codec(
     owner: &mut ResolvedTargetTypeResourceV1,
-    bundle: &super::super::super::artifact_source::ArtifactSource<'_>,
+    bundle: &super::super::super::graph::provenance::artifact_source::ArtifactSource<'_>,
     resource_bytes: u64,
     internal_hasher: Option<&InternalHasherSupportInputsV1<'_>>,
     codec: &CodecRuntimeResourceV1,
@@ -137,7 +137,7 @@ pub(in crate::semantic::target_resource) fn read_with_internal_hasher_work(
     }
     validate(
         &mut owner,
-        &super::super::super::artifact_source::ArtifactSource::External(bundle),
+        &super::super::super::graph::provenance::artifact_source::ArtifactSource::External(bundle),
         bytes.len() as u64,
         internal_hasher,
         &mut k,
@@ -278,7 +278,7 @@ pub(in crate::semantic::target_resource) fn encode_validated_with_internal_hashe
     k.work.resource_stage("validate_resource");
     validate(
         &mut owner,
-        &super::super::super::artifact_source::ArtifactSource::Owned(&types.rendered.files),
+        &super::super::super::graph::provenance::artifact_source::ArtifactSource::Owned(&types.rendered.files),
         bytes.len() as u64,
         internal_hasher,
         &mut k,

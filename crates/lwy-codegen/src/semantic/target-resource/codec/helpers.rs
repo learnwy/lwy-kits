@@ -115,7 +115,7 @@ pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResour
 pub(in crate::semantic::target_resource) fn validate_codec(
     resource: &TargetTypeResourceV1,
     codec: &CodecRuntimeResourceV1,
-    artifacts: &super::super::artifact_source::ArtifactSource<'_>,
+    artifacts: &super::super::graph::provenance::artifact_source::ArtifactSource<'_>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     codec::references(resource, codec, artifacts, k)?;
