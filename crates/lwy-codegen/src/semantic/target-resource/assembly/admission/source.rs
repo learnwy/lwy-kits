@@ -1,6 +1,6 @@
 //! Source-neutral controlled kernels; these never fabricate a checked program.
-use super::admit::{Continue, encode_with_work};
 use super::super::super::{kernel::Kernel, *};
+use super::admit::{Continue, encode_with_work};
 use crate::semantic::{
     graph::*, range_protocol::*, render_control::*, request::*, symbol::*, target_types::*,
     validate::*,
@@ -24,7 +24,8 @@ pub struct SourceTargetTypesV1 {
     pub(in crate::semantic::target_resource) types: Option<TargetTypesV1>,
     pub(in crate::semantic::target_resource) binding: TargetRequestBindingV1,
     pub(in crate::semantic::target_resource) cleanup: super::super::super::wire::Cleanup,
-    pub(in crate::semantic::target_resource) terminal: std::cell::Cell<Option<RenderControlStateV1>>,
+    pub(in crate::semantic::target_resource) terminal:
+        std::cell::Cell<Option<RenderControlStateV1>>,
 }
 impl SourceTargetTypesV1 {
     /// Poll the current caller guard before exposing any returned symbols or bytes.
@@ -54,7 +55,10 @@ pub(in crate::semantic::target_resource) fn mapped(error: E) -> RenderRejected {
 }
 /// Stage labels are static source literals; reasons are the closed unit error enum.
 /// No request content, identity or raw source is included in this diagnostic.
-pub(in crate::semantic::target_resource) fn mapped_at(error: E, stage: &'static str) -> RenderRejected {
+pub(in crate::semantic::target_resource) fn mapped_at(
+    error: E,
+    stage: &'static str,
+) -> RenderRejected {
     let (code, issue) = match error {
         E::Limit => (RenderRejectCode::Limit, ValidationIssue::Steps),
         E::GraphInvalid | E::MissingReference | E::DuplicateKey => {
@@ -115,7 +119,9 @@ pub struct ValidatedRangeRequestV1<'a> {
     pub(in crate::semantic::target_resource) spent: u64,
 }
 impl<'a> ValidatedRangeRequestV1<'a> {
-    pub(in crate::semantic::target_resource) fn inputs(&'a self) -> super::super::super::RangeRenderInputsV1<'a> {
+    pub(in crate::semantic::target_resource) fn inputs(
+        &'a self,
+    ) -> super::super::super::RangeRenderInputsV1<'a> {
         super::super::super::RangeRenderInputsV1 {
             request: self.request,
             validation: self.context.validation,
@@ -143,7 +149,9 @@ pub struct SourceValidatedRangeRequestV1<'a> {
     terminal: std::cell::Cell<Option<RenderControlStateV1>>,
 }
 impl SourceValidatedRangeRequestV1<'_> {
-    pub(in crate::semantic::target_resource) fn retained_terminal(&self) -> Option<RenderControlStateV1> {
+    pub(in crate::semantic::target_resource) fn retained_terminal(
+        &self,
+    ) -> Option<RenderControlStateV1> {
         self.terminal.get()
     }
     pub(in crate::semantic::target_resource) fn read_with_work(

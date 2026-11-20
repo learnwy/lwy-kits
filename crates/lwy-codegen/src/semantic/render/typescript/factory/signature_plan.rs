@@ -11,13 +11,19 @@ pub(in crate::semantic::render::typescript) enum ReferencePlan<'a> {
     Supplied(&'a TargetTypeRefV1),
 }
 impl ReferencePlan<'_> {
-    pub(in crate::semantic::render::typescript) fn key_len(&self, k: &mut Kernel<'_, '_>) -> Result<usize, E> {
+    pub(in crate::semantic::render::typescript) fn key_len(
+        &self,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<usize, E> {
         match self {
             Self::Graph(id) => Ok(k.key(&TargetTypeRefV1::Graph(*id))?.len()),
             Self::Supplied(reference) => Ok(k.key(*reference)?.len()),
         }
     }
-    pub(in crate::semantic::render::typescript) fn materialize(&self, k: &mut Kernel<'_, '_>) -> Result<TargetTypeRefV1, E> {
+    pub(in crate::semantic::render::typescript) fn materialize(
+        &self,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<TargetTypeRefV1, E> {
         match self {
             Self::Graph(id) => {
                 k.unit()?;

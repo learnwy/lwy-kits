@@ -3,7 +3,7 @@ use super::*;
 use crate::semantic::{
     graph::ReturnOwnership,
     request::{HelperContract, HelperRequirement, TypeEmissionRequest},
-    target_resource::{wire::closed_wire::*, TargetResourceReadErrorV1 as R},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::*},
     target_types::{TargetContextV1, TargetConventionV1, TargetTypeRefV1},
 };
 

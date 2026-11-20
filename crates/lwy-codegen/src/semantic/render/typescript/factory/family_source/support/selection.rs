@@ -8,7 +8,8 @@ pub(in crate::semantic::render::typescript) fn select<'a>(
     w: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
     if let SupportKind::CodecNative(kind) = image.kind {
-        let Some((member, _, _)) = super::super::super::super::support_images::codec_member(kind) else {
+        let Some((member, _, _)) = super::super::super::super::support_images::codec_member(kind)
+        else {
             return w.reject(mismatch());
         };
         qualified(t, input.namespaces.values, "ok", w)?;

@@ -6,7 +6,11 @@ pub(in crate::semantic) struct OrderedKeys<'a, T> {
     order: Vec<usize>,
 }
 impl<'a, T> OrderedKeys<'a, T> {
-    pub(in crate::semantic::target_resource) fn new(values: &'a [T], keys: Vec<Vec<u8>>, order: Vec<usize>) -> Self {
+    pub(in crate::semantic::target_resource) fn new(
+        values: &'a [T],
+        keys: Vec<Vec<u8>>,
+        order: Vec<usize>,
+    ) -> Self {
         Self {
             values,
             keys,

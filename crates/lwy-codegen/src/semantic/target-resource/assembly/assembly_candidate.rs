@@ -86,7 +86,9 @@ impl OwnedTargetTypesCandidateV1 {
         )
     }
 
-    pub(in crate::semantic::target_resource) fn into_api(mut self) -> (TargetTypeApiV1, Cleanup, Option<BindingPlanOrigin>) {
+    pub(in crate::semantic::target_resource) fn into_api(
+        mut self,
+    ) -> (TargetTypeApiV1, Cleanup, Option<BindingPlanOrigin>) {
         let TargetTypesV1 { api, rendered: _ } =
             self.types.take().expect("live composed candidate");
         (

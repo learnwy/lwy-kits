@@ -1,5 +1,7 @@
 //! Type declarations, transparent aliases and provenance share actual emitted spans.
-use super::super::super::{names::GraphName, representation::TypeIr, text::*, type_text::StorageNames};
+use super::super::super::{
+    names::GraphName, representation::TypeIr, text::*, type_text::StorageNames,
+};
 use crate::semantic::{graph::*, request::*, symbol::*, target_resource::SymbolBindingV1};
 pub(in crate::semantic::render::typescript) struct AliasPlan<'a> {
     pub source: &'a TypeAlias,

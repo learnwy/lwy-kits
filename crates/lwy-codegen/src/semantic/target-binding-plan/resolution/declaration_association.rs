@@ -74,4 +74,6 @@ pub struct BindingImplementationAssociationV1 {
     pub paths: Vec<Vec<BindingCheckedCallEdgeV1>>,
 }
 mod validation;
-pub(in crate::semantic::target_binding_plan) use validation::{minor, validate_index, validate_instance};
+pub(in crate::semantic::target_binding_plan) use validation::{
+    minor, validate_index, validate_instance,
+};

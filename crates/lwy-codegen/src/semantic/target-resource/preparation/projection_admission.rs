@@ -1,9 +1,9 @@
 //! Admission of the exact immutable projection used by successive candidates.
+use super::super::{assembly::admission::work::RangeAttachment, *};
 use super::{
     prepared_assembly::{AssemblyChecks, prepare_types},
     prepared_view::ProjectionMetadataOrigin,
 };
-use super::super::{assembly::admission::work::RangeAttachment, *};
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1, request::TypeEmissionRequest,
     target_types::TargetTypesV1, validate::RenderValidationContext,
@@ -40,7 +40,9 @@ impl AdmittedTargetProjectionV1<'_> {
         self.inputs.view()
     }
 
-    pub(in crate::semantic::target_resource) fn metadata_origin(&self) -> Option<&ProjectionMetadataOrigin> {
+    pub(in crate::semantic::target_resource) fn metadata_origin(
+        &self,
+    ) -> Option<&ProjectionMetadataOrigin> {
         self.metadata.as_ref()
     }
 

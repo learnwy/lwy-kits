@@ -92,18 +92,18 @@ fn resource_draft(
                         k.unit()?;
                         let signature = match definition.ports {
                             super::super::super::factory_source::EmittedPorts::Direct {
-                                helpers, ..
+                                helpers,
+                                ..
                             } => helpers[index].signature,
-                            super::super::super::factory_source::EmittedPorts::V2 { helpers, .. } => {
-                                match helpers[index] {
-                                    GeneratedBodyAdapterInputV2::DirectV1(helper) => {
-                                        helper.signature
-                                    }
-                                    GeneratedBodyAdapterInputV2::CodecV1(helper) => {
-                                        GeneratedBodySignatureV1::TypeOperation(&helper.signature)
-                                    }
+                            super::super::super::factory_source::EmittedPorts::V2 {
+                                helpers,
+                                ..
+                            } => match helpers[index] {
+                                GeneratedBodyAdapterInputV2::DirectV1(helper) => helper.signature,
+                                GeneratedBodyAdapterInputV2::CodecV1(helper) => {
+                                    GeneratedBodySignatureV1::TypeOperation(&helper.signature)
                                 }
-                            }
+                            },
                         };
                         let bytes = match signature {
                             GeneratedBodySignatureV1::Binding(signature) => k.key(signature)?.len(),
@@ -144,7 +144,8 @@ fn resource_draft(
                     types.api = k.copy(*api)?;
                 }
                 ApiSource::Generated(_) => {
-                    types.api.schema = super::super::super::names::own_text("lwy.target-type-api", k)?;
+                    types.api.schema =
+                        super::super::super::names::own_text("lwy.target-type-api", k)?;
                 }
             }
             types.rendered.origins = k.copy(&request.origins)?;

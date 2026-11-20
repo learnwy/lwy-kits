@@ -1,6 +1,6 @@
 //! Independent readers retain their original meter without exposing a Kernel constructor.
-use super::Kernel;
 use super::super::TargetResourceReadErrorV1 as E;
+use super::Kernel;
 use crate::semantic::{render_control::*, request::RenderLimits};
 
 struct Continue;

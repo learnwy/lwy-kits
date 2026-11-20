@@ -13,7 +13,8 @@ impl RenderControlProbeV1 for Continue {
     }
 }
 pub(in crate::semantic::target_resource) const PATH: &str = "lwy.target-type-resource.v1.json";
-pub(in crate::semantic::target_resource) const MEDIA: &str = "application/vnd.lwy.target-type-resource+json";
+pub(in crate::semantic::target_resource) const MEDIA: &str =
+    "application/vnd.lwy.target-type-resource+json";
 mod minor;
 mod validate;
 pub(in crate::semantic::target_resource) use minor::limits as validate_limits;
@@ -171,7 +172,9 @@ pub(in crate::semantic::target_resource) struct ValidatedEncoding {
     owner: ResolvedTargetTypeResourceV1,
 }
 impl ValidatedEncoding {
-    pub(in crate::semantic::target_resource) fn into_parts(self) -> (ArtifactFile, ResolvedTargetTypeResourceV1) {
+    pub(in crate::semantic::target_resource) fn into_parts(
+        self,
+    ) -> (ArtifactFile, ResolvedTargetTypeResourceV1) {
         (self.artifact, self.owner)
     }
 }
@@ -278,7 +281,9 @@ pub(in crate::semantic::target_resource) fn encode_validated_with_internal_hashe
     k.work.resource_stage("validate_resource");
     validate(
         &mut owner,
-        &super::super::super::graph::provenance::artifact_source::ArtifactSource::Owned(&types.rendered.files),
+        &super::super::super::graph::provenance::artifact_source::ArtifactSource::Owned(
+            &types.rendered.files,
+        ),
         bytes.len() as u64,
         internal_hasher,
         &mut k,

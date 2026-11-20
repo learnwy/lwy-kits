@@ -1,6 +1,6 @@
 //! Independent relation admission before dense allocation.
-use super::super::Kernel;
 use super::super::super::{wire::Cleanup, wire::Wire, *};
+use super::super::Kernel;
 use super::{reference, reject_symbols};
 use crate::semantic::{graph::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
@@ -37,7 +37,11 @@ pub(in crate::semantic) fn issuer(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     revision(&binding.contract, k)?;
-    super::super::super::codec::helpers::requirement(&binding.requirement, &request.helper_contracts, k)?;
+    super::super::super::codec::helpers::requirement(
+        &binding.requirement,
+        &request.helper_contracts,
+        k,
+    )?;
     let contract = k
         .find(
             &request.helper_contracts,
@@ -122,7 +126,8 @@ pub(in crate::semantic) fn admit(
             }
         }
         let approval = approved.ok_or(E::HelperMismatch)?;
-        let declaration = super::super::super::graph::declarations::find(declarations, selection.declaration, k)?;
+        let declaration =
+            super::super::super::graph::declarations::find(declarations, selection.declaration, k)?;
         if !k.equal(declaration, approval.declaration)?
             || declaration.origin != selection.origin
             || !k.equal(

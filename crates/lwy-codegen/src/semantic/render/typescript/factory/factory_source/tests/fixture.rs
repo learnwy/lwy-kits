@@ -1,5 +1,7 @@
 use super::*;
-pub(in crate::semantic::render::typescript) fn fixture(run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetWorkV1<'_, '_>)) {
+pub(in crate::semantic::render::typescript) fn fixture(
+    run: impl FnOnce(&FactoryInput<'_, '_>, &mut SourceTargetWorkV1<'_, '_>),
+) {
     let mut request = crate::semantic::render::typescript::text::tests::request();
     request.limits.steps = 1_000_000;
     let probe = Continue;

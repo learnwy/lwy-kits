@@ -5,7 +5,8 @@ use crate::semantic::{
     target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::Kernel},
 };
 
-pub(in crate::semantic::target_binding_plan) const MEDIA: &str = "application/vnd.lwy.target-binding-plan+json";
+pub(in crate::semantic::target_binding_plan) const MEDIA: &str =
+    "application/vnd.lwy.target-binding-plan+json";
 
 pub(in crate::semantic::target_binding_plan) fn insert_origin(
     values: &mut Vec<OriginId>,

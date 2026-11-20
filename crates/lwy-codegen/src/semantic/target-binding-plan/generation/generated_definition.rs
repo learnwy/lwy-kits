@@ -1,6 +1,6 @@
 //! Metered joins to privately admitted factory/body output, never caller DTO approval.
-use super::generated_body::checks::compare;
 use super::super::*;
+use super::generated_body::checks::compare;
 use crate::semantic::{render_control::*, target_resource::*};
 use TargetResourceReadErrorV1 as R;
 

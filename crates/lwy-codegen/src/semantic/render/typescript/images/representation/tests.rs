@@ -1,6 +1,6 @@
 //! Storage classification uses the real controlled shared pre-emission view.
-use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{render_control::*, request::*};
 use std::cell::Cell;
 fn request(task: u32) -> TypeEmissionRequest {

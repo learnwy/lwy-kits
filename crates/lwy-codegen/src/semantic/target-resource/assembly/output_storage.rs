@@ -1,6 +1,7 @@
 //! Private immutable target output and its one iterative cleanup owner.
 use super::super::{
-    TargetArtifactBytesV1, TargetResourceReadErrorV1 as E, kernel::Kernel,
+    TargetArtifactBytesV1, TargetResourceReadErrorV1 as E,
+    kernel::Kernel,
     wire::{Cleanup, Wire},
 };
 use crate::semantic::target_types::TargetTypesV1;
@@ -36,7 +37,10 @@ pub(in crate::semantic::target_resource) enum TypeOutputStorage {
     Shared(SharedTypeOutput),
 }
 impl TypeOutputStorage {
-    pub(in crate::semantic::target_resource) fn local(types: TargetTypesV1, cleanup: Cleanup) -> Self {
+    pub(in crate::semantic::target_resource) fn local(
+        types: TargetTypesV1,
+        cleanup: Cleanup,
+    ) -> Self {
         Self::Local(RetainedTypeOutput {
             types: Some(types),
             cleanup,
@@ -64,7 +68,10 @@ impl TypeOutputStorage {
         }
     }
 
-    pub(in crate::semantic::target_resource) fn share(&self, k: &mut Kernel<'_, '_>) -> Result<Option<SharedTypeOutput>, E> {
+    pub(in crate::semantic::target_resource) fn share(
+        &self,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<Option<SharedTypeOutput>, E> {
         match self {
             Self::Shared(output) => {
                 k.unit()?;

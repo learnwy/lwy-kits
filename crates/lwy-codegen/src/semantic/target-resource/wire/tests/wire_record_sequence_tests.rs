@@ -1,6 +1,10 @@
 //! Grouped schema prefixes must emit the exact old canonical bytes and visit late data.
 use super::super::super::TargetResourceReadErrorV1 as E;
-use super::super::{codec::wire_write, wire_compare, wire_sequence::{Atom, Sequence}};
+use super::super::{
+    codec::wire_write,
+    wire_compare,
+    wire_sequence::{Atom, Sequence},
+};
 use super::wire_materialization_tests::{control, value};
 use crate::semantic::{graph::Digest, render_control::*};
 #[test]

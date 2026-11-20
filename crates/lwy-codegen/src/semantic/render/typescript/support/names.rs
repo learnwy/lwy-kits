@@ -28,7 +28,11 @@ fn reject(error: E) -> RenderRejected {
         diagnostics: vec![],
     }
 }
-pub(in crate::semantic::render::typescript) fn append(output: &mut String, part: &str, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::render::typescript) fn append(
+    output: &mut String,
+    part: &str,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     let next = output.len().checked_add(part.len()).ok_or(E::Limit)?;
     if next as u64 > k.byte_limit() {
         return Err(E::Limit);
@@ -283,12 +287,19 @@ pub(in crate::semantic::render::typescript) fn graph_names(
 }
 
 /// Metered text construction shared by this target's module/package planners.
-pub(in crate::semantic::render::typescript) fn own_text(value: &str, k: &mut Kernel<'_, '_>) -> Result<String, E> {
+pub(in crate::semantic::render::typescript) fn own_text(
+    value: &str,
+    k: &mut Kernel<'_, '_>,
+) -> Result<String, E> {
     let mut output = String::new();
     append(&mut output, value, k)?;
     Ok(output)
 }
-pub(in crate::semantic::render::typescript) fn indexed(prefix: &str, position: usize, k: &mut Kernel<'_, '_>) -> Result<String, E> {
+pub(in crate::semantic::render::typescript) fn indexed(
+    prefix: &str,
+    position: usize,
+    k: &mut Kernel<'_, '_>,
+) -> Result<String, E> {
     let mut output = own_text(prefix, k)?;
     rank(&mut output, position, k)?;
     Ok(output)

@@ -2,8 +2,8 @@
 use super::super::super::{
     family_source::*, native_types::*, representation, text::*, tokens::Tokens,
 };
-use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_resource::*, target_types::*,
 };

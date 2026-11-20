@@ -1,7 +1,7 @@
 //! Normal ESM package exports bind actual emitted modules and explicit dependencies.
 use super::super::super::work::EmissionWork;
-use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 use super::{collect, json::Json};
+use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 use crate::semantic::{
     graph::OriginId, render_control::SourceTypeRenderErrorV1, symbol::*,
     target_resource::TargetResourceReadErrorV1 as E, target_types::*,

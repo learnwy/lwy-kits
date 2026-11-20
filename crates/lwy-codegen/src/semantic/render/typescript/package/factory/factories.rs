@@ -23,8 +23,10 @@ use crate::semantic::{
 pub(in crate::semantic::render::typescript::package) struct FactoryGraph<'a, 'r> {
     pub(in crate::semantic::render::typescript::package) ir: &'a [TypeIr<'r>],
     pub(in crate::semantic::render::typescript::package) graph: &'a [GraphName],
-    pub(in crate::semantic::render::typescript::package) native_members: &'a [super::super::super::native_members::NativeMemberPlan<'r>],
-    pub(in crate::semantic::render::typescript::package) codec_projections: &'a [crate::semantic::target_resource::CodecProjectionV1],
+    pub(in crate::semantic::render::typescript::package) native_members:
+        &'a [super::super::super::native_members::NativeMemberPlan<'r>],
+    pub(in crate::semantic::render::typescript::package) codec_projections:
+        &'a [crate::semantic::target_resource::CodecProjectionV1],
 }
 pub(in crate::semantic::render::typescript::package) fn emit<'f>(
     prepared: &PreparedTargetBindingV1<'_>,
@@ -132,8 +134,12 @@ pub(in crate::semantic::render::typescript::package) fn emit<'f>(
         owner,
     )?;
     let support_plan = match body {
-        crate::semantic::render::typescript::package::core::body::Body::V1(_) => super::super::super::support_images::plan_with_codec_support,
-        crate::semantic::render::typescript::package::core::body::Body::V2(_) => super::super::super::support_images::plan_for_codec_runtime,
+        crate::semantic::render::typescript::package::core::body::Body::V1(_) => {
+            super::super::super::support_images::plan_with_codec_support
+        }
+        crate::semantic::render::typescript::package::core::body::Body::V2(_) => {
+            super::super::super::support_images::plan_for_codec_runtime
+        }
     };
     let mut images = support_plan(
         &context.resource_inputs.support_types,
@@ -187,8 +193,12 @@ pub(in crate::semantic::render::typescript::package) fn emit<'f>(
             context.structural,
             body.profile().contract,
             match body {
-                crate::semantic::render::typescript::package::core::body::Body::V1(body) => super::codec_programs::CodecBody::V1(body),
-                crate::semantic::render::typescript::package::core::body::Body::V2(body) => super::codec_programs::CodecBody::V2(body),
+                crate::semantic::render::typescript::package::core::body::Body::V1(body) => {
+                    super::codec_programs::CodecBody::V1(body)
+                }
+                crate::semantic::render::typescript::package::core::body::Body::V2(body) => {
+                    super::codec_programs::CodecBody::V2(body)
+                }
             },
             codec_origin,
             &origins,
@@ -226,7 +236,10 @@ pub(in crate::semantic::render::typescript::package) fn emit<'f>(
             &families,
             owner,
         )?;
-        support.push(super::super::super::text::TypeScriptTokenV1::SpanEnd(label), owner)?;
+        support.push(
+            super::super::super::text::TypeScriptTokenV1::SpanEnd(label),
+            owner,
+        )?;
     }
     let imports = FactoryImports {
         runtime: imports::package(context.structural, "@learnwy/app-core/runtime", owner)?,

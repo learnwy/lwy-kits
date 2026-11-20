@@ -10,7 +10,7 @@ pub(in crate::semantic::target_binding_plan) mod pre_inputs;
 pub(in crate::semantic::target_binding_plan) mod wire;
 
 pub use identity::*;
-pub use model::*;
-pub use roles::*;
 pub use inputs::*;
+pub use model::*;
 pub use pre_inputs::*;
+pub use roles::*;

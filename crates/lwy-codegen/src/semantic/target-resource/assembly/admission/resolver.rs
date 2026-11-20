@@ -1,7 +1,8 @@
 //! Immutable fresh-reader owner; no source or factory capability can be reconstructed.
 use super::super::super::{
+    wire::codec::wire_write,
     wire::{Cleanup, Wire},
-    wire::codec::wire_write, *,
+    *,
 };
 use crate::semantic::render_control::*;
 use crate::semantic::{
@@ -19,7 +20,8 @@ pub struct ResolvedTargetTypeResourceV1 {
     pub(in crate::semantic::target_resource) data: Option<TargetTypeResourceV1>,
     pub(in crate::semantic::target_resource) range: Option<RangeModuleApiV1>,
     pub(in crate::semantic::target_resource) graph: BTreeMap<TypeId, usize>,
-    pub(in crate::semantic::target_resource) references: super::super::super::model::key_index::KeyIndex<DefinitionIdV1>,
+    pub(in crate::semantic::target_resource) references:
+        super::super::super::model::key_index::KeyIndex<DefinitionIdV1>,
     pub(in crate::semantic::target_resource) binding_key: Vec<u8>,
     pub(in crate::semantic::target_resource) limits: RenderLimits,
     pub(in crate::semantic::target_resource) cleanup: Cleanup,

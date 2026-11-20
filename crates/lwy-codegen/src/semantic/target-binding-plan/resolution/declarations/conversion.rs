@@ -30,7 +30,8 @@ pub(in crate::semantic::target_binding_plan) fn mode(
 pub(in crate::semantic::target_binding_plan) struct ConversionDeclaration<'a> {
     pub(in crate::semantic::target_binding_plan) finite: &'a DeclSignature,
     pub(in crate::semantic::target_binding_plan) header: &'a DeclSignature,
-    pub(in crate::semantic::target_binding_plan) declaration_origin: crate::semantic::graph::OriginId,
+    pub(in crate::semantic::target_binding_plan) declaration_origin:
+        crate::semantic::graph::OriginId,
 }
 pub(in crate::semantic::target_binding_plan) fn validate(
     mode: &str,

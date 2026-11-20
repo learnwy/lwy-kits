@@ -205,7 +205,10 @@ impl GeneratedBodyLinkV1 {
         })
     }
 }
-pub(in crate::semantic::target_binding_plan) fn reserve<T>(count: usize, k: &mut Kernel<'_, '_>) -> Result<Vec<T>, E> {
+pub(in crate::semantic::target_binding_plan) fn reserve<T>(
+    count: usize,
+    k: &mut Kernel<'_, '_>,
+) -> Result<Vec<T>, E> {
     k.admit_items(count as u64)
         .map_err(|_| TargetResourceReadErrorV1::Limit)?;
     let mut values = Vec::new();

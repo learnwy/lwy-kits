@@ -18,7 +18,15 @@ impl PreparedTargetBindingV1<'_> {
         let inputs = self.context.facts.final_inputs(actual, declarations);
         owner.with_wire(
             self.context.request,
-            |k| super::super::super::codec_runtime::admit_v2(self.plan.get(), &inputs, body, codec, k),
+            |k| {
+                super::super::super::codec_runtime::admit_v2(
+                    self.plan.get(),
+                    &inputs,
+                    body,
+                    codec,
+                    k,
+                )
+            },
             error::rejected,
         )
     }
@@ -46,7 +54,12 @@ impl PreparedTargetBindingV1<'_> {
                 };
                 super::super::super::codec_runtime::with_direct(body, k, |direct, k| {
                     self.hasher_representations(direct.representations, k)?;
-                    super::super::super::generated_body::validate_pre(direct, self.plan.get(), &inputs, k)
+                    super::super::super::generated_body::validate_pre(
+                        direct,
+                        self.plan.get(),
+                        &inputs,
+                        k,
+                    )
                 })
             },
             error::rejected,
@@ -62,7 +75,13 @@ impl PreparedTargetBindingV1<'_> {
         self.validate_codec_runtime_source_with_work_v1(body, owner)?;
         owner.with_wire(
             self.context.request,
-            |k| super::super::super::codec_runtime::original_family_key_v2(body, self.context.binding, k),
+            |k| {
+                super::super::super::codec_runtime::original_family_key_v2(
+                    body,
+                    self.context.binding,
+                    k,
+                )
+            },
             error::rejected,
         )
     }

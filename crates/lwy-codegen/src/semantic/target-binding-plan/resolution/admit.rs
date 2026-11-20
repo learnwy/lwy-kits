@@ -1,8 +1,8 @@
 //! Bounded canonical encoding and final independent admission of the sibling product.
 use super::super::diagnostics::Context;
 use super::super::owner::{Owned, RetainedBindingPlan};
-use super::support::artifact::{MEDIA, insert_origin};
 use super::super::*;
+use super::support::artifact::{MEDIA, insert_origin};
 use crate::semantic::{
     graph::*,
     render_control::*,

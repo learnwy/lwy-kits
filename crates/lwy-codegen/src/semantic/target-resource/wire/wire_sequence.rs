@@ -36,7 +36,11 @@ impl<'a> Sequence<'a> {
             limit,
         }
     }
-    pub(in crate::semantic::target_resource) fn push(&mut self, atom: Atom<'a>, work: &mut RenderWorkV1<'_>) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn push(
+        &mut self,
+        atom: Atom<'a>,
+        work: &mut RenderWorkV1<'_>,
+    ) -> Result<(), E> {
         // Proof visits no payload bytes. If it cannot prove fit, measure
         // the accumulated value exactly once, then stay exact for later atoms.
         self.size = match self.size {
@@ -68,7 +72,10 @@ impl<'a> Sequence<'a> {
         }
     }
     /// Establish the exact output reservation without visiting typed values again.
-    pub(in crate::semantic::target_resource) fn exact_len(&mut self, work: &mut RenderWorkV1<'_>) -> Result<u64, E> {
+    pub(in crate::semantic::target_resource) fn exact_len(
+        &mut self,
+        work: &mut RenderWorkV1<'_>,
+    ) -> Result<u64, E> {
         if let SizeProof::Exact(size) = self.size {
             return Ok(size);
         }
@@ -93,7 +100,10 @@ impl Stream<'_, '_> {
     }
     /// Only immutable schema-label instructions may take this path. Dynamic
     /// payload text is a distinct Atom and can never match by pointer identity.
-    pub(in crate::semantic::target_resource) fn skip_same_field(&mut self, other: &mut Stream<'_, '_>) -> bool {
+    pub(in crate::semantic::target_resource) fn skip_same_field(
+        &mut self,
+        other: &mut Stream<'_, '_>,
+    ) -> bool {
         if !self.boundary() || !other.boundary() {
             return false;
         }

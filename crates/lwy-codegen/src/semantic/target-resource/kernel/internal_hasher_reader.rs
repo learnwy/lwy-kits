@@ -1,5 +1,5 @@
 //! External-context minor-one readers; the expected relation is never decoded.
-use super::super::assembly::admission::admit::{read_with_internal_hasher_work, Continue};
+use super::super::assembly::admission::admit::{Continue, read_with_internal_hasher_work};
 use super::super::*;
 use crate::semantic::render_control::*;
 use TargetResourceReadErrorV1 as E;

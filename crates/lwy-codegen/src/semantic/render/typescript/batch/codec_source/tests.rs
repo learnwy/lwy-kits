@@ -1,9 +1,7 @@
 //! Codec source tests do not confer runtime, Source or complete worker qualification.
-use super::super::super::{
-    native_types::NativeNamespaces, text::*, tokens::Tokens,
-};
-use crate::semantic::render::typescript::support::test_support::Continue;
+use super::super::super::{native_types::NativeNamespaces, text::*, tokens::Tokens};
 use super::*;
+use crate::semantic::render::typescript::support::test_support::Continue;
 use crate::semantic::{
     codec_plan::*, graph::OriginId, render_control::*, target_resource::SourceTargetWorkV1,
 };

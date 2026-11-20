@@ -1,8 +1,9 @@
 //! One finite shared allocation plan for original graph IDs and concrete support.
 use super::super::{
     kernel::Kernel,
+    wire::codec::wire_write,
     wire::{Cleanup, Wire},
-    wire::codec::wire_write, *,
+    *,
 };
 use crate::semantic::{render_control::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
@@ -56,7 +57,8 @@ pub fn target_definition_closure_from_assembly_with_work_v1(
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<TargetDefinitionClosureV1, SourceTypeRenderErrorV1> {
     owner.check(request, None)?;
-    let view = super::super::prepare_target_type_view_with_work_v1(request, options, validation, owner)?;
+    let view =
+        super::super::prepare_target_type_view_with_work_v1(request, options, validation, owner)?;
     drop(view);
     definition_closure_after_preparation(request, api, options, owner)
 }
@@ -231,7 +233,13 @@ pub(in crate::semantic::target_resource) fn build_admitted(
         let key = k.key(&support.reference)?;
         let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
         let shape = super::super::model::shape_map::shape(&support.shape, &map, k)?;
-        super::super::model::shape_map::bind(&support.reference, &shape, &map, &inputs.declarations, k)?;
+        super::super::model::shape_map::bind(
+            &support.reference,
+            &shape,
+            &map,
+            &inputs.declarations,
+            k,
+        )?;
         let derives = k.copy(&support.derives)?;
         let reference = k.copy(&support.reference)?;
         definitions.push(DefinitionV1 {

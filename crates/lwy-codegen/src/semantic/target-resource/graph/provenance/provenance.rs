@@ -1,6 +1,6 @@
 //! Identity values and provenance DAG checks without ambient source lookup.
-use super::provenance_table::{OriginIndex, indexed_table, table};
 use super::super::super::{kernel::Kernel, wire::codec::wire_write, *};
+use super::provenance_table::{OriginIndex, indexed_table, table};
 use crate::semantic::{graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeSet;
@@ -122,7 +122,10 @@ fn validate_inner<'a>(
     values(resource, k)?;
     Ok(origins)
 }
-pub(in crate::semantic::target_resource) fn values(value: &dyn super::super::super::wire::Wire, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn values(
+    value: &dyn super::super::super::wire::Wire,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     let bytes = k.bytes;
     wire_write::visit(value, bytes, k.work, &mut |value, work| {
         let mut k = Kernel { work, bytes };
@@ -191,7 +194,10 @@ pub(in crate::semantic::target_resource) fn values(value: &dyn super::super::sup
         Ok(())
     })
 }
-pub(in crate::semantic::target_resource) fn request(request: &TypeEmissionRequest, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn request(
+    request: &TypeEmissionRequest,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     if request.graph.schema != "lwy.semantic-types"
         || request.graph.major != 1
         || request.graph.minor != 0

@@ -1,6 +1,6 @@
 //! One request/control owner for target planning, emission and shared completion.
-use super::source::mapped;
 use super::super::super::{SourceValidatedRangeRequestV1, TargetResourceReadErrorV1 as E};
+use super::source::mapped;
 use crate::semantic::{graph::Digest, render_control::*, request::TypeEmissionRequest};
 
 use crate::semantic::validate::{RenderDiagnostic, RenderRejected, Severity};

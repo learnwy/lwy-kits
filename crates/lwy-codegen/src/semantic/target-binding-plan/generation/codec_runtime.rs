@@ -20,5 +20,7 @@ mod keys;
 pub(in crate::semantic::target_binding_plan) use crate::semantic::target_resource::validate_codec_source_associations as source_associations;
 pub(in crate::semantic::target_binding_plan) use keys::codec_definitions;
 pub(in crate::semantic::target_binding_plan) use keys::source_native_pair;
-pub(in crate::semantic::target_binding_plan) use keys::{family_key as original_family_key_v2, keys as original_keys_v2};
+pub(in crate::semantic::target_binding_plan) use keys::{
+    family_key as original_family_key_v2, keys as original_keys_v2,
+};
 pub use v2::*;

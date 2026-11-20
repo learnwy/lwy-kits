@@ -1,7 +1,10 @@
 //! Iterative typed reconstruction from the flat tape.
 use super::super::super::TargetResourceReadErrorV1 as E;
 use super::super::wire::{Cleanup, Wire};
-use super::{wire_parse::{Document, Kind}, wire_stack::Stack};
+use super::{
+    wire_parse::{Document, Kind},
+    wire_stack::Stack,
+};
 use crate::semantic::render_control::RenderWorkV1;
 use std::any::Any;
 pub(in crate::semantic::target_resource) trait Stored {
@@ -120,7 +123,11 @@ impl<'w, 'p> Reader<'w, 'p> {
             _ => Err(E::Encoding),
         }
     }
-    pub(in crate::semantic::target_resource) fn children(&mut self, node: usize, object: bool) -> Result<Vec<usize>, E> {
+    pub(in crate::semantic::target_resource) fn children(
+        &mut self,
+        node: usize,
+        object: bool,
+    ) -> Result<Vec<usize>, E> {
         let token = self.document.tokens.get(node).ok_or(E::Encoding)?;
         if !matches!(
             (&token.kind, object),
@@ -200,7 +207,11 @@ impl<'w, 'p> Reader<'w, 'p> {
         let fields = self.record(node, &["tag", "fields"])?;
         Ok((self.text(fields[0])?, self.children(fields[1], false)?))
     }
-    pub(in crate::semantic::target_resource) fn unsigned(&mut self, node: usize, maximum: u64) -> Result<u64, E> {
+    pub(in crate::semantic::target_resource) fn unsigned(
+        &mut self,
+        node: usize,
+        maximum: u64,
+    ) -> Result<u64, E> {
         let text = self.text(node)?;
         if text.is_empty() || (text.len() > 1 && text.as_bytes()[0] == b'0') {
             return Err(E::Encoding);

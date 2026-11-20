@@ -1,6 +1,6 @@
 //! Ordinary API omission cannot erase the independent request's required operation.
-use crate::semantic::render::typescript::support::test_support::Continue;
 use super::*;
+use crate::semantic::render::typescript::support::test_support::Continue;
 use crate::semantic::render_control::*;
 
 #[test]

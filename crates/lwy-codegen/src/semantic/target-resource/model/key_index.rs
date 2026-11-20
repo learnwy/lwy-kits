@@ -18,7 +18,11 @@ impl<T> KeyIndex<T> {
     pub(in crate::semantic::target_resource) fn len(&self) -> usize {
         self.entries.len()
     }
-    pub(in crate::semantic::target_resource) fn get(&self, key: &[u8], work: &mut RenderWorkV1<'_>) -> Result<Option<&T>, E> {
+    pub(in crate::semantic::target_resource) fn get(
+        &self,
+        key: &[u8],
+        work: &mut RenderWorkV1<'_>,
+    ) -> Result<Option<&T>, E> {
         for (candidate, value) in &self.entries {
             work.unit().map_err(|_| E::Limit)?;
             if work

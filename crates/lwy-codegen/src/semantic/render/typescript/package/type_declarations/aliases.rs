@@ -1,5 +1,7 @@
 //! Transparent source aliases keep their own identity and actual declaration spans.
-use super::super::super::{family_source::FamilyInput, names, native_types::*, text::*, tokens::Tokens};
+use super::super::super::{
+    family_source::FamilyInput, names, native_types::*, text::*, tokens::Tokens,
+};
 use crate::semantic::render::typescript::package::assembly::collect;
 use crate::semantic::render::typescript::package::core::model::*;
 use crate::semantic::{

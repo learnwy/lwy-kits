@@ -209,7 +209,9 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
             || !std::ptr::eq(self.validation, validation)
             || !same_hasher
         {
-            return owner.reject(super::super::assembly::admission::source::mapped(E::RequestMismatch));
+            return owner.reject(super::super::assembly::admission::source::mapped(
+                E::RequestMismatch,
+            ));
         }
         Ok(())
     }

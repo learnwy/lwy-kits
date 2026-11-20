@@ -1,6 +1,8 @@
 //! Top-level compiled Codec code; retained functions never capture a run binder or lease.
 use super::super::super::support_images::CodecSupport;
-use super::super::super::{codec_source, native_types::*, representation::*, text::*, tokens::Tokens};
+use super::super::super::{
+    codec_source, native_types::*, representation::*, text::*, tokens::Tokens,
+};
 use crate::semantic::render::typescript::package::assembly::{collect, imports, json::Json};
 use crate::semantic::render::typescript::package::core::model::*;
 mod spans;

@@ -1,9 +1,9 @@
 //! Shared controlled completion for actual target-emitter output, never a target stub.
 use super::{kernel::Kernel, *};
 use crate::semantic::{render_control::*, request::*, symbol::*, target_types::*, validate::*};
+use TargetResourceReadErrorV1 as E;
 use admission::admit;
 use assembly_candidate::AssemblyCandidate;
-use TargetResourceReadErrorV1 as E;
 
 pub(in crate::semantic::target_resource) mod admission;
 pub(in crate::semantic::target_resource) mod assembly_candidate;

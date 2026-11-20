@@ -1,6 +1,6 @@
 //! Reserve emitted lexical names before any source or actual association is built.
-use super::factory_source::FactoryInput;
 use super::super::representation::{RootPayload, StorageIr, SumStorage};
+use super::factory_source::FactoryInput;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E},

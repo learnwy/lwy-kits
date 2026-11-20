@@ -1,8 +1,8 @@
 //! Type aliases and source origins are measured against actual declaration bytes.
-use super::super::super::{names::GraphName, type_text::StorageNames};
 use super::super::super::representation::*;
-use crate::semantic::render::typescript::support::test_support::*;
+use super::super::super::{names::GraphName, type_text::StorageNames};
 use super::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::render_control::*;
 use crate::semantic::validate::RenderRejectCode;
 use crate::semantic::{graph::*, request::*, symbol::*, target_resource::SourceTargetWorkV1};
@@ -286,7 +286,8 @@ fn actual_type_artifact_is_admitted_by_the_retained_shared_resource_assembly() {
             range_companion: None,
         };
         let draft =
-            super::super::super::output_owner::OutputOwner::retain(&types, &projection, owner).unwrap();
+            super::super::super::output_owner::OutputOwner::retain(&types, &projection, owner)
+                .unwrap();
         let (types, projection) = draft.read();
         let assembly = prepare_target_types_with_work_v1(
             &request, types, projection, options, validation, owner,

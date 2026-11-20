@@ -160,7 +160,8 @@ pub(in crate::semantic::render::typescript) fn private_hasher(
     let mut found = false;
     for plan in input.native_members {
         owner.unit()?;
-        if let super::super::super::native_members::NativeRecipe::Hash { hasher, .. } = plan.recipe {
+        if let super::super::super::native_members::NativeRecipe::Hash { hasher, .. } = plan.recipe
+        {
             found |=
                 owner.with_wire(owner.request(), |k| k.equal(ty.reference, hasher), rejected)?;
         }
@@ -176,7 +177,9 @@ pub(in crate::semantic::render::typescript) fn registered<'a, 'f: 'a>(
     input: &FactoryInput<'a, 'f>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<(), SourceTypeRenderErrorV1> {
-    if crate::semantic::render::typescript::factory::factory_source::emit::private_hash::is_hash(entry) {
+    if crate::semantic::render::typescript::factory::factory_source::emit::private_hash::is_hash(
+        entry,
+    ) {
         return crate::semantic::render::typescript::factory::factory_source::emit::private_hash::registered(
             tokens, input, entry, owner,
         );
@@ -202,7 +205,9 @@ pub(in crate::semantic::render::typescript) fn registered<'a, 'f: 'a>(
     tokens.identifier(result(role, input.types, owner)?, owner)?;
     tokens.syntax(">", owner)
 }
-pub(in crate::semantic::render::typescript) fn is_release(entry: &LeafFactoryEntry<'_, '_>) -> bool {
+pub(in crate::semantic::render::typescript) fn is_release(
+    entry: &LeafFactoryEntry<'_, '_>,
+) -> bool {
     matches!(
         entry.port,
         super::super::super::family_source::LeafPort::Family {
@@ -212,8 +217,12 @@ pub(in crate::semantic::render::typescript) fn is_release(entry: &LeafFactoryEnt
     )
 }
 
-pub(in crate::semantic::render::typescript) fn returns_unit_from_void(entry: &LeafFactoryEntry<'_, '_>) -> bool {
-    if crate::semantic::render::typescript::factory::factory_source::emit::private_hash::is_hash(entry) {
+pub(in crate::semantic::render::typescript) fn returns_unit_from_void(
+    entry: &LeafFactoryEntry<'_, '_>,
+) -> bool {
+    if crate::semantic::render::typescript::factory::factory_source::emit::private_hash::is_hash(
+        entry,
+    ) {
         return true;
     }
     matches!(

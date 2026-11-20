@@ -30,7 +30,9 @@ pub(in crate::semantic::render::typescript) fn keyword(value: TypeScriptKeywordV
         Return => "return",
     }
 }
-pub(in crate::semantic::render::typescript) fn punctuation(value: TypeScriptPunctuationV1) -> &'static str {
+pub(in crate::semantic::render::typescript) fn punctuation(
+    value: TypeScriptPunctuationV1,
+) -> &'static str {
     use TypeScriptPunctuationV1::*;
     match value {
         Space => " ",
@@ -53,7 +55,10 @@ pub(in crate::semantic::render::typescript) fn punctuation(value: TypeScriptPunc
         CloseBracket => "]",
     }
 }
-pub(in crate::semantic::render::typescript) fn error(code: RenderRejectCode, issue: ValidationIssue) -> RenderRejected {
+pub(in crate::semantic::render::typescript) fn error(
+    code: RenderRejectCode,
+    issue: ValidationIssue,
+) -> RenderRejected {
     RenderRejected {
         code,
         issue,
@@ -66,7 +71,10 @@ pub(in crate::semantic::render::typescript) fn error(code: RenderRejectCode, iss
         }],
     }
 }
-pub(in crate::semantic::render::typescript) fn identifier<'r, W: crate::semantic::render::typescript::work::EmissionWork<'r>>(
+pub(in crate::semantic::render::typescript) fn identifier<
+    'r,
+    W: crate::semantic::render::typescript::work::EmissionWork<'r>,
+>(
     value: &str,
     owner: &mut W,
 ) -> Result<(), SourceTypeRenderErrorV1> {
@@ -150,7 +158,10 @@ pub(in crate::semantic::render::typescript) fn identifier<'r, W: crate::semantic
     }
     Ok(())
 }
-pub(in crate::semantic::render::typescript) fn token_bytes<'r, W: crate::semantic::render::typescript::work::EmissionWork<'r>>(
+pub(in crate::semantic::render::typescript) fn token_bytes<
+    'r,
+    W: crate::semantic::render::typescript::work::EmissionWork<'r>,
+>(
     token: TypeScriptTokenV1<'_>,
     owner: &mut W,
     sink: &mut impl FnMut(&[u8], &mut W) -> Result<(), SourceTypeRenderErrorV1>,

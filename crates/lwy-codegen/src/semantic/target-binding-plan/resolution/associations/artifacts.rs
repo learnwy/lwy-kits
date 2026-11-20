@@ -120,7 +120,11 @@ pub(in crate::semantic::target_binding_plan) fn declared<'a>(
     }
     Ok(item)
 }
-pub(in crate::semantic::target_binding_plan) fn modules(a: &[String], b: &[String], k: &mut Kernel<'_, '_>) -> Result<bool, E> {
+pub(in crate::semantic::target_binding_plan) fn modules(
+    a: &[String],
+    b: &[String],
+    k: &mut Kernel<'_, '_>,
+) -> Result<bool, E> {
     if a.len() != b.len() {
         return Ok(false);
     }

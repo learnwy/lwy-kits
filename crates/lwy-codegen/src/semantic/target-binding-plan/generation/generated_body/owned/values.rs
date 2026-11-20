@@ -127,7 +127,10 @@ impl Value {
             },
         }
     }
-    pub(in crate::semantic::target_binding_plan) fn copy(input: GeneratedBodyValueV1<'_>, k: &mut Kernel<'_, '_>) -> Result<Self, E> {
+    pub(in crate::semantic::target_binding_plan) fn copy(
+        input: GeneratedBodyValueV1<'_>,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<Self, E> {
         Ok(match input {
             GeneratedBodyValueV1::BindingParameter(v) => Self::BindingParameter(Owned::copy(v, k)?),
             GeneratedBodyValueV1::BindingReturn(v) => Self::BindingReturn(Owned::copy(v, k)?),

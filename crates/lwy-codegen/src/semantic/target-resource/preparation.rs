@@ -20,4 +20,6 @@ pub(in crate::semantic::target_resource) mod observer;
 // Re-export the observer module names at carrier scope so in-group `super::` paths that
 // named the probes before they were nested into the `observer` subcarrier keep resolving.
 #[cfg(test)]
-pub(in crate::semantic::target_resource) use observer::{preparation_observer, preparation_scan_observer};
+pub(in crate::semantic::target_resource) use observer::{
+    preparation_observer, preparation_scan_observer,
+};

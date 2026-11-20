@@ -26,7 +26,9 @@ impl BuiltinSum {
         }
     }
 }
-pub(in crate::semantic::render::typescript) fn required(shape: &TypeShape) -> &'static [&'static str] {
+pub(in crate::semantic::render::typescript) fn required(
+    shape: &TypeShape,
+) -> &'static [&'static str] {
     match shape {
         TypeShape::Option(_) => BuiltinSum::Option.cases(),
         TypeShape::Nullable(_) => BuiltinSum::Nullable.cases(),

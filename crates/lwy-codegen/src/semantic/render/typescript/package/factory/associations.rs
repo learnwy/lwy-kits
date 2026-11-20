@@ -1,5 +1,7 @@
 //! Project the actual factory spans into operation indexes before common admission.
-use super::super::super::{factory_source::ActualFactorySignature, generated_completion::FactoryEmission};
+use super::super::super::{
+    factory_source::ActualFactorySignature, generated_completion::FactoryEmission,
+};
 use crate::semantic::render::typescript::package::assembly::collect;
 use crate::semantic::render::typescript::package::core::model::*;
 use crate::semantic::{

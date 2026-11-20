@@ -16,7 +16,12 @@ pub(in crate::semantic::render::typescript) fn generated<'a>(
     body: &'a GeneratedBodyPreInputsV1<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Emission<'a>, SourceTypeRenderErrorV1> {
-    generated_body(prepared, context, crate::semantic::render::typescript::package::core::body::Body::V1(body), owner)
+    generated_body(
+        prepared,
+        context,
+        crate::semantic::render::typescript::package::core::body::Body::V1(body),
+        owner,
+    )
 }
 pub(in crate::semantic::render::typescript) fn generated_v2<'a>(
     prepared: &PreparedTargetBindingV1<'_>,
@@ -24,12 +29,15 @@ pub(in crate::semantic::render::typescript) fn generated_v2<'a>(
     body: &'a GeneratedBodyPreInputsV2<'a>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<Emission<'a>, SourceTypeRenderErrorV1> {
-    let mut emission = generated_body(prepared, context, crate::semantic::render::typescript::package::core::body::Body::V2(body), owner)?;
+    let mut emission = generated_body(
+        prepared,
+        context,
+        crate::semantic::render::typescript::package::core::body::Body::V2(body),
+        owner,
+    )?;
     let (resource, imports) =
         crate::semantic::render::typescript::package::factory::codec_resource::prepare(
-            body,
-            &emission,
-            owner,
+            body, &emission, owner,
         )?;
     emission.codec_runtime = Some(resource);
     emission.codec_imports = imports;

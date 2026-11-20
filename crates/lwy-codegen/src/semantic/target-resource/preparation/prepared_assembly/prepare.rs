@@ -84,7 +84,12 @@ pub(in crate::semantic::target_resource) fn prepare_types(
                     }
                     Ok::<_, E>(plans)
                 },
-                |error| super::super::super::assembly::admission::source::mapped_at(error, "assembly.codec-projection"),
+                |error| {
+                    super::super::super::assembly::admission::source::mapped_at(
+                        error,
+                        "assembly.codec-projection",
+                    )
+                },
             )?
         }
     };

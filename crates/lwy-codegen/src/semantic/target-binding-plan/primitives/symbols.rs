@@ -72,7 +72,9 @@ pub(in crate::semantic::target_binding_plan) fn stem_canonical(
     }
     String::from_utf8(k.finish(buffer).map_err(|_| R::Limit)?).map_err(|_| R::Encoding.into())
 }
-pub(in crate::semantic::target_binding_plan) fn role_suffix(role: BindingRoleKindV1) -> &'static str {
+pub(in crate::semantic::target_binding_plan) fn role_suffix(
+    role: BindingRoleKindV1,
+) -> &'static str {
     match role {
         BindingRoleKindV1::Call => "",
         BindingRoleKindV1::Begin => "_begin",
@@ -81,7 +83,9 @@ pub(in crate::semantic::target_binding_plan) fn role_suffix(role: BindingRoleKin
         BindingRoleKindV1::Ack => "_ack",
     }
 }
-pub(in crate::semantic::target_binding_plan) fn roles(convention: TargetConventionV1) -> &'static [BindingRoleKindV1] {
+pub(in crate::semantic::target_binding_plan) fn roles(
+    convention: TargetConventionV1,
+) -> &'static [BindingRoleKindV1] {
     use BindingRoleKindV1::*;
     if convention == TargetConventionV1::Leaf {
         &[Call]
@@ -131,7 +135,10 @@ fn copy_module(values: &[String], k: &mut Kernel<'_, '_>) -> Result<Vec<String>,
     }
     Ok(result)
 }
-pub(in crate::semantic::target_binding_plan) fn copy_text(value: &str, k: &mut Kernel<'_, '_>) -> Result<String, E> {
+pub(in crate::semantic::target_binding_plan) fn copy_text(
+    value: &str,
+    k: &mut Kernel<'_, '_>,
+) -> Result<String, E> {
     let mut buffer = k.buffer(value.len() as u64).map_err(|_| R::Limit)?;
     k.append(&mut buffer, value.as_bytes())
         .map_err(|_| R::Limit)?;

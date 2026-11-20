@@ -162,7 +162,9 @@ impl Kernel<'_, '_> {
                 at -= 1;
             }
         }
-        Ok(super::model::ordered_keys::OrderedKeys::new(values, keys, indexes))
+        Ok(super::model::ordered_keys::OrderedKeys::new(
+            values, keys, indexes,
+        ))
     }
     pub(in crate::semantic) fn canonical<T, K: Wire>(
         &mut self,

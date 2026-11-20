@@ -1,9 +1,9 @@
 //! Checked ordinary declaration staging, without claiming a complete public route.
 use super::super::super::super::representation;
-use crate::semantic::render::typescript::support::test_support::*;
+use super::*;
 use crate::semantic::render::typescript::package::assembly::fragments;
 use crate::semantic::render::typescript::package::core::{names, prepare};
-use super::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{
     graph::*, request::*, symbol::*, target_resource::*, target_types::*, validate::*,
 };

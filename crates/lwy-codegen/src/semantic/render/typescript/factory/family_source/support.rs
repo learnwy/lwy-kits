@@ -15,8 +15,12 @@ use crate::semantic::{
     target_types::TargetTypeRefV1,
 };
 pub(in crate::semantic::render::typescript) use binding_type::binding_type;
-pub(in crate::semantic::render::typescript) use declaration::{optional_fields, profile, representations, tuple_names};
-pub(in crate::semantic::render::typescript) use registration::{declarations, define, registrations, selected_representations};
+pub(in crate::semantic::render::typescript) use declaration::{
+    optional_fields, profile, representations, tuple_names,
+};
+pub(in crate::semantic::render::typescript) use registration::{
+    declarations, define, registrations, selected_representations,
+};
 
 pub(in crate::semantic::render::typescript) enum Image<'a> {
     Graph(&'a NativeType<'a>),

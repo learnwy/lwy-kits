@@ -4,7 +4,8 @@ use super::super::super::work::EmissionWork;
 #[cfg(test)]
 use crate::semantic::render_control::SourceTypeRenderErrorV1;
 use crate::semantic::{
-    request::OriginTable, symbol::RenderedTypes, target_resource::wire::closed_wire::*, target_types::*,
+    request::OriginTable, symbol::RenderedTypes, target_resource::wire::closed_wire::*,
+    target_types::*,
 };
 
 pub(in crate::semantic::render::typescript::package) struct TypeDraft {

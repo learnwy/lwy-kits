@@ -29,7 +29,11 @@ impl Index {
         Ok(Self { keys, rows })
     }
 
-    pub(in crate::semantic::target_binding_plan) fn matching(&self, key: &[u8], k: &mut Kernel<'_, '_>) -> Result<&[usize], E> {
+    pub(in crate::semantic::target_binding_plan) fn matching(
+        &self,
+        key: &[u8],
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<&[usize], E> {
         let start = lower_bound(&self.keys, key, k, Vec::as_slice)?;
         let mut end = start;
         while end < self.keys.len() && k.compare_bytes(&self.keys[end], key)?.is_eq() {
@@ -59,7 +63,11 @@ pub(in crate::semantic::target_binding_plan) fn lower_bound<T>(
     Ok(low)
 }
 
-pub(in crate::semantic::target_binding_plan) fn component(key: &mut Vec<u8>, value: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_binding_plan) fn component(
+    key: &mut Vec<u8>,
+    value: &[u8],
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     let length = (value.len() as u64).to_be_bytes();
     let additional = value.len().checked_add(length.len()).ok_or(R::Limit)?;
     k.admit_items(additional as u64)?;

@@ -8,16 +8,17 @@ use crate::semantic::{
     target_types::*,
 };
 #[cfg(test)]
-pub(in crate::semantic::render::typescript::package) const PORTS: StorageNames<'static> = StorageNames {
-    root: "LwyValue",
-    owned: "LwyOwned",
-    token: "LwyRuntimeToken",
-    presence: "LwyPresence",
-    scalars: super::super::super::scalar_image::ScalarPorts {
-        values: "LwyValues",
-        standard: "LwyStandard",
-    },
-};
+pub(in crate::semantic::render::typescript::package) const PORTS: StorageNames<'static> =
+    StorageNames {
+        root: "LwyValue",
+        owned: "LwyOwned",
+        token: "LwyRuntimeToken",
+        presence: "LwyPresence",
+        scalars: super::super::super::scalar_image::ScalarPorts {
+            values: "LwyValues",
+            standard: "LwyStandard",
+        },
+    };
 pub(in crate::semantic::render::typescript::package) fn package<'r, 'a>(
     options: &'a TargetRenderOptionsV1,
     entry: &str,

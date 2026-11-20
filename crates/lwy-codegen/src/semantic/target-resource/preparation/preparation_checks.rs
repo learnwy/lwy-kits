@@ -1,7 +1,5 @@
 //! Full supplied metadata checks before emitted API reachability exists.
-use super::super::{
-    kernel::Kernel, model::key_index::KeyIndex, wire::codec::wire_write, *,
-};
+use super::super::{kernel::Kernel, model::key_index::KeyIndex, wire::codec::wire_write, *};
 use crate::semantic::{graph::*, request::*, target_types::*, validate::*};
 use TargetResourceReadErrorV1 as E;
 pub(in crate::semantic::target_resource) fn validate(
@@ -16,7 +14,11 @@ pub(in crate::semantic::target_resource) fn validate(
     let canonical = super::super::graph::declarations::validate_bodies(declarations, k)?;
     super::super::graph::declarations::native_exports(request, declarations, k)?;
     super::super::graph::declarations::validate_values_canonical(request, canonical.view(), k)?;
-    super::super::graph::declarations::validate_values_canonical(options.resource_inputs, canonical.view(), k)?;
+    super::super::graph::declarations::validate_values_canonical(
+        options.resource_inputs,
+        canonical.view(),
+        k,
+    )?;
     super::super::graph::declarations::validate_values_canonical(
         &options.structural.layouts,
         canonical.view(),

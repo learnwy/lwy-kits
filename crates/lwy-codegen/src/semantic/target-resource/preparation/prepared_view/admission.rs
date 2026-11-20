@@ -40,7 +40,11 @@ pub(in crate::semantic::target_resource) fn prepare(
             } = body
             {
                 for support in &options.resource_inputs.support_types {
-                    super::super::super::kernel::internal_hasher::reject_symbols(support, declaration, k)?;
+                    super::super::super::kernel::internal_hasher::reject_symbols(
+                        support,
+                        declaration,
+                        k,
+                    )?;
                 }
             }
         }

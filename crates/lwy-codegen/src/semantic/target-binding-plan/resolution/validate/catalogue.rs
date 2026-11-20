@@ -100,7 +100,9 @@ impl<'a> PreparedCatalogue<'a> {
             }
             match check {
                 Some(FinalCheck::Association(raw)) => {
-                    super::super::super::declaration_association::validate_index(row, raw, inputs, k)?;
+                    super::super::super::declaration_association::validate_index(
+                        row, raw, inputs, k,
+                    )?;
                 }
                 Some(FinalCheck::StaticCallable(raw)) => {
                     super::static_functions::validate_with_lookup(
@@ -288,7 +290,8 @@ fn disposition<'a>(
                     &row.disposition,
                     LeafDispositionKindV1::CallableTemplate { .. }
                 ) && raw.category != C::Intrinsic
-                    && super::super::super::declarations::conversion::mode(symbol, inputs, k)?.is_some())
+                    && super::super::super::declarations::conversion::mode(symbol, inputs, k)?
+                        .is_some())
                 || !k.equal(declaration, symbol)?
                 || !k.equal(signature, raw.signature.ok_or(E::IndexMismatch)?)?
                 || !matches!(

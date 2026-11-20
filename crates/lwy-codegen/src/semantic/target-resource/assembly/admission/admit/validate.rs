@@ -60,7 +60,9 @@ pub(in crate::semantic::target_resource) fn inner(
         }
         k.work.resource_stage("validate_provenance");
         if let Some(codec) = codec {
-            super::super::super::super::graph::provenance::provenance::validate_codec(resource, codec, k)?
+            super::super::super::super::graph::provenance::provenance::validate_codec(
+                resource, codec, k,
+            )?
         } else {
             super::super::super::super::graph::provenance::provenance::validate(resource, k)?
         }
@@ -76,14 +78,25 @@ pub(in crate::semantic::target_resource) fn inner(
         None,
         k,
     )?;
-    super::super::super::super::kernel::internal_hasher::bodies(&resource.definitions, &admitted, k)?;
-    super::super::super::super::graph::definitions::validate(resource, &mut owner.graph, &mut owner.references, k)?;
+    super::super::super::super::kernel::internal_hasher::bodies(
+        &resource.definitions,
+        &admitted,
+        k,
+    )?;
+    super::super::super::super::graph::definitions::validate(
+        resource,
+        &mut owner.graph,
+        &mut owner.references,
+        k,
+    )?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_declarations");
     super::super::super::super::graph::declarations::validate(resource, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_artifacts");
-    let symbols = super::super::super::super::graph::provenance::artifacts::validate(resource, bundle, &origins, k)?;
+    let symbols = super::super::super::super::graph::provenance::artifacts::validate(
+        resource, bundle, &origins, k,
+    )?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_helpers");
     if let Some(codec) = codec {
@@ -103,7 +116,8 @@ pub(in crate::semantic::target_resource) fn inner(
     super::super::super::super::codec::codecs::validate(resource, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_range");
-    owner.range = super::super::super::super::graph::ranges::companion(resource, bundle, &symbols, k)?;
+    owner.range =
+        super::super::super::super::graph::ranges::companion(resource, bundle, &symbols, k)?;
     k.work.resource_stage("validate_joins");
     super::super::super::super::graph::joins::validate(
         resource,

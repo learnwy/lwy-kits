@@ -1,6 +1,6 @@
 //! Constructor signatures derive from actual checked operands, not expected API rows.
-use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_resource::*, target_types::*,
 };

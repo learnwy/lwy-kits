@@ -1,6 +1,6 @@
 //! Existing sort regressions moved without behavioral edits.
-use super::Kernel;
 use super::super::TargetResourceReadErrorV1 as E;
+use super::Kernel;
 use crate::semantic::render_control::*;
 use std::cell::Cell;
 fn values() -> Vec<String> {

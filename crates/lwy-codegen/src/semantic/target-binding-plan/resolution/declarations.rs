@@ -8,7 +8,9 @@ use crate::semantic::{
 use TargetBindingReadErrorV1 as E;
 mod cleanup;
 pub(in crate::semantic::target_binding_plan) mod conversion;
-pub(in crate::semantic::target_binding_plan) fn argument_kind(value: &DeclArgument) -> Result<BindingArgumentKindV1, E> {
+pub(in crate::semantic::target_binding_plan) fn argument_kind(
+    value: &DeclArgument,
+) -> Result<BindingArgumentKindV1, E> {
     match value {
         DeclArgument::Type(_) => Ok(BindingArgumentKindV1::Type),
         DeclArgument::Length(_) => Ok(BindingArgumentKindV1::Length),

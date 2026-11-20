@@ -50,7 +50,10 @@ fn abi(value: &RenderAbiContract, k: &mut Kernel<'_, '_>) -> Result<(), E> {
     }
     revision(&value.thread_contract, k)
 }
-pub(in crate::semantic::target_resource) fn validate(contracts: &[HelperContract], k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(
+    contracts: &[HelperContract],
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     k.order(contracts, |contract| &contract.id)
         .map_err(mapped)?;
     for contract in contracts {

@@ -1,6 +1,6 @@
 //! Borrowed substitution avoids provisional recursive reference owners on failure.
-use super::key_index::KeyIndex;
 use super::super::{kernel::Kernel, *};
+use super::key_index::KeyIndex;
 use crate::semantic::target_types::TargetTypeRefV1;
 use TargetResourceReadErrorV1 as E;
 fn vector<T, U>(

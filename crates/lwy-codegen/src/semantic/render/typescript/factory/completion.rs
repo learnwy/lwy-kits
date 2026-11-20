@@ -1,7 +1,7 @@
 //! S6–S8 retain, fully admit, dispose staging owners, then publish once.
+use super::super::output_owner::OutputOwner;
 use crate::semantic::render::typescript::batch::binding_batch::BindingDeclarations;
 use crate::semantic::render::typescript::support::finalization::retain_and_finalize;
-use super::super::output_owner::OutputOwner;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_binding_plan::{

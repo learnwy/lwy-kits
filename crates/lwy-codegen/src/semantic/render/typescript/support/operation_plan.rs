@@ -2,7 +2,9 @@
 mod plans;
 #[cfg(test)]
 mod tests;
-pub(in crate::semantic::render::typescript) use plans::{constructors::builtin_product_constructor, model::*};
+pub(in crate::semantic::render::typescript) use plans::{
+    constructors::builtin_product_constructor, model::*,
+};
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) use plans::{
     constructors::direct_constructors, members::members, signatures::constructors,

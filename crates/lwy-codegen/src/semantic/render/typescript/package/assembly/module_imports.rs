@@ -10,12 +10,13 @@ use crate::semantic::{
     target_types::*,
 };
 
-pub(in crate::semantic::render::typescript::package) const RUNTIME: RuntimeNames<'static> = RuntimeNames {
-    context: "LwyContext",
-    call: "LwyCall",
-    action: "LwyAction",
-    cleanup: "LwyCleanup",
-};
+pub(in crate::semantic::render::typescript::package) const RUNTIME: RuntimeNames<'static> =
+    RuntimeNames {
+        context: "LwyContext",
+        call: "LwyCall",
+        action: "LwyAction",
+        cleanup: "LwyCleanup",
+    };
 pub(in crate::semantic::render::typescript::package) enum ModuleImports<'a> {
     Existing,
     Emit(PrefixPlan<'a>),

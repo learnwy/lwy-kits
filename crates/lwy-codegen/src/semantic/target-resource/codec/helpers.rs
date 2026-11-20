@@ -107,7 +107,10 @@ pub(in crate::semantic::target_resource) fn range_requirements(
 }
 mod codec;
 
-pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(
+    resource: &TargetTypeResourceV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     validate_inner(resource, None, k)
 }
 

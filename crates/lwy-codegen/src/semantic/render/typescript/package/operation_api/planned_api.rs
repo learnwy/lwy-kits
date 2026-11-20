@@ -28,7 +28,9 @@ impl Drop for ApiPlan<'_> {
     }
 }
 impl<'a> ApiPlan<'a> {
-    pub(in crate::semantic::render::typescript::package) fn native(&self) -> &[super::super::super::native_members::NativeMemberPlan<'a>] {
+    pub(in crate::semantic::render::typescript::package) fn native(
+        &self,
+    ) -> &[super::super::super::native_members::NativeMemberPlan<'a>] {
         &self.native
     }
     pub(in crate::semantic::render::typescript::package) fn read(&self) -> &TargetTypeApiV1 {
@@ -215,7 +217,8 @@ fn native_entries<'a>(
     inputs: super::super::super::native_members::NativeMemberInputs<'a>,
     entries: &mut Vec<operation_plan::PlannedOperation<'a>>,
     owner: &mut SourceTargetWorkV1<'_, '_>,
-) -> Result<Vec<super::super::super::native_members::NativeMemberPlan<'a>>, SourceTypeRenderErrorV1> {
+) -> Result<Vec<super::super::super::native_members::NativeMemberPlan<'a>>, SourceTypeRenderErrorV1>
+{
     use crate::semantic::graph::TypeShape as S;
     use crate::semantic::target_types::ValueOperationRoleV1 as V;
     let mut native = Vec::new();

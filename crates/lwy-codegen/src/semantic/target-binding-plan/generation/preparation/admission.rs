@@ -48,7 +48,9 @@ fn prepare<'a>(
             std::ptr::eq(range.request, context.request)
                 && std::ptr::eq(range.validation, context.validation)
         }) {
-            return owner.reject(super::super::super::error::rejected(R::RequestMismatch.into()));
+            return owner.reject(super::super::super::error::rejected(
+                R::RequestMismatch.into(),
+            ));
         }
     }
     let identity = owner.bind_identity()?;
@@ -89,8 +91,11 @@ fn prepare<'a>(
                 }
                 for native in facts.native_events {
                     k.unit()?;
-                    if super::super::super::syntax::same(&native.resource.path, context.artifact_path, k)?
-                    {
+                    if super::super::super::syntax::same(
+                        &native.resource.path,
+                        context.artifact_path,
+                        k,
+                    )? {
                         return Err(R::Integrity.into());
                     }
                 }
@@ -124,11 +129,21 @@ fn prepare<'a>(
                         &diagnostic,
                     )?
                 } else {
-                    super::super::super::validate::semantics(plan.get(), &semantic, k, &diagnostic)?;
+                    super::super::super::validate::semantics(
+                        plan.get(),
+                        &semantic,
+                        k,
+                        &diagnostic,
+                    )?;
                     PreparedBindingPlan::Local(plan)
                 };
                 diagnostic.stage(k, "binding_names");
-                super::super::super::associations::planned_names(plan.get(), &semantic, k, &diagnostic)?;
+                super::super::super::associations::planned_names(
+                    plan.get(),
+                    &semantic,
+                    k,
+                    &diagnostic,
+                )?;
                 diagnostic.stage(k, "binding_selections");
                 k.order(&context.structural.bindings, |selection| selection)?;
                 for instance in &plan.get().instances {
@@ -141,7 +156,12 @@ fn prepare<'a>(
                 k.order(facts.types, |value| value.source)?;
                 for value in facts.types {
                     k.unit()?;
-                    super::super::super::projection::matches(value.source, value.target, &semantic, k)?;
+                    super::super::super::projection::matches(
+                        value.source,
+                        value.target,
+                        &semantic,
+                        k,
+                    )?;
                 }
                 diagnostic.stage(k, "binding_finite_helpers");
                 k.admit_items(facts.finite_helpers.len() as u64)

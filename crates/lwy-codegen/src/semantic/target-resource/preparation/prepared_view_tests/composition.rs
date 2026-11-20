@@ -147,8 +147,12 @@ fn fresh_and_independently_bound_mixed_owners_never_observe_metadata() {
             assert!(!observed.get());
         }
     }
-    view.with_checked_metadata(&mut owner, inspect, super::super::super::assembly::admission::source::mapped)
-        .unwrap();
+    view.with_checked_metadata(
+        &mut owner,
+        inspect,
+        super::super::super::assembly::admission::source::mapped,
+    )
+    .unwrap();
 }
 
 fn terminal(state: RenderControlStateV1) -> SourceTypeRenderErrorV1 {

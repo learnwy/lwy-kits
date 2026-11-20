@@ -95,7 +95,9 @@ impl OutputOwner {
         owner.poll()?;
         Ok(result)
     }
-    pub(in crate::semantic::render::typescript) fn read(&self) -> (&TargetTypesV1, &TargetResourceProjectionV1) {
+    pub(in crate::semantic::render::typescript) fn read(
+        &self,
+    ) -> (&TargetTypesV1, &TargetResourceProjectionV1) {
         (
             self.types.as_ref().expect("retained actual output"),
             self.projection

@@ -1,6 +1,6 @@
 //! Optional transport of the actual declaration-stage bytes, without source authority.
-use crate::semantic::render::typescript::support::test_support::{package, revision};
 use super::*;
+use crate::semantic::render::typescript::support::test_support::{package, revision};
 
 pub(super) fn save(
     output: &mut crate::semantic::render::typescript::package::core::output::TypeDraft,
@@ -35,10 +35,7 @@ pub(super) fn save(
         layouts: vec![],
     };
     crate::semantic::render::typescript::package::assembly::fragments::emit_types(
-        &options,
-        output,
-        None,
-        owner
+        &options, output, None, owner,
     )
     .unwrap();
     let destination = std::path::PathBuf::from(destination);

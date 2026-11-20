@@ -18,13 +18,17 @@ pub(in crate::semantic::render::typescript::package) struct Definition<'a> {
     pub origin: OriginId,
 }
 impl<'s, 'f: 's> Body<'s, 'f> {
-    pub(in crate::semantic::render::typescript::package) fn profile(self) -> &'f GeneratedBodyProfileV1<'f> {
+    pub(in crate::semantic::render::typescript::package) fn profile(
+        self,
+    ) -> &'f GeneratedBodyProfileV1<'f> {
         match self {
             Self::V1(body) => body.profile,
             Self::V2(body) => body.profile,
         }
     }
-    pub(in crate::semantic::render::typescript::package) fn factories(self) -> &'f [GeneratedBodyFactoryRequirementV1<'f>] {
+    pub(in crate::semantic::render::typescript::package) fn factories(
+        self,
+    ) -> &'f [GeneratedBodyFactoryRequirementV1<'f>] {
         match self {
             Self::V1(body) => body.factories,
             Self::V2(body) => body.factories,
@@ -36,7 +40,9 @@ impl<'s, 'f: 's> Body<'s, 'f> {
             Self::V2(body) => body.definitions.len(),
         }
     }
-    pub(in crate::semantic::render::typescript::package) fn definitions(self) -> impl Iterator<Item = Definition<'f>> {
+    pub(in crate::semantic::render::typescript::package) fn definitions(
+        self,
+    ) -> impl Iterator<Item = Definition<'f>> {
         (0..self.len()).map(move |index| match self {
             Self::V1(body) => {
                 let d = &body.definitions[index];

@@ -1,6 +1,6 @@
 //! Independent request checks, without any actual-output table to copy.
-use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::render_control::*;
 
 fn request_with_field(visibility: Visibility) -> TypeEmissionRequest {

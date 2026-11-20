@@ -1,6 +1,6 @@
 //! Executable S6–S8 joins independent requirements with retained emission facts.
-use super::factory_source::ActualFactorySignature;
 use super::super::output_owner::OutputOwner;
+use super::factory_source::ActualFactorySignature;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1, target_binding_plan::*, target_resource::*,
     validate::*,

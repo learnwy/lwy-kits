@@ -27,7 +27,9 @@ pub(in crate::semantic::target_binding_plan) fn finalize_inputs_with_work(
     let facts = retained.map_or(facts, |plan| plan.facts());
     let inputs = facts.final_inputs(view, declarations);
     let admitted = if let Some(plan) = retained {
-        super::super::super::admit::read_retained_with_work(request, path, assembly, plan, &inputs, owner)?
+        super::super::super::admit::read_retained_with_work(
+            request, path, assembly, plan, &inputs, owner,
+        )?
     } else {
         read_distinct_with_work(request, plan.get(), path, assembly, &inputs, owner)?
     };

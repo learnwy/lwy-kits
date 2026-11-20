@@ -25,7 +25,11 @@ impl Context {
     pub(in crate::semantic::target_binding_plan) fn limit(&self, required: u64, available: u64) {
         self.lengths.set(Some((required, available)));
     }
-    pub(in crate::semantic::target_binding_plan) fn stage(&self, k: &mut Kernel<'_, '_>, stage: &'static str) {
+    pub(in crate::semantic::target_binding_plan) fn stage(
+        &self,
+        k: &mut Kernel<'_, '_>,
+        stage: &'static str,
+    ) {
         k.limit_stage(stage);
     }
     pub(in crate::semantic::target_binding_plan) fn prepare<T>(
@@ -83,7 +87,10 @@ impl Context {
         }
         result
     }
-    pub(in crate::semantic::target_binding_plan) fn rejected(&self, error: TargetBindingReadErrorV1) -> RenderRejected {
+    pub(in crate::semantic::target_binding_plan) fn rejected(
+        &self,
+        error: TargetBindingReadErrorV1,
+    ) -> RenderRejected {
         let related = self.related.get().into_iter().collect();
         let mut result = super::error::diagnostic(error, self.origin.get(), related);
         if let Some((required, available)) = self.lengths.get() {

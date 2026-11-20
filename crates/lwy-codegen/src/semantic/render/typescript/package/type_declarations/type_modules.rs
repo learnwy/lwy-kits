@@ -3,13 +3,10 @@ mod placements;
 #[cfg(test)]
 mod tests;
 use super::super::super::{
-    names::GraphName,
-    representation::TypeIr,
-    tokens::Tokens,
-    work::EmissionWork,
+    names::GraphName, representation::TypeIr, tokens::Tokens, work::EmissionWork,
 };
-use crate::semantic::render::typescript::batch::type_batch::{self, AliasPlan, TypeBatchInput};
 use super::aliases;
+use crate::semantic::render::typescript::batch::type_batch::{self, AliasPlan, TypeBatchInput};
 use crate::semantic::render::typescript::package::assembly::{collect, imports, json::Json};
 use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 use crate::semantic::{

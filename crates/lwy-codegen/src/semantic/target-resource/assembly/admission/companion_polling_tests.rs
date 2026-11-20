@@ -1,7 +1,5 @@
 //! Test-only witnesses for actual Range encoding and hashing work, never telemetry.
-use super::super::super::{
-    kernel::Kernel, wire::codec::wire_write, SourceTargetWorkV1,
-};
+use super::super::super::{SourceTargetWorkV1, kernel::Kernel, wire::codec::wire_write};
 use super::companion::{range_module_artifact_v1, range_module_artifact_with_work_v1};
 use super::source::mapped;
 use crate::semantic::{graph::*, range_protocol::*, render_control::*, request::*};

@@ -12,5 +12,5 @@ pub(in crate::semantic::target_binding_plan) mod validate;
 pub(in crate::semantic::target_binding_plan) mod projection;
 pub(in crate::semantic::target_binding_plan) mod support;
 
-pub use declaration_association::*;
 pub use admit::*;
+pub use declaration_association::*;

@@ -301,7 +301,9 @@ pub(in crate::semantic::render::typescript::package) fn native_declaration<'a>(
     plans: &[super::super::super::native_members::NativeMemberPlan<'_>],
     w: &mut SourceTargetWorkV1<'_, '_>,
 ) -> Result<bool, SourceTypeRenderErrorV1> {
-    use super::super::super::{native_members::NativeRecipe as N, signature_plan::ReferencePlan as R};
+    use super::super::super::{
+        native_members::NativeRecipe as N, signature_plan::ReferencePlan as R,
+    };
     for plan in plans {
         let (result, first, second) = match plan.recipe {
             N::OptionalProject { result, child, .. } => (result, child, None),

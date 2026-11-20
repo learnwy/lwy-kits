@@ -1,6 +1,8 @@
 //! Iterative productive-recursion and same-declaration instance checks.
+use super::super::super::{
+    TargetResourceReadErrorV1 as E, kernel::Kernel, wire::codec::wire_stack::Stack,
+};
 use super::references;
-use super::super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel, wire::codec::wire_stack::Stack};
 use crate::semantic::graph::*;
 use std::collections::{BTreeMap, BTreeSet};
 fn reaches(
@@ -73,7 +75,10 @@ fn base(shape: &TypeShape, yes: &BTreeSet<TypeId>, k: &mut Kernel<'_, '_>) -> Re
         _ => Ok(true),
     }
 }
-pub(in crate::semantic::target_resource) fn validate(nodes: &[TypeNode], k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(
+    nodes: &[TypeNode],
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     let mut index = BTreeMap::new();
     for node in nodes {
         k.unit()?;

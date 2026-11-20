@@ -5,8 +5,7 @@ use crate::semantic::{
     request::{RenderLimits, TypeEmissionRequest},
     target_resource::{
         TargetResourceReadErrorV1 as E, graph::provenance::artifact_source::ArtifactSource,
-        kernel::Kernel,
-        wire::Wire, wire::codec::wire_parse, wire::codec::wire_read::Reader,
+        kernel::Kernel, wire::Wire, wire::codec::wire_parse, wire::codec::wire_read::Reader,
     },
     target_types::TargetPackagePlanV1,
 };
@@ -76,7 +75,11 @@ pub(super) fn read_structure(
     if !k
         .compare_bytes(base.schema.as_bytes(), b"lwy.target-type-resource")?
         .is_eq()
-        || !super::super::super::assembly::admission::request_identity::equal(expected_request, &base.request, &mut k)?
+        || !super::super::super::assembly::admission::request_identity::equal(
+            expected_request,
+            &base.request,
+            &mut k,
+        )?
         || !k.equal(&base.binding, &admission.expected_binding)?
         || !k.equal(&codec.abi, expected_abi)?
     {

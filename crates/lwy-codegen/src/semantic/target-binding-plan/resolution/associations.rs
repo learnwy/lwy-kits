@@ -3,7 +3,9 @@ use super::super::diagnostics::Context;
 use super::super::*;
 use crate::semantic::{
     graph::*,
-    target_resource::{TargetResourceReadErrorV1 as R, VerifiedAssemblyArtifacts, wire::closed_wire::*},
+    target_resource::{
+        TargetResourceReadErrorV1 as R, VerifiedAssemblyArtifacts, wire::closed_wire::*,
+    },
     target_types::*,
 };
 use TargetBindingReadErrorV1 as E;
@@ -151,7 +153,11 @@ pub(in crate::semantic::target_binding_plan) fn validate(
             for import in &resource.helper_imports {
                 k.unit()?;
                 if super::super::syntax::same(&import.key.contract_id, &contract.id, k)?
-                    && super::super::syntax::same(&import.key.symbol, &instance.selection.symbol_id, k)?
+                    && super::super::syntax::same(
+                        &import.key.symbol,
+                        &instance.selection.symbol_id,
+                        k,
+                    )?
                 {
                     validate_import(import, instance, contract, k)?;
                     matched += 1;

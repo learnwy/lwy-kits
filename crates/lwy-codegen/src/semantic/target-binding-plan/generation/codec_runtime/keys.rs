@@ -8,7 +8,9 @@ use crate::semantic::{
             Frames, adapter, field, finish, representation, signature,
         },
     },
-    target_resource::{TargetRequestBindingV1, TargetResourceReadErrorV1 as R, wire::closed_wire::*},
+    target_resource::{
+        TargetRequestBindingV1, TargetResourceReadErrorV1 as R, wire::closed_wire::*,
+    },
     target_types::ValueOperationRoleV1 as Role,
 };
 mod definitions;

@@ -5,7 +5,9 @@ use crate::semantic::{graph::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 
 /// One immutable admitted declaration table with complete canonical keys.
-pub(in crate::semantic::target_resource) struct CanonicalIndex<'a>(super::super::model::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>);
+pub(in crate::semantic::target_resource) struct CanonicalIndex<'a>(
+    super::super::model::ordered_keys::OrderedKeys<'a, DeclarationBindingV1>,
+);
 impl<'a> CanonicalIndex<'a> {
     fn new(declarations: &'a [DeclarationBindingV1], k: &mut Kernel<'_, '_>) -> Result<Self, E> {
         Ok(Self(k.canonical_keys(declarations, |declaration| {
@@ -68,7 +70,10 @@ pub(in crate::semantic::target_resource) fn helper_signature_canonical(
 ) -> Result<(), E> {
     super::declaration_expressions::helper_signature_canonical(signature, declarations, k)
 }
-pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(
+    resource: &TargetTypeResourceV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     let canonical = CanonicalIndex::new(&resource.declarations, k)?;
     let declarations = canonical.view();
     for contract in &resource.request.helper_contracts {
@@ -119,7 +124,9 @@ pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResour
     bodies(declarations, k)?;
     validate_values_canonical(resource, declarations, k)
 }
-pub(in crate::semantic::target_resource) fn validate_values_canonical<T: super::super::wire::Wire>(
+pub(in crate::semantic::target_resource) fn validate_values_canonical<
+    T: super::super::wire::Wire,
+>(
     value: &T,
     declarations: CanonicalDeclarations<'_>,
     k: &mut Kernel<'_, '_>,

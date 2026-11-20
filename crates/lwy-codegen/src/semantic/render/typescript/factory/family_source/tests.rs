@@ -1,9 +1,9 @@
 //! Typed source regressions use synthetic metadata; no runtime/Source qualification.
 use super::*;
+use crate::semantic::render::typescript::support::test_support::Continue;
 use crate::semantic::render::typescript::{
     native_types::*, representation::*, text::*, tokens::Tokens,
 };
-use crate::semantic::render::typescript::support::test_support::Continue;
 use crate::semantic::{graph::*, render_control::*, target_resource::SourceTargetWorkV1};
 
 fn source(types: &[NativeType<'_>]) -> String {

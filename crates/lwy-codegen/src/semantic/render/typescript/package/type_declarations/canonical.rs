@@ -223,7 +223,7 @@ fn emit_impl(
         family_source::image_binding(
             &mut tokens,
             super::super::super::signature_plan::ReferencePlan::Supplied(
-                &image.definition.reference
+                &image.definition.reference,
             ),
             input,
             owner,

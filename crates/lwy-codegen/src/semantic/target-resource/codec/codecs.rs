@@ -223,7 +223,10 @@ pub(in crate::semantic) fn plan(
         range_support,
     })
 }
-pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResourceV1, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn validate(
+    resource: &TargetTypeResourceV1,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     eligibility(&resource.request, &resource.range_bindings, k)?;
     let mut indexes = BTreeSet::new();
     for projection in &resource.codec_projections {
@@ -246,15 +249,20 @@ pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResour
             return Err(E::MissingReference);
         }
         let limit = k.bytes;
-        super::super::wire::codec::wire_write::visit(&projection.descriptor, limit, k.work, &mut |value, work| {
-            if let Some(id) = value.as_any().downcast_ref::<SchemaId>() {
-                work.unit().map_err(|_| E::Limit)?;
-                if !projection.descriptor.definitions.contains_key(id) {
-                    return Err(E::MissingReference);
+        super::super::wire::codec::wire_write::visit(
+            &projection.descriptor,
+            limit,
+            k.work,
+            &mut |value, work| {
+                if let Some(id) = value.as_any().downcast_ref::<SchemaId>() {
+                    work.unit().map_err(|_| E::Limit)?;
+                    if !projection.descriptor.definitions.contains_key(id) {
+                        return Err(E::MissingReference);
+                    }
                 }
-            }
-            Ok(())
-        })?;
+                Ok(())
+            },
+        )?;
         let mut source_ids = BTreeSet::new();
         for source in &projection.source_nodes {
             k.unit()?;

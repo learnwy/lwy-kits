@@ -2,9 +2,9 @@
 mod paths;
 #[cfg(test)]
 mod header;
+use super::super::super::work::EmissionWork;
 #[cfg(test)]
 use crate::semantic::render::typescript::batch::type_batch::TypeBatch;
-use super::super::super::work::EmissionWork;
 use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 #[cfg(test)]
 use crate::semantic::target_resource::SymbolBindingV1;

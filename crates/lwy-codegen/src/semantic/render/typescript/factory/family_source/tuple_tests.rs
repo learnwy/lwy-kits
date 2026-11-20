@@ -1,7 +1,7 @@
 //! Equal child types cannot make two constant-index tuple projections interchangeable.
 use super::super::super::{native_types::*, representation::*};
-use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, symbol::EmittedSymbol, target_resource::SourceTargetWorkV1,
     target_types::*,

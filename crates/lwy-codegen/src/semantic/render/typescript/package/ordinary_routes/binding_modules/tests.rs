@@ -1,11 +1,11 @@
 //! Package placement consumes real emitted ABI and measures final UTF-8 spans.
 use super::super::super::super::role_text::{RuntimeNames, TypeName};
+use super::*;
 use crate::semantic::render::typescript::batch::binding_batch::{self, BindingBatchInput};
 use crate::semantic::render::typescript::support::test_support::*;
-use super::*;
 use crate::semantic::{
-    graph::*, render_control::*, target_binding_plan::*, target_resource::wire::closed_wire::Cleanup,
-    target_types::*,
+    graph::*, render_control::*, target_binding_plan::*,
+    target_resource::wire::closed_wire::Cleanup, target_types::*,
 };
 
 #[test]

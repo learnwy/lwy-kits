@@ -1,6 +1,6 @@
 //! Operation, symbol, alias, layout and helper backlink agreement.
-use super::provenance::{artifacts::SymbolIndex, provenance_table::OriginIndex};
 use super::super::{kernel::Kernel, *};
+use super::provenance::{artifacts::SymbolIndex, provenance_table::OriginIndex};
 use crate::semantic::{graph::*, symbol::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
@@ -291,13 +291,15 @@ pub(in crate::semantic::target_resource) fn validate(
         for entry in &range.ranges {
             for operation in &entry.operations {
                 let (index, _) =
-                    super::provenance::artifacts::symbol(symbols, &operation.target, k).map_err(|error| {
-                        if error == E::Limit {
-                            error
-                        } else {
-                            E::RangeMismatch
-                        }
-                    })?;
+                    super::provenance::artifacts::symbol(symbols, &operation.target, k).map_err(
+                        |error| {
+                            if error == E::Limit {
+                                error
+                            } else {
+                                E::RangeMismatch
+                            }
+                        },
+                    )?;
                 used.insert(index);
             }
         }

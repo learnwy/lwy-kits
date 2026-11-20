@@ -1,7 +1,7 @@
 //! Join declaration bytes once, then place their actual flat span associations.
+use super::*;
 use crate::semantic::render::typescript::package::assembly::collect;
 use crate::semantic::render::typescript::package::core::output::TypeDraft;
-use super::*;
 
 pub(in crate::semantic::render::typescript::package) fn adopt<'r>(
     mut batch: OperationDeclarations,

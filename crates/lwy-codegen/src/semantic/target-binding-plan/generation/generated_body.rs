@@ -8,8 +8,12 @@ pub(in crate::semantic::target_binding_plan) mod private_hash;
 pub(in crate::semantic::target_binding_plan) mod admission;
 
 pub use admission::pre_inputs::{GeneratedBodyFactoryRequirementV1, GeneratedBodyPreInputsV1};
-pub(in crate::semantic::target_binding_plan) use admission::pre_inputs::{factories as match_factories, validate as validate_pre};
-pub(in crate::semantic::target_binding_plan) use admission::validate::{admit, admit_direct_subset};
+pub(in crate::semantic::target_binding_plan) use admission::pre_inputs::{
+    factories as match_factories, validate as validate_pre,
+};
+pub(in crate::semantic::target_binding_plan) use admission::validate::{
+    admit, admit_direct_subset,
+};
 pub(in crate::semantic::target_binding_plan) use checks::adapters::prepared as validate_direct_adapter;
 pub(in crate::semantic::target_binding_plan) use codec::original_codec_keys::family_key as original_codec_family_key;
 pub(in crate::semantic::target_binding_plan) use codec::original_codec_keys::keys as original_codec_keys;

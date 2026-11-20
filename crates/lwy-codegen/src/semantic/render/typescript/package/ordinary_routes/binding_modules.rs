@@ -3,8 +3,8 @@ use super::super::super::text::*;
 use crate::semantic::render::typescript::batch::binding_batch::{
     BindingBatch, BindingDeclarations,
 };
-use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 use crate::semantic::render::typescript::package::assembly::collect;
+use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 use crate::semantic::{
     graph::OriginId,
     render_control::SourceTypeRenderErrorV1,

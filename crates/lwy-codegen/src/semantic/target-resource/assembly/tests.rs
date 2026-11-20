@@ -3,8 +3,7 @@ use crate::semantic::{
     cleanup_observer as observer,
     graph::OriginId,
     target_resource::{
-        assembly_candidate::OwnedTargetTypesCandidateV1,
-        preparation::preparation_test_support::*,
+        assembly_candidate::OwnedTargetTypesCandidateV1, preparation::preparation_test_support::*,
     },
 };
 use std::cell::Cell;

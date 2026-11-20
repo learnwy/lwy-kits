@@ -8,7 +8,10 @@ use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
 pub(in crate::semantic::target_resource) type OriginIndex<'a> = BTreeMap<OriginId, &'a OriginEntry>;
 
-pub(in crate::semantic::target_resource) fn table(table: &OriginTable, k: &mut Kernel<'_, '_>) -> Result<(), E> {
+pub(in crate::semantic::target_resource) fn table(
+    table: &OriginTable,
+    k: &mut Kernel<'_, '_>,
+) -> Result<(), E> {
     indexed_table(table, k).map(drop)
 }
 

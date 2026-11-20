@@ -29,7 +29,9 @@ impl std::fmt::Display for TargetBindingReadErrorV1 {
     }
 }
 impl std::error::Error for TargetBindingReadErrorV1 {}
-pub(in crate::semantic::target_binding_plan) fn rejected(error: TargetBindingReadErrorV1) -> RenderRejected {
+pub(in crate::semantic::target_binding_plan) fn rejected(
+    error: TargetBindingReadErrorV1,
+) -> RenderRejected {
     diagnostic(error, None, Vec::new())
 }
 pub(in crate::semantic::target_binding_plan) fn diagnostic(

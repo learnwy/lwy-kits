@@ -1,5 +1,7 @@
 //! Unit adaptation checks the real semantic result, including admitted support types.
-use crate::semantic::render::typescript::factory::factory_source::{model::FactoryInput, syntax::rejected};
+use crate::semantic::render::typescript::factory::factory_source::{
+    model::FactoryInput, syntax::rejected,
+};
 use crate::semantic::render::typescript::{
     native_types::find,
     representation::{ScalarStorage, StorageIr},

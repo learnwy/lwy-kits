@@ -100,7 +100,9 @@ pub(in crate::semantic::render::typescript) fn selected_representation<'a>(
     Ok(())
 }
 
-pub(in crate::semantic::render::typescript) fn direct_representation(storage: &StorageIr<'_>) -> bool {
+pub(in crate::semantic::render::typescript) fn direct_representation(
+    storage: &StorageIr<'_>,
+) -> bool {
     matches!(
         storage,
         StorageIr::Scalar(

@@ -9,7 +9,9 @@ pub(in crate::semantic) struct StructuralTargetWorkV1<'w, 'r, 'p> {
     owner: &'w mut SourceTargetWorkV1<'r, 'p>,
 }
 impl<'w, 'r, 'p> StructuralTargetWorkV1<'w, 'r, 'p> {
-    pub(in crate::semantic::target_resource) fn new(owner: &'w mut SourceTargetWorkV1<'r, 'p>) -> Self {
+    pub(in crate::semantic::target_resource) fn new(
+        owner: &'w mut SourceTargetWorkV1<'r, 'p>,
+    ) -> Self {
         Self { owner }
     }
     /// Exact original borrowed request.

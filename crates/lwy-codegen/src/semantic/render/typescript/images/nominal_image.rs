@@ -1,6 +1,6 @@
 //! One nominal class recipe serves graph and admitted library images.
-use super::tokens::Tokens;
 use super::super::work::EmissionWork;
+use super::tokens::Tokens;
 use crate::semantic::render_control::SourceTypeRenderErrorV1;
 
 pub(in crate::semantic::render::typescript) fn ambient_header<'r, 'a>(

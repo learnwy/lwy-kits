@@ -11,7 +11,9 @@ use crate::semantic::render::typescript::{
 #[cfg(test)]
 use crate::semantic::{
     graph::ReturnOwnership,
-    target_resource::{CheckedTargetGraphV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
+    target_resource::{
+        CheckedTargetGraphV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel,
+    },
     target_types::ValueOperationRoleV1 as R,
 };
 

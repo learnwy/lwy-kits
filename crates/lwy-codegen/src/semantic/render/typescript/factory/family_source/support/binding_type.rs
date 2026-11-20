@@ -39,7 +39,8 @@ pub(in crate::semantic::render::typescript) fn binding_type<'a>(
         );
     }
     if let SupportKind::CodecNative(kind) = image.kind {
-        let Some((_, native, result)) = super::super::super::super::support_images::codec_member(kind)
+        let Some((_, native, result)) =
+            super::super::super::super::support_images::codec_member(kind)
         else {
             return w.reject(mismatch());
         };

@@ -1,5 +1,7 @@
 //! Type declarations, transparent aliases and provenance share actual emitted spans.
-use super::super::super::{names::GraphName, representation::TypeIr, text::*, tokens::Tokens, type_text};
+use super::super::super::{
+    names::GraphName, representation::TypeIr, text::*, tokens::Tokens, type_text,
+};
 use super::model::*;
 use crate::semantic::{
     graph::*,

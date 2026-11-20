@@ -1,7 +1,7 @@
 //! S1–S3 preparation and the final bridge retain the same private work identity.
 use super::super::owner::{Owned, PreparedBindingPlan};
-use super::semantic_inputs::{Metadata, Origins, SemanticInputs};
 use super::super::*;
+use super::semantic_inputs::{Metadata, Origins, SemanticInputs};
 use crate::semantic::{render_control::*, symbol::*, target_resource::*};
 use TargetResourceReadErrorV1 as R;
 mod codec;

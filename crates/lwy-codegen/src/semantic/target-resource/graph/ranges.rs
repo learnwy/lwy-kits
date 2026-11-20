@@ -148,13 +148,14 @@ pub(in crate::semantic::target_resource) fn companion(
         return Err(E::RangeMismatch);
     }
     let bytes = bundle.get(path, k)?.ok_or(E::RangeMismatch)?;
-    let document = super::super::wire::codec::wire_parse::parse(bytes, k.work).map_err(|error| {
-        if error == E::Limit {
-            error
-        } else {
-            E::RangeMismatch
-        }
-    })?;
+    let document =
+        super::super::wire::codec::wire_parse::parse(bytes, k.work).map_err(|error| {
+            if error == E::Limit {
+                error
+            } else {
+                E::RangeMismatch
+            }
+        })?;
     let api = super::super::wire::codec::wire_read::Reader::new(document, k.work)?
         .decode::<RangeModuleApiV1>()
         .map_err(|error| {
@@ -207,8 +208,8 @@ pub(in crate::semantic::target_resource) fn companion(
                 }
             }
             keys.push((operation.role, k.copy(&operation.codec_identity)?));
-            let (_, symbol) =
-                super::provenance::artifacts::symbol(symbols, &operation.target, k).map_err(range_error)?;
+            let (_, symbol) = super::provenance::artifacts::symbol(symbols, &operation.target, k)
+                .map_err(range_error)?;
             for requirement in &operation.helper_requirements {
                 let selected = k
                     .find(

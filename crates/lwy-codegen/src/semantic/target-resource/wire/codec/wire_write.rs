@@ -52,7 +52,10 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
         self.length = length;
         Ok(())
     }
-    pub(in crate::semantic::target_resource) fn raw(&mut self, value: &'static [u8]) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn raw(
+        &mut self,
+        value: &'static [u8],
+    ) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::Raw(value));
         Ok(())
@@ -62,7 +65,10 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
         self.pending.push(Task::String(value));
         Ok(())
     }
-    pub(in crate::semantic::target_resource) fn value(&mut self, value: &'a dyn Wire) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn value(
+        &mut self,
+        value: &'a dyn Wire,
+    ) -> Result<(), E> {
         self.work.unit().map_err(|_| E::Limit)?;
         self.pending.push(Task::Value(value));
         Ok(())
@@ -190,7 +196,10 @@ impl<'a, 'w, 'p> Writer<'a, 'w, 'p> {
         self.run_visit(value, &mut |_, _| Ok(()))
     }
     #[cfg(test)]
-    pub(in crate::semantic::target_resource) fn run_for_test(&mut self, value: &'a dyn Wire) -> Result<(), E> {
+    pub(in crate::semantic::target_resource) fn run_for_test(
+        &mut self,
+        value: &'a dyn Wire,
+    ) -> Result<(), E> {
         self.run(value)
     }
     fn run_visit(

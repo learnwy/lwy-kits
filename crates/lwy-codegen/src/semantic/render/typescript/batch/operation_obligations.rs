@@ -209,7 +209,9 @@ fn check_facts(
 ) -> Result<(), SourceTypeRenderErrorV1> {
     for node in &request.graph.nodes {
         owner.unit()?;
-        if let Some(product) = super::super::operation_plan::builtin_product_constructor(&node.shape) {
+        if let Some(product) =
+            super::super::operation_plan::builtin_product_constructor(&node.shape)
+        {
             require(node.id, Role::Make, None, node.origin, definitions, owner)?;
             if let super::super::operation_plan::ConstructorArguments::Tuple(values) = product {
                 for index in 0..values.len() {

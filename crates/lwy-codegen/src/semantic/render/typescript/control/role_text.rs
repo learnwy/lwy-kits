@@ -1,6 +1,6 @@
 //! Adapter declaration syntax comes from actual ABI IR and resolved local imports.
-use super::role_ir::*;
 use super::super::text::*;
+use super::role_ir::*;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_binding_plan::ControlTypeRoleV1,

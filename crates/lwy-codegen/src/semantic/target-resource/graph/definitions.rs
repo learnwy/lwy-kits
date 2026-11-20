@@ -147,8 +147,8 @@ pub(in crate::semantic::target_resource) fn validate_core(
             } => {
                 let bytes = k.key(shape)?;
                 let document = super::super::wire::codec::wire_parse::parse(&bytes, k.work)?;
-                let shape =
-                    super::super::wire::codec::wire_read::Reader::new(document, k.work)?.decode::<TypeShape>()?;
+                let shape = super::super::wire::codec::wire_read::Reader::new(document, k.work)?
+                    .decode::<TypeShape>()?;
                 nodes.push(TypeNode {
                     id: TypeId(definition.id.0),
                     origin: *origin,
@@ -163,7 +163,11 @@ pub(in crate::semantic::target_resource) fn validate_core(
             reference, shape, ..
         } = &definition.body
         {
-            super::super::kernel::internal_hasher::reject_reference(reference, resource.definitions, k)?;
+            super::super::kernel::internal_hasher::reject_reference(
+                reference,
+                resource.definitions,
+                k,
+            )?;
             for non_value in resource.definitions {
                 k.unit()?;
                 if let DefinitionBodyV1::InternalHasherBorrow {
@@ -174,7 +178,13 @@ pub(in crate::semantic::target_resource) fn validate_core(
                     super::super::kernel::internal_hasher::reject_symbols(shape, declaration, k)?;
                 }
             }
-            super::super::model::shape_map::bind(reference, shape, references, resource.declarations, k)?;
+            super::super::model::shape_map::bind(
+                reference,
+                shape,
+                references,
+                resource.declarations,
+                k,
+            )?;
         }
     }
     let mut origins = BTreeSet::new();
@@ -300,8 +310,15 @@ pub(in crate::semantic::target_resource) fn identities(
                     let original = other_index < original_prefix && index < original_prefix;
                     if (original && k.equal(identity, other_identity)?)
                         || (!original
-                            && super::super::model::equivalence::identity(identity, other_identity, nodes, k)?
-                            && !super::super::model::equivalence::equal(node.id, other.id, nodes, k)?)
+                            && super::super::model::equivalence::identity(
+                                identity,
+                                other_identity,
+                                nodes,
+                                k,
+                            )?
+                            && !super::super::model::equivalence::equal(
+                                node.id, other.id, nodes, k,
+                            )?)
                     {
                         return Err(E::GraphInvalid);
                     }

@@ -1,7 +1,7 @@
 //! Type and alias placement retains real source module associations and origins.
 use super::super::super::super::{names::GraphName, work::EmissionWork};
-use crate::semantic::render::typescript::package::type_declarations::aliases::Alias;
 use crate::semantic::render::typescript::package::core::{model::*, names};
+use crate::semantic::render::typescript::package::type_declarations::aliases::Alias;
 use crate::semantic::{
     graph::OriginId, render_control::SourceTypeRenderErrorV1, request::TypeEmissionRequest,
     target_resource::TargetResourceReadErrorV1 as E, target_types::TargetRenderOptionsV1,

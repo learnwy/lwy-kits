@@ -1,7 +1,7 @@
 //! Private declaration-stage syntax tests use synthetic resolved import names.
-use crate::semantic::render::typescript::support::test_support::Continue;
 use super::super::super::{names::GraphName, representation::*, text::*};
 use super::*;
+use crate::semantic::render::typescript::support::test_support::Continue;
 use crate::semantic::render_control::*;
 use crate::semantic::{graph::*, target_resource::SourceTargetWorkV1};
 fn ports() -> StorageNames<'static> {

@@ -1,8 +1,8 @@
 //! Concrete callback sums and opaque runtime control declarations.
-use super::control_ir::*;
-use super::role_text::{TypeName, name};
 use super::super::text::*;
 use super::super::tokens::Tokens;
+use super::control_ir::*;
+use super::role_text::{TypeName, name};
 use crate::semantic::render_control::SourceTypeRenderErrorV1;
 use TypeScriptKeywordV1 as K;
 use TypeScriptPunctuationV1 as P;

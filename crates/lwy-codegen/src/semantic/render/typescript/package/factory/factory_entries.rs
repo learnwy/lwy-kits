@@ -18,7 +18,8 @@ pub(in crate::semantic::render::typescript::package) struct FactoryEntries<'s, '
     pub(in crate::semantic::render::typescript::package) operations: &'s [TypeOperationV1],
     pub(in crate::semantic::render::typescript::package) codec_requests: &'a [Option<usize>],
     pub(in crate::semantic::render::typescript::package) types: &'s [NativeType<'s>],
-    pub(in crate::semantic::render::typescript::package) native_members: &'a [super::super::super::native_members::NativeMemberPlan<'a>],
+    pub(in crate::semantic::render::typescript::package) native_members:
+        &'a [super::super::super::native_members::NativeMemberPlan<'a>],
 }
 pub(in crate::semantic::render::typescript::package) fn emit<'s, 'f: 's>(
     export: &TargetSymbol,
@@ -300,11 +301,13 @@ fn member_port(
             _ => None,
         },
         R::CaseMake => match &ty.source.storage {
-            StorageIr::Root(RootPayload::Sum(_)) => super::super::super::family_source::builtin_member(
-                &ty.source.storage,
-                operation.member.as_deref(),
-                owner,
-            )?,
+            StorageIr::Root(RootPayload::Sum(_)) => {
+                super::super::super::family_source::builtin_member(
+                    &ty.source.storage,
+                    operation.member.as_deref(),
+                    owner,
+                )?
+            }
             StorageIr::Root(RootPayload::Enum { cases, .. }) => {
                 let mut selected = None;
                 for (index, case) in cases.iter().enumerate() {

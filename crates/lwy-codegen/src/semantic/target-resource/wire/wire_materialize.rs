@@ -1,6 +1,12 @@
 //! Controlled typed tape construction from the existing closed schema writer.
 use super::super::TargetResourceReadErrorV1 as E;
-use super::{codec::{wire_stack::Stack, wire_write::{Task, Writer}}, wire::Wire};
+use super::{
+    codec::{
+        wire_stack::Stack,
+        wire_write::{Task, Writer},
+    },
+    wire::Wire,
+};
 use crate::semantic::render_control::RenderWorkV1;
 
 /// Materialize the existing closed schema directly into its flat typed tape.

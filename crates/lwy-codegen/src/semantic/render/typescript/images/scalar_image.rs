@@ -1,8 +1,8 @@
 //! Scalar declarations share the actual APP family image on every renderer route.
+use super::super::work::EmissionWork;
 use super::representation::ScalarStorage;
 use super::text::TypeScriptTokenV1 as T;
 use super::tokens::Tokens;
-use super::super::work::EmissionWork;
 use crate::semantic::{graph::ScalarKind, render_control::SourceTypeRenderErrorV1, validate::*};
 
 pub(in crate::semantic::render::typescript) struct ScalarPorts<'a> {
@@ -10,7 +10,9 @@ pub(in crate::semantic::render::typescript) struct ScalarPorts<'a> {
     pub standard: &'a str,
 }
 
-pub(in crate::semantic::render::typescript) fn integer_kind(storage: &ScalarStorage) -> Option<&'static str> {
+pub(in crate::semantic::render::typescript) fn integer_kind(
+    storage: &ScalarStorage,
+) -> Option<&'static str> {
     let (ScalarStorage::CheckedNumber(kind) | ScalarStorage::CheckedBigInt(kind)) = storage else {
         return None;
     };
@@ -26,7 +28,9 @@ pub(in crate::semantic::render::typescript) fn integer_kind(storage: &ScalarStor
         _ => return None,
     })
 }
-pub(in crate::semantic::render::typescript) fn primitive_method(storage: &ScalarStorage) -> &'static str {
+pub(in crate::semantic::render::typescript) fn primitive_method(
+    storage: &ScalarStorage,
+) -> &'static str {
     match storage {
         ScalarStorage::Boolean => "boolean",
         ScalarStorage::UnitToken => "unit",

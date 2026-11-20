@@ -1,7 +1,7 @@
 //! All provisional recursive metadata owns a pre-admitted iterative cleanup reserve.
+use super::super::super::{generated_completion::FactoryEmission, output_owner::OutputOwner};
 #[cfg(test)]
 use crate::semantic::render::typescript::batch::binding_batch::BindingDeclarations;
-use super::super::super::{generated_completion::FactoryEmission, output_owner::OutputOwner};
 use crate::semantic::{
     target_resource::{wire::closed_wire::*, *},
     target_types::*,
@@ -30,7 +30,10 @@ impl Drop for Draft {
     }
 }
 impl Draft {
-    pub(in crate::semantic::render::typescript::package) fn new(binding: TargetRequestBindingV1, cleanup: Cleanup) -> Self {
+    pub(in crate::semantic::render::typescript::package) fn new(
+        binding: TargetRequestBindingV1,
+        cleanup: Cleanup,
+    ) -> Self {
         Self {
             output: super::output::TypeDraft::empty(cleanup),
             codec_requests: Vec::new(),
@@ -53,14 +56,18 @@ impl Draft {
     pub(in crate::semantic::render::typescript::package) fn types(&self) -> &TargetTypesV1 {
         self.output.read()
     }
-    pub(in crate::semantic::render::typescript::package) fn parts(&mut self) -> (&mut TargetTypesV1, &mut TargetResourceProjectionV1) {
+    pub(in crate::semantic::render::typescript::package) fn parts(
+        &mut self,
+    ) -> (&mut TargetTypesV1, &mut TargetResourceProjectionV1) {
         (
             self.output.write(),
             self.projection.as_mut().expect("live projection draft"),
         )
     }
 }
-pub(in crate::semantic::render::typescript::package) fn rejected(error: TargetResourceReadErrorV1) -> RenderRejected {
+pub(in crate::semantic::render::typescript::package) fn rejected(
+    error: TargetResourceReadErrorV1,
+) -> RenderRejected {
     RenderRejected {
         code: match error {
             TargetResourceReadErrorV1::Limit => RenderRejectCode::Limit,
