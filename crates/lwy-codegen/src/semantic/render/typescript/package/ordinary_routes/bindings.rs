@@ -1,8 +1,8 @@
 //! Checked instance placement never supplies the independently emitted role ABI.
 mod placements;
-use super::super::super::{
-    binding_batch::{self, BindingBatchInput, BindingDeclarations},
-    role_text::{RuntimeNames, TypeName},
+use super::super::super::role_text::{RuntimeNames, TypeName};
+use crate::semantic::render::typescript::batch::binding_batch::{
+    self, BindingBatchInput, BindingDeclarations,
 };
 use super::binding_modules::{self, BindingModule};
 use crate::semantic::render::typescript::package::core::model::*;

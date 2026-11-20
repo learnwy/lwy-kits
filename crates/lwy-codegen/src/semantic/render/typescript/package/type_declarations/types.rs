@@ -2,8 +2,8 @@
 use super::super::super::{
     names::{GraphName, own_text},
     representation::TypeIr,
-    type_batch::{self, AliasPlan, TypeBatchInput},
 };
+use crate::semantic::render::typescript::batch::type_batch::{self, AliasPlan, TypeBatchInput};
 use crate::semantic::render::typescript::package::assembly::imports;
 use crate::semantic::render::typescript::package::core::model::*;
 use crate::semantic::{

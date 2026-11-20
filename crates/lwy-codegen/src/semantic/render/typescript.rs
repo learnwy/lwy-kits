@@ -17,8 +17,6 @@ mod batch;
 pub(in crate::semantic::render::typescript) use batch::{
     codec_source, codecs, native_members, operation_obligations,
 };
-#[cfg(test)]
-pub(in crate::semantic::render::typescript) use batch::{binding_batch, type_batch};
 mod factory;
 pub(in crate::semantic::render::typescript) use factory::{
     attempt, factory_names, factory_source, family_source, generated_completion,

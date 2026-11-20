@@ -3,7 +3,7 @@ mod paths;
 #[cfg(test)]
 mod header;
 #[cfg(test)]
-use super::super::super::type_batch::TypeBatch;
+use crate::semantic::render::typescript::batch::type_batch::TypeBatch;
 use super::super::super::work::EmissionWork;
 use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 #[cfg(test)]

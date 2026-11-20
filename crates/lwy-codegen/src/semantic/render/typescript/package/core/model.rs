@@ -1,6 +1,6 @@
 //! All provisional recursive metadata owns a pre-admitted iterative cleanup reserve.
 #[cfg(test)]
-use super::super::super::binding_batch::BindingDeclarations;
+use crate::semantic::render::typescript::batch::binding_batch::BindingDeclarations;
 use super::super::super::{generated_completion::FactoryEmission, output_owner::OutputOwner};
 use crate::semantic::{
     target_resource::{wire::closed_wire::*, *},

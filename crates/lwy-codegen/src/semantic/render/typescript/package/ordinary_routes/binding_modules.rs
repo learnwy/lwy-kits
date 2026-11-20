@@ -1,7 +1,7 @@
 //! Ordinary binding declarations join their actual target modules before S6–S8.
-use super::super::super::{
-    binding_batch::{BindingBatch, BindingDeclarations},
-    text::*,
+use super::super::super::text::*;
+use crate::semantic::render::typescript::batch::binding_batch::{
+    BindingBatch, BindingDeclarations,
 };
 use crate::semantic::render::typescript::package::core::{model::*, output::TypeDraft};
 use crate::semantic::render::typescript::package::assembly::collect;
