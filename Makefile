@@ -15,7 +15,7 @@ standards:
 		exit 1; }
 
 .PHONY: check
-check: standards file-names file-length make-loops ## rustfmt check, Clippy with warnings denied, then the crate tests
+check: standards file-names file-length folder-layout make-loops ## rustfmt check, Clippy with warnings denied, then the crate tests
 	$(CARGO) fmt --all -- --check
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 	$(CARGO) test --workspace
@@ -27,6 +27,10 @@ file-names: standards ## Every Rust source file has a snake_case name (lwy-stand
 .PHONY: file-length
 file-length: standards ## Every maintained source file has at most 400 lines (lwy-standards)
 	"$(STANDARDS)/file-length/check.sh"
+
+.PHONY: folder-layout
+folder-layout: standards ## A folder holds at most 8 maintained source files directly (lwy-standards)
+	"$(STANDARDS)/folder-layout/check.sh"
 
 .PHONY: make-loops
 make-loops: standards ## Every recipe for loop stops on failure (lwy-standards; Make 3.81 ignores .SHELLFLAGS)
