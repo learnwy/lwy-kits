@@ -2,7 +2,7 @@
 use super::super::TargetBindingReadErrorV1;
 use crate::semantic::{
     graph::OriginId,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::Kernel},
     validate::{RenderDiagnostic, RenderRejected, Severity},
 };
 use std::cell::{Cell, RefCell};

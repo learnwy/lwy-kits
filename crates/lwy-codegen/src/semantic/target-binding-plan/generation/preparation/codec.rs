@@ -241,7 +241,7 @@ pub(in crate::semantic::target_binding_plan) fn source_abi(
     body: &GeneratedBodyPreInputsV2<'_>,
     inputs: &SemanticInputs<'_>,
     binding: &TargetRequestBindingV1,
-    k: &mut closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<(), TargetBindingReadErrorV1> {
     crate::semantic::target_resource::validate_codec_runtime_descriptor(
         body.codec_runtime,

@@ -116,9 +116,9 @@ impl CppTargetEmissionV1<'_> {
     }
 }
 
-fn copy_slice<T: crate::semantic::target_resource::closed_wire::Wire>(
+fn copy_slice<T: crate::semantic::target_resource::wire::closed_wire::Wire>(
     values: &[T],
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<Vec<T>, TargetResourceReadErrorV1> {
     k.admit_items(values.len() as u64)?;
     let mut out = Vec::new();

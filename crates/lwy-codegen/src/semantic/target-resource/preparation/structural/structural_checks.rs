@@ -1,5 +1,5 @@
 //! Ordinary arguments use the existing controlled validation owners, without a resource DTO.
-use super::super::super::{closed_wire::Kernel, *};
+use super::super::super::{wire::closed_wire::Kernel, *};
 use crate::semantic::{request::*, target_types::*, validate::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeSet;

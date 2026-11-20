@@ -1,6 +1,6 @@
 //! Typed ordinary admission rows and their deduplicated approved closure.
 use crate::semantic::render::cpp::*;
-use crate::semantic::target_resource::closed_wire::Kernel;
+use crate::semantic::target_resource::wire::closed_wire::Kernel;
 use crate::semantic::{render_control::*, target_binding_plan::*, target_resource::*};
 /// Independent graph and binding requirements with their deduplicated adapter closure.
 pub struct CppOperationInputsV1<'a> {

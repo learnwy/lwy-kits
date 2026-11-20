@@ -4,7 +4,7 @@ use crate::semantic::{
     render_control::*,
     request::*,
     target_binding_plan::*,
-    target_resource::{closed_wire::Kernel, *},
+    target_resource::{wire::closed_wire::Kernel, *},
     target_types::*,
     validate::*,
 };
@@ -225,7 +225,7 @@ fn projection(
     })
 }
 
-fn copy_slice<T: crate::semantic::target_resource::closed_wire::Wire>(
+fn copy_slice<T: crate::semantic::target_resource::wire::closed_wire::Wire>(
     values: &[T],
     k: &mut Kernel<'_, '_>,
 ) -> Result<Vec<T>, E> {

@@ -13,8 +13,7 @@ pub use kernel::internal_hasher::{
     InternalHasherSupportInputsV1, InternalHasherSupportSelectionV1,
 };
 pub(in crate::semantic) mod kernel;
-mod wire;
-pub(in crate::semantic) use wire::closed_wire;
+pub(in crate::semantic) mod wire;
 pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
 mod graph;
 pub(in crate::semantic) use codec::codecs::plan as plan_codec_projection_with_kernel_v1;

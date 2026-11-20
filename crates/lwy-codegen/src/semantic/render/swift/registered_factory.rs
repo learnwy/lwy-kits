@@ -8,7 +8,7 @@ use super::{
 };
 use crate::semantic::{
     graph::{ScalarKind, Visibility},
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 mod arguments;

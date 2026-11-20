@@ -4,7 +4,7 @@ use super::super::super::super::{
     operation_plan::OperationSource,
 };
 use crate::semantic::{
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
     target_types::ValueOperationRoleV1 as R,
 };
 

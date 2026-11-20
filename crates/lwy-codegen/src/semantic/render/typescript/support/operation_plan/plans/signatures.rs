@@ -10,7 +10,7 @@ use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_resource::{
         DefinitionBodyV1, PreparedTargetTypeViewV1, ProjectedTypeShapeV1, SourceTargetWorkV1,
-        TargetDefinitionClosureV1, TargetResourceReadErrorV1 as E, closed_wire::Kernel,
+        TargetDefinitionClosureV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel,
     },
     validate::*,
 };

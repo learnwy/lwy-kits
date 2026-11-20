@@ -1,7 +1,7 @@
 //! Checked prepared metadata composes with the original semantic meter.
 use super::*;
 use crate::semantic::{
-    target_binding_plan::TargetBindingReadErrorV1, target_resource::closed_wire::Kernel,
+    target_binding_plan::TargetBindingReadErrorV1, target_resource::wire::closed_wire::Kernel,
 };
 use TargetResourceReadErrorV1 as E;
 

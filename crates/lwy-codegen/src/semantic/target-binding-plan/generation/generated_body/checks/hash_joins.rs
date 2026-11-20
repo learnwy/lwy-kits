@@ -5,7 +5,7 @@ use crate::semantic::target_binding_plan::{
     TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs,
 };
 use crate::semantic::{
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::*},
     target_types::*,
 };
 pub(in crate::semantic::target_binding_plan) fn representation(

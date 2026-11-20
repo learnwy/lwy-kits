@@ -5,7 +5,7 @@ use super::super::*;
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{TargetResourceReadErrorV1 as R, VerifiedAssemblyArtifacts, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, VerifiedAssemblyArtifacts, wire::closed_wire::*},
 };
 use TargetBindingReadErrorV1 as E;
 mod catalogue;

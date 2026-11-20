@@ -9,7 +9,7 @@ use crate::semantic::{
     request::TypeEmissionRequest,
     symbol::*,
     target_resource::{
-        SupportTypeDefinitionV1, TargetResourceReadErrorV1 as E, closed_wire::Kernel,
+        SupportTypeDefinitionV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel,
     },
     target_types::*,
 };

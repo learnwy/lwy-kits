@@ -2,7 +2,7 @@ use crate::semantic::render::rust::{names, representation as rep, text::Text};
 use crate::semantic::{
     graph::*,
     request::TypeEmissionRequest,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 fn variable(prefix: &str, id: TypeId, o: &mut Text, k: &mut Kernel<'_, '_>) -> Result<(), E> {

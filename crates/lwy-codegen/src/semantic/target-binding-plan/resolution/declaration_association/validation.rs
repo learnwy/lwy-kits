@@ -2,7 +2,7 @@
 use super::*;
 use crate::semantic::{
     target_binding_plan::{TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs},
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::*},
 };
 const CONTENT: &str = "9c640c3f7aea61476dbb4d9a6174b5961eb3ee34aa87d80006c0d9c99e9c0367";
 pub(in crate::semantic::target_binding_plan) fn minor(index: &[LeafDispositionV1]) -> u32 {

@@ -1,6 +1,6 @@
 //! Borrow checked tables from their actual preparation or admitted-resource owner.
 use super::super::*;
-use crate::semantic::target_resource::closed_wire::*;
+use crate::semantic::target_resource::wire::closed_wire::*;
 use crate::semantic::{request::*, target_resource::*, target_types::*};
 mod origins;
 pub(in crate::semantic::target_binding_plan) use origins::Origins;

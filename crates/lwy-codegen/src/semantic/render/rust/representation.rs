@@ -5,7 +5,7 @@ use crate::semantic::render::rust::{
 use crate::semantic::{
     graph::*,
     request::TypeEmissionRequest,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 pub(super) fn node<'a>(

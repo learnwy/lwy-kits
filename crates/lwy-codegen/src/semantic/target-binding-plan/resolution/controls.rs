@@ -4,7 +4,7 @@ use super::super::*;
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::*},
     target_types::*,
 };
 use TargetBindingReadErrorV1 as E;

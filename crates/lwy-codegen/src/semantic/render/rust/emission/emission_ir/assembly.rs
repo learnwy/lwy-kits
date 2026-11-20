@@ -3,7 +3,7 @@ use super::*;
 use crate::semantic::{
     request::{GeneratedMapping, OriginEntry},
     symbol::{ArtifactFile, ArtifactKind, RenderedTypes},
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 fn file(value: &ArtifactFile, k: &mut Kernel<'_, '_>) -> Result<ArtifactFile, E> {
     k.path(&value.path)?;

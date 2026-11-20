@@ -318,7 +318,7 @@ pub(in crate::semantic::render::typescript::factory::factory_source) fn collect<
                 |span: &ByteRange,
                  origin: OriginId,
                  role: MappingRole,
-                 k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>|
+                 k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>|
                  -> Result<(), E> {
                     k.unit()?;
                     if span.start == span.end {

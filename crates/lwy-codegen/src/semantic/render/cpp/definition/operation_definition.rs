@@ -295,7 +295,7 @@ impl CppOperationDefinitionV1<'_> {
 
 fn token(
     value: &str,
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<String, TargetResourceReadErrorV1> {
     k.admit_items(value.len() as u64)?;
     let mut out = String::new();

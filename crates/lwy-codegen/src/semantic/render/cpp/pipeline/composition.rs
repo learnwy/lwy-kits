@@ -4,7 +4,7 @@ use crate::semantic::{
     symbol::*,
     target_resource::{
         ComposedBindingArtifact, OwnedTargetTypesCandidateV1, TargetResourceReadErrorV1 as E,
-        closed_wire::Kernel,
+        wire::closed_wire::Kernel,
     },
     target_types::*,
 };

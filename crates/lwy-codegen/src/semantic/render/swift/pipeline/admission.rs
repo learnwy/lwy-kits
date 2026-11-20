@@ -1,7 +1,7 @@
 //! Reject unavailable selected operations before producing any Swift artifacts.
 use super::{package, rejection};
 use crate::semantic::{
-    graph::*, request::*, target_resource::closed_wire::Kernel, target_types::*, validate::*,
+    graph::*, request::*, target_resource::wire::closed_wire::Kernel, target_types::*, validate::*,
 };
 
 pub(in crate::semantic::render::swift) fn validate(

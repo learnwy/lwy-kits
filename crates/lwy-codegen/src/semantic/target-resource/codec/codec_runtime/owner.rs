@@ -1,6 +1,6 @@
 //! A copied Codec payload owns its iterative cleanup independently of the base reader.
 use super::*;
-use crate::semantic::target_resource::{closed_wire::*, kernel::Kernel};
+use crate::semantic::target_resource::{wire::closed_wire::*, kernel::Kernel};
 pub(in crate::semantic::target_resource) struct CodecPayload {
     value: Option<CodecRuntimeResourceV1>,
     cleanup: Cleanup,

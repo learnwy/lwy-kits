@@ -8,7 +8,7 @@ use crate::semantic::{
         owner::Owned,
         *,
     },
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::*},
     target_types::TargetVisibilityV1,
 };
 mod direct;

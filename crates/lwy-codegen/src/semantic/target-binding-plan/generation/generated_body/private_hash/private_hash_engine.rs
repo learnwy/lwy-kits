@@ -7,7 +7,7 @@ use crate::semantic::target_binding_plan::{
 use crate::semantic::{
     graph::*,
     request::ByteRange,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::*},
     target_types::*,
 };
 fn hash(entry: GeneratedBodyEntryV1<'_>) -> Option<TypeId> {

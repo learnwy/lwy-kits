@@ -1,7 +1,7 @@
 //! Two-pass Rust text encoding through the shared original-owner output port.
 use crate::semantic::{
     render_control::RenderBufferV1,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 pub(super) struct Text {

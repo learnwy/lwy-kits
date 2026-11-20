@@ -11,7 +11,7 @@ pub(in crate::semantic::render::typescript) use plans::{
 pub(in crate::semantic::render::typescript) use tests::{equality, lifecycle};
 pub(in crate::semantic::render::typescript) fn tuple_member(
     index: usize,
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<String, crate::semantic::target_resource::TargetResourceReadErrorV1> {
     super::names::indexed("item", index, k)
 }

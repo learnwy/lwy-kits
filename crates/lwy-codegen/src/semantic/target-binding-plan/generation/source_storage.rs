@@ -3,7 +3,7 @@ use super::super::*;
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{self, closed_wire::*},
+    target_resource::{self, wire::closed_wire::*},
     target_types::*,
 };
 use std::{cell::RefCell, rc::Rc};

@@ -2,7 +2,7 @@
 use super::*;
 use crate::semantic::{
     symbol::{ArtifactFile, ArtifactKind, RenderedTypes},
-    target_resource::closed_wire::Kernel,
+    target_resource::wire::closed_wire::Kernel,
 };
 fn file(value: &ArtifactFile, k: &mut Kernel<'_, '_>) -> Result<ArtifactFile, E> {
     k.path(&value.path)?;

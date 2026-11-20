@@ -1,7 +1,7 @@
 //! SwiftPM registry selections remain explicit; the consumer owns resolution.
 use super::text::{self, Text};
 use crate::semantic::{
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
     target_types::*,
 };
 

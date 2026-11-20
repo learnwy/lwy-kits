@@ -6,7 +6,7 @@ use crate::semantic::request::ByteRange;
 use crate::semantic::{
     graph::*,
     request::TypeEmissionRequest,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 fn actual(c: &Constructor<'_>, leaf: bool, o: &mut Text, k: &mut Kernel<'_, '_>) -> Result<(), E> {

@@ -3,7 +3,7 @@ use crate::semantic::render::cpp::graph::graph_model::Schema;
 use crate::semantic::{
     graph::*,
     request::TypeEmissionRequest,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 #[derive(Clone, Copy)]
 pub(in crate::semantic::render::cpp) enum Law {

@@ -80,7 +80,7 @@ impl PreparedTargetBindingV1<'_> {
     fn hasher_representations(
         &self,
         representations: &[GeneratedBodyRepresentationInputV1<'_>],
-        k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+        k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
     ) -> Result<(), TargetBindingReadErrorV1> {
         if let Some(expected) = self.context.internal_hasher {
             for representation in representations {

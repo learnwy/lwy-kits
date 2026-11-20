@@ -1,7 +1,7 @@
 use crate::semantic::render::kotlin::{shape, text::Text};
 use crate::semantic::{
     graph::TypeId,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 pub(in crate::semantic::render::kotlin::emission) fn declaration(

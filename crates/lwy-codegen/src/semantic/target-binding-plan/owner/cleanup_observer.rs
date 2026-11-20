@@ -1,6 +1,6 @@
 //! Binding-specific adoption/disposal observations using the sole shared allocator.
 use crate::semantic::request::{DeclArgument, DeclSignature, DeclType};
-use crate::semantic::target_resource::closed_wire::Wire;
+use crate::semantic::target_resource::wire::closed_wire::Wire;
 use std::cell::Cell;
 thread_local! {
     static ADOPTIONS: Cell<usize> = const { Cell::new(0) };

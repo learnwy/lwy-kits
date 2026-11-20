@@ -11,7 +11,7 @@ use crate::semantic::{
     symbol::EmittedSymbol,
     target_resource::{
         PreparedTargetTypeViewV1, SourceTargetWorkV1, TargetResourceReadErrorV1 as E,
-        closed_wire::*,
+        wire::closed_wire::*,
     },
     target_types::*,
 };

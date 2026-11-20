@@ -6,7 +6,7 @@ use super::super::super::super::{
 };
 use super::*;
 use crate::semantic::{
-    graph::*, render_control::*, target_binding_plan::*, target_resource::closed_wire::Cleanup,
+    graph::*, render_control::*, target_binding_plan::*, target_resource::wire::closed_wire::Cleanup,
     target_types::*,
 };
 

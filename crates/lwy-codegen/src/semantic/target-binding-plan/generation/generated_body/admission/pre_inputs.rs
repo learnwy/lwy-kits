@@ -9,7 +9,7 @@ use crate::semantic::target_binding_plan::{
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::*},
     target_types::*,
 };
 /// Independent public factory selection, without an emitted declaration or digest.

@@ -6,7 +6,7 @@ use crate::semantic::render::rust::{
 use crate::semantic::{
     graph::*,
     request::TypeEmissionRequest,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 /// Convert only an original typed SDK root; never accept an erased host payload.

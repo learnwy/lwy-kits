@@ -65,7 +65,7 @@ impl FinalizedTargetBoundTypesV1 {
 fn adapter(
     expected: GeneratedBodyAdapterInputV1<'_>,
     actual: &GeneratedBodyAdapterV1,
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<bool, TargetBindingReadErrorV1> {
     if !k.equal(expected.binding, actual.binding())?
         || !compare::signature(expected.signature, actual.signature(), k)?

@@ -2,7 +2,7 @@
 use super::text::Text;
 use crate::semantic::{
     graph::*,
-    target_resource::{closed_wire::Kernel, *},
+    target_resource::{wire::closed_wire::Kernel, *},
     target_types::*,
 };
 use TargetResourceReadErrorV1 as E;

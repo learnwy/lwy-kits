@@ -4,7 +4,7 @@ use crate::semantic::{
     graph::DeclarationKind,
     render_control::*,
     request::*,
-    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as R, wire::closed_wire::*},
 };
 use TargetBindingReadErrorV1 as E;
 enum Task<'a> {

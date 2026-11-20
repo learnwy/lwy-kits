@@ -1,6 +1,6 @@
 //! Final aggregate ownership and original-work publication; no public constructor.
 use super::super::super::*;
-use crate::semantic::target_resource::closed_wire::{Cleanup, Wire};
+use crate::semantic::target_resource::wire::closed_wire::{Cleanup, Wire};
 use crate::semantic::{render_control::*, target_resource::*, target_types::*};
 /// Finally admitted structural metadata, retaining the complete finite file set.
 pub struct TargetBoundTypesV1 {

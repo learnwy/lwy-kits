@@ -1,7 +1,7 @@
 use super::compare;
 use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_binding_plan::{TargetBindingInputsV1, TargetBindingReadErrorV1 as E};
-use crate::semantic::target_resource::closed_wire::*;
+use crate::semantic::target_resource::wire::closed_wire::*;
 use crate::semantic::{request::*, symbol::*, target_resource::*, target_types::*};
 use TargetResourceReadErrorV1 as R;
 

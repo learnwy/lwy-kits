@@ -188,7 +188,7 @@ impl CppValueRootSelectionV1<'_> {
 }
 fn copy_text(
     value: &str,
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<String, TargetResourceReadErrorV1> {
     k.admit_items(value.len() as u64)?;
     let mut out = String::new();
@@ -197,9 +197,9 @@ fn copy_text(
     out.push_str(value);
     Ok(out)
 }
-fn copy_slice<T: crate::semantic::target_resource::closed_wire::Wire>(
+fn copy_slice<T: crate::semantic::target_resource::wire::closed_wire::Wire>(
     values: &[T],
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<Vec<T>, TargetResourceReadErrorV1> {
     k.admit_items(values.len() as u64)?;
     let mut out = Vec::new();

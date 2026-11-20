@@ -4,7 +4,7 @@ use crate::semantic::render::swift::{foundation::text::Text, representation};
 use crate::semantic::{
     graph::*,
     request::*,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
     target_types::*,
 };
 

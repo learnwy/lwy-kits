@@ -1,6 +1,6 @@
 //! Final association consumes only a real retained assembly and the same attempt.
 use super::super::super::{owner::PreparedBindingPlan, *};
-use crate::semantic::target_resource::closed_wire::*;
+use crate::semantic::target_resource::wire::closed_wire::*;
 use crate::semantic::{
     render_control::*, request::*, symbol::*, target_resource::*, target_types::*,
 };

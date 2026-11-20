@@ -6,7 +6,7 @@ use crate::semantic::{
         GeneratedBodyDeclarationKindV1, GeneratedBodyDeclarationV1,
         GeneratedBodyFactoryRequirementV1, GeneratedBodyProfileModeV1, GeneratedBodyProfileV1,
     },
-    target_resource::{ArtifactRefV1, closed_wire::Kernel},
+    target_resource::{ArtifactRefV1, wire::closed_wire::Kernel},
 };
 
 pub(super) struct Selection {

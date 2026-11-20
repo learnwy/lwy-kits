@@ -1,6 +1,6 @@
 use crate::semantic::target_binding_plan::TargetBindingReadErrorV1 as E;
 use crate::semantic::target_binding_plan::generated_body::*;
-use crate::semantic::target_resource::closed_wire::*;
+use crate::semantic::target_resource::wire::closed_wire::*;
 
 pub(in crate::semantic::target_binding_plan) fn entry(
     a: GeneratedBodyEntryV1<'_>,

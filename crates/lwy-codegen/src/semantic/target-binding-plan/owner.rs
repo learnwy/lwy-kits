@@ -11,7 +11,7 @@ use crate::semantic::{
     target_resource::{
         AdmittedProjectionSource, BindingPlanOrigin, ComposedBindingArtifact,
         PreparedProjectionSource, PreparedTargetTypeInputsV1, PreparedTargetTypesV1,
-        SharedTypeOutput, VerifiedAssemblyArtifacts, closed_wire::*,
+        SharedTypeOutput, VerifiedAssemblyArtifacts, wire::closed_wire::*,
     },
 };
 use std::sync::Arc;

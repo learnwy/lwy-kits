@@ -44,7 +44,7 @@ pub(in crate::semantic::render::typescript::package) fn emit(
     for selection in selected {
         owner.unit()?;
         let make =
-            |prefix, k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>| {
+            |prefix, k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>| {
                 super::super::super::names::indexed(prefix, selection.request_index, k)
             };
         all.push(owner.with_wire(

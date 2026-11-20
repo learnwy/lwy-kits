@@ -5,7 +5,7 @@ use crate::semantic::{
     graph::Digest,
     render_control::*,
     request::TypeEmissionRequest,
-    target_resource::{SourceTargetWorkV1, closed_wire::Kernel},
+    target_resource::{SourceTargetWorkV1, wire::closed_wire::Kernel},
     validate::RenderRejected,
 };
 pub(in crate::semantic::render::typescript) trait EmissionWork<'r> {

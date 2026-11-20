@@ -1,7 +1,7 @@
 //! Synthetic private-owner boundary tests; these do not qualify pre/final admission.
 use super::super::super::owner::Owned;
 use super::super::super::*;
-use crate::semantic::target_resource::closed_wire::*;
+use crate::semantic::target_resource::wire::closed_wire::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, symbol::*, target_resource::*, target_types::*,
 };

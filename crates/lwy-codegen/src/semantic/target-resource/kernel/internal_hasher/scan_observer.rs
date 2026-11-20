@@ -1,5 +1,5 @@
 //! Test-only observation of actual outer visits; no operation visit is synthesized.
-use crate::semantic::target_resource::closed_wire::Kernel;
+use crate::semantic::target_resource::wire::closed_wire::Kernel;
 use std::cell::RefCell;
 type Probe = Box<dyn FnMut(&mut Kernel<'_, '_>)>;
 thread_local! { static PROBE: RefCell<Option<Probe>> = RefCell::new(None); }

@@ -1,7 +1,7 @@
 //! Each recursive DTO retains the existing reader's pre-reserved iterative cleanup.
 use super::super::super::{TargetBindingReadErrorV1 as E, owner::Owned};
 use super::*;
-use crate::semantic::target_resource::closed_wire::*;
+use crate::semantic::target_resource::wire::closed_wire::*;
 use crate::semantic::{graph::*, target_resource::*, target_types::*};
 pub(in crate::semantic::target_binding_plan) mod values;
 mod private_hash;

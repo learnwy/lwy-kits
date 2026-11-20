@@ -10,7 +10,7 @@ use crate::semantic::{
     symbol::*,
     target_resource::{
         AdmittedProjectionSource, SourceTargetWorkV1, TargetResourceReadErrorV1 as R,
-        VerifiedAssemblyArtifacts, closed_wire::*,
+        VerifiedAssemblyArtifacts, wire::closed_wire::*,
     },
 };
 use TargetBindingReadErrorV1 as E;

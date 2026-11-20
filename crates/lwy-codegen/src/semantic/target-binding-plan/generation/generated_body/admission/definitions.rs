@@ -3,7 +3,7 @@ use crate::semantic::target_binding_plan::generated_body::checks::compare;
 use crate::semantic::target_binding_plan::{
     TargetBindingInputsV1, TargetBindingPlanV1, TargetBindingReadErrorV1 as E,
 };
-use crate::semantic::target_resource::closed_wire::*;
+use crate::semantic::target_resource::wire::closed_wire::*;
 use crate::semantic::{target_resource::*, target_types::*};
 use TargetResourceReadErrorV1 as R;
 

@@ -1,7 +1,7 @@
 //! Two-pass Swift text encoding through the shared original-owner output port.
 use crate::semantic::{
     render_control::RenderBufferV1,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 pub(in crate::semantic::render::swift) struct Text {

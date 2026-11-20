@@ -1,7 +1,7 @@
 //! Borrowed semantic references are materialized only inside an owned cleanup guard.
 use crate::semantic::{
     graph::{Ownership, ReturnOwnership, TypeId},
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
     target_types::TargetTypeRefV1,
 };
 

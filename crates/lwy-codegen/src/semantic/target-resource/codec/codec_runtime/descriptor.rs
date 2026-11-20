@@ -2,7 +2,7 @@
 use super::*;
 use crate::semantic::{
     graph::Revision,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{wire::closed_wire::*, TargetResourceReadErrorV1 as R},
     target_types::{PackageEcosystemV1, TargetPackagePlanV1, TargetSymbolKindV1},
 };
 

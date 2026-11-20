@@ -3,7 +3,7 @@ use crate::semantic::{
     graph::OriginId,
     request::ByteRange,
     symbol::EmittedSymbol,
-    target_resource::{SymbolBindingV1, TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{SymbolBindingV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 pub(in crate::semantic::render::cpp) fn push(
     spans: &mut Vec<SymbolBindingV1>,

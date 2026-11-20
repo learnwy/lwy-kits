@@ -3,7 +3,7 @@ use super::role_ir::*;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_binding_plan::*,
-    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E, closed_wire::*},
+    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as E, wire::closed_wire::*},
     target_types::*,
     validate::{RenderRejectCode, RenderRejected, ValidationIssue},
 };

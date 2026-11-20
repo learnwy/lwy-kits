@@ -3,7 +3,7 @@ use super::super::diagnostics::Context;
 use super::super::*;
 use crate::semantic::{
     graph::*,
-    target_resource::{TargetResourceReadErrorV1 as R, VerifiedAssemblyArtifacts, closed_wire::*},
+    target_resource::{TargetResourceReadErrorV1 as R, VerifiedAssemblyArtifacts, wire::closed_wire::*},
     target_types::*,
 };
 use TargetBindingReadErrorV1 as E;

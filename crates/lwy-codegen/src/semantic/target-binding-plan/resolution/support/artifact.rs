@@ -2,7 +2,7 @@
 use super::super::super::TargetBindingReadErrorV1 as E;
 use crate::semantic::{
     graph::OriginId,
-    target_resource::{TargetResourceReadErrorV1 as R, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as R, wire::closed_wire::Kernel},
 };
 
 pub(in crate::semantic::target_binding_plan) const MEDIA: &str = "application/vnd.lwy.target-binding-plan+json";

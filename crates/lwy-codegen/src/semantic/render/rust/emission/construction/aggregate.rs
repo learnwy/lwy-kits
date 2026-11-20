@@ -8,7 +8,7 @@ use crate::semantic::{
     graph::*,
     request::{ByteRange, TypeEmissionRequest},
     symbol::EmittedSymbol,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 pub(super) fn target(

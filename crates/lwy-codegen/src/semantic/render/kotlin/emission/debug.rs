@@ -6,7 +6,7 @@ use crate::semantic::{
     graph::TypeId,
     request::ByteRange,
     symbol::SymbolRole,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
     target_types::*,
 };
 

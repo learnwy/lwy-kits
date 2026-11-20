@@ -3,7 +3,7 @@ use super::{BindingDeclarationInputV1, ConcreteBindingKeyV1, E, selected};
 use crate::semantic::request::*;
 use crate::semantic::target_resource::{
     TargetResourceReadErrorV1 as R,
-    closed_wire::{Cleanup, Kernel, Stack},
+    wire::closed_wire::{Cleanup, Kernel, Stack},
 };
 
 #[derive(Clone, Copy)]

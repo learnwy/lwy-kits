@@ -2,7 +2,7 @@
 use super::*;
 pub(in crate::semantic::render::typescript::factory::factory_source) fn copy_text(
     value: &str,
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<String, E> {
     if value.len() as u64 > k.byte_limit() {
         return Err(E::Limit);

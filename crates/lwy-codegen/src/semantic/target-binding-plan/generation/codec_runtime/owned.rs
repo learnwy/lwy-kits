@@ -12,7 +12,7 @@ use crate::semantic::target_binding_plan::{
     },
     owner::Owned,
 };
-use crate::semantic::target_resource::{CodecRuntimeCallSiteV1, closed_wire::*};
+use crate::semantic::target_resource::{CodecRuntimeCallSiteV1, wire::closed_wire::*};
 
 /// One finally admitted Codec entry; metadata does not mint a loaded callable.
 pub struct GeneratedCodecBodyEntryV2 {

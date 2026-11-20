@@ -80,7 +80,7 @@ fn with_view<T>(
     validation: &RenderValidationContext,
     run: impl FnOnce(
         &TypeEmissionRequest,
-        &mut closed_wire::Kernel<'_, '_>,
+        &mut wire::closed_wire::Kernel<'_, '_>,
     ) -> Result<T, TargetResourceReadErrorV1>,
 ) -> T {
     let probe = Continue;

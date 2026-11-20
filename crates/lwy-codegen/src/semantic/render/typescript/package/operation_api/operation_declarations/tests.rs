@@ -185,7 +185,7 @@ fn ordinary_abi_uses_real_result_names_and_keeps_internal_hash_unexported() {
     .unwrap();
     let prefix_length = prior.bytes.len() as u64;
     let mut output = crate::semantic::render::typescript::package::core::output::TypeDraft::empty(
-        crate::semantic::target_resource::closed_wire::Cleanup::new(0).unwrap(),
+        crate::semantic::target_resource::wire::closed_wire::Cleanup::new(0).unwrap(),
     );
     crate::semantic::render::typescript::package::assembly::collect::type_artifact(
         &mut output,

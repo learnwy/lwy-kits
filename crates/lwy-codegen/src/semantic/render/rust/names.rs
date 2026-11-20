@@ -1,7 +1,7 @@
 use crate::semantic::render::rust::text;
 use crate::semantic::{
     graph::TypeId,
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 
 pub(super) fn ty(id: TypeId, k: &mut Kernel<'_, '_>) -> Result<String, E> {

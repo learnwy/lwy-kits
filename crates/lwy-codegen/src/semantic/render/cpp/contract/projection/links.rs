@@ -1,6 +1,6 @@
 //! Join actual writer targets and spans by complete canonical Wire keys.
 use super::*;
-use crate::semantic::{graph::TypeId, target_resource::closed_wire::Kernel};
+use crate::semantic::{graph::TypeId, target_resource::wire::closed_wire::Kernel};
 use TargetResourceReadErrorV1 as E;
 
 #[derive(Clone, Copy)]

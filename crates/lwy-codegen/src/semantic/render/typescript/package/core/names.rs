@@ -146,7 +146,7 @@ pub(in crate::semantic::render::typescript::package) fn graph_names<'r>(
 }
 pub(in crate::semantic::render::typescript::package) fn path(
     value: &str,
-    k: &mut crate::semantic::target_resource::closed_wire::Kernel<'_, '_>,
+    k: &mut crate::semantic::target_resource::wire::closed_wire::Kernel<'_, '_>,
 ) -> Result<String, E> {
     k.path(value)?;
     let mut output = own_text(value, k)?;

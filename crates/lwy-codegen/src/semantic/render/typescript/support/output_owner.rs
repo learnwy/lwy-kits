@@ -5,7 +5,7 @@ use crate::semantic::{
     symbol::RenderedTypes,
     target_resource::{
         SourceTargetWorkV1, TargetResourceProjectionV1, TargetResourceReadErrorV1 as E,
-        closed_wire::*,
+        wire::closed_wire::*,
     },
     target_types::TargetTypesV1,
     validate::*,

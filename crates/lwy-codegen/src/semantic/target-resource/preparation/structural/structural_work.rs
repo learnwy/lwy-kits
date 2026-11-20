@@ -1,5 +1,5 @@
 //! Narrow emission operations; the original work owner cannot be replaced through this port.
-use super::super::super::{closed_wire::Kernel, *};
+use super::super::super::{wire::closed_wire::Kernel, *};
 use crate::semantic::{
     graph::Digest, render_control::*, request::TypeEmissionRequest, validate::RenderRejected,
 };

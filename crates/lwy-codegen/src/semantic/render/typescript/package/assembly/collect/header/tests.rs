@@ -3,7 +3,7 @@ use super::*;
 use crate::semantic::render::typescript::{test_support::Continue, text::*};
 use crate::semantic::{
     render_control::*,
-    target_resource::{SourceTargetWorkV1, closed_wire::Cleanup},
+    target_resource::{SourceTargetWorkV1, wire::closed_wire::Cleanup},
     validate::*,
 };
 

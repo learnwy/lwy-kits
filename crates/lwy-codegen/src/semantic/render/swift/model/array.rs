@@ -1,6 +1,6 @@
 //! Graph-specific fixed-length values validate the const before acquiring a lease.
 use super::{representation, text::Text};
-use crate::semantic::target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel};
+use crate::semantic::target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel};
 
 pub(in crate::semantic::render::swift) fn value_name(
     id: super::value::Id,

@@ -1,6 +1,6 @@
 //! Shared checked graph transforms keep the same affine fixed point on every route.
 use super::*;
-use crate::semantic::target_resource::{CheckedTargetGraphV1, closed_wire::Kernel};
+use crate::semantic::target_resource::{CheckedTargetGraphV1, wire::closed_wire::Kernel};
 
 pub(in crate::semantic::render::typescript) fn transform<'a>(
     graph: CheckedTargetGraphV1<'a>,

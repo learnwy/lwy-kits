@@ -5,7 +5,7 @@ use crate::semantic::target_types::TargetTypeApiV1;
 use crate::semantic::{
     render_control::SourceTypeRenderErrorV1,
     target_binding_plan::*,
-    target_resource::{closed_wire::*, *},
+    target_resource::{wire::closed_wire::*, *},
 };
 
 /// A bare stage owns no request binding or resource projection. The checked

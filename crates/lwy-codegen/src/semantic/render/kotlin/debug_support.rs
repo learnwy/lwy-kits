@@ -4,7 +4,7 @@ use crate::semantic::{
     graph::*,
     request::*,
     target_binding_plan::{BindingBuiltinCategoryV1, BindingBuiltinInputV1, BuiltinSourceRef},
-    target_resource::{RangeRenderInputsV1, TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{RangeRenderInputsV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
     target_types::{ProfileId, TargetPackagePlanV1, TargetSymbol, TargetSymbolKindV1},
 };
 

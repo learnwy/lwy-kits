@@ -5,7 +5,7 @@ use crate::semantic::{
     render_control::*,
     request::*,
     symbol::*,
-    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as R, closed_wire::*},
+    target_resource::{SourceTargetWorkV1, TargetResourceReadErrorV1 as R, wire::closed_wire::*},
     target_types::*,
 };
 use TargetBindingReadErrorV1 as E;

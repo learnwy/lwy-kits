@@ -2,7 +2,7 @@
 use crate::semantic::{
     graph::OriginId,
     request::{OriginEntry, OriginTable},
-    target_resource::{TargetResourceReadErrorV1 as E, closed_wire::Kernel},
+    target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
 };
 use std::{cell::OnceCell, cmp::Ordering};
 

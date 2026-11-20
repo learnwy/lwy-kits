@@ -3,7 +3,7 @@
 use super::super::super::binding_batch::BindingDeclarations;
 use super::super::super::{generated_completion::FactoryEmission, output_owner::OutputOwner};
 use crate::semantic::{
-    target_resource::{closed_wire::*, *},
+    target_resource::{wire::closed_wire::*, *},
     target_types::*,
     validate::*,
 };

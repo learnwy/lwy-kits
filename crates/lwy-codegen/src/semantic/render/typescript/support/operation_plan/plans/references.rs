@@ -5,7 +5,7 @@ use crate::semantic::{
     request::TypeEmissionRequest,
     target_resource::{
         DefinitionBodyV1, ProjectedTypeShapeV1 as S, TargetDefinitionClosureV1,
-        TargetResourceReadErrorV1 as E, closed_wire::Kernel,
+        TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel,
     },
 };
 
