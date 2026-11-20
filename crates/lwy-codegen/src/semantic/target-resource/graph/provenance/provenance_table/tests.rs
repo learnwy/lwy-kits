@@ -1,4 +1,6 @@
-use super::super::super::super::{SourceTargetWorkV1, preparation_test_support as fixture};
+use super::super::super::super::{
+    SourceTargetWorkV1, preparation::preparation_test_support as fixture,
+};
 use super::*;
 use crate::semantic::{
     graph::*,

@@ -61,9 +61,6 @@ pub use preparation::prepared_view::{
 };
 pub use preparation::projection_admission::AdmittedTargetProjectionV1;
 
-#[cfg(test)]
-pub(in crate::semantic::target_resource) use preparation::preparation_test_support;
-
 pub(in crate::semantic) use work::WorkIdentity;
 
 pub(in crate::semantic) use graph::checked_graph::CheckedTargetGraphV1;

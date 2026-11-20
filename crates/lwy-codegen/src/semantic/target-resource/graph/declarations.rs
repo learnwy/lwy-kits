@@ -203,7 +203,7 @@ fn validate_native_exports(
 
 #[cfg(test)]
 mod task78_canonical_lookup_tests {
-    use super::super::super::preparation_test_support as fixture;
+    use super::super::super::preparation::preparation_test_support as fixture;
     use super::*;
     use crate::semantic::render_control::*;
     use std::cell::Cell;
