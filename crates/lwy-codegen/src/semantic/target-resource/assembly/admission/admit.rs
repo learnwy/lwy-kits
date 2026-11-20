@@ -239,7 +239,7 @@ pub(in crate::semantic::target_resource) fn encode_validated_with_internal_hashe
     k.work.resource_stage("decode_record");
     // The closed Writer supplies the draft syntax directly to the typed tape.
     // Keep the strict Reader and the same control boundary before decoding.
-    let document = super::super::super::wire_materialize::materialize_record(
+    let document = super::super::super::wire::wire_materialize::materialize_record(
         &[
             ("schema", &schema),
             ("major", &major),

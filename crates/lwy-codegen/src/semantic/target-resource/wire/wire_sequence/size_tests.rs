@@ -1,5 +1,6 @@
 //! Size proofs must accept all valid near-bound values and keep exact output.
-use super::super::super::{wire_compare, wire_write};
+use super::super::super::wire_write;
+use super::super::wire_compare;
 use super::*;
 use crate::semantic::render_control::*;
 struct Continue;

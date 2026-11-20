@@ -17,7 +17,6 @@ pub use kernel::internal_hasher::{
 };
 mod kernel;
 mod wire;
-pub(in crate::semantic::target_resource) use wire::{wire_compare, wire_materialize};
 pub(in crate::semantic) use wire::closed_wire;
 pub(in crate::semantic::target_resource) use wire::codec::{
     wire_parse, wire_read, wire_stack, wire_write,

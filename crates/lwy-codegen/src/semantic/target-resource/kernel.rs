@@ -88,7 +88,7 @@ impl Kernel<'_, '_> {
         &mut self,
         value: &T,
     ) -> Result<(T, super::wire::Cleanup), E> {
-        let document = super::wire_materialize::materialize(value, self.bytes, self.work)?;
+        let document = super::wire::wire_materialize::materialize(value, self.bytes, self.work)?;
         let mut reader = Reader::new(document, self.work)?;
         let value = reader.decode::<T>()?;
         Ok((value, reader.take_cleanup()))
@@ -104,10 +104,10 @@ impl Kernel<'_, '_> {
         wire_write::measure(value, self.bytes, self.work)
     }
     pub(in crate::semantic) fn equal<T: Wire>(&mut self, a: &T, b: &T) -> Result<bool, E> {
-        super::wire_compare::equal(a, b, self.bytes, self.work)
+        super::wire::wire_compare::equal(a, b, self.bytes, self.work)
     }
     pub(in crate::semantic) fn copy<T: Wire>(&mut self, value: &T) -> Result<T, E> {
-        let document = super::wire_materialize::materialize(value, self.bytes, self.work)?;
+        let document = super::wire::wire_materialize::materialize(value, self.bytes, self.work)?;
         // Preserve encoding's final control check before Reader reconstruction.
         self.poll()?;
         Reader::new(document, self.work)?.decode::<T>()
