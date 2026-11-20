@@ -269,7 +269,7 @@ fn source_value<T: Wire>(
             ..
         } = &definition.body
         {
-            crate::semantic::target_resource::internal_hasher::reject_symbols(
+            crate::semantic::target_resource::kernel::internal_hasher::reject_symbols(
                 value,
                 declaration,
                 k,

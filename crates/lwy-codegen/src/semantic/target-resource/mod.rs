@@ -1,6 +1,5 @@
 //! Closed request-bound resource, strict admission and owned resolution.
 pub use kernel::internal_hasher_reader::*;
-pub(in crate::semantic) use kernel::internal_hasher;
 mod model;
 pub(in crate::semantic::target_resource) use model::{equivalence, key_index, ordered_keys, shape_map};
 mod codec;
@@ -15,7 +14,7 @@ pub use kernel::internal_hasher::{
     InternalHasherAdmissionContextV1, InternalHasherRepresentationApprovalV1,
     InternalHasherSupportInputsV1, InternalHasherSupportSelectionV1,
 };
-mod kernel;
+pub(in crate::semantic) mod kernel;
 mod wire;
 pub(in crate::semantic) use wire::closed_wire;
 pub(in crate::semantic::target_resource) use wire::codec::{

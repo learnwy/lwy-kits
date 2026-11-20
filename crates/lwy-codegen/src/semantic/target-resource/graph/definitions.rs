@@ -163,7 +163,7 @@ pub(in crate::semantic::target_resource) fn validate_core(
             reference, shape, ..
         } = &definition.body
         {
-            super::super::internal_hasher::reject_reference(reference, resource.definitions, k)?;
+            super::super::kernel::internal_hasher::reject_reference(reference, resource.definitions, k)?;
             for non_value in resource.definitions {
                 k.unit()?;
                 if let DefinitionBodyV1::InternalHasherBorrow {
@@ -171,7 +171,7 @@ pub(in crate::semantic::target_resource) fn validate_core(
                     ..
                 } = &non_value.body
                 {
-                    super::super::internal_hasher::reject_symbols(shape, declaration, k)?;
+                    super::super::kernel::internal_hasher::reject_symbols(shape, declaration, k)?;
                 }
             }
             super::super::shape_map::bind(reference, shape, references, resource.declarations, k)?;

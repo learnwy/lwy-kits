@@ -23,7 +23,7 @@ pub(in crate::semantic::target_resource) fn prepare(
             return Err(E::RequestMismatch);
         }
         stage = "preparation.internal-hasher";
-        let admitted = super::super::super::internal_hasher::admit(
+        let admitted = super::super::super::kernel::internal_hasher::admit(
             request,
             &options.resource_inputs.declarations,
             options.binding,
@@ -40,7 +40,7 @@ pub(in crate::semantic::target_resource) fn prepare(
             } = body
             {
                 for support in &options.resource_inputs.support_types {
-                    super::super::super::internal_hasher::reject_symbols(support, declaration, k)?;
+                    super::super::super::kernel::internal_hasher::reject_symbols(support, declaration, k)?;
                 }
             }
         }

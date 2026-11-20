@@ -19,7 +19,7 @@ pub(in crate::semantic::target_binding_plan) fn representation(
             representation_contract,
             argument_issuer,
             ..
-        }) = crate::semantic::target_resource::internal_hasher::non_value(
+        }) = crate::semantic::target_resource::kernel::internal_hasher::non_value(
             &parameter.r#type,
             inputs.view.definitions,
             k,

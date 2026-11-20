@@ -41,7 +41,7 @@ pub(in crate::semantic::target_binding_plan) fn prepared_value(
         GeneratedBodyValueV1::TypeReturn { r#type, .. } => Some(r#type),
     };
     if let Some(reference) = reference {
-        if crate::semantic::target_resource::internal_hasher::non_value(
+        if crate::semantic::target_resource::kernel::internal_hasher::non_value(
             reference,
             semantic.view.definitions,
             k,

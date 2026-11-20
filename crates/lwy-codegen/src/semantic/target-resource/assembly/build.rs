@@ -69,7 +69,7 @@ pub(in crate::semantic::target_resource) fn definition_closure_after_preparation
     owner.with_wire(
         request,
         |k| {
-            let admitted = super::super::internal_hasher::admit(
+            let admitted = super::super::kernel::internal_hasher::admit(
                 request,
                 &options.resource_inputs.declarations,
                 options.binding,
@@ -158,7 +158,7 @@ pub(in crate::semantic::target_resource) fn build_admitted(
     }
     for body in non_values {
         k.unit()?;
-        support_refs.push(super::super::internal_hasher::reference(body));
+        support_refs.push(super::super::kernel::internal_hasher::reference(body));
     }
     let order = k.order(&support_refs, |reference| *reference)?;
     let capacity = ids.len().checked_add(order.len()).ok_or(E::Limit)?;
@@ -219,7 +219,7 @@ pub(in crate::semantic::target_resource) fn build_admitted(
         k.unit()?;
         if index >= inputs.support_types.len() {
             let body = &non_values[index - inputs.support_types.len()];
-            let key = k.key(super::super::internal_hasher::reference(body))?;
+            let key = k.key(super::super::kernel::internal_hasher::reference(body))?;
             let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
             definitions.push(DefinitionV1 {
                 id,

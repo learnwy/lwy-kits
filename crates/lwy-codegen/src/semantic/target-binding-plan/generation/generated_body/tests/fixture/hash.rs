@@ -282,7 +282,7 @@ fn check_empty_opaque_scan(
     loan: &InternalHasherSupportInputsV1<'_>,
     structural: &TargetRenderOptionsV1,
 ) {
-    use crate::semantic::target_resource::internal_hasher::{admit, scan_observer};
+    use crate::semantic::target_resource::kernel::internal_hasher::{admit, scan_observer};
     use std::rc::Rc;
     for mode in 0..3 {
         let mut options = structural.clone();

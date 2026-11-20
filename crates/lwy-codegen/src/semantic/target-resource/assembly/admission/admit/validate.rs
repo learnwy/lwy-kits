@@ -67,7 +67,7 @@ pub(in crate::semantic::target_resource) fn inner(
     };
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_definitions");
-    let admitted = super::super::super::super::internal_hasher::admit(
+    let admitted = super::super::super::super::kernel::internal_hasher::admit(
         &resource.request,
         &resource.declarations,
         &resource.binding,
@@ -76,7 +76,7 @@ pub(in crate::semantic::target_resource) fn inner(
         None,
         k,
     )?;
-    super::super::super::super::internal_hasher::bodies(&resource.definitions, &admitted, k)?;
+    super::super::super::super::kernel::internal_hasher::bodies(&resource.definitions, &admitted, k)?;
     super::super::super::super::definitions::validate(resource, &mut owner.graph, &mut owner.references, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_declarations");
@@ -113,9 +113,9 @@ pub(in crate::semantic::target_resource) fn inner(
         owner.range.as_ref(),
         k,
     )?;
-    super::super::super::super::internal_hasher::api(resource, &admitted, k)?;
+    super::super::super::super::kernel::internal_hasher::api(resource, &admitted, k)?;
     if let Some(input) = internal_hasher {
-        super::super::super::super::internal_hasher::imports(resource, input, k)?;
+        super::super::super::super::kernel::internal_hasher::imports(resource, input, k)?;
     }
     owner.binding_key = k.key(&resource.binding)?;
     k.work.poll().map_err(|_| E::Limit)?;

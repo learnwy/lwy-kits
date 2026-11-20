@@ -100,7 +100,7 @@ pub(super) fn admit_projection(
             return Err(E::ProjectionMismatch);
         }
     }
-    let admitted = super::super::internal_hasher::admit(
+    let admitted = super::super::kernel::internal_hasher::admit(
         request,
         &projection.declarations,
         options.binding,
@@ -109,7 +109,7 @@ pub(super) fn admit_projection(
         Some(options.structural),
         k,
     )?;
-    super::super::internal_hasher::bodies(&projection.definitions, &admitted, k)?;
+    super::super::kernel::internal_hasher::bodies(&projection.definitions, &admitted, k)?;
     let mut map = super::super::key_index::KeyIndex::new(projection.definitions.len())?;
     let mut supports = 0usize;
     for definition in &projection.definitions {

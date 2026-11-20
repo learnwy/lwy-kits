@@ -197,7 +197,7 @@ pub(in crate::semantic::target_binding_plan) fn validate(
                 else {
                     return Err(R::HelperMismatch.into());
                 };
-                crate::semantic::target_resource::internal_hasher::signature(
+                crate::semantic::target_resource::kernel::internal_hasher::signature(
                     type_id,
                     role,
                     member,
