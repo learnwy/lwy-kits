@@ -176,7 +176,8 @@ fn swift_codec_host_recipes_preserve_source_schema_domains_and_do_not_publish_so
             .any(|file| file.path == "lwy.target-type-resource.v1.json")
     );
     // Public routes keep their real index/context gap instead of presenting this host H as Source.
-    let error = super::super::driver::render_swift_v1(&request, &options, &validation).unwrap_err();
+    let error = super::super::pipeline::driver::render_swift_v1(&request, &options, &validation)
+        .unwrap_err();
     assert_eq!(error.code, RenderRejectCode::ContractMismatch);
     assert_eq!(error.issue, ValidationIssue::Kind);
     export(&output);

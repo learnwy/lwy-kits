@@ -39,7 +39,7 @@ pub enum RustResultV1 {
     /// Allocation-free explicit release.
     Release,
 }
-pub(super) struct DeclarationDraft {
+pub(in crate::semantic::render::rust) struct DeclarationDraft {
     pub ty: TypeId,
     pub role: ValueOperationRoleV1,
     pub member: Option<String>,

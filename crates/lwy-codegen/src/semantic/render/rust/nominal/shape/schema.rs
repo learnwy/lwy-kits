@@ -16,7 +16,7 @@ fn visibility(v: Visibility) -> &'static str {
         "Visibility::Private"
     }
 }
-pub(super) fn field(
+pub(in crate::semantic::render::rust) fn field(
     r: &TypeEmissionRequest,
     f: &RenderedField,
     o: &mut Text,
@@ -209,8 +209,10 @@ pub(super) fn source(
                 }
                 continue;
             }
-            if matches!(n.shape, TypeShape::Union { .. }) && super::union::general(r, n, i, k)? {
-                super::union::schema(r, n, i, o, k)?;
+            if matches!(n.shape, TypeShape::Union { .. })
+                && super::super::union::general(r, n, i, k)?
+            {
+                super::super::union::schema(r, n, i, o, k)?;
                 continue;
             }
             o.push(" = host!(schema.", k)?;
@@ -290,7 +292,8 @@ pub(super) fn source(
                     TypeShape::Newtype { .. } => "newtype",
                     TypeShape::Enum { .. } => "case0",
                     TypeShape::Union { cases, .. }
-                        if cases[i].fields.is_empty() || super::union::general(r, n, i, k)? =>
+                        if cases[i].fields.is_empty()
+                            || super::super::union::general(r, n, i, k)? =>
                     {
                         "case0"
                     }
@@ -316,7 +319,7 @@ pub(super) fn source(
                 o.push("));\n", k)?;
             }
         }
-        super::union::resolve(r, n, o, k)?;
+        super::super::union::resolve(r, n, o, k)?;
         variable("let s", n.id, o, k)?;
         o.push(" = checked!(registry.resolve(&", k)?;
         variable("s", n.id, o, k)?;
@@ -354,7 +357,7 @@ pub(super) fn source(
         }
     }
     for node in &r.graph.nodes {
-        super::union::initialize(r, node, o, k)?;
+        super::super::union::initialize(r, node, o, k)?;
         if let TypeShape::Tuple(items) = &node.shape {
             if !items.is_empty() {
                 variable("t", node.id, o, k)?;

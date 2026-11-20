@@ -25,7 +25,7 @@ pub(super) fn port_type(
         }
         TypeShape::Union { cases, .. } => {
             let fields = &cases[case].fields;
-            if super::union::general(r, n, case, k)? {
+            if super::super::union::general(r, n, case, k)? {
                 o.push("Case0<", k)?;
                 o.push(&names::ty(n.id, k)?, k)?;
                 return o.push("Marker>", k);
@@ -113,7 +113,7 @@ pub(in crate::semantic::render::rust) fn source(
                 }
             }
         }
-        super::union::definitions(r, n, o, k)?;
+        super::super::union::definitions(r, n, o, k)?;
         if rep::identity(&n.shape).is_some() {
             o.push(" pub d", k)?;
             o.unsigned(u64::from(n.id.0), k)?;

@@ -99,7 +99,7 @@ pub(super) fn stem(role: Role) -> Result<&'static str, E> {
     }
 }
 
-pub(super) fn emit(
+pub(in crate::semantic::render::rust) fn emit(
     r: &TypeEmissionRequest,
     node: &TypeNode,
     out: &mut Text,

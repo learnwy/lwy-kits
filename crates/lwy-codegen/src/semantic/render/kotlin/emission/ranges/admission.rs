@@ -1,7 +1,9 @@
 //! Legacy ordinary representation admission; the factory writer owns its added declarations.
 use super::nested_range;
 use crate::semantic::render::kotlin::{driver, shape};
-use crate::semantic::{graph::*, request::*, target_resource::wire::closed_wire::Kernel, validate::*};
+use crate::semantic::{
+    graph::*, request::*, target_resource::wire::closed_wire::Kernel, validate::*,
+};
 
 pub(in crate::semantic::render::kotlin::emission) fn admit(
     request: &TypeEmissionRequest,

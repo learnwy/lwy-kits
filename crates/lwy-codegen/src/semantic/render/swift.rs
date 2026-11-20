@@ -1,23 +1,23 @@
 //! Swift 6 semantic emission through selected public LwyAppCore contracts.
-mod rejection;
-mod scalar;
-mod text;
-mod package;
-mod admission;
-mod names;
-mod emission;
-mod completion;
-mod driver;
-mod representation;
-mod nominal;
-mod registered_factory;
-mod support;
-mod array;
-mod value;
-mod member_api;
-mod source_marks;
+//!
+//! The renderer is split into cohesive sub-facades to stay within the source-file cap. Each
+//! sub-facade owns a cluster; the leaf modules are re-exported here at `pub(super)` visibility so
+//! cross-cluster `super::<leaf>::` paths inside the renderer keep resolving exactly as before.
+
 mod codec;
-pub use driver::*;
+mod foundation;
+mod model;
+mod pipeline;
+mod registered_factory;
+mod representation;
+mod support;
+
+pub(in crate::semantic::render::swift) use foundation::{
+    names, package, rejection, scalar, source_marks, text,
+};
+pub(in crate::semantic::render::swift) use model::{array, member_api, nominal, value};
+
+pub use pipeline::driver::*;
 
 #[cfg(test)]
 mod tests;

@@ -2,7 +2,7 @@
 mod emission;
 mod sum;
 mod keyed;
-pub(super) mod input;
+pub(in crate::semantic::render::rust) mod input;
 pub(super) mod aggregate;
 use crate::semantic::{
     graph::{Digest, TypeId},

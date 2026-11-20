@@ -5,6 +5,7 @@ use super::{Emission, EmissionOptions, debug, wrappers};
 use crate::semantic::render::kotlin::{package, shape, text};
 use crate::semantic::{
     graph::*,
+    request::*,
     symbol::*,
     target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
     target_types::*,

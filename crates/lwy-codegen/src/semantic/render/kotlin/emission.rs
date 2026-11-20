@@ -3,8 +3,8 @@ mod structure;
 mod wrappers;
 mod assemble;
 mod debug;
-use admission::admit;
-use ranges::{admission, range};
+use ranges::admission::admit;
+use ranges::range;
 use structure::{callable, composite};
 use wrappers::nominal;
 
@@ -14,7 +14,9 @@ use crate::semantic::{
     graph::*,
     request::*,
     symbol::*,
-    target_resource::{RangeRenderInputsV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},
+    target_resource::{
+        RangeRenderInputsV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel,
+    },
     target_types::*,
     validate::*,
 };

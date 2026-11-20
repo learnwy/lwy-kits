@@ -1,5 +1,6 @@
 //! Ordinary emitter H: preparation is real, but unused Library bodies issue no resource.
-use super::{admission, emission, rejection};
+use super::foundation::rejection;
+use super::pipeline::{admission, emission};
 use crate::semantic;
 use crate::semantic::{graph::*, render_control::*, target_resource::*, validate::*};
 mod fixture;

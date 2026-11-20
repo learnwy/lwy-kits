@@ -10,7 +10,7 @@ use crate::semantic::{
 };
 
 /// Convert only an original typed SDK root; never accept an erased host payload.
-pub(super) fn carrier(
+pub(in crate::semantic::render::rust) fn carrier(
     r: &TypeEmissionRequest,
     id: TypeId,
     optional: bool,
@@ -57,7 +57,7 @@ pub(super) fn carrier(
     )
 }
 
-pub(super) fn tuple(
+pub(in crate::semantic::render::rust) fn tuple(
     r: &TypeEmissionRequest,
     node: &TypeNode,
     items: &[TypeId],

@@ -5,9 +5,9 @@
 
 mod callable;
 mod composites;
-mod definitions;
+pub(in crate::semantic::render::rust) mod definitions;
 mod identity;
 mod scalars;
-mod schema;
+pub(in crate::semantic::render::rust) mod schema;
 
-pub(super) use definitions::source as definitions;
+pub(in crate::semantic::render::rust) use definitions::source as definitions;

@@ -95,7 +95,7 @@ pub(super) fn schema(
         out.push(", ", k)?;
         out.unsigned(index as u64, k)?;
         out.push(", ", k)?;
-        super::schema::field(r, field, out, k)?;
+        super::shape::schema::field(r, field, out, k)?;
         out.push("));\n", k)?;
     }
     Ok(())

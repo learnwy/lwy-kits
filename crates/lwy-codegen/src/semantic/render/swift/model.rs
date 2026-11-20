@@ -4,7 +4,7 @@
 //! source-file cap; visibility stays bounded to the swift render module.
 pub(super) use super::*;
 
-pub(super) mod array;
-pub(super) mod member_api;
-pub(super) mod nominal;
-pub(super) mod value;
+pub(in crate::semantic::render::swift) mod array;
+pub(in crate::semantic::render::swift) mod member_api;
+pub(in crate::semantic::render::swift) mod nominal;
+pub(in crate::semantic::render::swift) mod value;

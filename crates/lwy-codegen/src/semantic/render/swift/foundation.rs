@@ -2,9 +2,9 @@
 //! symbol naming, source marks, rejection mapping, the package manifest and
 //! scalar rendering. Grouped to keep the swift folder within the source-file
 //! cap; visibility stays bounded to the swift render module.
-pub(super) mod names;
-pub(super) mod package;
-pub(super) mod rejection;
-pub(super) mod scalar;
-pub(super) mod source_marks;
-pub(super) mod text;
+pub(in crate::semantic::render::swift) mod names;
+pub(in crate::semantic::render::swift) mod package;
+pub(in crate::semantic::render::swift) mod rejection;
+pub(in crate::semantic::render::swift) mod scalar;
+pub(in crate::semantic::render::swift) mod source_marks;
+pub(in crate::semantic::render::swift) mod text;

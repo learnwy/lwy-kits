@@ -4,7 +4,7 @@
 //! swift render module.
 pub(super) use super::*;
 
-pub(super) mod admission;
-pub(super) mod completion;
-pub(super) mod driver;
-pub(super) mod emission;
+pub(in crate::semantic::render::swift) mod admission;
+pub(in crate::semantic::render::swift) mod completion;
+pub(in crate::semantic::render::swift) mod driver;
+pub(in crate::semantic::render::swift) mod emission;
