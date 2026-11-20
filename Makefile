@@ -22,11 +22,15 @@ siblings:
 		exit 1; }
 
 .PHONY: check
-check: editorconfig file-length make-loops i18n-check lint lint-rules test docs ## .editorconfig parity, file length, i18n, SwiftFormat lint, SwiftLint strict and its rule fixtures, the package tests, the DocC build
+check: editorconfig file-length folder-layout make-loops i18n-check lint lint-rules test docs ## .editorconfig parity, file length, folder cap, i18n, SwiftFormat lint, SwiftLint strict and its rule fixtures, the package tests, the DocC build
 
 .PHONY: file-length
 file-length: siblings ## Every maintained source file has at most 400 lines (lwy-standards; generated files declare themselves)
 	"$(STANDARDS)/file-length/check.sh"
+
+.PHONY: folder-layout
+folder-layout: siblings ## A folder holds at most 8 maintained source files directly (lwy-standards)
+	"$(STANDARDS)/folder-layout/check.sh"
 
 .PHONY: make-loops
 make-loops: siblings ## Every recipe for loop stops on failure (lwy-standards; Make 3.81 ignores .SHELLFLAGS)
