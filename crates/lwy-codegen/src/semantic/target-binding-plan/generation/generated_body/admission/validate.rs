@@ -1,5 +1,5 @@
 use super::definitions;
-use crate::semantic::target_binding_plan::generated_body::checks::adapters;
+use crate::semantic::target_binding_plan::generated_body::checks::{adapters, artifacts, compare};
 use crate::semantic::target_binding_plan::generated_body::private_hash::private_hash_engine;
 use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_binding_plan::{

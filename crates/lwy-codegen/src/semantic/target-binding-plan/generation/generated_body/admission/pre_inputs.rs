@@ -1,6 +1,6 @@
 //! Independent call borrows; actual declarations/emissions/links do not exist here.
 use crate::semantic::target_binding_plan::generated_body::checks::{
-    adapters, hash_joins, references,
+    adapters, artifacts, compare, hash_joins, references,
 };
 use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_binding_plan::{

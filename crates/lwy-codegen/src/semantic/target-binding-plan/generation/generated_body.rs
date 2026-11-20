@@ -7,11 +7,6 @@ pub(in crate::semantic::target_binding_plan) mod codec;
 pub(in crate::semantic::target_binding_plan) mod private_hash;
 pub(in crate::semantic::target_binding_plan) mod admission;
 
-// Verification modules whose full paths are shared outside generated_body.
-pub(in crate::semantic::target_binding_plan) use checks::{artifacts, compare};
-// The original codec key module path is used directly by the codec_runtime carrier.
-pub(in crate::semantic::target_binding_plan) use codec::original_codec_keys;
-
 pub use admission::pre_inputs::{GeneratedBodyFactoryRequirementV1, GeneratedBodyPreInputsV1};
 pub(in crate::semantic::target_binding_plan) use admission::pre_inputs::{factories as match_factories, validate as validate_pre};
 pub(in crate::semantic::target_binding_plan) use admission::validate::{admit, admit_direct_subset};

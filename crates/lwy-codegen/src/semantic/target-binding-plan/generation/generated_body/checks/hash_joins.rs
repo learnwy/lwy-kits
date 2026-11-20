@@ -1,4 +1,5 @@
 //! Positional and required-definition joins to already admitted non-value support.
+use super::compare;
 use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_binding_plan::{
     TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs,

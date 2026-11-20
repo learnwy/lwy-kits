@@ -1,5 +1,5 @@
 //! Required Graph edges and actual private operands are independent of candidate links.
-use crate::semantic::target_binding_plan::generated_body::checks::adapters;
+use crate::semantic::target_binding_plan::generated_body::checks::{adapters, compare};
 use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_binding_plan::{
     TargetBindingInputsV1, TargetBindingReadErrorV1 as E, semantic_inputs::SemanticInputs,

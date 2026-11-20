@@ -1,3 +1,4 @@
+use super::compare;
 use crate::semantic::target_binding_plan::generated_body::*;
 use crate::semantic::target_binding_plan::{TargetBindingInputsV1, TargetBindingReadErrorV1 as E};
 use crate::semantic::target_resource::closed_wire::*;

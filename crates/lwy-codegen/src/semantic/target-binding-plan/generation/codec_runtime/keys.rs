@@ -4,7 +4,7 @@ use crate::semantic::{
     codec_plan::CodecRequest,
     target_binding_plan::{
         GeneratedBodyEntryV1, TargetBindingReadErrorV1 as E,
-        generated_body::original_codec_keys::{
+        generated_body::codec::original_codec_keys::{
             Frames, adapter, field, finish, representation, signature,
         },
     },

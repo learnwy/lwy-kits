@@ -4,7 +4,7 @@ use crate::semantic::target_resource::CodecRuntimeResourceV1;
 use crate::semantic::{
     target_binding_plan::{
         TargetBindingReadErrorV1 as E,
-        generated_body::{artifacts, compare},
+        generated_body::checks::{artifacts, compare},
         owner::Owned,
         *,
     },

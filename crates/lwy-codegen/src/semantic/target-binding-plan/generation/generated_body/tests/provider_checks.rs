@@ -1,4 +1,5 @@
 use super::*;
+use crate::semantic::target_binding_plan::generated_body::checks::compare;
 
 #[test]
 fn consistent_candidate_and_emitter_metadata_cannot_override_the_independent_public_abi() {
