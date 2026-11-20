@@ -59,7 +59,7 @@ fn requirement(
             ValidationIssue::Helper,
         ));
     }
-    super::super::super::helpers::requirement(required, &request.helper_contracts, k).map_err(|e| {
+    super::super::super::codec::helpers::requirement(required, &request.helper_contracts, k).map_err(|e| {
         if e == E::HelperMismatch {
             error(RenderRejectCode::MissingHelper, ValidationIssue::Helper)
         } else {
@@ -176,7 +176,7 @@ pub(in crate::semantic::target_resource) fn validate(
     }
     let bindings = range.map_or(&[][..], |r| r.bindings);
     super::super::super::ranges::bindings(request, bindings, k).map_err(graph_error)?;
-    super::super::super::helpers::range_requirements(request, bindings, k).map_err(graph_error)?;
+    super::super::super::codec::helpers::range_requirements(request, bindings, k).map_err(graph_error)?;
     for value in &options.bindings {
         binding(value, request, options, k)?;
     }
@@ -207,10 +207,10 @@ pub(in crate::semantic::target_resource) fn validate(
             ));
         }
     }
-    super::super::super::codecs::eligibility(request, bindings, k).map_err(codec_error)?;
+    super::super::super::codec::codecs::eligibility(request, bindings, k).map_err(codec_error)?;
     for index in 0..request.codecs.len() {
         k.unit().map_err(graph_error)?;
-        super::super::super::codecs::plan(request, bindings, index, k).map_err(codec_error)?;
+        super::super::super::codec::codecs::plan(request, bindings, index, k).map_err(codec_error)?;
     }
     Ok(())
 }

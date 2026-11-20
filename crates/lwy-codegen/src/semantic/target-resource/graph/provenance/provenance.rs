@@ -207,7 +207,7 @@ fn request_metadata(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     table(&request.origins, k)?;
-    super::super::super::helper_metadata::validate(&request.helper_contracts, k)?;
+    super::super::super::codec::helper_metadata::validate(&request.helper_contracts, k)?;
     let modules = if canonical {
         k.canonical_keys(&request.module_names, |mapping| &mapping.module)?
     } else {

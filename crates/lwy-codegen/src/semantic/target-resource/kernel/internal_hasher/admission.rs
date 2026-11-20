@@ -37,7 +37,7 @@ pub(in crate::semantic) fn issuer(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     revision(&binding.contract, k)?;
-    super::super::super::helpers::requirement(&binding.requirement, &request.helper_contracts, k)?;
+    super::super::super::codec::helpers::requirement(&binding.requirement, &request.helper_contracts, k)?;
     let contract = k
         .find(
             &request.helper_contracts,

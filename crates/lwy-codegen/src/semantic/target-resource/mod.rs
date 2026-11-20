@@ -4,7 +4,6 @@ mod model;
 mod codec;
 // `codec_shape` is reached only carrier-internally (`codec::codecs` -> `super::codec_shape`),
 // so it is declared in the `codec` facade but not re-exported at this parent scope.
-pub(in crate::semantic::target_resource) use codec::{codec_runtime, codecs, helper_metadata, helpers};
 pub(in crate::semantic) use codec::codec_runtime::validate_codec_receipt_binding;
 pub(in crate::semantic) use codec::codec_runtime::validate_codec_runtime_descriptor;
 pub(in crate::semantic) use codec::codec_runtime::validate_codec_source_associations;

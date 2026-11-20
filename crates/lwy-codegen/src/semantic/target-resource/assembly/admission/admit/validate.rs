@@ -94,13 +94,13 @@ pub(in crate::semantic::target_resource) fn inner(
             &resource.request.helper_contracts,
             k,
         )?;
-        super::super::super::super::helpers::validate_codec(resource, codec, bundle, k)?;
+        super::super::super::super::codec::helpers::validate_codec(resource, codec, bundle, k)?;
     } else {
-        super::super::super::super::helpers::validate(resource, k)?;
+        super::super::super::super::codec::helpers::validate(resource, k)?;
     }
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_codecs");
-    super::super::super::super::codecs::validate(resource, k)?;
+    super::super::super::super::codec::codecs::validate(resource, k)?;
     k.work.poll().map_err(|_| E::Limit)?;
     k.work.resource_stage("validate_range");
     owner.range = super::super::super::super::ranges::companion(resource, bundle, &symbols, k)?;

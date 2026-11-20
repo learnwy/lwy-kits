@@ -233,8 +233,8 @@ fn range_kernel<'a>(
     }
     super::super::super::graph::validate(&request.graph.nodes, &origins, k)?;
     super::super::super::ranges::bindings(request, context.approved_bindings, k)?;
-    super::super::super::helpers::range_requirements(request, context.approved_bindings, k)?;
-    super::super::super::codecs::eligibility(request, context.approved_bindings, k)?;
+    super::super::super::codec::helpers::range_requirements(request, context.approved_bindings, k)?;
+    super::super::super::codec::codecs::eligibility(request, context.approved_bindings, k)?;
     for binding in context.approved_bindings {
         if !k.equal(&binding.identity.declaration, context.range_declaration)? {
             return Err(E::RangeMismatch);
@@ -285,7 +285,7 @@ fn range_kernel<'a>(
         .map_err(|_| E::Limit)?;
     for index in 0..request.codecs.len() {
         k.unit()?;
-        codecs.push(super::super::super::codecs::plan(
+        codecs.push(super::super::super::codec::codecs::plan(
             request,
             context.approved_bindings,
             index,

@@ -146,7 +146,7 @@ pub(super) fn prepare_output(
             (artifact, resource, None)
         }
         Some((codec, expected)) => {
-            let encoded = super::codec_runtime::encode_codec_structure(
+            let encoded = super::codec::codec_runtime::encode_codec_structure(
                 request,
                 types,
                 projection,
@@ -157,7 +157,7 @@ pub(super) fn prepare_output(
                 k.work,
             )?;
             let (mut resource, payload) = encoded.owner.into_parts()?;
-            let copied = super::codec_runtime::CodecPayload::copy(&payload, k);
+            let copied = super::codec::codec_runtime::CodecPayload::copy(&payload, k);
             use super::wire::Wire;
             payload.discard(&mut resource.cleanup);
             (encoded.artifact, resource, Some(copied?))
@@ -221,7 +221,7 @@ fn copy_files(input: &[ArtifactFile], k: &mut Kernel<'_, '_>) -> Result<Vec<Arti
 pub(super) struct RetainedAssembly {
     pub(super) files: Vec<ArtifactFile>,
     pub(super) resource: ResolvedTargetTypeResourceV1,
-    pub(super) codec_runtime: Option<super::codec_runtime::CodecPayload>,
+    pub(super) codec_runtime: Option<super::codec::codec_runtime::CodecPayload>,
     pub(super) owned: Option<OwnedTargetTypesCandidateV1>,
 }
 

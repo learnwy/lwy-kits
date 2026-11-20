@@ -24,7 +24,7 @@ pub struct TargetTypeAssemblyOptionsV1<'a> {
 pub struct PreparedTargetTypesV1 {
     artifacts: TypeOutputStorage,
     resource: ResolvedTargetTypeResourceV1,
-    codec_runtime: Option<super::super::codec_runtime::CodecPayload>,
+    codec_runtime: Option<super::super::codec::codec_runtime::CodecPayload>,
     expected_codecs: Vec<CodecProjectionV1>,
     resource_artifact: ArtifactRefV1,
     identity: WorkIdentity,
