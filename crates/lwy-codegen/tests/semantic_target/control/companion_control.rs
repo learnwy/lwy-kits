@@ -1,6 +1,6 @@
+use crate::support::*;
 use lwy_codegen::semantic::{range_protocol::*, render_control::*, target_resource::*};
 use std::cell::Cell;
-use crate::support::*;
 struct Stop {
     calls: Cell<u64>,
     at: Cell<u64>,

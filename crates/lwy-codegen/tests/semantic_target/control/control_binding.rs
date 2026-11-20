@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{render_control::*, target_resource::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{render_control::*, target_resource::*, validate::*};
 struct Continue;
 struct Cancelled;
 impl RenderControlProbeV1 for Continue {

@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{render_control::*, symbol::*, target_resource::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{render_control::*, symbol::*, target_resource::*, validate::*};
 fn rename(
     types: &mut lwy_codegen::semantic::target_types::TargetTypesV1,
     projection: &mut TargetResourceProjectionV1,

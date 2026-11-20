@@ -1,6 +1,6 @@
+use crate::support::*;
 use lwy_codegen::semantic::{graph::*, legacy, symbol::*, validate::*};
 use lwy_codegen::{Constant, Decl, Field, SwiftOptions, Ty};
-use crate::support::*;
 fn binding(ty: u32, name: &str) -> TypeSymbol {
     TypeSymbol {
         key: SymbolKey {

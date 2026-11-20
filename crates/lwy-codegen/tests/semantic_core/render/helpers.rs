@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{graph::*, request::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{graph::*, request::*, validate::*};
 #[test]
 fn helper_closure_uses_exact_revision_and_symbol_identity() {
     let mut r = request(vec![node(1, TypeShape::Scalar(ScalarKind::Unit))], 1);

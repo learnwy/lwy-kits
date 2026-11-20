@@ -1,6 +1,6 @@
+use crate::support::*;
 use lwy_codegen::semantic::codec_plan::{FieldPresence, SchemaId, SchemaNode};
 use lwy_codegen::semantic::{graph::*, range_protocol::*, target_resource::*, validate::*};
-use crate::support::*;
 #[test]
 fn range_companion_and_opaque_validator_retain_the_original_request_map() {
     let (request, types, projection, range, integers) = range_fixture();

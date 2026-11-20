@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{codec_plan::*, graph::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{codec_plan::*, graph::*, validate::*};
 
 #[test]
 fn external_consumer_projects_productive_generic_recursion_without_a_compiler() {

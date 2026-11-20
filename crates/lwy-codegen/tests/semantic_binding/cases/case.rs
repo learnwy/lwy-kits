@@ -1,8 +1,8 @@
 use crate::fixture::*;
+use crate::plan_fixture::*;
 use lwy_codegen::semantic::{
     graph::*, render_control::*, target_binding_plan::*, target_resource::*,
 };
-use crate::plan_fixture::*;
 use std::cell::Cell;
 #[test]
 fn actual_case_identity_survives_resource_and_complete_binding_admission() {

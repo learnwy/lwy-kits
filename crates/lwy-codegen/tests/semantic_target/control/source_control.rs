@@ -1,6 +1,6 @@
+use crate::support::*;
 use lwy_codegen::semantic::{render_control::*, target_resource::*, validate::*};
 use std::cell::Cell;
-use crate::support::*;
 struct Probe {
     polls: Cell<u64>,
     stop_at: u64,

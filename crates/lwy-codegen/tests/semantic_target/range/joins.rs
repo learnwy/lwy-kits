@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{graph::*, target_resource::*};
 use crate::support::*;
+use lwy_codegen::semantic::{graph::*, target_resource::*};
 
 #[test]
 fn dangling_duplicate_swapped_maps_and_wrong_symbols_use_their_exact_channels() {

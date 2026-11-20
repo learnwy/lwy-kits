@@ -1,6 +1,6 @@
+use crate::support::*;
 use lwy_codegen::semantic::{graph::*, render_control::*, target_resource::*, validate::*};
 use std::cell::Cell;
-use crate::support::*;
 #[test]
 fn retained_assembly_requires_original_moved_owner_and_preserves_real_bytes() {
     let (request, types, projection) = fixture(None);

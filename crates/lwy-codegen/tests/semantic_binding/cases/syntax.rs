@@ -1,9 +1,9 @@
 use crate::fixture::*;
+use crate::syntax_fixture::SyntaxFixture;
 use lwy_codegen::semantic::{
     graph::*, render_control::*, target_binding_plan::*, target_resource::*,
 };
 use std::cell::Cell;
-use crate::syntax_fixture::SyntaxFixture;
 #[test]
 fn all_four_syntax_rules_and_empty_constructors_use_real_body_and_resource_joins() {
     for (rule, empty) in [

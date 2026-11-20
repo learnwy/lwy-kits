@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{graph::*, request::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{graph::*, request::*, validate::*};
 #[test]
 fn dangling_and_duplicate_ids_and_inconsistent_arities_are_typed_failures() {
     let mut r = tree();

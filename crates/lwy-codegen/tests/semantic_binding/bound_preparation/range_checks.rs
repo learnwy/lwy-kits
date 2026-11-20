@@ -1,6 +1,6 @@
 //! Range uses an authenticated attachment; an empty operation set isolates transport.
-use super::*;
 use super::checks::facts;
+use super::*;
 use lwy_codegen::semantic::range_protocol::*;
 #[test]
 fn structural_and_source_range_preparation_keep_the_original_attachment_and_spent_work() {

@@ -1,7 +1,7 @@
+use crate::support::*;
 use lwy_codegen::semantic::{graph::*, validate::*};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use crate::support::*;
 
 struct MeasuredAllocator;
 thread_local! {

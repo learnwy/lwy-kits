@@ -1,8 +1,8 @@
+use crate::support::*;
 use lwy_codegen::semantic::{
     range_protocol::*, render_control::*, target_resource::*, validate::*,
 };
 use std::cell::Cell;
-use crate::support::*;
 #[test]
 fn composed_output_survives_inputs_and_keeps_structural_resource_bytes() {
     let probe = CompositionProbe(Cell::new(RenderControlStateV1::Continue), Cell::new(0));

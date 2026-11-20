@@ -1,10 +1,10 @@
 use crate::fixture::*;
+use crate::plan_fixture::*;
+use crate::syntax_fixture::SyntaxFixture;
 use lwy_codegen::semantic::{
     graph::*, render_control::*, target_binding_plan::*, target_resource::*,
 };
-use crate::plan_fixture::*;
 use std::cell::Cell;
-use crate::syntax_fixture::SyntaxFixture;
 #[test]
 fn a_type_signature_and_false_static_flag_never_create_a_callable_disposition() {
     let f = PlanFixture::new(false);

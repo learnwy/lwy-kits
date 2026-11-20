@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::target_resource::*;
 use crate::support::*;
+use lwy_codegen::semantic::target_resource::*;
 
 #[test]
 fn signed_editor_revision_preserves_the_full_owner_decided_domain() {

@@ -1,7 +1,7 @@
 use crate::c_support::*;
+use crate::support::*;
 use lwy_codegen::semantic::{graph::*, render::c::*, request::*, symbol::*, validate::*};
 use sha2::{Digest as _, Sha256};
-use crate::support::*;
 #[test]
 fn public_c_renderer_returns_identified_sources_real_operations_and_host_metadata() {
     let (r, o) = native();

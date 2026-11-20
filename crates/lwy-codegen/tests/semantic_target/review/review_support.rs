@@ -1,7 +1,7 @@
+use crate::support::*;
 use lwy_codegen::semantic::{
     graph::*, render_control::*, request::*, target_resource::*, target_types::*,
 };
-use crate::support::*;
 struct Continue;
 impl RenderControlProbeV1 for Continue {
     fn poll(&self) -> RenderControlStateV1 {

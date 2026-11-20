@@ -1,8 +1,8 @@
 use crate::c_support::*;
+use crate::support::*;
 use lwy_codegen::semantic::{
     graph::*, render::c::*, request::OperationRef, symbol::*, validate::*,
 };
-use crate::support::*;
 #[test]
 fn contextual_affine_and_async_callable_consumers_have_distinct_public_port_joins() {
     for category in 0..4 {

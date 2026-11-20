@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{codec_plan::*, graph::*, legacy, request::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{codec_plan::*, graph::*, legacy, request::*, validate::*};
 #[test]
 fn private_newtype_needs_distinct_module_owned_authored_conversions() {
     let mut r = request(

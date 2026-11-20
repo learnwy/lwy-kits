@@ -1,5 +1,5 @@
-use super::*;
 use super::checks::facts;
+use super::*;
 use lwy_codegen::semantic::target_types::*;
 
 struct StopAt {

@@ -1,6 +1,6 @@
 //! Structural wire witnesses only; target bytes are synthetic span fixtures.
-use lwy_codegen::semantic::{graph::*, request::*, target_resource::*};
 use crate::support::*;
+use lwy_codegen::semantic::{graph::*, request::*, target_resource::*};
 
 #[test]
 fn fresh_reader_retains_every_scalar_distinction_without_original_graph_owners() {

@@ -54,8 +54,8 @@ pub fn fragment(rendered: &RenderedTypes, json: bool) -> Result<String, Box<dyn 
             value_type(&api, id)?
         ));
     }
-    let mut source =
-        include_str!("../../tests/semantic_core/c_support/range-cases.c").replace("@RANGE_ROWS@", &rows);
+    let mut source = include_str!("../../tests/semantic_core/c_support/range-cases.c")
+        .replace("@RANGE_ROWS@", &rows);
     source = source
         .replace(
             "@RANGE_ENV_TYPE@",
@@ -103,8 +103,8 @@ pub fn emit(output: &Path) -> Result<(), Box<dyn Error>> {
         .find(|f| f.kind == ArtifactKind::TargetSource)
         .ok_or("missing Range C source")?
         .path;
-    let cmake =
-        include_str!("../../tests/semantic_core/c_support/range-CMakeLists.txt").replace("@SOURCE@", source);
+    let cmake = include_str!("../../tests/semantic_core/c_support/range-CMakeLists.txt")
+        .replace("@SOURCE@", source);
     fs::write(directory.join("CMakeLists.txt"), cmake)?;
     Ok(())
 }

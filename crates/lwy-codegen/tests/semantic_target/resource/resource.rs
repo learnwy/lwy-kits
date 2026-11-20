@@ -1,6 +1,6 @@
+use crate::support::*;
 use lwy_codegen::semantic::{graph::*, target_resource::*, target_types::*};
 use lwy_codegen::semantic::{request::*, symbol::*};
-use crate::support::*;
 
 #[test]
 fn fresh_reader_owns_request_maps_after_original_owners_are_dropped() {

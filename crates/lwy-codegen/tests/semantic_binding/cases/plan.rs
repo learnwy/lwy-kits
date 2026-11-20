@@ -1,8 +1,8 @@
 use crate::fixture::*;
+use crate::plan_fixture::*;
 use lwy_codegen::semantic::{
     render_control::*, target_binding_plan::*, target_resource::*, validate::*,
 };
-use crate::plan_fixture::*;
 use std::cell::Cell;
 #[test]
 fn complete_plan_round_trips_after_all_producer_and_resource_owners_end() {

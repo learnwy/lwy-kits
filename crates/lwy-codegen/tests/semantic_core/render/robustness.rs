@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{codec_plan::*, graph::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{codec_plan::*, graph::*, validate::*};
 
 #[test]
 fn reordered_graph_definitions_preserve_descriptor_identity_and_recursive_edges() {

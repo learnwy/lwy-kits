@@ -1,6 +1,6 @@
 use crate::c_support::*;
-use lwy_codegen::semantic::{graph::*, render::c::*, symbol::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{graph::*, render::c::*, symbol::*, validate::*};
 #[test]
 fn window_ranges_have_real_pack_view_clone_and_release_bindings_without_codec_import() {
     let r = ranges();

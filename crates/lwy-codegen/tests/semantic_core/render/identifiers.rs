@@ -1,5 +1,5 @@
-use lwy_codegen::semantic::{graph::*, request::*, symbol::*, validate::*};
 use crate::support::*;
+use lwy_codegen::semantic::{graph::*, request::*, symbol::*, validate::*};
 
 fn record_request(declaration: &str, member: &str) -> TypeEmissionRequest {
     request(
