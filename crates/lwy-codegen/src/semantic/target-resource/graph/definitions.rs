@@ -12,7 +12,7 @@ pub(in crate::semantic::target_resource) struct DefinitionInputs<'a> {
 pub(in crate::semantic::target_resource) fn validate(
     resource: &TargetTypeResourceV1,
     graph: &mut BTreeMap<TypeId, usize>,
-    references: &mut super::super::key_index::KeyIndex<DefinitionIdV1>,
+    references: &mut super::super::model::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     validate_core(
@@ -31,10 +31,10 @@ pub(in crate::semantic::target_resource) fn validate(
 pub(in crate::semantic::target_resource) fn validate_core(
     resource: &DefinitionInputs<'_>,
     graph: &mut BTreeMap<TypeId, usize>,
-    references: &mut super::super::key_index::KeyIndex<DefinitionIdV1>,
+    references: &mut super::super::model::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
-    *references = super::super::key_index::KeyIndex::new(resource.definitions.len())?;
+    *references = super::super::model::key_index::KeyIndex::new(resource.definitions.len())?;
     if resource.request.graph.nodes.len() as u64 > resource.request.limits.type_nodes {
         return Err(E::Limit);
     }
@@ -174,7 +174,7 @@ pub(in crate::semantic::target_resource) fn validate_core(
                     super::super::kernel::internal_hasher::reject_symbols(shape, declaration, k)?;
                 }
             }
-            super::super::shape_map::bind(reference, shape, references, resource.declarations, k)?;
+            super::super::model::shape_map::bind(reference, shape, references, resource.declarations, k)?;
         }
     }
     let mut origins = BTreeSet::new();
@@ -214,7 +214,7 @@ pub(in crate::semantic::target_resource) fn validate_core(
 }
 fn reachable(
     resource: &TargetTypeResourceV1,
-    references: &super::super::key_index::KeyIndex<DefinitionIdV1>,
+    references: &super::super::model::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let bytes = k.bytes;
@@ -300,8 +300,8 @@ pub(in crate::semantic::target_resource) fn identities(
                     let original = other_index < original_prefix && index < original_prefix;
                     if (original && k.equal(identity, other_identity)?)
                         || (!original
-                            && super::super::equivalence::identity(identity, other_identity, nodes, k)?
-                            && !super::super::equivalence::equal(node.id, other.id, nodes, k)?)
+                            && super::super::model::equivalence::identity(identity, other_identity, nodes, k)?
+                            && !super::super::model::equivalence::equal(node.id, other.id, nodes, k)?)
                     {
                         return Err(E::GraphInvalid);
                     }

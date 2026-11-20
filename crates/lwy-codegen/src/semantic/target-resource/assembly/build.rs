@@ -190,7 +190,7 @@ pub(in crate::semantic::target_resource) fn build_admitted(
         .map_err(|_| E::Limit)?;
     let definitions = &mut draft.definitions;
     let type_map = &mut draft.type_map;
-    let mut map = super::super::key_index::KeyIndex::new(capacity)?;
+    let mut map = super::super::model::key_index::KeyIndex::new(capacity)?;
     for id in ids {
         k.unit()?;
         let definition = DefinitionIdV1(u32::try_from(definitions.len()).map_err(|_| E::Limit)?);
@@ -230,8 +230,8 @@ pub(in crate::semantic::target_resource) fn build_admitted(
         let support = &inputs.support_types[index];
         let key = k.key(&support.reference)?;
         let id = *map.get(&key, k.work)?.ok_or(E::MissingReference)?;
-        let shape = super::super::shape_map::shape(&support.shape, &map, k)?;
-        super::super::shape_map::bind(&support.reference, &shape, &map, &inputs.declarations, k)?;
+        let shape = super::super::model::shape_map::shape(&support.shape, &map, k)?;
+        super::super::model::shape_map::bind(&support.reference, &shape, &map, &inputs.declarations, k)?;
         let derives = k.copy(&support.derives)?;
         let reference = k.copy(&support.reference)?;
         definitions.push(DefinitionV1 {
@@ -263,7 +263,7 @@ pub(in crate::semantic::target_resource) fn validate_api_closure(
     inputs: &TargetResourceInputsV1,
     definitions: &[DefinitionV1],
     request_count: usize,
-    map: &super::super::key_index::KeyIndex<DefinitionIdV1>,
+    map: &super::super::model::key_index::KeyIndex<DefinitionIdV1>,
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let mut used = BTreeSet::new();

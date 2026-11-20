@@ -70,7 +70,7 @@ pub(in crate::semantic::target_resource) fn prepare(
             request: None,
             closure: None,
             layouts: Vec::new(),
-            references: super::super::super::key_index::KeyIndex::empty(),
+            references: super::super::super::model::key_index::KeyIndex::empty(),
             identity,
             cleanup: Cleanup::new(capacity)?,
         };

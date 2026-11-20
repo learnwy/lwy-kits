@@ -1,7 +1,6 @@
 //! Closed request-bound resource, strict admission and owned resolution.
 pub use kernel::internal_hasher_reader::*;
 mod model;
-pub(in crate::semantic::target_resource) use model::{equivalence, key_index, ordered_keys, shape_map};
 mod codec;
 // `codec_shape` is reached only carrier-internally (`codec::codecs` -> `super::codec_shape`),
 // so it is declared in the `codec` facade but not re-exported at this parent scope.

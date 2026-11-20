@@ -110,7 +110,7 @@ pub(super) fn admit_projection(
         k,
     )?;
     super::super::kernel::internal_hasher::bodies(&projection.definitions, &admitted, k)?;
-    let mut map = super::super::key_index::KeyIndex::new(projection.definitions.len())?;
+    let mut map = super::super::model::key_index::KeyIndex::new(projection.definitions.len())?;
     let mut supports = 0usize;
     for definition in &projection.definitions {
         k.unit()?;
@@ -146,7 +146,7 @@ pub(super) fn admit_projection(
         else {
             return Err(E::ProjectionMismatch);
         };
-        let expected = super::super::shape_map::shape(&support.shape, &map, k)?;
+        let expected = super::super::model::shape_map::shape(&support.shape, &map, k)?;
         if support.origin != *origin
             || !k.equal(&support.derives, derives)?
             || !k.equal(&expected, shape)?

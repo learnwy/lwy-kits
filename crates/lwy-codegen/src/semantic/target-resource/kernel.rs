@@ -123,14 +123,14 @@ impl Kernel<'_, '_> {
         &mut self,
         values: &'a [T],
         mut key: impl FnMut(&T) -> &K,
-    ) -> Result<super::ordered_keys::OrderedKeys<'a, T>, E> {
+    ) -> Result<super::model::ordered_keys::OrderedKeys<'a, T>, E> {
         self.ordered_keys_by(values, |value, k| k.key(key(value)))
     }
     pub(in crate::semantic) fn ordered_keys_by<'a, T, X: From<E>>(
         &mut self,
         values: &'a [T],
         mut key: impl FnMut(&T, &mut Self) -> Result<Vec<u8>, X>,
-    ) -> Result<super::ordered_keys::OrderedKeys<'a, T>, X> {
+    ) -> Result<super::model::ordered_keys::OrderedKeys<'a, T>, X> {
         self.work
             .admit_items(values.len() as u64)
             .map_err(|_| E::Limit)?;
@@ -161,7 +161,7 @@ impl Kernel<'_, '_> {
                 at -= 1;
             }
         }
-        Ok(super::ordered_keys::OrderedKeys::new(values, keys, indexes))
+        Ok(super::model::ordered_keys::OrderedKeys::new(values, keys, indexes))
     }
     pub(in crate::semantic) fn canonical<T, K: Wire>(
         &mut self,
@@ -174,7 +174,7 @@ impl Kernel<'_, '_> {
         &mut self,
         values: &'a [T],
         key: impl FnMut(&T) -> &K,
-    ) -> Result<super::ordered_keys::OrderedKeys<'a, T>, E> {
+    ) -> Result<super::model::ordered_keys::OrderedKeys<'a, T>, E> {
         let keys = self.ordered_keys(values, key)?;
         for (expected, actual) in keys.order().iter().copied().enumerate() {
             self.unit()?;

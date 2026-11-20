@@ -1,7 +1,7 @@
 //! Integrity, confined paths, provenance and actual UTF-8 declaration spans.
+use super::super::super::model::ordered_keys::OrderedKeys;
 use super::super::super::{kernel::Kernel, *};
 use super::provenance_table::OriginIndex;
-use super::super::super::ordered_keys::OrderedKeys;
 use crate::semantic::{render_control::render_digest_v1, symbol::*};
 use TargetResourceReadErrorV1 as E;
 pub(in crate::semantic::target_resource) type SymbolIndex<'a> = OrderedKeys<'a, SymbolBindingV1>;

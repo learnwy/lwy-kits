@@ -163,7 +163,7 @@ pub(super) fn decode(
             data: Some(base),
             range: None,
             graph: BTreeMap::new(),
-            references: super::super::super::key_index::KeyIndex::empty(),
+            references: super::super::super::model::key_index::KeyIndex::empty(),
             binding_key: Vec::new(),
             limits,
             cleanup,

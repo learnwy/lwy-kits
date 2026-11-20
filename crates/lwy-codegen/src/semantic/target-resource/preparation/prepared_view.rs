@@ -20,7 +20,7 @@ pub struct PreparedTargetTypeViewV1 {
     request: Option<TypeEmissionRequest>,
     closure: Option<TargetDefinitionClosureV1>,
     layouts: Vec<FrameLayoutV1>,
-    references: super::super::key_index::KeyIndex<DefinitionIdV1>,
+    references: super::super::model::key_index::KeyIndex<DefinitionIdV1>,
     identity: WorkIdentity,
     cleanup: Cleanup,
 }
