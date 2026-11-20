@@ -122,7 +122,7 @@ pub(in crate::semantic) fn admit(
             }
         }
         let approval = approved.ok_or(E::HelperMismatch)?;
-        let declaration = super::super::super::declarations::find(declarations, selection.declaration, k)?;
+        let declaration = super::super::super::graph::declarations::find(declarations, selection.declaration, k)?;
         if !k.equal(declaration, approval.declaration)?
             || declaration.origin != selection.origin
             || !k.equal(

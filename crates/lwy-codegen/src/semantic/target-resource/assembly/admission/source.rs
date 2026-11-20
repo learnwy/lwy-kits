@@ -232,7 +232,7 @@ fn range_kernel<'a>(
         }
     }
     super::super::super::graph::validate(&request.graph.nodes, &origins, k)?;
-    super::super::super::ranges::bindings(request, context.approved_bindings, k)?;
+    super::super::super::graph::ranges::bindings(request, context.approved_bindings, k)?;
     super::super::super::codec::helpers::range_requirements(request, context.approved_bindings, k)?;
     super::super::super::codec::codecs::eligibility(request, context.approved_bindings, k)?;
     for binding in context.approved_bindings {

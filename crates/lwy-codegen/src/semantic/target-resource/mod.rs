@@ -17,9 +17,6 @@ mod wire;
 pub(in crate::semantic) use wire::closed_wire;
 pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
 mod graph;
-pub(in crate::semantic::target_resource) use graph::{
-    checked_graph, declaration_expressions, declarations, definitions, joins, ranges,
-};
 pub(in crate::semantic::target_resource) use graph::provenance::{
     artifact_source, artifacts, provenance,
 };

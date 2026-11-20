@@ -81,9 +81,9 @@ fn ordinary_identity_pass_charges_even_non_nominal_graph_inspections() {
     let result = owner.with_wire(
         &request,
         |k| {
-            super::super::super::super::definitions::identities(
+            super::super::super::super::graph::definitions::identities(
                 &request.graph.nodes,
-                super::super::super::super::definitions::IdentityDomain::OriginalGraph,
+                super::super::super::super::graph::definitions::IdentityDomain::OriginalGraph,
                 k,
             )
         },

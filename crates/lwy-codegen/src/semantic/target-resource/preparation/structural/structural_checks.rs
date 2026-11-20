@@ -151,9 +151,9 @@ pub(in crate::semantic::target_resource) fn validate(
         origins.insert(origin.id);
     }
     super::super::super::graph::validate(&request.graph.nodes, &origins, k).map_err(graph_error)?;
-    super::super::super::definitions::identities(
+    super::super::super::graph::definitions::identities(
         &request.graph.nodes,
-        super::super::super::definitions::IdentityDomain::OriginalGraph,
+        super::super::super::graph::definitions::IdentityDomain::OriginalGraph,
         k,
     )
     .map_err(graph_error)?;
@@ -167,7 +167,7 @@ pub(in crate::semantic::target_resource) fn validate(
         k.unit().map_err(graph_error)?;
         for symbol in &contract.symbols {
             k.unit().map_err(graph_error)?;
-            super::super::super::declaration_expressions::structural_signature(&symbol.signature, k)
+            super::super::super::graph::declaration_expressions::structural_signature(&symbol.signature, k)
                 .map_err(graph_error)?;
         }
         for needed in &contract.transitive {
@@ -175,7 +175,7 @@ pub(in crate::semantic::target_resource) fn validate(
         }
     }
     let bindings = range.map_or(&[][..], |r| r.bindings);
-    super::super::super::ranges::bindings(request, bindings, k).map_err(graph_error)?;
+    super::super::super::graph::ranges::bindings(request, bindings, k).map_err(graph_error)?;
     super::super::super::codec::helpers::range_requirements(request, bindings, k).map_err(graph_error)?;
     for value in &options.bindings {
         binding(value, request, options, k)?;

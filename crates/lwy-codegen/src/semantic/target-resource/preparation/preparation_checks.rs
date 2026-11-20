@@ -13,11 +13,11 @@ pub(in crate::semantic::target_resource) fn validate(
     k: &mut Kernel<'_, '_>,
 ) -> Result<(), E> {
     let declarations = &closure.declarations;
-    let canonical = super::super::declarations::validate_bodies(declarations, k)?;
-    super::super::declarations::native_exports(request, declarations, k)?;
-    super::super::declarations::validate_values_canonical(request, canonical.view(), k)?;
-    super::super::declarations::validate_values_canonical(options.resource_inputs, canonical.view(), k)?;
-    super::super::declarations::validate_values_canonical(
+    let canonical = super::super::graph::declarations::validate_bodies(declarations, k)?;
+    super::super::graph::declarations::native_exports(request, declarations, k)?;
+    super::super::graph::declarations::validate_values_canonical(request, canonical.view(), k)?;
+    super::super::graph::declarations::validate_values_canonical(options.resource_inputs, canonical.view(), k)?;
+    super::super::graph::declarations::validate_values_canonical(
         &options.structural.layouts,
         canonical.view(),
         k,
@@ -31,7 +31,7 @@ pub(in crate::semantic::target_resource) fn validate(
     for contract in &request.helper_contracts {
         for symbol in &contract.symbols {
             k.unit()?;
-            super::super::declarations::helper_signature_canonical(
+            super::super::graph::declarations::helper_signature_canonical(
                 &symbol.signature,
                 canonical.view(),
                 k,
@@ -171,7 +171,7 @@ pub(in crate::semantic::target_resource) fn layouts(
         k.unit()?;
         origin(request, layout.origin, k)?;
         if let Some(declarations) = declarations {
-            super::super::declarations::find(declarations, &layout.symbol, k)?;
+            super::super::graph::declarations::find(declarations, &layout.symbol, k)?;
         }
         k.order(&layout.slots, |slot| &slot.name)?;
         for slot in &layout.slots {
@@ -185,7 +185,7 @@ pub(in crate::semantic::target_resource) fn layouts(
                     k.find(&request.graph.nodes, &id, |node| &node.id)?
                         .ok_or(E::MissingReference)?;
                     if matches!(slot.kind, FrameSlotKindV1::OwnedGuard(_))
-                        && !super::super::joins::affine_request(request, id, k)?
+                        && !super::super::graph::joins::affine_request(request, id, k)?
                     {
                         return Err(E::GraphInvalid);
                     }

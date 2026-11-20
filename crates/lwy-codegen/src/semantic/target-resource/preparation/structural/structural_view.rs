@@ -1,5 +1,5 @@
 //! Ordinary structural preparation borrows the original owner instead of a bound identity.
-use super::super::super::{checked_graph::CheckedTargetGraphV1, closed_wire::Kernel, *};
+use super::super::super::{graph::checked_graph::CheckedTargetGraphV1, closed_wire::Kernel, *};
 use crate::semantic::{render_control::*, request::*, target_types::*, validate::*};
 
 /// Call-local checked graph lease; no request/support copy or source capability is made.

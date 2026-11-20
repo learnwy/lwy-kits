@@ -105,8 +105,8 @@ pub(in crate::semantic::target_resource) fn prepare(
         super::super::preparation_observer::adopted();
         let closure = result.closure.as_ref().ok_or(E::Encoding)?;
         stage = "preparation.definitions";
-        super::super::super::definitions::validate_core(
-            &super::super::super::definitions::DefinitionInputs {
+        super::super::super::graph::definitions::validate_core(
+            &super::super::super::graph::definitions::DefinitionInputs {
                 request,
                 declarations: &closure.declarations,
                 definitions: &closure.definitions,

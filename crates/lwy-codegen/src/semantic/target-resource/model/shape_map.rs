@@ -204,8 +204,8 @@ pub(in crate::semantic::target_resource) fn bind(
         | LibraryOpaque { identity, .. } => identity,
         _ => return Ok(()),
     };
-    super::super::declarations::find(declarations, declaration, k)?;
-    super::super::declarations::find(declarations, &identity.declaration, k)?;
+    super::super::graph::declarations::find(declarations, declaration, k)?;
+    super::super::graph::declarations::find(declarations, &identity.declaration, k)?;
     if !k.equal(declaration, &identity.declaration)?
         || arguments.len() != identity.type_arguments.len()
     {

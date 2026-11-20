@@ -42,7 +42,7 @@ impl PreparedTargetTypeViewV1 {
         &'s self,
         owner: &mut SourceTargetWorkV1<'_, '_>,
         run: impl FnOnce(
-            super::super::checked_graph::CheckedTargetGraphV1<'s>,
+            super::super::graph::checked_graph::CheckedTargetGraphV1<'s>,
             &mut Kernel<'_, '_>,
         ) -> Result<T, X>,
         rejected: impl FnOnce(X) -> RenderRejected,
@@ -51,7 +51,7 @@ impl PreparedTargetTypeViewV1 {
             owner,
             |request, _, layouts, k| {
                 run(
-                    super::super::checked_graph::CheckedTargetGraphV1::new(request, layouts),
+                    super::super::graph::checked_graph::CheckedTargetGraphV1::new(request, layouts),
                     k,
                 )
             },
@@ -125,7 +125,7 @@ impl PreparedTargetTypeViewV1 {
         owner.with_wire(
             request,
             |k| {
-                super::super::declarations::find(
+                super::super::graph::declarations::find(
                     &self.closure.as_ref().ok_or(E::Encoding)?.declarations,
                     symbol,
                     k,
