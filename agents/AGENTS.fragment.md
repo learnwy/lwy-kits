@@ -14,6 +14,19 @@ Rust source files are snake_case with plain `mod` declarations and the 2018 `foo
 layout; `libs/standards/rust/file-names-check.sh` and the Clippy `mod_module_files` lint
 enforce both.
 
+A folder holds at most 8 maintained source files directly (the `folder-layout` gate in
+`libs/standards/folder-layout/`, mirrored by the native codecheck checker). Files in subfolders
+do not count toward a folder, and a `foo.rs` carrier counts toward its own parent. When a folder
+would exceed the cap, move whole `foo.rs` + `foo/` units into a subgroup rather than splitting a
+carrier; generated files and trees attributed `lwy-folder-layout-ignore` are exempt.
+
+Name the real filesystem module path at every call site; do not add a module-level
+`pub use group::{module}` whose only job is to keep a pre-move short path reachable. Internal
+code uses absolute `crate::<group>::<module>` paths — a private file-top `use` of that real
+path is normal, a `pub use` shim is not. A library's `lib.rs` may still re-export concrete
+public types and dependency types that appear in its own signatures (its public facade); a
+`prelude` glob is reserved for a large, stable, pervasively-used surface, never speculative.
+
 Generated files are excluded from formatters and linters; their generator and its
 committed-equals-fresh test own those bytes.
 
