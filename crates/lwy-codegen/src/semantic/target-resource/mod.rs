@@ -19,14 +19,13 @@ pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
 mod graph;
 pub(in crate::semantic) use codec::codecs::plan as plan_codec_projection_with_kernel_v1;
 mod assembly;
-pub(in crate::semantic::target_resource) use assembly::{assembly_candidate, build, output_storage};
 pub(in crate::semantic::target_resource) use assembly::admission::{
     admit, binding, companion, request_identity, resolver, source, work,
 };
-pub use assembly_candidate::OwnedTargetTypesCandidateV1;
-pub(in crate::semantic) use assembly_candidate::{BindingPlanOrigin, ComposedBindingArtifact};
-pub(in crate::semantic) use output_storage::SharedTypeOutput;
-use output_storage::TypeOutputStorage;
+pub use assembly::assembly_candidate::OwnedTargetTypesCandidateV1;
+pub(in crate::semantic) use assembly::assembly_candidate::{BindingPlanOrigin, ComposedBindingArtifact};
+pub(in crate::semantic) use assembly::output_storage::SharedTypeOutput;
+use assembly::output_storage::TypeOutputStorage;
 pub use admit::{read_target_type_resource_v1, target_type_resource_v1};
 pub use assembly::*;
 pub use binding::*;

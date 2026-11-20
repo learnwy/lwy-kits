@@ -94,7 +94,7 @@ pub(in crate::semantic::target_resource) fn prepare(
             }
         }
         stage = "preparation.definition-closure";
-        result.closure = Some(super::super::super::build::build_admitted(
+        result.closure = Some(super::super::super::assembly::build::build_admitted(
             request,
             None,
             options.resource_inputs,

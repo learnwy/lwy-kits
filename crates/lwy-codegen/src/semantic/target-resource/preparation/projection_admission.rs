@@ -55,7 +55,7 @@ impl AdmittedTargetProjectionV1<'_> {
     ) -> Result<PreparedTargetTypesV1, SourceTypeRenderErrorV1> {
         prepare_types(
             owner.request(),
-            super::super::assembly_candidate::AssemblyCandidate::Borrowed(types),
+            super::super::assembly::assembly_candidate::AssemblyCandidate::Borrowed(types),
             projection,
             options,
             validation,
@@ -76,7 +76,7 @@ impl AdmittedTargetProjectionV1<'_> {
         let mut candidate = Some(candidate);
         prepare_types(
             owner.request(),
-            super::super::assembly_candidate::AssemblyCandidate::Owned(&mut candidate),
+            super::super::assembly::assembly_candidate::AssemblyCandidate::Owned(&mut candidate),
             projection,
             options,
             validation,

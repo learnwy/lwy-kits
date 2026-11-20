@@ -237,7 +237,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
             self.request,
             |k| {
                 let closure = self.view.closure.as_ref().ok_or(E::Encoding)?;
-                super::super::build::validate_api_closure(
+                super::super::assembly::build::validate_api_closure(
                     api,
                     self.options.resource_inputs,
                     &closure.definitions,
@@ -261,7 +261,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
         self.check_work(owner)?;
         super::prepared_assembly::prepare_types(
             self.request,
-            super::super::assembly_candidate::AssemblyCandidate::Borrowed(types),
+            super::super::assembly::assembly_candidate::AssemblyCandidate::Borrowed(types),
             projection,
             &self.options,
             self.validation,

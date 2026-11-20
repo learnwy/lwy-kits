@@ -1,5 +1,7 @@
 //! Fresh or retained structural admission of distinct emitted outputs.
-use super::super::super::{assembly::RetainedAssembly, assembly_candidate::AssemblyCandidate};
+use super::super::super::{
+    assembly::RetainedAssembly, assembly::assembly_candidate::AssemblyCandidate,
+};
 use super::*;
 
 pub(in crate::semantic::target_resource) enum AssemblyChecks<'a> {
