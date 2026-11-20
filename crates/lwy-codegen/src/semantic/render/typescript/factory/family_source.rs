@@ -11,8 +11,9 @@ pub(in crate::semantic::render::typescript) use assembly::{
     tuple_names,
 };
 pub(in crate::semantic::render::typescript) use model::*;
+pub(in crate::semantic::render::typescript) use shapes::binding_type;
 pub(in crate::semantic::render::typescript) use shapes::{
-    binding_type, case as builtin_case, check_operation, debug_grants, debug_list, helper,
+    case as builtin_case, check_operation, debug_grants, debug_list, helper,
     member as builtin_member, supports_validation,
 };
 pub(in crate::semantic::render::typescript) use support::binding_type as support_binding_type;
