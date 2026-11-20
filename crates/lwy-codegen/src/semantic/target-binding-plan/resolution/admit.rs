@@ -1,7 +1,7 @@
 //! Bounded canonical encoding and final independent admission of the sibling product.
 use super::super::diagnostics::Context;
 use super::super::owner::{Owned, RetainedBindingPlan};
-use super::artifact::{MEDIA, insert_origin};
+use super::support::artifact::{MEDIA, insert_origin};
 use super::super::*;
 use crate::semantic::{
     graph::*,
@@ -214,7 +214,7 @@ pub fn encode_target_binding_plan_with_work_v1(
         request,
         |k| {
             let mut copy = Owned::copy(plan, k)?;
-            super::canonical::canonicalize(copy.get_mut(), k)?;
+            super::support::canonical::canonicalize(copy.get_mut(), k)?;
             Ok(k.key(copy.get())?)
         },
         super::super::error::rejected,
@@ -248,7 +248,7 @@ pub fn validate_target_binding_plan_with_work_v1(
         |k| {
             request_matches(request, inputs, k)?;
             let mut copy = Owned::copy(plan, k)?;
-            super::canonical::canonicalize(copy.get_mut(), k)?;
+            super::support::canonical::canonicalize(copy.get_mut(), k)?;
             let bytes = k.key(copy.get())?;
             let resolved = admitted(&bytes, path, &request.limits, inputs, None, k, &context)?;
             Ok(SourceTargetBindingPlanV1 { resolved })
@@ -270,7 +270,7 @@ pub fn target_binding_plan_with_work_v1(
         |k| {
             request_matches(request, inputs, k)?;
             let mut copy = Owned::copy(plan, k)?;
-            super::canonical::canonicalize(copy.get_mut(), k)?;
+            super::support::canonical::canonicalize(copy.get_mut(), k)?;
             let bytes = k.key(copy.get())?;
             let resolved = admitted(&bytes, path, &request.limits, inputs, None, k, &context)?;
             let mut origins = Vec::new();

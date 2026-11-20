@@ -97,7 +97,10 @@ fn prepare<'a>(
                 diagnostic.stage(k, "binding_copy");
                 let mut plan = Owned::copy(candidate, k)?;
                 diagnostic.stage(k, "binding_canonicalize");
-                super::super::super::canonical::canonicalize(plan.get_mut(), k)?;
+                crate::semantic::target_binding_plan::resolution::support::canonical::canonicalize(
+                    plan.get_mut(),
+                    k,
+                )?;
                 let semantic = SemanticInputs {
                     facts: *facts,
                     view: Metadata {

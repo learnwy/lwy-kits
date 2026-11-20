@@ -1,11 +1,11 @@
 //! Private owned decoding reserves iterative disposal before any validation failure.
 use super::{
     TargetBindingInputsV1, TargetBindingPlanV1, TargetBindingPreInputsV1, TargetBindingReadErrorV1,
-    artifact::{MEDIA, insert_origin},
     diagnostics::Context,
     semantic_inputs::SemanticInputs,
     validate::{PreparedCatalogue, validate_with_catalogue},
 };
+use crate::semantic::target_binding_plan::resolution::support::artifact::{MEDIA, insert_origin};
 use crate::semantic::{
     symbol::{ArtifactFile, ArtifactKind},
     target_resource::{
