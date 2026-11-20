@@ -1,5 +1,8 @@
 //! Single real reader/encoder pipeline, with integrity before strict parsing.
-use super::super::super::{kernel::Kernel, wire_parse, wire_read::Reader, wire_write, *};
+use super::super::super::{
+    kernel::Kernel, wire::codec::wire_parse, wire::codec::wire_read::Reader,
+    wire::codec::wire_write, *,
+};
 use crate::semantic::{render_control::*, request::*, symbol::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeMap;

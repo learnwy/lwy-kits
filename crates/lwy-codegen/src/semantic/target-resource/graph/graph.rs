@@ -328,7 +328,7 @@ pub(in crate::semantic::target_resource) fn validate(
             if derive.protocol == "Serializable" {
                 continue;
             }
-            let mut pending = super::super::wire_stack::Stack::new();
+            let mut pending = super::super::wire::codec::wire_stack::Stack::new();
             pending.push(node.id);
             let mut seen = BTreeSet::new();
             while let Some(id) = pending.pop() {

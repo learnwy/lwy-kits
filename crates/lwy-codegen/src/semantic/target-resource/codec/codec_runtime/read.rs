@@ -5,7 +5,7 @@ use crate::semantic::{
     request::{RenderLimits, TypeEmissionRequest},
     target_resource::{
         TargetResourceReadErrorV1 as E, artifact_source::ArtifactSource, kernel::Kernel,
-        wire::Wire, wire_parse, wire_read::Reader,
+        wire::Wire, wire::codec::wire_parse, wire::codec::wire_read::Reader,
     },
     target_types::TargetPackagePlanV1,
 };

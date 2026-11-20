@@ -1,6 +1,6 @@
 //! Identity values and provenance DAG checks without ambient source lookup.
 use super::provenance_table::{OriginIndex, indexed_table, table};
-use super::super::super::{kernel::Kernel, wire_write, *};
+use super::super::super::{kernel::Kernel, wire::codec::wire_write, *};
 use crate::semantic::{graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeSet;

@@ -1,6 +1,9 @@
 //! Public in-memory Range companion production and independent structural reading.
+use super::super::super::{
+    kernel::Kernel, wire::codec::wire_parse, wire::codec::wire_read::Reader,
+    wire::codec::wire_write, *,
+};
 use super::admit::Continue;
-use super::super::super::{kernel::Kernel, wire_parse, wire_read::Reader, wire_write, *};
 use crate::semantic::{range_protocol::*, render_control::*, request::RenderLimits, symbol::*};
 use TargetResourceReadErrorV1 as E;
 const MEDIA: &str = "application/vnd.lwy.range.module+json";

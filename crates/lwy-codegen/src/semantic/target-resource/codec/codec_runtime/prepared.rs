@@ -1,7 +1,7 @@
 //! Provisional payload ownership preserves the original Work and iterative cleanup.
 use super::*;
 use crate::semantic::render_control::SourceTypeRenderErrorV1;
-use crate::semantic::target_resource::{WorkIdentity, wire_write};
+use crate::semantic::target_resource::{wire::codec::wire_write, WorkIdentity};
 
 /// Provisional original ABI joined to actual typed-emitter associations.
 /// This is metadata and does not establish loaded-code membership.

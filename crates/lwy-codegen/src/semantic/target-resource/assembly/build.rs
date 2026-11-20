@@ -2,7 +2,7 @@
 use super::super::{
     kernel::Kernel,
     wire::{Cleanup, Wire},
-    wire_write, *,
+    wire::codec::wire_write, *,
 };
 use crate::semantic::{render_control::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;

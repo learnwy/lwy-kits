@@ -1,6 +1,6 @@
 //! Exact per-root source/schema projection, including the accepted Range append order.
+use super::super::{kernel::Kernel, wire::codec::wire_stack::Stack, *};
 use super::codec_shape::{legacy, project};
-use super::super::{kernel::Kernel, wire_stack::Stack, *};
 use crate::semantic::{codec_plan::*, graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
@@ -246,7 +246,7 @@ pub(in crate::semantic::target_resource) fn validate(resource: &TargetTypeResour
             return Err(E::MissingReference);
         }
         let limit = k.bytes;
-        super::super::wire_write::visit(&projection.descriptor, limit, k.work, &mut |value, work| {
+        super::super::wire::codec::wire_write::visit(&projection.descriptor, limit, k.work, &mut |value, work| {
             if let Some(id) = value.as_any().downcast_ref::<SchemaId>() {
                 work.unit().map_err(|_| E::Limit)?;
                 if !projection.descriptor.definitions.contains_key(id) {

@@ -1,5 +1,7 @@
 //! Full supplied metadata checks before emitted API reachability exists.
-use super::super::{kernel::Kernel, model::key_index::KeyIndex, wire_write, *};
+use super::super::{
+    kernel::Kernel, model::key_index::KeyIndex, wire::codec::wire_write, *,
+};
 use crate::semantic::{graph::*, request::*, target_types::*, validate::*};
 use TargetResourceReadErrorV1 as E;
 pub(in crate::semantic::target_resource) fn validate(

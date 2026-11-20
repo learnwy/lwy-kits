@@ -1,5 +1,5 @@
 //! Controlled origin entries, DAG and original/generated mapping laws.
-use super::super::super::{kernel::Kernel, wire_stack::Stack, *};
+use super::super::super::{kernel::Kernel, wire::codec::wire_stack::Stack, *};
 use crate::semantic::{
     graph::OriginId,
     request::{OriginEntry, OriginTable, OriginTransform},

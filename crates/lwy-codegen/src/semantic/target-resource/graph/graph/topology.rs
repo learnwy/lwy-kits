@@ -1,6 +1,6 @@
 //! Iterative productive-recursion and same-declaration instance checks.
 use super::references;
-use super::super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel, wire_stack::Stack};
+use super::super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel, wire::codec::wire_stack::Stack};
 use crate::semantic::graph::*;
 use std::collections::{BTreeMap, BTreeSet};
 fn reaches(

@@ -147,7 +147,7 @@ fn utf8(bytes: &[u8], k: &mut Kernel<'_, '_>) -> Result<(), E> {
     Ok(())
 }
 fn symbol_key(target: &EmittedSymbol, k: &mut Kernel<'_, '_>) -> Result<Vec<u8>, E> {
-    super::super::super::wire_write::encode_record(
+    super::super::super::wire::codec::wire_write::encode_record(
         &[
             ("artifact", &target.artifact),
             ("module", &target.module),

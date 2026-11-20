@@ -1,6 +1,6 @@
 //! Total symbol/declaration closure and local generic binder checks.
 mod identities;
-use super::super::{kernel::Kernel, wire_write, *};
+use super::super::{kernel::Kernel, wire::codec::wire_write, *};
 use crate::semantic::{graph::*, request::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 

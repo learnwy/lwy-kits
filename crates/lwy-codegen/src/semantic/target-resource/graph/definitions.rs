@@ -1,5 +1,5 @@
 //! Complete finite request/support definition closure and exact request-local maps.
-use super::super::{kernel::Kernel, wire_write, *};
+use super::super::{kernel::Kernel, wire::codec::wire_write, *};
 use crate::semantic::{graph::*, target_types::*};
 use TargetResourceReadErrorV1 as E;
 use std::collections::{BTreeMap, BTreeSet};
@@ -146,9 +146,9 @@ pub(in crate::semantic::target_resource) fn validate_core(
                 shape,
             } => {
                 let bytes = k.key(shape)?;
-                let document = super::super::wire_parse::parse(&bytes, k.work)?;
+                let document = super::super::wire::codec::wire_parse::parse(&bytes, k.work)?;
                 let shape =
-                    super::super::wire_read::Reader::new(document, k.work)?.decode::<TypeShape>()?;
+                    super::super::wire::codec::wire_read::Reader::new(document, k.work)?.decode::<TypeShape>()?;
                 nodes.push(TypeNode {
                     id: TypeId(definition.id.0),
                     origin: *origin,
@@ -219,7 +219,7 @@ fn reachable(
 ) -> Result<(), E> {
     let bytes = k.bytes;
     let mut used = BTreeSet::new();
-    let mut pending = super::super::wire_stack::Stack::new();
+    let mut pending = super::super::wire::codec::wire_stack::Stack::new();
     wire_write::visit(&resource.api, bytes, k.work, &mut |value, work| {
         if let Some(reference) = value.as_any().downcast_ref::<TargetTypeRefV1>() {
             let mut k = Kernel { work, bytes };

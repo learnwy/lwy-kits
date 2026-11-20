@@ -1,7 +1,7 @@
 //! Immutable fresh-reader owner; no source or factory capability can be reconstructed.
 use super::super::super::{
     wire::{Cleanup, Wire},
-    wire_write, *,
+    wire::codec::wire_write, *,
 };
 use crate::semantic::render_control::*;
 use crate::semantic::{

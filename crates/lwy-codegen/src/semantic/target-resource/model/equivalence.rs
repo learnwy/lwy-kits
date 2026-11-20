@@ -3,7 +3,7 @@ use super::super::{
     TargetResourceReadErrorV1 as E,
     graph::{references, rewrite},
     kernel::Kernel,
-    wire_stack::Stack,
+    wire::codec::wire_stack::Stack,
 };
 use crate::semantic::graph::*;
 use std::collections::{BTreeMap, BTreeSet};

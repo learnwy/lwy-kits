@@ -1,6 +1,7 @@
 //! Shared poll-bounded comparisons, ordering and exact DTO copies.
 use super::{
-    TargetResourceReadErrorV1 as E, wire::Wire, wire_parse, wire_read::Reader, wire_write,
+    TargetResourceReadErrorV1 as E, wire::Wire, wire::codec::wire_parse,
+    wire::codec::wire_read::Reader, wire::codec::wire_write,
 };
 use crate::semantic::{
     graph::Digest,

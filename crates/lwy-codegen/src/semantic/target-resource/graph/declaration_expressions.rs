@@ -1,5 +1,5 @@
 //! Iterative local-binder validation for callable metadata and type/trait bounds.
-use super::super::{kernel::Kernel, wire_stack::Stack, *};
+use super::super::{kernel::Kernel, wire::codec::wire_stack::Stack, *};
 use crate::semantic::{graph::*, request::*};
 use TargetResourceReadErrorV1 as E;
 #[derive(Clone, Copy)]

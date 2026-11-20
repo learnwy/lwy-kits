@@ -315,7 +315,7 @@ pub(in crate::semantic::target_resource) fn affine_request(
     id: TypeId,
     k: &mut Kernel<'_, '_>,
 ) -> Result<bool, E> {
-    let mut pending = super::super::wire_stack::Stack::new();
+    let mut pending = super::super::wire::codec::wire_stack::Stack::new();
     pending.push(id);
     let mut seen = BTreeSet::new();
     while let Some(id) = pending.pop() {

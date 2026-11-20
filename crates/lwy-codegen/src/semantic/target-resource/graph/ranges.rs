@@ -148,14 +148,14 @@ pub(in crate::semantic::target_resource) fn companion(
         return Err(E::RangeMismatch);
     }
     let bytes = bundle.get(path, k)?.ok_or(E::RangeMismatch)?;
-    let document = super::super::wire_parse::parse(bytes, k.work).map_err(|error| {
+    let document = super::super::wire::codec::wire_parse::parse(bytes, k.work).map_err(|error| {
         if error == E::Limit {
             error
         } else {
             E::RangeMismatch
         }
     })?;
-    let api = super::super::wire_read::Reader::new(document, k.work)?
+    let api = super::super::wire::codec::wire_read::Reader::new(document, k.work)?
         .decode::<RangeModuleApiV1>()
         .map_err(|error| {
             if error == E::Limit {

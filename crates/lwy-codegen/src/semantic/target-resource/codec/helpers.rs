@@ -83,7 +83,7 @@ pub(in crate::semantic::target_resource) fn range_requirements(
         }
     }
     for (start, _) in request.helper_contracts.iter().enumerate() {
-        let mut pending = super::super::wire_stack::Stack::new();
+        let mut pending = super::super::wire::codec::wire_stack::Stack::new();
         let mut seen = std::collections::BTreeSet::new();
         pending.push(start);
         while let Some(index) = pending.pop() {
@@ -141,7 +141,7 @@ fn validate_inner(
     }
     // Repeated bounded reachability detects cycles without recursive contract expansion.
     for (start, _) in contracts.iter().enumerate() {
-        let mut pending = super::super::wire_stack::Stack::new();
+        let mut pending = super::super::wire::codec::wire_stack::Stack::new();
         pending.push(start);
         let mut seen = std::collections::BTreeSet::new();
         while let Some(index) = pending.pop() {

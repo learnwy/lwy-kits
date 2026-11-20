@@ -15,9 +15,6 @@ pub use kernel::internal_hasher::{
 pub(in crate::semantic) mod kernel;
 mod wire;
 pub(in crate::semantic) use wire::closed_wire;
-pub(in crate::semantic::target_resource) use wire::codec::{
-    wire_parse, wire_read, wire_stack, wire_write,
-};
 pub(in crate::semantic) use kernel::kernel_scope::with_independent_kernel;
 mod graph;
 pub(in crate::semantic::target_resource) use graph::{
