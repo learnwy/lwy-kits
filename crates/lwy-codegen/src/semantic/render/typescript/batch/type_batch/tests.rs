@@ -1,6 +1,7 @@
 //! Type aliases and source origins are measured against actual declaration bytes.
 use super::super::super::{names::GraphName, type_text::StorageNames};
-use super::super::super::{representation::*, test_support::*};
+use super::super::super::representation::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
 use crate::semantic::render_control::*;
 use crate::semantic::validate::RenderRejectCode;

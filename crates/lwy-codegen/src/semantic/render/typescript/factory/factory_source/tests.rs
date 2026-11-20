@@ -2,8 +2,9 @@
 use super::*;
 use crate::semantic::render::typescript::role_text::{RuntimeNames, TypeName};
 use crate::semantic::render::typescript::{
-    family_source::*, native_types::*, representation::*, test_support::*,
+    family_source::*, native_types::*, representation::*,
 };
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::render_control::*;
 use crate::semantic::request::HelperRequirement;
 

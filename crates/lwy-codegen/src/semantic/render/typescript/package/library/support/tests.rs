@@ -1,9 +1,7 @@
 //! Representation classification is bounded and retains affine success edges.
 use super::*;
-use crate::semantic::render::typescript::{
-    test_support::{Continue, frame},
-    text::tests::request,
-};
+use crate::semantic::render::typescript::support::test_support::{Continue, frame};
+use crate::semantic::render::typescript::text::tests::request;
 use crate::semantic::render_control::*;
 use crate::semantic::target_resource::SupportTypeDefinitionV1;
 

@@ -1,5 +1,5 @@
 //! Reconstructed output facts must retain callbacks and real native associations.
-use super::super::super::test_support::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
 use crate::semantic::render_control::*;
 fn target() -> ControlTypeTargetV1 {

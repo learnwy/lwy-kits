@@ -1,6 +1,6 @@
 //! Eq is request-driven and resolves only actual graph or supplied Boolean support.
 use super::*;
-use crate::semantic::render::typescript::test_support::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_resource::*, target_types::*,
 };

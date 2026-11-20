@@ -1,5 +1,5 @@
 //! Private declaration-stage syntax tests use synthetic resolved import names.
-use super::super::super::test_support::Continue;
+use crate::semantic::render::typescript::support::test_support::Continue;
 use super::super::super::{names::GraphName, representation::*, text::*};
 use super::*;
 use crate::semantic::render_control::*;
@@ -56,7 +56,7 @@ fn name(id: u32, local: &str) -> GraphName {
 #[test]
 fn optional_record_storage_wraps_presence_once_and_keeps_private_construction() {
     let identity = ConcreteTypeIdentity {
-        declaration: super::super::super::test_support::frame(),
+        declaration: crate::semantic::render::typescript::support::test_support::frame(),
         type_arguments: vec![],
         const_arguments: vec![],
         argument_order: vec![],

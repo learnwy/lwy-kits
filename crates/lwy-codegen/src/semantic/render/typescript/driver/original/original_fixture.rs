@@ -1,7 +1,7 @@
 //! Nonempty neutral inputs are metadata only; every output comes from the original caller.
 mod plan;
 mod declarations;
-use crate::semantic::render::typescript::test_support::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_binding_plan::*, target_resource::*,
     target_types::*, validate::*,

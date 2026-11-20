@@ -1,6 +1,7 @@
 //! Real typed fragment bytes retain provenance through one physical module file.
 use super::*;
-use crate::semantic::render::typescript::{test_support::Continue, text::*};
+use crate::semantic::render::typescript::support::test_support::Continue;
+use crate::semantic::render::typescript::text::*;
 use crate::semantic::{
     render_control::*,
     target_resource::{SourceTargetWorkV1, wire::closed_wire::Cleanup},

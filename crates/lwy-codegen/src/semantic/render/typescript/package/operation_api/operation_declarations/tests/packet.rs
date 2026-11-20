@@ -1,5 +1,5 @@
 //! Optional transport of the actual declaration-stage bytes, without source authority.
-use super::super::super::super::super::test_support::{package, revision};
+use crate::semantic::render::typescript::support::test_support::{package, revision};
 use super::*;
 
 pub(super) fn save(

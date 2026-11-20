@@ -1,5 +1,5 @@
 //! Product omissions are checked against source facts with all other keys retained.
-use super::super::super::test_support::Continue;
+use crate::semantic::render::typescript::support::test_support::Continue;
 use super::*;
 use crate::semantic::render_control::*;
 

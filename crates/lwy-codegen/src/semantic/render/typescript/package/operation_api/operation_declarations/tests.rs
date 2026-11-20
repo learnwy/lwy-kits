@@ -1,6 +1,6 @@
 //! Actual ordinary declaration bytes, ownership metadata and module visibility agree.
 mod packet;
-use super::super::super::super::test_support::Continue;
+use crate::semantic::render::typescript::support::test_support::Continue;
 use super::*;
 use crate::semantic::{
     graph::*, render_control::*, target_resource::SourceTargetWorkV1, target_types::*,

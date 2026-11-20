@@ -1,5 +1,5 @@
 //! Ordinary scalar artifacts are consumed with the real public generated Boolean factory.
-use super::super::super::super::test_support::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::render::typescript::package::ordinary_routes::ordinary;
 use super::*;
 use crate::semantic::{graph::*, render_control::*, request::*, target_resource::*};

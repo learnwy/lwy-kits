@@ -1,6 +1,6 @@
 //! Synthetic H metadata drives the real public emitter; it is never Source G.
 use crate::semantic::render::typescript::driver::route::generated::*;
-use crate::semantic::render::typescript::test_support::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::{
     graph::*, render_control::*, request::*, target_binding_plan::*, target_resource::*,
     target_types::*, validate::*,

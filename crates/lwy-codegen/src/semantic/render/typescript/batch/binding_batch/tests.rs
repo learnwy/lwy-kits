@@ -1,6 +1,6 @@
 //! Actual bytes/spans and signatures are checked together across the S4 boundary.
 use super::super::super::role_text::{RuntimeNames, TypeName};
-use super::super::super::test_support::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use super::*;
 use crate::semantic::render_control::*;
 use crate::semantic::{

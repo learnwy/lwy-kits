@@ -30,8 +30,6 @@ mod support;
 pub(in crate::semantic::render::typescript) use support::{
     artifacts, builtin_sums, names, operation_plan, output_owner, work,
 };
-#[cfg(test)]
-pub(in crate::semantic::render::typescript) use support::{finalization, test_support};
 
 mod package;
 mod driver;

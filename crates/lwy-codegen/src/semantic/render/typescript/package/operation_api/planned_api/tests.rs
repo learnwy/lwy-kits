@@ -1,5 +1,5 @@
 //! The actual constructor API and emitted declaration are derived from checked source shapes.
-use super::super::super::super::test_support::*;
+use crate::semantic::render::typescript::support::test_support::*;
 use crate::semantic::render::typescript::package::ordinary_routes::ordinary;
 use super::*;
 use crate::semantic::{graph::*, render_control::*, request::*, target_resource::*};
