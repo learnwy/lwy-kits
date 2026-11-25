@@ -12,7 +12,7 @@ fn embedded_tokens_are_valid_and_keep_the_web_app_values() {
     for saved in ["cobalt", "plum", "slate", "tide"] {
         assert!(palettes.contains(&saved), "palette {saved} is missing");
     }
-    assert_eq!(tokens.resolve("bg", Mode::Light, "cobalt"), Some("#f5f6f8"));
+    assert_eq!(tokens.resolve("bg", Mode::Light, "cobalt"), Some("#f7f8fa"));
     assert_eq!(
         tokens.resolve("panel", Mode::Light, "plum"),
         Some("#ffffff")
@@ -32,7 +32,7 @@ fn embedded_tokens_are_valid_and_keep_the_web_app_values() {
     );
     assert_eq!(
         tokens.resolve("sidebar", Mode::Dark, "slate"),
-        Some("#151b24")
+        Some("#121720")
     );
     assert_eq!(tokens.resolve("nope", Mode::Light, "cobalt"), None);
     assert_eq!(tokens.resolve("bg", Mode::Light, "nope"), None);

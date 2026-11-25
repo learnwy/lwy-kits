@@ -156,7 +156,7 @@ mod tests {
             assert!(swift.contains(&format!(".{}", case_name(role))), "{role}");
         }
         assert!(swift.contains("case sidebarActiveBg = \"sidebar-active-bg\""));
-        assert!(swift.contains("case .bg: return dark ? 0x0d1218ff : 0xf5f6f8ff\n"));
+        assert!(swift.contains("case .bg: return dark ? 0x0b0e14ff : 0xf7f8faff\n"));
         assert!(swift.contains("case .tide: return dark ? 0x56ccccff : 0x087e80ff\n"));
         assert!(swift.contains("public static let md: CGFloat = 8\n"));
         assert!(swift.contains("public static let lg: CGFloat = 16\n"));

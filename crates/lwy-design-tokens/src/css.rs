@@ -239,11 +239,11 @@ mod tests {
             "  --font-size-1: 10px;\n",
             "  --font-size-4: 13px;\n",
             "  --font-size-title: 17px;\n",
-            "  --shadow: 0 1px 2px rgba(16,32,46,.06), 0 1px 3px rgba(16,32,46,.05);\n",
+            "  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.03);\n",
             ":root[data-palette=\"tide\"] { --palette-light: #087e80; --palette-dark: #56cccc; \
              --palette-soft-light: #e3f5f3; --palette-soft-dark: #153738; }\n",
             "  --accent: var(--palette-dark);\n",
-            "    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.25);\n",
+            "    --shadow: 0 1px 1px rgba(0,0,0,.24), 0 1px 2px rgba(0,0,0,.18);\n",
         ] {
             assert!(css.contains(expected), "missing {expected:?}");
         }
