@@ -1,5 +1,21 @@
 # AGENTS.md — lwy-rust
 
+## E2E and application-launch tests are forbidden
+
+Agents must not run end-to-end (E2E) tests in this repository. This includes CLI/API E2E
+suites (including `api_e2e`), browser journeys through the full application, native UI
+launch tests, XCTest/XCUITest UI runners, and `app-ui-probe`. Do not launch the application
+or a synthetic application host to verify a change, even with isolated data or a temporary HOME.
+
+Use static checks and unit/package tests that do not perform those actions. Before running
+an aggregate such as `make test`, `make check`, `web-test`, `app-test`, or `libs-check`, inspect
+its invoked targets; do not run it if it includes forbidden tests. Run the permitted subset
+and report the omitted coverage. Never rename, wrap, delegate, or retry a forbidden test to
+bypass this rule. General requests to verify, finish a milestone, or resume a goal do not
+authorize these tests. This restriction takes precedence over gate lists and test instructions
+elsewhere in this repository.
+
+
 This repository owns the product-neutral Rust crates `lwy-fs`, `lwy-proc`, `lwy-diag`,
 `lwy-output`, `lwy-server`, `lwy-http`, `lwy-time`, and the dev-only `lwy-source-scan` (see `README.md`). It holds mechanisms only, never product event kinds, boundary or
 edition names, configuration, routes, wording, or personal or organizational content, and it
