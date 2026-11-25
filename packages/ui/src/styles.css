@@ -17,9 +17,19 @@
 
 /* Font stacks stay with the web app; Apple uses system fonts. */
 :root {
+  --motion-fast: 140ms;
+  --motion-base: 220ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
 }
 
 /* Map tokens into Tailwind's theme so utilities like bg-panel / text-accent work. */
@@ -257,7 +267,7 @@ body {
   color: var(--fg-muted);
 }
 .lwy-nav-section-items {
-  padding-inline-start: 16px;
+  padding-inline-start: var(--space-3);
 }
 /* The declaring boundary, shown only where two items of one group share a title. */
 .lwy-nav-badge {
@@ -271,31 +281,37 @@ body {
 }
 .lwy-nav-row {
   display: flex;
-  border-radius: 6px;
-  margin: 3px 0;
+  border-radius: var(--radius);
+  margin: 2px 0;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
 }
-.lwy-nav-row > button {
+.lwy-nav-row > :is(button, a) {
   display: flex;
   align-items: center;
   flex: 1;
   gap: 10px;
   min-width: 0;
-  padding: 10px var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  min-height: var(--space-8);
+  color: inherit;
+  text-decoration: none;
   text-align: left;
   font-size: 13px;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: inherit;
 }
-.lwy-nav-row > button > span {
+.lwy-nav-row > :is(button, a) > span {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.lwy-nav-row > button > svg {
+.lwy-nav-row > :is(button, a) > svg {
   flex-shrink: 0;
 }
 .lwy-nav-disclosure > button > span {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-2);
+  font-weight: 500;
   color: var(--fg-muted);
 }
 .lwy-nav-row:hover {
@@ -303,6 +319,7 @@ body {
   color: var(--fg);
 }
 .lwy-nav-row.is-active {
+  border-radius: 999px;
   background: var(--sidebar-active-bg);
   color: var(--sidebar-active-fg);
   font-weight: 600;

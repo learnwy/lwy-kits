@@ -9,6 +9,8 @@ import type { IconName } from '#ui/components/icon';
 export interface SidebarItem {
   /** The item as served; selecting the entry hands this back. */
   item: MenuItem;
+  /** Shell navigation destination, when available. */
+  href?: string;
   title: string;
   icon: IconName;
 }
@@ -26,6 +28,8 @@ export interface SidebarGroup {
 
 /** How a shell titles what the daemon serves. */
 export interface SidebarMenuOptions {
+  /** Resolve a shell link for an item. An omitted destination keeps the selection button. */
+  itemHref?: (group: NavGroup | undefined, item: MenuItem) => string | undefined;
   /** The reader's locale (`en`, `zh-CN`); picks each item's title from its `titles`. */
   locale?: string;
   /**

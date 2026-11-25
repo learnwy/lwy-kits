@@ -15,13 +15,14 @@ export function Sidebar({
   menu,
   locale,
   groupTitle,
+  itemHref,
   activeId,
   activeBoundary,
   onSelect,
   footer,
   label = identity,
 }: SidebarProps) {
-  const groups = sidebarMenu(menu, { locale, groupTitle });
+  const groups = sidebarMenu(menu, { locale, groupTitle, itemHref });
   const active = activeSidebarItem(groups, activeId, activeBoundary);
   return (
     <aside className="lwy-sidebar">
@@ -135,19 +136,35 @@ function NavigationItem({
   label: (text: string) => string;
 }) {
   const { item } = entry;
+  const current = isActive ? 'page' : undefined;
+  const content = (
+    <>
+      <Icon name={entry.icon} size={17} />
+      <span>{label(entry.title)}</span>
+      {item.badge && <small className="lwy-nav-badge">{label(item.badge)}</small>}
+      {!item.route && <Icon name={Icons.External} size={12} />}
+    </>
+  );
   return (
     <div className="lwy-nav-item-group">
       <div className={`lwy-nav-row ${isActive ? 'is-active' : ''}`}>
-        <button
-          type="button"
-          aria-current={isActive ? 'page' : undefined}
-          onClick={() => onSelect(item)}
-        >
-          <Icon name={entry.icon} size={17} />
-          <span>{label(entry.title)}</span>
-          {item.badge && <small className="lwy-nav-badge">{label(item.badge)}</small>}
-          {!item.route && <Icon name={Icons.External} size={12} />}
-        </button>
+        {entry.href !== undefined ? (
+          <a
+            href={entry.href}
+            aria-current={current}
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onSelect(item);
+            }}
+          >
+            {content}
+          </a>
+        ) : (
+          <button type="button" aria-current={current} onClick={() => onSelect(item)}>
+            {content}
+          </button>
+        )}
       </div>
     </div>
   );

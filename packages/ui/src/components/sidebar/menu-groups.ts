@@ -32,6 +32,7 @@ export function sidebarMenu(menu: Menu, options: SidebarMenuOptions = {}): Sideb
       items: served.items.map(
         (item): SidebarItem => ({
           item,
+          href: options.itemHref?.(served.group, item),
           title: menuItemTitle(item, locale),
           icon: resolveIcon(item.icon),
         }),

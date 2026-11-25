@@ -13,6 +13,8 @@ const { NumberInput, parseNumber } = await load('/src/components/number-input/nu
 const { Select } = await load('/src/components/form/form.tsx');
 const { Table } = await load('/src/components/table/table.tsx');
 const { BarChart, barHeights } = await load('/src/components/chart/chart.tsx');
+const { Sidebar } = await load('/src/components/sidebar/sidebar.tsx');
+const { StatCard, SectionCard, ItemCard } = await load('/src/components/card/card.tsx');
 const { Icons } = await load('/src/components/icon/icons.ts');
 
 test('Button is a native button that does not submit by default', async () => {
@@ -150,6 +152,8 @@ test('Table numbers rows as row headers and marks and titles cells', async () =>
   );
   const table = view.container.querySelector('table');
   const corner = table.querySelector('thead th');
+  assert.ok(corner.classList.contains('text-fs-2'));
+  assert.ok(table.tBodies[0].classList.contains('tabular-nums'));
   assert.equal(corner.textContent, '#');
   assert.equal(accessibleName(corner), 'Row number');
   const rowHeaders = [...table.querySelectorAll('tbody th')];
@@ -187,4 +191,73 @@ test('BarChart scales to the largest value, keeps gaps, and names every bar', as
   );
   assert.match(view.container.querySelector('figcaption').textContent, /Latency.*40/);
   await view.unmount();
+});
+
+test('sidebar links guard ordinary navigation and leave modified clicks to the browser', async (t) => {
+  const reader = { id: 'reader', menu: 'Reader', boundary: 'self', path: '/ext/reader' };
+  const action = { id: 'action', menu: 'Action', boundary: 'base' };
+  const selected = [];
+  const view = await mount(
+    h(Sidebar, {
+      menu: { groups: [{ group: 'learn', label: 'Learn', items: [reader, action] }] },
+      activeId: reader.id,
+      itemHref: (group, item) => (item === reader ? `/${group}/${item.id}` : undefined),
+      onSelect: (item) => selected.push(item),
+    }),
+  );
+  t.after(view.unmount);
+  const link = view.container.querySelector('a[aria-current="page"]');
+  assert.equal(link?.getAttribute('href'), '/learn/reader');
+
+  // Observe React's decision after bubbling, then suppress jsdom's attempted real navigation.
+  function clickLink(init) {
+    let prevented;
+    document.addEventListener(
+      'click',
+      (event) => {
+        prevented = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
+    link.dispatchEvent(
+      new window.MouseEvent('click', { bubbles: true, cancelable: true, ...init }),
+    );
+    return prevented;
+  }
+
+  assert.equal(clickLink({ button: 0 }), true);
+  assert.equal(selected[0], reader);
+  for (const init of [
+    { metaKey: true },
+    { ctrlKey: true },
+    { shiftKey: true },
+    { altKey: true },
+    { button: 1 },
+    { button: 2 },
+  ]) {
+    assert.equal(clickLink(init), false);
+  }
+  assert.deepEqual(selected, [reader]);
+  const button = view.container.querySelector('.lwy-nav-section-items button');
+  assert.equal(button.textContent, 'Action');
+  await click(button);
+  assert.equal(selected[1], action);
+});
+test('cards use the shared scale for display values, item labels and panel spacing', async (t) => {
+  const view = await mount(
+    h(
+      SectionCard,
+      { title: 'Overview' },
+      h(StatCard, { label: 'Count', value: h('output', null, 123) }),
+      h(ItemCard, { name: 'Report', onClick() {} }),
+    ),
+  );
+  t.after(view.unmount);
+  const value = view.container.querySelector('output');
+  assert.ok(value.closest('.text-fs-display.tabular-nums'));
+  assert.ok(value.closest('.p-4')?.parentElement.classList.contains('p-5'));
+  const item = view.container.querySelector('button');
+  assert.ok(item.classList.contains('p-4'));
+  assert.equal(item.querySelector('.text-fs-3')?.textContent, 'Report');
 });

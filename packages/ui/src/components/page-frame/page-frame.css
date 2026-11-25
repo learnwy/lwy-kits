@@ -26,6 +26,16 @@
   min-height: var(--lwy-page-tabs-height);
   margin-bottom: var(--space-4);
 }
+.lwy-page-tabs > [role="tab"] {
+  font-size: var(--font-size-4);
+  line-height: 1.25rem;
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+.lwy-page-tabs > [aria-selected="true"] {
+  font-weight: 600;
+}
 .lwy-page-bar {
   position: sticky;
   top: 0;

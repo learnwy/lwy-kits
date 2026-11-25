@@ -6,7 +6,7 @@ import { tableMessages } from './table.strings';
 import type { TableProps } from './types';
 
 const HEAD =
-  'border-b border-border bg-panel-2 text-left text-[11.5px] font-semibold text-fg-muted';
+  'border-b border-border bg-panel-2 text-left text-fs-2 font-medium tracking-wide text-fg-muted';
 
 export function Table<T extends object>({
   columns,
@@ -20,7 +20,7 @@ export function Table<T extends object>({
   const boxed = maxHeight !== undefined;
   const pad = compact
     ? 'max-w-[28ch] overflow-hidden text-ellipsis whitespace-nowrap px-2.5 py-1'
-    : 'px-[18px] py-2.5';
+    : 'px-4 py-2.5';
   const stickyHead = boxed ? 'sticky top-0 z-[2]' : '';
   return (
     <div
@@ -53,13 +53,13 @@ export function Table<T extends object>({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="tabular-nums">
           {rows.map((row, i) => (
-            <tr key={i} className="hover:bg-panel-2">
+            <tr key={i} className="group hover:bg-panel-2">
               {rowNumbers && (
                 <th
                   scope="row"
-                  className={`border-b border-border bg-panel text-left font-normal text-fg-muted tabular-nums ${pad} ${boxed ? 'sticky left-0 z-[1]' : ''}`}
+                  className={`border-b border-border bg-panel text-left font-normal text-fg-muted group-hover:bg-panel-2 ${pad} ${boxed ? 'sticky left-0 z-[1]' : ''}`}
                 >
                   {i + 1}
                 </th>
