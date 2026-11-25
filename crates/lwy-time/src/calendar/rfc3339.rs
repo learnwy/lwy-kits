@@ -42,14 +42,35 @@ impl UnixTime {
 
 /// `YYYY-MM-DDTHH:MM:SSZ` for Unix second `seconds`.
 pub fn format_unix_seconds(seconds: i64) -> String {
-    let at = DateTime::from_unix_seconds(seconds, UtcOffset::UTC);
+    format_unix_seconds_at(seconds, UtcOffset::UTC)
+}
+
+/// `YYYY-MM-DDTHH:MM:SS` with the RFC 3339 offset suffix (`Z` at UTC, else `±HH:MM`), rendered
+/// at `offset` rather than UTC. The parsed instant stays the same; only its wall-clock
+/// presentation changes.
+#[must_use]
+pub fn format_unix_seconds_at(seconds: i64, offset: UtcOffset) -> String {
+    let at = DateTime::from_unix_seconds(seconds, offset);
     format!(
-        "{}T{:02}:{:02}:{:02}Z",
+        "{}T{:02}:{:02}:{:02}{}",
         at.date(),
         at.hour(),
         at.minute(),
-        at.second()
+        at.second(),
+        offset_suffix(offset)
     )
+}
+
+/// The RFC 3339 offset suffix: `Z` for UTC, else `±HH:MM`.
+#[must_use]
+pub fn offset_suffix(offset: UtcOffset) -> String {
+    let mins = offset.minutes();
+    if mins == 0 {
+        return "Z".to_owned();
+    }
+    let sign = if mins < 0 { '-' } else { '+' };
+    let magnitude = mins.unsigned_abs();
+    format!("{sign}{:02}:{:02}", magnitude / 60, magnitude % 60)
 }
 
 /// `YYYY-MM-DDTHH:MM:SS.mmmZ` for Unix millisecond `millis`.
