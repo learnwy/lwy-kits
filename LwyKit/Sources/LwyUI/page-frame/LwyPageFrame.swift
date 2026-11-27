@@ -81,7 +81,7 @@ public struct LwyPageFrame<Actions: View>: View {
     }
 
     private func picker(selected: String) -> some View {
-        Picker(selection: Binding(get: { selected }, set: select)) {
+        Picker(selection: Binding(get: { selected }, set: { select($0) })) {
             ForEach(sections) { section in
                 section.title.tag(section.id)
             }
