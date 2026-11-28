@@ -90,7 +90,9 @@ private struct ErrorCodeText: View {
                 Text(verbatim: code).monospaced()
             }
             .font(.caption2)
+            #if !os(tvOS)
             .textSelection(.enabled)
+            #endif
         }
     }
 }

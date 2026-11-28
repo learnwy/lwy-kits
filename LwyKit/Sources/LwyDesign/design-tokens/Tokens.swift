@@ -81,60 +81,90 @@ public enum LwyTokens {
         switch role {
         case .accent:
             switch palette {
+            case .amber: return dark ? 0xfbbf24ff : 0x9a5504ff
+            case .aurora: return dark ? 0x56ccccff : 0x087e80ff
+            case .classic: return dark ? 0xe4e4e7ff : 0x27272aff
             case .cobalt: return dark ? 0x69a7ffff : 0x046dffff
-            case .plum: return dark ? 0xc6a2f4ff : 0x8054bcff
-            case .slate: return dark ? 0xa7bbd3ff : 0x4b627dff
-            case .tide: return dark ? 0x56ccccff : 0x087e80ff
+            case .crimson: return dark ? 0xfb7185ff : 0xc81e2bff
+            case .diamond: return dark ? 0xf472b6ff : 0xc81866ff
+            case .emerald: return dark ? 0x34d399ff : 0x047857ff
+            case .espresso: return dark ? 0xd6a272ff : 0x78350fff
+            case .nebula: return dark ? 0xc4b5fdff : 0x7c3aedff
+            case .sunset: return dark ? 0xfb923cff : 0xc2410cff
             }
         case .accentFg: return dark ? 0x0a1220ff : 0xffffffff
         case .accentSoft:
             switch palette {
+            case .amber: return dark ? 0x33220dff : 0xfffbebff
+            case .aurora: return dark ? 0x153738ff : 0xe3f5f3ff
+            case .classic: return dark ? 0x27272aff : 0xf4f4f5ff
             case .cobalt: return dark ? 0x152c48ff : 0xe6f4ffff
-            case .plum: return dark ? 0x332541ff : 0xf1eafaff
-            case .slate: return dark ? 0x293444ff : 0xeaf0f6ff
-            case .tide: return dark ? 0x153738ff : 0xe3f5f3ff
+            case .crimson: return dark ? 0x3b1319ff : 0xfef2f2ff
+            case .diamond: return dark ? 0x3a1428ff : 0xfdf2f8ff
+            case .emerald: return dark ? 0x0f2e24ff : 0xecfdf5ff
+            case .espresso: return dark ? 0x2c1e14ff : 0xfaf5f0ff
+            case .nebula: return dark ? 0x261842ff : 0xf5f3ffff
+            case .sunset: return dark ? 0x381b0dff : 0xfff7edff
             }
         case .backdrop: return dark ? 0x00000066 : 0x00000066
-        case .bg: return dark ? 0x0d1218ff : 0xf5f6f8ff
-        case .border: return dark ? 0x232c38ff : 0xe4e8eeff
-        case .borderStrong: return dark ? 0x2e3948ff : 0xd3d9e2ff
+        case .bg: return dark ? 0x0b0e14ff : 0xf7f8faff
+        case .border: return dark ? 0x1f2735ff : 0xe5e7ebff
+        case .borderStrong: return dark ? 0x2e3a4eff : 0xd1d5dbff
         case .codeBg:
             switch palette {
+            case .amber: return dark ? 0x33220dff : 0xfffbebff
+            case .aurora: return dark ? 0x153738ff : 0xe3f5f3ff
+            case .classic: return dark ? 0x27272aff : 0xf4f4f5ff
             case .cobalt: return dark ? 0x152c48ff : 0xe6f4ffff
-            case .plum: return dark ? 0x332541ff : 0xf1eafaff
-            case .slate: return dark ? 0x293444ff : 0xeaf0f6ff
-            case .tide: return dark ? 0x153738ff : 0xe3f5f3ff
+            case .crimson: return dark ? 0x3b1319ff : 0xfef2f2ff
+            case .diamond: return dark ? 0x3a1428ff : 0xfdf2f8ff
+            case .emerald: return dark ? 0x0f2e24ff : 0xecfdf5ff
+            case .espresso: return dark ? 0x2c1e14ff : 0xfaf5f0ff
+            case .nebula: return dark ? 0x261842ff : 0xf5f3ffff
+            case .sunset: return dark ? 0x381b0dff : 0xfff7edff
             }
-        case .codeFg: return dark ? 0xe6eaf0ff : 0x16202eff
+        case .codeFg: return dark ? 0xf1f5f9ff : 0x111827ff
         case .crit: return dark ? 0xf06a6aff : 0xcb2d2dff
         case .critSoft: return dark ? 0x2e1717ff : 0xfbe9e9ff
-        case .fg: return dark ? 0xe6eaf0ff : 0x16202eff
-        case .fgDim: return dark ? 0x96a4b8ff : 0x68788bff
-        case .fgMuted: return dark ? 0xa4afbfff : 0x5a6b80ff
+        case .fg: return dark ? 0xf1f5f9ff : 0x111827ff
+        case .fgDim: return dark ? 0x7c8aa0ff : 0x686f7dff
+        case .fgMuted: return dark ? 0x94a3b8ff : 0x4b5563ff
         case .info: return dark ? 0x5b8dffff : 0x2563ebff
         case .infoSoft: return dark ? 0x172440ff : 0xeaf1ffff
         case .ok: return dark ? 0x3fca8fff : 0x0c7c46ff
         case .okSoft: return dark ? 0x123024ff : 0xe6f4ecff
-        case .panel: return dark ? 0x151b24ff : 0xffffffff
-        case .panel2: return dark ? 0x11161dff : 0xfafbfcff
-        case .sidebar: return dark ? 0x151b24ff : 0xffffffff
+        case .panel: return dark ? 0x121720ff : 0xffffffff
+        case .panel2: return dark ? 0x0e121aff : 0xf1f3f6ff
+        case .sidebar: return dark ? 0x121720ff : 0xffffffff
         case .sidebarActiveBg:
             switch palette {
+            case .amber: return dark ? 0x33220dff : 0xfffbebff
+            case .aurora: return dark ? 0x153738ff : 0xe3f5f3ff
+            case .classic: return dark ? 0x27272aff : 0xf4f4f5ff
             case .cobalt: return dark ? 0x152c48ff : 0xe6f4ffff
-            case .plum: return dark ? 0x332541ff : 0xf1eafaff
-            case .slate: return dark ? 0x293444ff : 0xeaf0f6ff
-            case .tide: return dark ? 0x153738ff : 0xe3f5f3ff
+            case .crimson: return dark ? 0x3b1319ff : 0xfef2f2ff
+            case .diamond: return dark ? 0x3a1428ff : 0xfdf2f8ff
+            case .emerald: return dark ? 0x0f2e24ff : 0xecfdf5ff
+            case .espresso: return dark ? 0x2c1e14ff : 0xfaf5f0ff
+            case .nebula: return dark ? 0x261842ff : 0xf5f3ffff
+            case .sunset: return dark ? 0x381b0dff : 0xfff7edff
             }
         case .sidebarActiveFg:
             switch palette {
+            case .amber: return dark ? 0xfbbf24ff : 0x9a5504ff
+            case .aurora: return dark ? 0x56ccccff : 0x087e80ff
+            case .classic: return dark ? 0xe4e4e7ff : 0x27272aff
             case .cobalt: return dark ? 0x69a7ffff : 0x046dffff
-            case .plum: return dark ? 0xc6a2f4ff : 0x8054bcff
-            case .slate: return dark ? 0xa7bbd3ff : 0x4b627dff
-            case .tide: return dark ? 0x56ccccff : 0x087e80ff
+            case .crimson: return dark ? 0xfb7185ff : 0xc81e2bff
+            case .diamond: return dark ? 0xf472b6ff : 0xc81866ff
+            case .emerald: return dark ? 0x34d399ff : 0x047857ff
+            case .espresso: return dark ? 0xd6a272ff : 0x78350fff
+            case .nebula: return dark ? 0xc4b5fdff : 0x7c3aedff
+            case .sunset: return dark ? 0xfb923cff : 0xc2410cff
             }
-        case .sidebarFg: return dark ? 0xa4afbfff : 0x5a6b80ff
-        case .sidebarFgDim: return dark ? 0xa4afbfff : 0x5a6b80ff
-        case .sidebarSection: return dark ? 0xa4afbfff : 0x5a6b80ff
+        case .sidebarFg: return dark ? 0x94a3b8ff : 0x4b5563ff
+        case .sidebarFgDim: return dark ? 0x94a3b8ff : 0x4b5563ff
+        case .sidebarSection: return dark ? 0x94a3b8ff : 0x4b5563ff
         case .warn: return dark ? 0xe6b450ff : 0x986310ff
         case .warnSoft: return dark ? 0x2e2612ff : 0xfbf1dcff
         }

@@ -39,13 +39,13 @@ struct TokensTests {
         // Cobalt's light accent and the light status colors were darkened for WCAG AA (2026-10-11).
         #expect(LwyTokens.rgba(.accent, palette: .cobalt, scheme: .light) == 0x046D_FFFF)
         #expect(LwyTokens.rgba(.crit, palette: .cobalt, scheme: .light) == 0xCB2D_2DFF)
-        #expect(LwyTokens.rgba(.accent, palette: .tide, scheme: .dark) == 0x56CC_CCFF)
-        #expect(LwyTokens.rgba(.bg, palette: .plum, scheme: .light) == 0xF5F6_F8FF)
-        #expect(LwyTokens.rgba(.panel, palette: .slate, scheme: .dark) == 0x151B_24FF)
+        #expect(LwyTokens.rgba(.accent, palette: .aurora, scheme: .dark) == 0x56CC_CCFF)
+        #expect(LwyTokens.rgba(.bg, palette: .nebula, scheme: .light) == 0xF7F8_FAFF)
+        #expect(LwyTokens.rgba(.panel, palette: .classic, scheme: .dark) == 0x1217_20FF)
         #expect(LwyTokens.rgba(.crit, palette: .cobalt, scheme: .dark) == 0xF06A_6AFF)
         // References resolve through other roles: sidebar-active-bg → accent-soft → palette.
-        #expect(LwyTokens.rgba(.sidebarActiveBg, palette: .plum, scheme: .dark) == 0x3325_41FF)
-        #expect(LwyTokens.rgba(.sidebar, palette: .tide, scheme: .light) == 0xFFFF_FFFF)
+        #expect(LwyTokens.rgba(.sidebarActiveBg, palette: .nebula, scheme: .dark) == 0x2618_42FF)
+        #expect(LwyTokens.rgba(.sidebar, palette: .aurora, scheme: .light) == 0xFFFF_FFFF)
         #expect(LwyTokens.Radius.md == 8 && LwyTokens.Radius.sm == 6)
         #expect(LwyTokens.Radius.lg == 16)
         #expect(LwyTokens.Space.step1 == 4 && LwyTokens.Space.step8 == 32)

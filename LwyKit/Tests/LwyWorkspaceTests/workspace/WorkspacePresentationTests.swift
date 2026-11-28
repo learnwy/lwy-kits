@@ -42,7 +42,7 @@ struct WorkspacePresentationTests {
         try render(host, name: "workspace-light")
 
         defaults.set("focus", forKey: AppLayout.storageKey)
-        defaults.set("plum", forKey: AppPalette.storageKey)
+        defaults.set("nebula", forKey: AppPalette.storageKey)
         defaults.set("dark", forKey: ThemeStorage.key)
         defaults.set("zh-Hans", forKey: AppLanguage.storageKey)
         try await Task.sleep(for: .milliseconds(250))

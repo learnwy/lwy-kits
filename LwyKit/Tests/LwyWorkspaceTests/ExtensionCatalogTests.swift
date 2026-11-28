@@ -50,7 +50,7 @@ struct ExtensionCatalogTests {
     @Test("The page URL is the feature path on the daemon origin with the presentation hint appended")
     func pageURL() throws {
         let base = try #require(URL(string: "http://127.0.0.1:3456"))
-        let hint = EmbeddedPresentation(theme: .dark, palette: .tide, language: .english)
+        let hint = EmbeddedPresentation(theme: .dark, palette: .aurora, language: .english)
         let feature = ExtensionFeatureEntry.fixture(id: "canteen", menu: "Canteen", path: "/canteen-app/?view=week#today",
                                                     group: "work")
         let url = try #require(ExtensionCatalog.url(for: feature, baseURL: base, presentation: hint))
@@ -60,7 +60,7 @@ struct ExtensionCatalogTests {
         #expect(url.fragment == "today")
         let items = try #require(parts.queryItems)
         #expect(items.map(\.name) == ["view", "embedded", "mode", "palette", "lang"] + Self.regionalNames)
-        #expect(items.map(\.value) == ["week", "1", "dark", "tide", "en"] + Self.regionalSystem)
+        #expect(items.map(\.value) == ["week", "1", "dark", "aurora", "en"] + Self.regionalSystem)
         // Only absolute paths on the origin: a scheme-relative or foreign location is refused.
         let foreign = ExtensionFeatureEntry.fixture(id: "x", menu: "x", path: "//evil.example/", group: "work")
         #expect(ExtensionCatalog.url(for: foreign, baseURL: base, presentation: hint) == nil)
@@ -71,7 +71,7 @@ struct ExtensionCatalogTests {
     @Test("A hint name the feature path already carries appears once, with the hint's value")
     func hintReplacesSameName() throws {
         let base = try #require(URL(string: "http://127.0.0.1:3456"))
-        let hint = EmbeddedPresentation(theme: .dark, palette: .tide, language: .english)
+        let hint = EmbeddedPresentation(theme: .dark, palette: .aurora, language: .english)
         let feature = ExtensionFeatureEntry.fixture(id: "x", menu: "x", path: "/ext/x/x.html?lang=zh-CN&tool=a&mode=light",
                                                     group: "tools")
         let url = try #require(ExtensionCatalog.url(for: feature, baseURL: base, presentation: hint))

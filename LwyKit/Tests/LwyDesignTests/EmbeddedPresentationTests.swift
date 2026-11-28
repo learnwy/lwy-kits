@@ -12,25 +12,34 @@ struct EmbeddedPresentationTests {
     @Test("The hint uses the web grammar and keeps the reader's fragment")
     func hintURL() {
         let file = URL(fileURLWithPath: "/tmp/Reader/index.html")
-        let hint = EmbeddedPresentation(theme: .dark, palette: .tide, language: .simplifiedChinese)
-        let query = "embedded=1&mode=dark&palette=tide&lang=zh-CN&\(Self.systemRegional)"
+        let hint = EmbeddedPresentation(theme: .dark, palette: .aurora, language: .simplifiedChinese)
+        let query = "embedded=1&mode=dark&palette=aurora&lang=zh-CN&\(Self.systemRegional)"
         #expect(hint.url(for: file).absoluteString == "file:///tmp/Reader/index.html?\(query)")
         #expect(hint.url(for: file, fragment: "/zh/02.md").absoluteString
             == "file:///tmp/Reader/index.html?\(query)#/zh/02.md")
         let system = EmbeddedPresentation(themeValue: "system", paletteValue: "future", languageValue: "en")
         #expect(system.url(for: file).query == "embedded=1&mode=system&palette=cobalt&lang=en&\(Self.systemRegional)")
-        #expect(EmbeddedPresentation(themeValue: "", paletteValue: "plum", languageValue: "zh-Hans").webLanguage == "zh-CN")
+        #expect(EmbeddedPresentation(themeValue: "", paletteValue: "nebula", languageValue: "zh-Hans").webLanguage == "zh-CN")
     }
 
     @Test("The regional choices travel under the web parameter names")
     func regionalParameters() {
         let regional = RegionalSettings(region: "JP", timeZone: "Asia/Tokyo", currency: "JPY", measurement: "us",
                                         temperature: "fahrenheit", hourCycle: "h12", weekStart: "saturday")
-        let hint = EmbeddedPresentation(themeValue: "light", paletteValue: "slate", languageValue: "en", regional: regional)
+        let hint = EmbeddedPresentation(themeValue: "light", paletteValue: "classic", languageValue: "en", regional: regional)
         let query = hint.url(for: URL(fileURLWithPath: "/tmp/index.html")).query
-        #expect(query == "embedded=1&mode=light&palette=slate&lang=en"
+        #expect(query == "embedded=1&mode=light&palette=classic&lang=en"
             + "&region=JP&tz=Asia/Tokyo&currency=JPY&units=us&temp=fahrenheit&hour=h12&week=saturday")
         #expect(EmbeddedPresentation.isHintQuery(query))
+    }
+
+    @Test("Legacy palette hints remain valid and stored names produce canonical hints")
+    func legacyPaletteHints() {
+        for (legacy, canonical) in [("tide", "aurora"), ("slate", "classic"), ("plum", "nebula")] {
+            #expect(EmbeddedPresentation.isHintQuery("embedded=1&palette=\(legacy)"))
+            let hint = EmbeddedPresentation(themeValue: "dark", paletteValue: legacy, languageValue: "en")
+            #expect(hint.queryItems.contains(URLQueryItem(name: "palette", value: canonical)))
+        }
     }
 
     @Test("Only an absent query or a well-formed hint is admitted")
@@ -38,9 +47,10 @@ struct EmbeddedPresentationTests {
         for theme in AppTheme.allCases {
             for palette in AppPalette.allCases {
                 for language in AppLanguage.allCases {
-                    let query = EmbeddedPresentation(theme: theme, palette: palette, language: language)
-                        .url(for: URL(fileURLWithPath: "/tmp/index.html")).query
-                    #expect(EmbeddedPresentation.isHintQuery(query))
+                    let hint = EmbeddedPresentation(theme: theme, palette: palette, language: language)
+                    #expect(hint.queryItems.contains(URLQueryItem(name: "mode", value: theme.rawValue)))
+                    #expect(hint.queryItems.contains(URLQueryItem(name: "palette", value: palette.rawValue)))
+                    #expect(EmbeddedPresentation.isHintQuery(hint.url(for: URL(fileURLWithPath: "/tmp/index.html")).query))
                 }
             }
         }
@@ -66,7 +76,8 @@ struct EmbeddedPresentationTests {
         #expect(!EmbeddedPresentation.isHintQuery("embedded=1&token=secret"))
         #expect(!EmbeddedPresentation.isHintQuery("embedded=1&mode=dark&mode=light"))
         #expect(!EmbeddedPresentation.isHintQuery("embedded=1&lang=zh-Hans"))
-        #expect(!EmbeddedPresentation.isHintQuery("embedded=2&palette=tide"))
+        #expect(!EmbeddedPresentation.isHintQuery("embedded=2&palette=aurora"))
+        #expect(!EmbeddedPresentation.isHintQuery("embedded=1&palette=future"))
         // Regional values outside the vocabulary, and the field names instead of the parameters.
         #expect(!EmbeddedPresentation.isHintQuery("embedded=1&region=XX"))
         #expect(!EmbeddedPresentation.isHintQuery("embedded=1&region=cn"))

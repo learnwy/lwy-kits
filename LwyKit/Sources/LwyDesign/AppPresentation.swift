@@ -2,19 +2,44 @@ import LwyI18n
 import SwiftUI
 
 public enum AppPalette: String, CaseIterable, Sendable, Codable {
-    case cobalt, tide, slate, plum
+    case cobalt, crimson, diamond, classic, emerald, amber, nebula, aurora, sunset, espresso
     public static let storageKey = "lwy.appPalette"
 
+    /// Reads both the current palette names and names saved by earlier releases.
+    public init?(persistedRawValue value: String) {
+        switch value {
+        case "tide": self = .aurora
+        case "slate": self = .classic
+        case "plum": self = .nebula
+        default: self.init(rawValue: value)
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(String.self)
+        guard let palette = Self(persistedRawValue: value) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown palette: \(value)")
+        }
+        self = palette
+    }
+
     public static func load(_ defaults: UserDefaults = .standard) -> Self {
-        defaults.string(forKey: storageKey).flatMap(Self.init(rawValue:)) ?? .cobalt
+        defaults.string(forKey: storageKey).flatMap(Self.init(persistedRawValue:)) ?? .cobalt
     }
 
     public var label: LocalizedStringResource {
         switch self {
         case .cobalt: L.key(.paletteCobalt)
-        case .tide: L.key(.paletteTide)
-        case .slate: L.key(.paletteSlate)
-        case .plum: L.key(.palettePlum)
+        case .crimson: L.key(.paletteCrimson)
+        case .diamond: L.key(.paletteDiamond)
+        case .classic: L.key(.paletteClassic)
+        case .emerald: L.key(.paletteEmerald)
+        case .amber: L.key(.paletteAmber)
+        case .nebula: L.key(.paletteNebula)
+        case .aurora: L.key(.paletteAurora)
+        case .sunset: L.key(.paletteSunset)
+        case .espresso: L.key(.paletteEspresso)
         }
     }
 
@@ -72,7 +97,7 @@ private struct AppPresentation: ViewModifier {
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
 
     func body(content: Content) -> some View {
-        let selectedPalette = AppPalette(rawValue: palette) ?? .cobalt
+        let selectedPalette = AppPalette(persistedRawValue: palette) ?? .cobalt
         let selectedScheme = (AppTheme(rawValue: mode) ?? .system).colorScheme
         content
             .preferredColorScheme(selectedScheme)

@@ -55,10 +55,10 @@ struct BundledReaderTests {
     @Test("The document URL carries the presentation hint and nothing else")
     func documentURL() {
         let samples: [(EmbeddedPresentation, String)] = [
-            (EmbeddedPresentation(theme: .dark, palette: .slate, language: .simplifiedChinese),
-             "file:///Bundle/Reader/index.html?embedded=1&mode=dark&palette=slate&lang=zh-CN&\(Self.systemRegional)"),
+            (EmbeddedPresentation(theme: .dark, palette: .classic, language: .simplifiedChinese),
+             "file:///Bundle/Reader/index.html?embedded=1&mode=dark&palette=classic&lang=zh-CN&\(Self.systemRegional)"),
             (EmbeddedPresentation(themeValue: "future", paletteValue: "plum", languageValue: "system"),
-             "file:///Bundle/Reader/index.html?embedded=1&mode=system&palette=plum&lang=system&\(Self.systemRegional)"),
+             "file:///Bundle/Reader/index.html?embedded=1&mode=system&palette=nebula&lang=system&\(Self.systemRegional)"),
         ]
         for (presentation, expected) in samples {
             #expect(controller(presentation).documentURL().absoluteString == expected)
@@ -80,17 +80,17 @@ struct BundledReaderTests {
             .write(to: document, atomically: true, encoding: .utf8)
 
         var failures = 0
-        let reader = controller(EmbeddedPresentation(theme: .dark, palette: .tide, language: .simplifiedChinese),
+        let reader = controller(EmbeddedPresentation(theme: .dark, palette: .aurora, language: .simplifiedChinese),
                                 document: document, onFailure: { failures += 1 })
         let view = reader.makeWebView()
         defer { view.stopLoading(); view.navigationDelegate = nil }
         #expect(!view.configuration.websiteDataStore.isPersistent)
-        try await waitForTitle(view, "?embedded=1&mode=dark&palette=tide&lang=zh-CN&\(Self.systemRegional)")
+        try await waitForTitle(view, "?embedded=1&mode=dark&palette=aurora&lang=zh-CN&\(Self.systemRegional)")
 
         _ = try await view.evaluateJavaScript("location.hash = '#/page-2'; 'moved'")
         try await waitUntil { view.url?.fragment == "/page-2" }
-        reader.apply(EmbeddedPresentation(theme: .light, palette: .plum, language: .english), to: view)
-        try await waitForTitle(view, "?embedded=1&mode=light&palette=plum&lang=en&\(Self.systemRegional)")
+        reader.apply(EmbeddedPresentation(theme: .light, palette: .nebula, language: .english), to: view)
+        try await waitForTitle(view, "?embedded=1&mode=light&palette=nebula&lang=en&\(Self.systemRegional)")
         #expect(view.url?.fragment == "/page-2")
         #expect(failures == 0)
     }

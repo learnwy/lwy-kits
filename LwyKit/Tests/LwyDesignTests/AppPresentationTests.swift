@@ -18,12 +18,38 @@ struct AppPresentationTests {
         #expect(AppLayout.load(defaults) == .workspace)
         for palette in AppPalette.allCases {
             defaults.set(palette.rawValue, forKey: AppPalette.storageKey)
-            #expect(AppPalette.load(defaults) == palette)
+            for theme in AppTheme.allCases {
+                ThemeStorage.save(theme, to: defaults)
+                #expect(ThemeStorage.load(defaults) == theme)
+                #expect(AppPalette.load(defaults) == palette)
+            }
             #expect(AppLayout.load(defaults) == .workspace)
         }
         for layout in AppLayout.allCases {
             defaults.set(layout.rawValue, forKey: AppLayout.storageKey)
             #expect(AppLayout.load(defaults) == layout)
+        }
+    }
+
+    @Test("Each palette uses its own localization key")
+    func paletteLabels() {
+        for palette in AppPalette.allCases {
+            #expect(palette.label.key == "palette.\(palette.rawValue)")
+        }
+    }
+
+    @Test("Legacy palette names load from preferences and decode from JSON, then encode canonically")
+    func legacyPalettes() throws {
+        let name = "lwy.presentation.test.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let aliases: [(String, AppPalette)] = [("tide", .aurora), ("slate", .classic), ("plum", .nebula)]
+        for (legacy, canonical) in aliases {
+            defaults.set(legacy, forKey: AppPalette.storageKey)
+            #expect(AppPalette.load(defaults) == canonical)
+            let decoded = try JSONDecoder().decode(AppPalette.self, from: JSONEncoder().encode(legacy))
+            #expect(decoded == canonical)
+            #expect(try JSONDecoder().decode(String.self, from: JSONEncoder().encode(decoded)) == canonical.rawValue)
         }
     }
 

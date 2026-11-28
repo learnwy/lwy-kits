@@ -4,6 +4,7 @@ import LwyDaemon
 import LwyDesign
 @testable import LwyWorkspace
 import Testing
+import UniformTypeIdentifiers
 
 @Suite("Extension host attachment: registry, scoped tokens, calls")
 @MainActor
@@ -324,19 +325,19 @@ extension ExtensionHostAttachmentTests {
     func services() async throws {
         let daemon = Daemon()
         let host = attachment(daemon)
-        host.presentation = { EmbeddedPresentation(theme: .dark, palette: .tide, language: .simplifiedChinese) }
+        host.presentation = { EmbeddedPresentation(theme: .dark, palette: .aurora, language: .simplifiedChinese) }
         let services = host.services(for: "canteen")
         #expect(services.presentation() == HostPresentation(
             currency: "system", hourCycle: "system", language: "zh-CN", measurement: "system", mode: .dark,
-            palette: "tide", region: "system", temperature: "system", timeZone: "system", weekStart: "system"
+            palette: "aurora", region: "system", temperature: "system", timeZone: "system", weekStart: "system"
         ))
         let regional = RegionalSettings(region: "GB", timeZone: "Europe/London", currency: "GBP",
                                         measurement: "imperial", temperature: "celsius", hourCycle: "h23",
                                         weekStart: "monday")
-        host.presentation = { EmbeddedPresentation(theme: .light, palette: .plum, language: .english, regional: regional) }
+        host.presentation = { EmbeddedPresentation(theme: .light, palette: .nebula, language: .english, regional: regional) }
         #expect(services.presentation() == HostPresentation(
             currency: "GBP", hourCycle: "h23", language: "en", measurement: "imperial", mode: .light,
-            palette: "plum", region: "GB", temperature: "celsius", timeZone: "Europe/London", weekStart: "monday"
+            palette: "nebula", region: "GB", temperature: "celsius", timeZone: "Europe/London", weekStart: "monday"
         ))
         let stored = try await services.storeGet(key: "prefs")
         #expect(stored == .object(["menu": .array([])]))
@@ -363,10 +364,11 @@ extension ExtensionHostAttachmentTests {
         )
         try await services.clipboardWrite(content: HostContent(mime: "image/png", base64: "AQID"))
         let outcome = try await services.download(name: "menu.json",
-                                                  content: HostContent(mime: "application/json", text: "{}"))
+                                                  content: HostContent(mime: "application/json; charset=utf-8", text: "{}"))
         #expect(copied == [Data([1, 2, 3])])
         #expect(outcome == .cancelled)
         #expect(saved.map(\.0) == ["menu.json"])
-        #expect(saved.map(\.1) == ["public.json"])
+        let jsonType = try #require(UTType(mimeType: "application/json"))
+        #expect(saved.map(\.1) == [jsonType.identifier])
     }
 }

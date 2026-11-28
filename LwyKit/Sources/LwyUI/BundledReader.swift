@@ -1,3 +1,4 @@
+#if canImport(WebKit)
 import LwyDesign
 import LwyI18n
 import SwiftUI
@@ -211,4 +212,5 @@ private struct BundledReaderWebView: UIViewRepresentable {
         view.navigationDelegate = nil
     }
 }
+#endif
 #endif

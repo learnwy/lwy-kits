@@ -4,7 +4,7 @@ import LwyI18n
 
 /// The presentation hint a native host passes to an embedded web document, in the same grammar
 /// the web app uses for its iframes (docs/arch/05-web-base.md): `embedded=1` plus
-/// `mode=system|light|dark`, `palette=cobalt|tide|slate|plum`, `lang=system|en|zh-CN`, and the
+/// `mode=system|light|dark`, a `palette` from ``AppPalette``, `lang=system|en|zh-CN`, and the
 /// regional preferences (``regionalParameters``: `region`, `tz`, `currency`, `units`, `temp`,
 /// `hour`, `week`). It carries presentation only, never credentials, tokens, or identity.
 public struct EmbeddedPresentation: Equatable, Sendable {
@@ -25,7 +25,7 @@ public struct EmbeddedPresentation: Equatable, Sendable {
     public init(themeValue: String, paletteValue: String, languageValue: String,
                 regional: RegionalSettings = .system) {
         self.init(theme: AppTheme(rawValue: themeValue) ?? .system,
-                  palette: AppPalette(rawValue: paletteValue) ?? .cobalt,
+                  palette: AppPalette(persistedRawValue: paletteValue) ?? .cobalt,
                   language: AppLanguage(rawValue: languageValue) ?? .system,
                   regional: regional)
     }
@@ -84,7 +84,7 @@ public struct EmbeddedPresentation: Equatable, Sendable {
         var values: [String: @Sendable (String) -> Bool] = [
             "embedded": { $0 == "1" },
             "mode": { AppTheme(rawValue: $0) != nil },
-            "palette": { AppPalette(rawValue: $0) != nil },
+            "palette": { AppPalette(persistedRawValue: $0) != nil },
             "lang": { AppLanguage.allCases.map(webLanguage).contains($0) },
         ]
         for (field, name) in regionalParameters {
