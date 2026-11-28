@@ -32,7 +32,7 @@ let package = Package(
     name: "LwyKit",
     // The test catalog's source language; products choose their own.
     defaultLocalization: "en",
-    platforms: [.macOS(.v14), .iOS(.v17)],
+    platforms: [.macOS(.v14), .iOS(.v17), .visionOS(.v2), .tvOS(.v17)],
     products: [
         .library(name: "LwyCore", targets: ["LwyCore"]),
         .library(name: "LwyI18n", targets: ["LwyI18n"]),
