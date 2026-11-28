@@ -1,7 +1,8 @@
 # lwy-web
 
 The shared web kit for lwy clients: one React component library, one framework-free
-presentation vocabulary, the host API for extension pages with the generated daemon wire types,
+presentation vocabulary, the host API for extension pages with the generated Node wire types
+(compatibility filenames `daemon-wire.generated.ts`),
 and the build and test helpers the web consumers share. It holds mechanisms and vocabularies
 only (its own chrome wording included), never product pages, navigation catalogs, product
 wording, or personal or organizational content. It depends on `lwy-standards` (Biome, tsconfig) and `lwy-design`
