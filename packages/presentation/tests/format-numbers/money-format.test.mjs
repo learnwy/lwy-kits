@@ -1,11 +1,99 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currencyDigits, formatMoney, isCurrencyCode } from '@learnwy/presentation';
+import {
+  currencyDigits,
+  formatDecimalCurrency,
+  formatMoney,
+  isCurrencyCode,
+} from '@learnwy/presentation';
 
 /** The runtime's own currency text, for glyphs that differ between locales (¥ vs ￥). */
 function intl(locale, currency, amount) {
   return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 }
+
+test('decimal currency provides compact and exact displays for the same rounded amount', () => {
+  for (const [locale, display, exact] of [
+    ['en-US', '$20.4K', '$20,446.46'],
+    ['zh-Hans', 'US$2.04\u{4e07}', 'US$20,446.46'],
+  ]) {
+    const raw = '20446.457195424996';
+    assert.deepEqual(formatDecimalCurrency(raw, 'USD', locale), { display, exact });
+    assert.deepEqual(formatDecimalCurrency(raw, 'USD', locale, { unit: 'exact' }), {
+      display: exact,
+      exact,
+    });
+  }
+});
+
+test('compact currency starts at the first unit for the locale', () => {
+  for (const [locale, raw, exact] of [
+    ['en-US', '999.994', '$999.99'],
+    ['zh-Hans', '-9999.99', '-US$9,999.99'],
+    ['de-DE', '999999.99', '999.999,99\u{a0}$'],
+  ]) {
+    assert.deepEqual(formatDecimalCurrency(raw, 'USD', locale), { display: exact, exact });
+  }
+  assert.equal(formatDecimalCurrency('999.995', 'USD', 'en-US').display, '$1K');
+  assert.equal(formatDecimalCurrency('-10000', 'USD', 'zh-Hans').display, '-US$1\u{4e07}');
+  assert.equal(formatDecimalCurrency('1234.99', 'USD', 'en-US').display, '$1.23K');
+  assert.equal(formatDecimalCurrency('1235.00', 'USD', 'en-US').display, '$1.24K');
+});
+
+test('decimal currency rounds half cents exactly for either sign at arbitrary magnitudes', () => {
+  for (const [raw, exact] of [
+    ['9007199254740993.004999999999999999', '$9,007,199,254,740,993.00'],
+    ['9007199254740993.005', '$9,007,199,254,740,993.01'],
+    ['-9007199254740993.005', '-$9,007,199,254,740,993.01'],
+    ['-9007199254740993.995', '-$9,007,199,254,740,994.00'],
+    ['-.005', '-$0.01'],
+    ['  +0001.  ', '$1.00'],
+  ]) {
+    assert.deepEqual(formatDecimalCurrency(raw, 'USD', 'en-US', { unit: 'exact' }), {
+      display: exact,
+      exact,
+    });
+  }
+  const whole = 10n ** 330n;
+  const huge = formatDecimalCurrency(`${whole}.125`, 'USD', 'en-US');
+  assert.equal(huge.exact, `$1${',000'.repeat(110)}.13`);
+  assert.equal(
+    huge.display,
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      notation: 'compact',
+      maximumSignificantDigits: 3,
+    }).format(whole),
+  );
+});
+
+test('decimal currency respects minor units and localizes fractional digits', () => {
+  assert.equal(formatDecimalCurrency('12.50', 'JPY', 'en-US').exact, '¥13.00');
+  assert.equal(formatDecimalCurrency('1.2345', 'KWD', 'en-US').exact, 'KWD\u{a0}1.24');
+  assert.equal(formatDecimalCurrency('-.005', 'USD', 'ar-EG').exact, intl('ar-EG', 'USD', -0.01));
+});
+
+test('decimal currency rejects malformed amounts and invalid Intl identifiers', () => {
+  for (const raw of [
+    '',
+    ' ',
+    '.',
+    '+.',
+    '-',
+    '1..2',
+    '1,234.00',
+    '3e2',
+    '0x10',
+    'NaN',
+    'Infinity',
+    '12x',
+  ]) {
+    assert.equal(formatDecimalCurrency(raw, 'USD', 'en-US'), null, JSON.stringify(raw));
+  }
+  assert.equal(formatDecimalCurrency('1', 'US$', 'en-US'), null);
+  assert.equal(formatDecimalCurrency('1', 'USD', 'en_US'), null);
+});
 
 test('formatMoney writes USD, EUR, and CNY with two decimals in en and zh-CN', () => {
   assert.equal(formatMoney('en', 'USD', 1234.5), '$1,234.50');

@@ -18,6 +18,36 @@ export function numberFormat(
   return format;
 }
 
+/** Whether a display may use the locale's compact units or must show the full amount. */
+export type DisplayNumberUnit = 'auto' | 'exact';
+
+/** A count in the locale's compact units, alongside its full, grouped form. */
+export function formatCompactCount(
+  value: number | bigint,
+  locale: string,
+  options: { unit?: DisplayNumberUnit; maximumFractionDigits?: number } = {},
+): { display: string; exact: string } {
+  const exact = numberFormat(locale).format(value);
+  if (options.unit === 'exact' || (value > -1000 && value < 1000)) return { display: exact, exact };
+  const display = numberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: options.maximumFractionDigits ?? 2,
+  }).format(value);
+  return { display, exact };
+}
+
+/** A percentage on the 0–100 scale, with at most one decimal by default. */
+export function formatPercent(
+  percentValue: number,
+  locale: string,
+  options: { maximumFractionDigits?: number } = {},
+): string {
+  return numberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: options.maximumFractionDigits ?? 1,
+  }).format(percentValue / 100);
+}
+
 /** `value` rounded to `digits` significant digits (`significant(1234.5)` → 1230). */
 export function significant(value: number, digits = 3): number {
   if (value === 0 || !Number.isFinite(value)) return value;

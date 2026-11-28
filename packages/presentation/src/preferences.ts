@@ -26,6 +26,7 @@ export * from './dates/durations';
 export * from './dates/duration-text';
 export * from './numbers/number-format';
 export * from './numbers/money-format';
+export * from './numbers/decimal-currency';
 export * from './numbers/decimal';
 export * from './numbers/minor-units';
 export * from './numbers/integer-division';

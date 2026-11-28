@@ -5,6 +5,8 @@ import {
   durationPartText,
   durationText,
   formatBytes,
+  formatCompactCount,
+  formatPercent,
   formatShare,
   numberFormat,
   significant,
@@ -17,6 +19,45 @@ test('numberFormat reuses one formatter per locale and options', () => {
   );
   assert.notEqual(numberFormat('en'), numberFormat('zh-CN'));
   assert.equal(numberFormat('en', { maximumFractionDigits: 1 }).format(1234.56), '1,234.6');
+});
+
+test('compact counts use locale units and retain the full grouped count', () => {
+  for (const [locale, billions, thousands] of [
+    ['en-US', '55.1B', '12K'],
+    ['zh-Hans', '551\u{4ebf}', '1.2\u{4e07}'],
+  ]) {
+    assert.deepEqual(formatCompactCount(55_100_000_000, locale), {
+      display: billions,
+      exact: '55,100,000,000',
+    });
+    assert.deepEqual(formatCompactCount(12_000n, locale), { display: thousands, exact: '12,000' });
+    assert.deepEqual(formatCompactCount(12_000n, locale, { unit: 'exact' }), {
+      display: '12,000',
+      exact: '12,000',
+    });
+  }
+});
+
+test('compact counts honor the magnitude cutoff and optional fraction digits', () => {
+  assert.deepEqual(formatCompactCount(-999.123, 'en-US', { maximumFractionDigits: 0 }), {
+    display: '-999.123',
+    exact: '-999.123',
+  });
+  assert.equal(formatCompactCount(-1000n, 'en-US').display, '-1K');
+  assert.equal(formatCompactCount(12_345, 'en-US').display, '12.35K');
+  assert.equal(formatCompactCount(12_345, 'en-US', { maximumFractionDigits: 0 }).display, '12K');
+  assert.equal(formatCompactCount(9007199254740993n, 'en-US').exact, '9,007,199,254,740,993');
+});
+
+test('percent values use the 0–100 scale and the requested precision', () => {
+  for (const locale of ['en-US', 'zh-Hans']) {
+    assert.equal(formatPercent(99.4, locale), '99.4%');
+    assert.equal(formatPercent(62, locale), '62%');
+    assert.equal(formatPercent(99.96, locale), '100%');
+    assert.equal(formatPercent(99.96, locale, { maximumFractionDigits: 2 }), '99.96%');
+    assert.equal(formatPercent(62.75, locale, { maximumFractionDigits: 0 }), '63%');
+  }
+  assert.equal(formatPercent(-0.5, 'de-DE'), '-0,5\u{a0}%');
 });
 
 test('significant rounds to significant digits and leaves 0 and non-finite values alone', () => {
