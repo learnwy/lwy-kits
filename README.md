@@ -15,7 +15,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | `design/icons.json` | The icon vocabulary: kebab-case `id`, optional browser `glyph` and `sfSymbol` name, and the `fallback` id; and `glyphs`, our own drawings: name → SVG path data in a 24×24 box, stroked with `currentColor` at width 2 (round caps and joins), never filled. Validation keeps each path to path-data characters and rejects an unknown or unused drawing |
 | `design/countries.json` | Country reference data: one row per ISO 3166-1 code with alpha-3, numeric, calling codes, IANA zones, and currencies, plus date order, mobile number, and postal facts where cited (see [Country reference data](#country-reference-data)) |
 | `crates/lwy-design-tokens` | Parses, validates, resolves, and renders the three resources (embedded at compile time) |
-| `crates/lwy-design-tokens/src/bin/lwy_design_gen.rs` | `lwy-design-gen <output> <path>`: writes one output to a consumer path |
+| `crates/lwy-design-tokens/src/bin/lwy_design_gen.rs` | `lwy-design-gen <output>` writes to stdout. Supply `--out <path>` or a positional path to write a file. |
 | `crates/lwy-i18n` | The i18n generator: validates a repository's catalogs and renders its TypeScript, xcstrings, and Swift outputs; `lwy-i18n generate\|check` (see [Generated i18n](#generated-i18n)) |
 | `crates/lwy-codegen` | The contract generator: Rust types (`serde` + `schemars::JsonSchema`) → TypeScript types and Swift `Codable` structs, plus decode fixtures (see [Generated contracts](#generated-contracts)) |
 | `crates/lwy-wire` | The kits' wire contracts (error body, extension host HTTP shapes, `NavGroup`, host bridge `lwy.host.v1`, the records listing) and `lwy-wire-gen <output> <path>` |
@@ -26,6 +26,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 | --- | --- | --- |
 | `css` | Standalone CSS custom properties (`:root`, `[data-palette]`, explicit and system dark), plus `--palette-swatch-<palette>` (each palette's light accent, for a palette picker) | Loaded by any page; no Tailwind directives |
 | `swift` | `TokenRole` and `LwyTokens` (colors per palette and scheme, radius, spacing) | The module defines `AppPalette` with one case per palette |
+| `kotlin` | `LwyGeneratedTokens.Light` and `.Dark` hold default-palette ARGB colors, `.palettes` lists each palette's accents, and `.Radius` and `.Space` hold integer dp values | Plain Kotlin in `dev.learnwy.app.ui.theme` |
 | `icons-rust` | A serde `Icon` enum of every id, `ALL`, and `as_str` | The crate depends on `serde` with `derive` |
 | `icons-ts` | `Icons`, `IconName`, and `resolveIcon` for the ids with a browser glyph | — |
 | `icons-glyphs` | `ICON_GLYPHS`, id → its drawing's path data | A sibling `icons.ts` (the `icons-ts` output) exporting `IconName`; the component draws each path in a `0 0 24 24` `<svg>` |
@@ -35,6 +36,7 @@ It is consumed by path: the composition root mounts it at `libs/design`, next to
 
 ```sh
 cargo run --bin lwy-design-gen -- css ../web/packages/presentation/src/tokens.css
+cargo run --bin lwy-design-gen -- kotlin --out LwyGeneratedTokens.kt
 cargo run --bin lwy-design-gen -- --list
 ```
 

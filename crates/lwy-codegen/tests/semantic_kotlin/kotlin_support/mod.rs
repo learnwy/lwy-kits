@@ -21,6 +21,7 @@ pub fn run() {
     let core_sha256 = if export.is_some() {
         let value = std::env::var("KOTLIN_ORDINARY_CORE_SHA256")
             .expect("SHA-256 of the exact APP Core input JAR");
+        // lwy:count-is-behavior A SHA-256 digest has exactly 64 hexadecimal digits.
         assert_eq!(value.len(), 64);
         assert!(
             value
