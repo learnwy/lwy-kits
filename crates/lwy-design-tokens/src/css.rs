@@ -226,10 +226,6 @@ mod tests {
             "  --palette-soft-dark: #152c48;\n",
             "  --accent: var(--palette-light);\n",
             "  --sidebar-active-bg: var(--accent-soft);\n",
-            "  --palette-swatch-cobalt: #046dff;\n",
-            "  --palette-swatch-tide: #087e80;\n",
-            "  --palette-swatch-slate: #4b627d;\n",
-            "  --palette-swatch-plum: #8054bc;\n",
             "  --backdrop: #00000066;\n",
             "  --shadow-dialog: 0 20px 70px rgba(0,0,0,.2);\n",
             "  --shadow-popover: 0 8px 28px rgba(0,0,0,.15);\n",
@@ -240,12 +236,27 @@ mod tests {
             "  --font-size-4: 13px;\n",
             "  --font-size-title: 17px;\n",
             "  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.03);\n",
-            ":root[data-palette=\"tide\"] { --palette-light: #087e80; --palette-dark: #56cccc; \
-             --palette-soft-light: #e3f5f3; --palette-soft-dark: #153738; }\n",
             "  --accent: var(--palette-dark);\n",
             "    --shadow: 0 1px 1px rgba(0,0,0,.24), 0 1px 2px rgba(0,0,0,.18);\n",
         ] {
             assert!(css.contains(expected), "missing {expected:?}");
+        }
+        for palette in tokens.palettes() {
+            let light = tokens.resolve("accent", Mode::Light, palette).unwrap();
+            assert!(
+                css.contains(&format!("  --palette-swatch-{palette}: {light};\n")),
+                "{palette}"
+            );
+            if palette != tokens.default_palette {
+                let dark = tokens.resolve("accent", Mode::Dark, palette).unwrap();
+                let soft_light = tokens.resolve("accent-soft", Mode::Light, palette).unwrap();
+                let soft_dark = tokens.resolve("accent-soft", Mode::Dark, palette).unwrap();
+                let block = format!(
+                    ":root[data-palette=\"{palette}\"] {{ --palette-light: {light}; --palette-dark: {dark}; \
+                     --palette-soft-light: {soft_light}; --palette-soft-dark: {soft_dark}; }}"
+                );
+                assert!(css.contains(&block), "{palette}");
+            }
         }
         assert!(
             !css.contains(":root[data-palette=\"cobalt\"]"),

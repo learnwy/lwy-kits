@@ -3,47 +3,72 @@ use super::*;
 use serde_json::json;
 
 #[test]
-fn embedded_tokens_are_valid_and_keep_the_web_app_values() {
+fn embedded_palettes_resolve_the_curated_colors_in_both_modes() {
     let tokens = Tokens::parse(EMBEDDED).unwrap();
     assert_eq!(tokens.default_palette, "cobalt");
-    // Viewers have these palettes saved as their preference; each must keep existing. A new
-    // palette is a legitimate addition, so the list is not pinned.
-    let palettes: Vec<_> = tokens.palettes().collect();
-    for saved in ["cobalt", "plum", "slate", "tide"] {
-        assert!(palettes.contains(&saved), "palette {saved} is missing");
+    // Palette ID, accent (light, dark), soft accent (light, dark).
+    let palettes = [
+        ("amber", "#9a5504", "#fbbf24", "#fffbeb", "#33220d"),
+        ("aurora", "#087e80", "#56cccc", "#e3f5f3", "#153738"),
+        ("classic", "#27272a", "#e4e4e7", "#f4f4f5", "#27272a"),
+        ("cobalt", "#046dff", "#69a7ff", "#e6f4ff", "#152c48"),
+        ("crimson", "#c81e2b", "#fb7185", "#fef2f2", "#3b1319"),
+        ("diamond", "#c81866", "#f472b6", "#fdf2f8", "#3a1428"),
+        ("emerald", "#047857", "#34d399", "#ecfdf5", "#0f2e24"),
+        ("espresso", "#78350f", "#d6a272", "#faf5f0", "#2c1e14"),
+        ("nebula", "#7c3aed", "#c4b5fd", "#f5f3ff", "#261842"),
+        ("sunset", "#c2410c", "#fb923c", "#fff7ed", "#381b0d"),
+    ];
+    assert_eq!(
+        tokens.palettes().collect::<Vec<_>>(),
+        palettes.map(|(id, ..)| id)
+    );
+    for (id, light, dark, soft_light, soft_dark) in palettes {
+        for (mode, accent, soft) in [
+            (Mode::Light, light, soft_light),
+            (Mode::Dark, dark, soft_dark),
+        ] {
+            assert_eq!(
+                tokens.resolve("accent", mode, id),
+                Some(accent),
+                "{id}/{mode:?}"
+            );
+            assert_eq!(
+                tokens.resolve("accent-soft", mode, id),
+                Some(soft),
+                "{id}/{mode:?}"
+            );
+        }
     }
+}
+
+#[test]
+fn embedded_tokens_are_valid_and_keep_the_web_app_values() {
+    let tokens = Tokens::parse(EMBEDDED).unwrap();
     assert_eq!(tokens.resolve("bg", Mode::Light, "cobalt"), Some("#f7f8fa"));
     assert_eq!(
-        tokens.resolve("panel", Mode::Light, "plum"),
+        tokens.resolve("panel", Mode::Light, "nebula"),
         Some("#ffffff")
-    );
-    assert_eq!(
-        tokens.resolve("accent", Mode::Light, "cobalt"),
-        Some("#046dff")
-    );
-    assert_eq!(
-        tokens.resolve("accent", Mode::Dark, "tide"),
-        Some("#56cccc")
     );
     // Two references deep: sidebar-active-bg → accent-soft → the palette's soft accent.
     assert_eq!(
-        tokens.resolve("sidebar-active-bg", Mode::Dark, "plum"),
-        Some("#332541")
+        tokens.resolve("sidebar-active-bg", Mode::Dark, "nebula"),
+        Some("#261842")
     );
     assert_eq!(
-        tokens.resolve("sidebar", Mode::Dark, "slate"),
+        tokens.resolve("sidebar", Mode::Dark, "classic"),
         Some("#121720")
     );
     assert_eq!(tokens.resolve("nope", Mode::Light, "cobalt"), None);
     assert_eq!(tokens.resolve("bg", Mode::Light, "nope"), None);
     // The code-block roles follow the palette's soft accent and the body text.
     assert_eq!(
-        tokens.resolve("code-bg", Mode::Dark, "plum"),
-        tokens.resolve("accent-soft", Mode::Dark, "plum")
+        tokens.resolve("code-bg", Mode::Dark, "nebula"),
+        tokens.resolve("accent-soft", Mode::Dark, "nebula")
     );
     assert_eq!(
-        tokens.resolve("code-fg", Mode::Light, "tide"),
-        tokens.resolve("fg", Mode::Light, "tide")
+        tokens.resolve("code-fg", Mode::Light, "aurora"),
+        tokens.resolve("fg", Mode::Light, "aurora")
     );
     // The surfaces every client paints and the text/status pairs the contrast gate checks.
     let roles: Vec<&str> = tokens.roles().collect();
@@ -114,7 +139,7 @@ fn rejects_unresolved_references() {
     let err = with(|doc| doc["semantic"]["dark"]["bg"] = "palette.nope".into()).unwrap_err();
     assert!(matches!(err, TokensError::UnknownPaletteKey { key, .. } if key == "nope"));
     let err = with(|doc| {
-        doc["palette"]["tide"]["accent"]["light"] = "color.nope".into();
+        doc["palette"]["aurora"]["accent"]["light"] = "color.nope".into();
     })
     .unwrap_err();
     assert!(matches!(err, TokensError::UnknownPrimitive { .. }));
@@ -135,7 +160,7 @@ fn rejects_role_cycles() {
 #[test]
 fn rejects_palette_without_every_mode_or_key() {
     let err = with(|doc| {
-        doc["palette"]["plum"]["accent"]
+        doc["palette"]["nebula"]["accent"]
             .as_object_mut()
             .unwrap()
             .remove("dark");
@@ -144,10 +169,10 @@ fn rejects_palette_without_every_mode_or_key() {
     assert!(matches!(
         err,
         TokensError::MissingPaletteMode { palette, key, mode: "dark" }
-            if palette == "plum" && key == "accent"
+            if palette == "nebula" && key == "accent"
     ));
     let err = with(|doc| {
-        doc["palette"]["slate"]
+        doc["palette"]["classic"]
             .as_object_mut()
             .unwrap()
             .remove("accent-soft");
@@ -155,7 +180,7 @@ fn rejects_palette_without_every_mode_or_key() {
     .unwrap_err();
     assert!(matches!(
         err,
-        TokensError::MissingPaletteKey { palette, key } if palette == "slate" && key == "accent-soft"
+        TokensError::MissingPaletteKey { palette, key } if palette == "classic" && key == "accent-soft"
     ));
 }
 

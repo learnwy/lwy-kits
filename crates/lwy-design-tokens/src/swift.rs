@@ -157,7 +157,22 @@ mod tests {
         }
         assert!(swift.contains("case sidebarActiveBg = \"sidebar-active-bg\""));
         assert!(swift.contains("case .bg: return dark ? 0x0b0e14ff : 0xf7f8faff\n"));
-        assert!(swift.contains("case .tide: return dark ? 0x56ccccff : 0x087e80ff\n"));
+        for (role, case) in [("accent", "accent"), ("accent-soft", "accentSoft")] {
+            let (_, cases) = swift
+                .split_once(&format!("case .{case}:\n            switch palette {{\n"))
+                .unwrap();
+            let (cases, _) = cases.split_once('}').unwrap();
+            for palette in tokens.palettes() {
+                let dark = swift_rgba(tokens.resolve(role, Mode::Dark, palette).unwrap());
+                let light = swift_rgba(tokens.resolve(role, Mode::Light, palette).unwrap());
+                assert!(
+                    cases.contains(&format!(
+                        "case .{palette}: return dark ? {dark} : {light}\n"
+                    )),
+                    "{role}/{palette}"
+                );
+            }
+        }
         assert!(swift.contains("public static let md: CGFloat = 8\n"));
         assert!(swift.contains("public static let lg: CGFloat = 16\n"));
         assert!(
