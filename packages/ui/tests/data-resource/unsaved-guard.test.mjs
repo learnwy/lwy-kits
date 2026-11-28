@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
-import { act, click, fire, load, mount } from '../support/dom.mjs';
+import { act, click, fire, load, mount } from '#tests/support/dom.mjs';
 
 // An editor in a Drawer with unsaved changes: Escape, a backdrop click, the close button, and
 // switching files ask "Discard unsaved changes?" first; a clean editor closes at once; the page

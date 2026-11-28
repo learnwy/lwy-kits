@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
-import { packagePath, siblingPackagePath } from '../support/package-root.mjs';
+import { packagePath, siblingPackagePath } from '#tests/support/package-root.mjs';
 
 // The records client against a synthetic daemon (never a real data plane): paths and problems,
 // the write rule (a 204 is done; only a write with no answer is reconciled by reading back; a

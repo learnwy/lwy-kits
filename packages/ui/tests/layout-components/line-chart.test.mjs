@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
-import { load, mount } from '../support/dom.mjs';
+import { load, mount } from '#tests/support/dom.mjs';
 
 // LineChart: the stretched sparkline the web app draws, and the to-scale chart with axes, a log
 // value axis, markers, and a legend that repeats each line's dash pattern.

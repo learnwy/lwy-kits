@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
-import { load, mount } from '../support/dom.mjs';
+import { load, mount } from '#tests/support/dom.mjs';
 
 // jsdom has no blob URLs, so the test records what the hook makes and revokes.
 const made = [];

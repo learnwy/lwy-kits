@@ -21,6 +21,7 @@
     "build": "tsc --noEmit"
   },
   "imports": {
+    "#tests/*": "./tests/*",
     "#presentation/*": "./src/*.ts"
   }
 }

@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // The page rule in one place: tabs only with two or more sections, the selected tab in
 // `?tab=`, and the title row left to a host that already shows it. Runs in a jsdom window with

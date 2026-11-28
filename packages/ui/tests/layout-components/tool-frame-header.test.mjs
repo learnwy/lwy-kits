@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
-import { accessibleName, act, load, mount } from '../support/dom.mjs';
+import { accessibleName, act, load, mount } from '#tests/support/dom.mjs';
 
 // A tool page's header: the example picker the page supplies sits beside the on-device note,
 // both in the page actions (framed, the sticky header bar), and `FieldGroup` names a group of

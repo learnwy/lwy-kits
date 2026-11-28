@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // DOMPurify binds the global window when it loads, so the DOM exists before the component does.
 globalThis.window = new JSDOM('').window;

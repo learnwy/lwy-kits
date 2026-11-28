@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 const loader = await createSsrLoader({
   createServer,

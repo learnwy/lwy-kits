@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h, useState } from 'react';
-import { accessibleName, load, mount, type } from '../support/dom.mjs';
+import { accessibleName, load, mount, type } from '#tests/support/dom.mjs';
 
 // The kit's composite inputs: a number that is always a number (with a unit and an optional
 // slider) and a colour (native picker plus a validated hex field), both wired by a Field.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
-import { load, mount } from '../support/dom.mjs';
+import { load, mount } from '#tests/support/dom.mjs';
 
 // Board columns' structure a keyboard and a screen reader rely on: each column body is a
 // focusable region named by the column title alone (not its count), holding that column's items.

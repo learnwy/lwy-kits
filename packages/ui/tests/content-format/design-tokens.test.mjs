@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { packagePath, repoSiblingPath } from '../support/package-root.mjs';
+import { preferenceChoices, preferenceDefaults } from '@learnwy/presentation';
+import { packagePath, repoSiblingPath } from '#tests/support/package-root.mjs';
 
 // Slice 3 of lwy's docs/arch/18-client-alignment.md moved the token blocks out of styles.css
 // into a generated tokens.css (now `@learnwy/presentation/tokens.css`, rendered from lwy-design's
@@ -17,6 +18,9 @@ const generated = readFileSync(
   'utf8',
 );
 const styles = readFileSync(packagePath('src/styles.css', import.meta.url), 'utf8');
+const design = JSON.parse(
+  readFileSync(repoSiblingPath('design', 'design/tokens.json', import.meta.url), 'utf8'),
+);
 
 /** Parse CSS into `(media | selector | property) → value` for every declaration. */
 function declarations(css) {
@@ -65,16 +69,32 @@ function rootRules(css) {
   return new Map([...map].filter(([key]) => key.startsWith(' | :root')));
 }
 
-test('the generated tokens equal the former styles.css blocks, selector by selector', () => {
-  const expected = declarations(before);
-  const actual = new Map([...declarations(generated), ...rootRules(styles)]);
+test('each design palette supplies light and dark colors and a mode-independent swatch', () => {
+  assert.deepEqual(preferenceChoices.palette, Object.keys(design.palette));
+  assert.equal(preferenceDefaults.palette, design.defaultPalette);
+  const color = (ref) => (ref.startsWith('color.') ? design.primitive.color[ref.slice(6)] : ref);
+  const expected = new Map();
+  for (const [name, palette] of Object.entries(design.palette)) {
+    const selector = name === design.defaultPalette ? ':root' : `:root[data-palette="${name}"]`;
+    for (const mode of ['light', 'dark']) {
+      expected.set(` | ${selector} | --palette-${mode}`, color(palette.accent[mode]));
+      expected.set(` | ${selector} | --palette-soft-${mode}`, color(palette['accent-soft'][mode]));
+    }
+    expected.set(` | :root | --palette-swatch-${name}`, color(palette.accent.light));
+  }
+  const actual = [...declarations(generated)].filter(([key]) => key.includes(' | --palette-'));
+  assert.deepEqual(new Map(actual), expected);
+});
+
+test('the shared roles retain their values under the original selectors and media conditions', () => {
+  const shared = ([key]) => !key.includes(' | --palette-');
+  const expected = new Map([...declarations(before)].filter(shared));
+  const actual = new Map([...declarations(generated), ...rootRules(styles)].filter(shared));
   const added = [...actual.keys()].filter((key) => !expected.has(key));
-  // Added since the former blocks: the per-palette swatches (each palette's light accent, for
-  // the palette picker), the backdrop and the popover and dialog elevations, the code-block
+  // Added since the former blocks: the backdrop and the popover and dialog elevations, the code-block
   // roles (the background per mode), the large card radius, the spacing scale shared with Apple,
   // the compact font-size scale, the display sizes above it, and the web motion scale.
   assert.deepEqual(added, [
-    ...['cobalt', 'plum', 'slate', 'tide'].map((p) => ` | :root | --palette-swatch-${p}`),
     ' | :root | --backdrop',
     ' | :root | --code-bg',
     ' | :root | --code-fg',
@@ -90,18 +110,8 @@ test('the generated tokens equal the former styles.css blocks, selector by selec
     '@media (prefers-color-scheme: dark) | :root:not([data-theme="light"]) | --code-bg',
     ...['fast', 'base', 'ease'].map((name) => ` | :root | --motion-${name}`),
   ]);
-  for (const [palette, hex] of [
-    ['cobalt', '#046dff'],
-    ['tide', '#087e80'],
-    ['slate', '#4b627d'],
-    ['plum', '#8054bc'],
-  ]) {
-    assert.equal(actual.get(` | :root | --palette-swatch-${palette}`), hex, palette);
-  }
-  // Changed since the former blocks, user-approved for WCAG AA (2026-10-11): cobalt's light
-  // accent and the light status colors. The refreshed surfaces and shadows follow below.
+  // The light status colors changed for WCAG AA (2026-10-11).
   const changed = new Map([
-    [' | :root | --palette-light', '#046dff'],
     [' | :root | --ok', '#0c7c46'],
     [' | :root | --warn', '#986310'],
     [' | :root | --crit', '#cb2d2d'],
@@ -230,13 +240,9 @@ test('the Tailwind theme mapping keeps every utility name', () => {
 });
 
 test('the token resource defines every role in both modes', () => {
-  // The resource lives in the shared lwy-design library, mounted next to this repository.
-  const tokens = JSON.parse(
-    readFileSync(repoSiblingPath('design', 'design/tokens.json', import.meta.url), 'utf8'),
-  );
-  const roles = (mode) => Object.keys(tokens.semantic[mode]).sort();
+  const roles = (mode) => Object.keys(design.semantic[mode]).sort();
   assert.deepEqual(roles('light'), roles('dark'));
-  for (const palette of Object.values(tokens.palette)) {
+  for (const palette of Object.values(design.palette)) {
     for (const modes of Object.values(palette))
       assert.deepEqual(Object.keys(modes).sort(), ['dark', 'light']);
   }

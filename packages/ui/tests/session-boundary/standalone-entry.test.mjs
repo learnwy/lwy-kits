@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // `@learnwy/ui/standalone` is for a page that never runs in an lwy host. Its module graph, type-only
 // imports included (an app type-checks them too), must reach neither @learnwy/host nor the kit's

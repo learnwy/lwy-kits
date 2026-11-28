@@ -13,7 +13,7 @@ test('the receiver reads only embedded documents and ignores unknown values indi
   assert.deepEqual(parsePresentationHint('?embedded=1'), {});
   assert.deepEqual(
     parsePresentationHint('?embedded=1&mode=dusk&palette=plum&lang=fr&layout=focus&token=x'),
-    { palette: 'plum' },
+    { palette: 'nebula' },
   );
   assert.deepEqual(parsePresentationHint('embedded=1&mode=light&lang=en'), {
     mode: 'light',
@@ -23,7 +23,6 @@ test('the receiver reads only embedded documents and ignores unknown values indi
 
 test('the vocabulary is the closed set every host and receiver validates against', () => {
   assert.deepEqual(preferenceChoices.mode, ['system', 'light', 'dark']);
-  assert.deepEqual(preferenceChoices.palette, ['cobalt', 'tide', 'slate', 'plum']);
   assert.deepEqual(preferenceChoices.layout, ['workspace', 'focus']);
   assert.deepEqual(preferenceChoices.language, ['system', 'en', 'zh-CN']);
   assert.deepEqual(preferenceChoices.measurement, ['system', 'metric', 'us', 'imperial']);

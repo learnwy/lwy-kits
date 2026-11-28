@@ -7,9 +7,9 @@
 include = ["packages/presentation/src/**", "packages/ui/**"]
 
 [[web]]
-catalogs = ["packages/presentation/src/*.strings.json"]
+catalogs = ["packages/presentation/src/**/*.strings.json"]
 # The runtime is this package's own module; outside it, the default `@learnwy/presentation` applies.
-runtime = "./translate"
+runtime = "#presentation/translate"
 # Endonyms are chosen by id (`preferenceLabel`), so the modules also export `<export>ById`.
 ids = true
 sources = ["packages/presentation/src/**/*.ts"]

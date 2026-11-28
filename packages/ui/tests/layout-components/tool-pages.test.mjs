@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // What a tool page shares, in the kit so a page moves between a boundary bundle and the web app
 // unchanged: `ToolFrame` (its wording and query from a host's `ToolPageContext`, or from props on

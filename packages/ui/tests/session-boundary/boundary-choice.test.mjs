@@ -4,7 +4,7 @@ import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // A page's boundary choice: nothing until the daemon's list settles, then the stored choice only
 // while it is still a listed boundary of the wanted edition, else the preferred, else the first.

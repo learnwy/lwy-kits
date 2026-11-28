@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h, useEffect } from 'react';
-import { accessibleName, act, click, fire, load, mount, type, wait } from '../support/dom.mjs';
+import { accessibleName, act, click, fire, load, mount, type, wait } from '#tests/support/dom.mjs';
 
 // The kit's feedback primitives: Notice (inline status), the Dialog behind useConfirm (modal
 // questions with Escape and focus return), and toasts (one polite live region).

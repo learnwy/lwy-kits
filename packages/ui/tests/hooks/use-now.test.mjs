@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 import { createElement as h, useLayoutEffect } from 'react';
-import { act, load, mount } from '../support/dom.mjs';
+import { act, load, mount } from '#tests/support/dom.mjs';
 
 // The ticking clock hooks over an injected clock and Node's mocked `setInterval`: they read on
 // mount, on each tick while running, and when the tab becomes visible again, and `refresh`

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // reader.ts imports its sibling without an extension, so it loads through Vite.
 const loader = await createSsrLoader({
@@ -46,16 +46,16 @@ function element(dataset = {}) {
 
 test('an explicit mode and palette become data attributes; system mode leaves the theme to CSS', () => {
   const root = element({ theme: 'light' });
-  applyPresentationHint(root, { mode: 'dark', palette: 'tide' });
-  assert.deepEqual(root.dataset, { theme: 'dark', palette: 'tide' });
+  applyPresentationHint(root, { mode: 'dark', palette: 'aurora' });
+  assert.deepEqual(root.dataset, { theme: 'dark', palette: 'aurora' });
   applyPresentationHint(root, { mode: 'system' });
-  assert.deepEqual(root.dataset, { palette: 'tide' });
+  assert.deepEqual(root.dataset, { palette: 'aurora' });
 });
 
 test('an unhinted document keeps the system appearance and its own palette', () => {
-  const root = element({ theme: 'dark', palette: 'plum' });
+  const root = element({ theme: 'dark', palette: 'nebula' });
   applyPresentationHint(root, null);
-  assert.deepEqual(root.dataset, { palette: 'plum' });
+  assert.deepEqual(root.dataset, { palette: 'nebula' });
 });
 
 test('the hinted locale resolves system against the platform and is absent without a hint', () => {
@@ -71,9 +71,9 @@ test('starting a reader parses, applies, and reports the hint in one step', () =
   const root = element();
   assert.deepEqual(
     startReaderPresentation(root, '?embedded=1&mode=dark&palette=tide&lang=zh-CN', 'en'),
-    { hint: { mode: 'dark', palette: 'tide', language: 'zh-CN' }, locale: 'zh-CN' },
+    { hint: { mode: 'dark', palette: 'aurora', language: 'zh-CN' }, locale: 'zh-CN' },
   );
-  assert.deepEqual(root.dataset, { theme: 'dark', palette: 'tide' });
+  assert.deepEqual(root.dataset, { theme: 'dark', palette: 'aurora' });
   const plain = element();
   assert.deepEqual(startReaderPresentation(plain, '?mode=dark&lang=zh-CN', 'en'), {
     hint: null,
@@ -103,16 +103,16 @@ test('a reader takes its language from the host hint, else the stored global lan
 
 test('a standalone reader applies its stored choice and keeps each change', () => {
   const store = storage({ 'reader.mode': 'dark' });
-  const root = element({ palette: 'plum' });
+  const root = element({ palette: 'nebula' });
   const theme = startStandaloneTheme(root, store, 'reader.mode');
   assert.equal(theme.mode, 'dark');
-  assert.deepEqual(root.dataset, { theme: 'dark', palette: 'plum' });
+  assert.deepEqual(root.dataset, { theme: 'dark', palette: 'nebula' });
   theme.set('light');
-  assert.deepEqual(root.dataset, { theme: 'light', palette: 'plum' });
+  assert.deepEqual(root.dataset, { theme: 'light', palette: 'nebula' });
   assert.equal(store.map.get('reader.mode'), 'light');
   theme.set('system');
   assert.equal(theme.mode, 'system');
-  assert.deepEqual(root.dataset, { palette: 'plum' });
+  assert.deepEqual(root.dataset, { palette: 'nebula' });
   assert.equal(store.map.get('reader.mode'), 'system');
   // A second page with the same storage starts from the stored choice.
   assert.equal(startStandaloneTheme(element(), store, 'reader.mode').mode, 'system');

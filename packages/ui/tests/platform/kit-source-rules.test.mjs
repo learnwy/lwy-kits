@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // Two layout rules every kit component keeps, checked over the kit's own sources:
 // - the kit never changes the case of caller text (`uppercase` turned λ into Λ in a field label,

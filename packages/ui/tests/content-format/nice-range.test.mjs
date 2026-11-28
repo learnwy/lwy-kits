@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { load } from '../support/dom.mjs';
+import { load } from '#tests/support/dom.mjs';
 
 // niceRange: the value axis two pages rounded by hand — rent-vs-buy's net costs around zero (a
 // derived round step) and bmi-tdee's weights around a healthy band (a fixed step, a step of room,

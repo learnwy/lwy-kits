@@ -1,4 +1,4 @@
-import { isPreferenceValue, preferenceDefaults } from '@learnwy/presentation';
+import { isPreferenceValue, parsePreferenceValue, preferenceDefaults } from '@learnwy/presentation';
 import { kitStorageKeys, type StorageKey } from '#ui/hooks/use-local-storage';
 import type { PresentationHint, Preferences, PreferenceStorage } from './types';
 
@@ -31,17 +31,21 @@ export function createPreferenceStore(
   let snapshot: Readonly<Preferences> = read();
   const listeners = new Set<() => void>();
 
+  function readStored(name: keyof Preferences) {
+    try {
+      return parsePreferenceValue(name, JSON.parse(storage?.getItem(keys[name]) ?? 'null'));
+    } catch {
+      return undefined;
+    }
+  }
   function read(): Readonly<Preferences> {
     const values = { ...preferenceDefaults };
     for (const name of Object.keys(keys) as (keyof Preferences)[]) {
-      try {
-        const raw: unknown = JSON.parse(storage?.getItem(keys[name]) ?? 'null');
-        if (isPreferenceValue(name, raw)) Object.assign(values, { [name]: raw });
-      } catch {
-        /* Blocked or malformed preferences use their declared defaults. */
-      }
+      const hinted = hint && name !== 'layout' ? parsePreferenceValue(name, hint[name]) : undefined;
+      const value = hinted ?? readStored(name);
+      if (value !== undefined) Object.assign(values, { [name]: value });
     }
-    return Object.freeze({ ...values, ...hint, ...local });
+    return Object.freeze({ ...values, ...local });
   }
   function publish(next: Readonly<Preferences>) {
     if ((Object.keys(keys) as (keyof Preferences)[]).every((name) => next[name] === snapshot[name]))

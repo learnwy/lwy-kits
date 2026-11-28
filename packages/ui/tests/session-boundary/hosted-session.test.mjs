@@ -5,7 +5,7 @@ import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // A static extension page inside the web app's extension frame: a sandboxed iframe whose parent
 // serves `lwy.host.v1`. The page's window is a stand-in with just what the host bridge reads (its

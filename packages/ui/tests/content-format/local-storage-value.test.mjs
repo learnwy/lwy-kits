@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act, createElement } from 'react';
-import { load, mount } from '../support/dom.mjs';
+import { load, mount } from '#tests/support/dom.mjs';
 
 // A top-level page keeps its values in `localStorage`; reading must never replace what is there.
 const values = new Map();

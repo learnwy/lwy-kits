@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // The read cache against a scripted daemon: a revisit shows the last answer before the network
 // answers and then replaces it, a failed refetch keeps it, and a token change empties it.

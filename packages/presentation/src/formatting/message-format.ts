@@ -25,7 +25,7 @@ function parameter(
   parameters: TranslationParameters | undefined,
   name: string,
 ): string | number | undefined {
-  if (!parameters || !Object.prototype.hasOwnProperty.call(parameters, name)) return undefined;
+  if (!parameters || !Object.getOwnPropertyDescriptor(parameters, name)) return undefined;
   return parameters[name];
 }
 

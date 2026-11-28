@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
-import { act, click, load, mount, wait } from '../support/dom.mjs';
+import { act, click, load, mount, wait } from '#tests/support/dom.mjs';
 
 // The kit's read and value views: ResourceStatus over each state of a `useResource` read,
 // CopyButton reporting each clipboard outcome, and Truncate keeping the full text accessible.

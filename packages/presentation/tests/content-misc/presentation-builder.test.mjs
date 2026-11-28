@@ -17,7 +17,7 @@ test('the hint carries each set presentation value once and nothing else', () =>
   const url = at(
     embeddedPath('/app/?view=week&lang=fr#today', {
       mode: 'dark',
-      palette: 'tide',
+      palette: 'aurora',
       language: 'zh-CN',
     }),
   );
@@ -29,15 +29,15 @@ test('the hint carries each set presentation value once and nothing else', () =>
       ['lang', 'zh-CN'],
       ['embedded', '1'],
       ['mode', 'dark'],
-      ['palette', 'tide'],
+      ['palette', 'aurora'],
     ],
   );
   assert.equal(url.hash, '#today');
   assert.deepEqual(
-    [...at(embeddedPath('/svc', { palette: 'plum' })).searchParams],
+    [...at(embeddedPath('/svc', { palette: 'nebula' })).searchParams],
     [
       ['embedded', '1'],
-      ['palette', 'plum'],
+      ['palette', 'nebula'],
     ],
   );
   assert.deepEqual(

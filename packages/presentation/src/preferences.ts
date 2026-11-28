@@ -10,7 +10,7 @@ import {
   timeZoneIds,
   weekStarts,
 } from './formatting/locale-settings';
-import type { Locale, PresentationHint, Preferences } from './types';
+import type { Locale, Palette, PresentationHint, Preferences } from './types';
 
 export type * from './types';
 export * from './translate';
@@ -66,7 +66,18 @@ export const preferenceDefaults: Readonly<Preferences> = {
 /** The closed vocabulary of every preference; storage and embedded hints are validated against it. */
 export const preferenceChoices = {
   mode: ['system', 'light', 'dark'] as const,
-  palette: ['cobalt', 'tide', 'slate', 'plum'] as const,
+  palette: [
+    'cobalt',
+    'crimson',
+    'diamond',
+    'classic',
+    'emerald',
+    'amber',
+    'nebula',
+    'aurora',
+    'sunset',
+    'espresso',
+  ] as const,
   layout: ['workspace', 'focus'] as const,
   language: ['system', 'en', 'zh-CN'] as const,
   region: ['system', ...regionCodes] as readonly string[],
@@ -100,6 +111,22 @@ export function isPreferenceValue<K extends keyof Preferences>(
   );
 }
 
+const legacyPalettes = new Map<string, Palette>([
+  ['tide', 'aurora'],
+  ['slate', 'classic'],
+  ['plum', 'nebula'],
+]);
+
+/** Reads a stored or hinted preference, translating legacy palette names to their current IDs. */
+export function parsePreferenceValue<K extends keyof Preferences>(
+  name: K,
+  value: unknown,
+): Preferences[K] | undefined {
+  const choice =
+    name === 'palette' && typeof value === 'string' ? (legacyPalettes.get(value) ?? value) : value;
+  return isPreferenceValue(name, choice) ? choice : undefined;
+}
+
 /**
  * Reads the host's presentation hint from a document query string. A document is embedded only
  * when it carries `embedded=1`; otherwise there is no hint (`null`). Unknown or missing values
@@ -110,8 +137,8 @@ export function parsePresentationHint(search: string): PresentationHint | null {
   if (params.get('embedded') !== '1') return null;
   const hint: PresentationHint = {};
   for (const name of Object.keys(presentationHintParameters) as (keyof PresentationHint)[]) {
-    const value = params.get(presentationHintParameters[name]);
-    if (isPreferenceValue(name, value)) Object.assign(hint, { [name]: value });
+    const value = parsePreferenceValue(name, params.get(presentationHintParameters[name]));
+    if (value !== undefined) Object.assign(hint, { [name]: value });
   }
   return hint;
 }

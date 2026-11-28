@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h, useLayoutEffect } from 'react';
-import { load, mount } from '../support/dom.mjs';
+import { load, mount } from '#tests/support/dom.mjs';
 
 // Money in minor units worded for the page's locale: the person's currency setting by default,
 // a page's own label when it passes one, and a store at its own scale through `perMajor`. These

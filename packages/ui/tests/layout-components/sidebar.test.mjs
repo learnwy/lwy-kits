@@ -5,7 +5,7 @@ import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { packagePath, siblingPackagePath } from '../support/package-root.mjs';
+import { packagePath, siblingPackagePath } from '#tests/support/package-root.mjs';
 
 // The sidebar is TSX with extensionless imports, so it loads through Vite.
 const loader = await createSsrLoader({

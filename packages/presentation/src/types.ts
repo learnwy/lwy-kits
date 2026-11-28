@@ -1,5 +1,7 @@
+import type { preferenceChoices } from './preferences';
+
 export type AppearanceMode = 'system' | 'light' | 'dark';
-export type Palette = 'cobalt' | 'tide' | 'slate' | 'plum';
+export type Palette = (typeof preferenceChoices.palette)[number];
 export type WorkspaceLayout = 'workspace' | 'focus';
 export type Language = 'system' | 'en' | 'zh-CN';
 /** A concrete locale: `system` resolved against the platform language. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h, useLayoutEffect, useState } from 'react';
-import { accessibleName, act, click, description, load, mount, type } from '../support/dom.mjs';
+import { accessibleName, act, click, description, load, mount, type } from '#tests/support/dom.mjs';
 
 // The kit's date controls in a jsdom window: DateField (typed date + calendar), DateTimeField
 // (date + time of day), and DatePicker's bounds and month/year navigation. The clock is fixed so

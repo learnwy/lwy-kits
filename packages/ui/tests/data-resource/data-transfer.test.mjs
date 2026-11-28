@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fail, ok, readJson } from '@learnwy/ui/outcome';
 import { createElement as h } from 'react';
-import { act, accessibleName, click, load, mount, type } from '../support/dom.mjs';
+import { act, accessibleName, click, load, mount, type } from '#tests/support/dom.mjs';
 
 // DataTransferDialog: the JSON export/import dialog habit-grid and subscriptions wrote twice —
 // export by copying or downloading, import by pasting or choosing a file, read and checked,

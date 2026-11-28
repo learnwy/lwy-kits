@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
-import { accessibleName, click, load, mount } from '../support/dom.mjs';
+import { accessibleName, click, load, mount } from '#tests/support/dom.mjs';
 
 // A row of preset buttons (`PresetChips`), as the pages wrote it by hand: an `aria-label`led
 // fieldset of small buttons that say whether they are pressed (big-o's speeds, the SLO windows),

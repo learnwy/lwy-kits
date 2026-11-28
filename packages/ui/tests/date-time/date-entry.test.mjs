@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { load } from '../support/dom.mjs';
+import { load } from '#tests/support/dom.mjs';
 
 // Typed dates and times (`@learnwy/ui/time`): digits formatted as they are typed with the caret
 // kept, the ways people write a date read as `YYYY-MM-DD` (the region's order deciding a

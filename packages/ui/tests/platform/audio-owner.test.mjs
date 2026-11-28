@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { load } from '../support/dom.mjs';
+import { load } from '#tests/support/dom.mjs';
 
 // createAudioOwner: the Web Audio context lifecycle the metronome and the noise page shared — made
 // on the first press, resumed when the browser suspended it, closed on dispose. jsdom has no Web

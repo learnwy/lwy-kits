@@ -81,10 +81,12 @@ function manifest(pkg, versions) {
       : `./${fromSrc(target)}`;
   }
   if (pkg.exports['./styles.css']) exports[`./${COMPILED_CSS}`] = `./${COMPILED_CSS}`;
-  // The bundles resolve `#ui/*` themselves; the declarations still import through it.
+  // Declarations keep the source aliases. Test helpers stay in the workspace.
   const imports = pkg.imports
     ? Object.fromEntries(
-        Object.entries(pkg.imports).map(([key, target]) => [key, { types: declaration(target) }]),
+        Object.entries(pkg.imports)
+          .filter(([, target]) => target.startsWith('./src/'))
+          .map(([key, target]) => [key, { types: declaration(target) }]),
       )
     : undefined;
   const main = exports['.'];

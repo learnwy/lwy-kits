@@ -6,7 +6,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
 import { BoundaryDirectory, parseBoundaries } from '#ui/hooks/use-boundaries/boundary-directory';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 function deferred() {
   let resolve;

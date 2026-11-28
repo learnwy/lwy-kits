@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePresentationHint, preferenceDefaults, resolveLocale } from '@learnwy/presentation';
+import {
+  parsePresentationHint,
+  preferenceChoices,
+  preferenceDefaults,
+  resolveLocale,
+} from '@learnwy/presentation';
 import { createPreferenceStore } from '#ui/hooks/use-preferences/preferences';
 import { readStorageValue, stringList } from '#ui/hooks/use-local-storage/storage-value';
 import { kitStorageKeys } from '#ui/hooks/use-local-storage/storage-keys';
@@ -45,6 +50,41 @@ test('invalid preferences are rejected individually and valid legacy appearance 
   assert.equal(store.getSnapshot().palette, 'cobalt');
 });
 
+test('every palette persists independently of the appearance mode', () => {
+  const disk = storage();
+  const store = createPreferenceStore(disk);
+  for (const mode of preferenceChoices.mode) {
+    store.set('mode', mode);
+    for (const palette of preferenceChoices.palette) {
+      store.set('palette', palette);
+      assert.equal(disk.getItem('lwy-palette'), JSON.stringify(palette));
+      assert.deepEqual(createPreferenceStore(disk).getSnapshot(), {
+        ...preferenceDefaults,
+        mode,
+        palette,
+      });
+    }
+  }
+});
+
+test('stored palettes and embedded hints resolve legacy names on read', () => {
+  for (const [legacy, palette] of [
+    ['tide', 'aurora'],
+    ['slate', 'classic'],
+    ['plum', 'nebula'],
+  ]) {
+    const disk = storage({ 'lwy-palette': JSON.stringify(legacy) });
+    assert.equal(createPreferenceStore(disk).getSnapshot().palette, palette);
+    assert.equal(disk.getItem('lwy-palette'), JSON.stringify(legacy));
+    const hint = parsePresentationHint(`?embedded=1&palette=${legacy}`);
+    assert.deepEqual(hint, { palette });
+    assert.equal(
+      createPreferenceStore(undefined, { palette: legacy }).getSnapshot().palette,
+      palette,
+    );
+  }
+});
+
 test('preferences notify all consumers, persist, refresh other windows and release subscriptions', () => {
   const disk = storage();
   const store = createPreferenceStore(disk);
@@ -56,7 +96,7 @@ test('preferences notify all consumers, persist, refresh other windows and relea
   disk.setItem('lwy-palette', '"plum"');
   store.refresh();
   assert.equal(observed.length, 3);
-  assert.equal(store.getSnapshot().palette, 'plum');
+  assert.equal(store.getSnapshot().palette, 'nebula');
   stop();
   store.set('mode', 'light');
   assert.equal(observed.length, 3);
@@ -71,8 +111,8 @@ test('blocked storage still supports in-memory choices', () => {
       throw Error('blocked');
     },
   });
-  store.set('palette', 'tide');
-  assert.equal(store.getSnapshot().palette, 'tide');
+  store.set('palette', 'emerald');
+  assert.equal(store.getSnapshot().palette, 'emerald');
 });
 
 test('an embedded hint overrides stored preferences without ever writing storage', () => {
@@ -97,13 +137,13 @@ test('an embedded hint overrides stored preferences without ever writing storage
   assert.deepEqual(store.getSnapshot(), {
     ...preferenceDefaults,
     mode: 'dark',
-    palette: 'tide',
+    palette: 'aurora',
     layout: 'focus',
     language: 'zh-CN',
   });
-  store.set('palette', 'plum');
+  store.set('palette', 'nebula');
   store.set('layout', 'workspace');
-  assert.equal(store.getSnapshot().palette, 'plum');
+  assert.equal(store.getSnapshot().palette, 'nebula');
   assert.equal(store.getSnapshot().layout, 'workspace');
   assert.deepEqual(writes, []);
   // Another window (such as the host) changing storage cannot undo the hint or the document's own choice.
@@ -114,7 +154,7 @@ test('an embedded hint overrides stored preferences without ever writing storage
   assert.deepEqual(store.getSnapshot(), {
     ...preferenceDefaults,
     mode: 'dark',
-    palette: 'plum',
+    palette: 'nebula',
     layout: 'workspace',
     language: 'zh-CN',
   });
@@ -122,7 +162,7 @@ test('an embedded hint overrides stored preferences without ever writing storage
   assert.deepEqual(createPreferenceStore(disk).getSnapshot(), {
     ...preferenceDefaults,
     mode: 'light',
-    palette: 'slate',
+    palette: 'classic',
     layout: 'focus',
     language: 'en',
   });
@@ -131,7 +171,7 @@ test('an embedded hint overrides stored preferences without ever writing storage
 test('an embedded document without hint values keeps stored values but stays read-only', () => {
   const disk = storage({ 'lwy-palette': '"tide"' });
   const store = createPreferenceStore(disk, parsePresentationHint('?embedded=1&palette=neon'));
-  assert.equal(store.getSnapshot().palette, 'tide');
+  assert.equal(store.getSnapshot().palette, 'aurora');
   store.set('mode', 'dark');
   assert.equal(disk.getItem('lwy-theme'), null);
 });

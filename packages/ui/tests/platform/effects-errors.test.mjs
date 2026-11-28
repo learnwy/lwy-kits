@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // Clipboard and download fall back to the page's host; the error boundary shows the kit's notice
 // and reports once; client error reports carry only kind, page, and hosted, and never repeat.

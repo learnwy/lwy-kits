@@ -63,6 +63,7 @@
       // (`use-local-storage/storage-keys.ts`), each under a `biome-ignore`.
       "includes": ["packages/*/src/**"],
       "plugins": [
+        "../standards/biome/no-test-import.grit",
         "../standards/biome/no-ambient-clock.grit",
         "../standards/biome/no-raw-local-storage.grit",
         // The kit compiles inside every consumer: its own modules go through package.json

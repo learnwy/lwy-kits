@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createServer } from 'vite';
-import { packagePath } from '../support/package-root.mjs';
+import { packagePath } from '#tests/support/package-root.mjs';
 
 // The kit's data layer against a scripted daemon: reads publish only their latest answer,
 // `invalidate` refetches the mounted reads it selects, a mutation reports busy/ok/typed error and

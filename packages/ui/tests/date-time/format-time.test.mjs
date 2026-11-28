@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h } from 'react';
 import { hostTimeZone, preferenceDefaults, resolveLocaleSettings } from '@learnwy/presentation';
-import { load, mount } from '../support/dom.mjs';
+import { load, mount } from '#tests/support/dom.mjs';
 
 // The kit's time wording: relative phrases and zoned instants from an injected clock and locale,
 // and RelativeTime, which shows the phrase with the absolute time in its title.

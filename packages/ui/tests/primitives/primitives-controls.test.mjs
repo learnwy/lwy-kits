@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement as h, useState } from 'react';
-import { accessibleName, click, description, load, mount, type } from '../support/dom.mjs';
+import { accessibleName, click, description, load, mount, type } from '#tests/support/dom.mjs';
 
 // The kit's control primitives: each is a native element with an accessible name, and a Field
 // wires its label, hint, and error into the control it holds.
