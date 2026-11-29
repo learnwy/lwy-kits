@@ -11,6 +11,11 @@ folder-layout-check: ## The at-most-8-files-per-folder checker against fixture r
 	folder-layout/test.sh
 	folder-layout/check.sh
 
+.PHONY: portable-paths-check
+portable-paths-check: ## The portable-paths checker against fixture repositories, then on this repository
+	portable-paths/test.sh
+	portable-paths/check.sh
+
 .PHONY: make-loop-check
 make-loop-check: ## The recipe-loop lint against its fixtures, then on every included Makefile
 	make/test.sh

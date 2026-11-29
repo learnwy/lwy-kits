@@ -29,7 +29,7 @@ define reject
 endef
 
 .PHONY: check
-check: lockfile-check versions-check file-length-check folder-layout-check make-loop-check biome-parity-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
+check: lockfile-check versions-check file-length-check folder-layout-check portable-paths-check make-loop-check biome-parity-check editorconfig-check rust-check biome-check tsconfig-check swift-check release-check ci-check ## Run every self-check
 
 include make/repo.mk
 include make/biome.mk
