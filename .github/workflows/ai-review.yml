@@ -1,0 +1,266 @@
+name: AI Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run mode: review-only or review-and-fix"
+        required: true
+        default: "review-only"
+        type: choice
+        options:
+          - review-only
+          - review-and-fix
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pr-review:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.actor != 'github-actions[bot]' &&
+      !startsWith(github.head_ref, 'ai-fix/') &&
+      !contains(github.event.pull_request.title, '[skip ai-review]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check API key
+        id: key
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GEMINI_API_KEY secret is not configured; skipping AI PR review."
+          else
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out
+        if: steps.key.outputs.has_key == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        if: steps.key.outputs.has_key == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run Gemini PR Review
+        if: steps.key.outputs.has_key == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_REVIEW_MODEL || '' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          git diff --unified=3 "$BASE_SHA" "$HEAD_SHA" -- \
+            ':!*.lock' ':!package-lock.json' ':!pnpm-lock.yaml' ':!Cargo.lock' \
+            | head -c 120000 > /tmp/pr.diff
+
+          if [ ! -s /tmp/pr.diff ]; then
+            echo "No reviewable diff found; skipping."
+            exit 0
+          fi
+
+          {
+            cat <<'EOF'
+          You are an automated senior code reviewer for this repository.
+          Respect repository conventions in AGENTS.md if present.
+          Review the following Pull Request diff strictly for real defects:
+          - Correctness bugs, edge cases, race conditions, or regressions
+          - Security, credential, or boundary leaks
+          - Broken contracts, missing error handling, or missing critical tests
+
+          Skip trivial style nits already handled by formatters/linters.
+          Format your response in concise Markdown with:
+          1. **Summary** (1-2 sentences)
+          2. **Findings** (file path, severity: High/Medium/Low, concrete issue, and suggested fix; or "No blocking defects found.")
+
+          PR Title:
+          EOF
+            printf '%s\n\nDiff:\n' "$PR_TITLE"
+            cat /tmp/pr.diff
+          } > /tmp/prompt.txt
+
+          MODEL_ARGS=()
+          if [ -n "${GEMINI_MODEL:-}" ]; then
+            MODEL_ARGS=(-m "$GEMINI_MODEL")
+          fi
+
+          npx -y @google/gemini-cli "${MODEL_ARGS[@]}" -p "Review the PR described in stdin and output only the Markdown review." < /tmp/prompt.txt > /tmp/review.md
+
+      - name: Post PR Review Comment
+        if: steps.key.outputs.has_key == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/review.md ]; then
+            echo "No review output generated."
+            exit 0
+          fi
+          {
+            echo "## AI Code Review (Gemini)"
+            echo ""
+            cat /tmp/review.md
+          } > /tmp/comment.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/comment.md
+
+  post-merge-review-and-fix:
+    if: >-
+      (github.event_name == 'push' &&
+        github.ref == 'refs/heads/main' &&
+        github.actor != 'github-actions[bot]' &&
+        !startsWith(github.event.head_commit.message, 'fix(ai):') &&
+        !contains(github.event.head_commit.message, '[skip ai-review]') &&
+        !contains(github.event.head_commit.message, 'ai-fix/')) ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check API key
+        id: key
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GEMINI_API_KEY secret is not configured; skipping post-merge AI review."
+          else
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out
+        if: steps.key.outputs.has_key == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.AI_REVIEW_TOKEN || github.token }}
+
+      - name: Setup Node
+        if: steps.key.outputs.has_key == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Review merged changes and apply minimal fix if needed
+        if: steps.key.outputs.has_key == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_REVIEW_MODEL || '' }}
+          BEFORE_SHA: ${{ github.event.before || '' }}
+          AFTER_SHA: ${{ github.sha }}
+          RUN_MODE: ${{ github.event.inputs.mode || 'review-and-fix' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            git diff --unified=3 "$BEFORE_SHA" "$AFTER_SHA" -- \
+              ':!*.lock' ':!package-lock.json' ':!pnpm-lock.yaml' ':!Cargo.lock' \
+              | head -c 120000 > /tmp/merge.diff
+          else
+            git show --unified=3 "$AFTER_SHA" -- \
+              ':!*.lock' ':!package-lock.json' ':!pnpm-lock.yaml' ':!Cargo.lock' \
+              | head -c 120000 > /tmp/merge.diff
+          fi
+
+          if [ ! -s /tmp/merge.diff ]; then
+            echo "No reviewable merged diff found; skipping."
+            exit 0
+          fi
+
+          MODEL_ARGS=()
+          if [ -n "${GEMINI_MODEL:-}" ]; then
+            MODEL_ARGS=(-m "$GEMINI_MODEL")
+          fi
+
+          if [ "$RUN_MODE" = "review-only" ]; then
+            {
+              cat <<'EOF'
+          Review this merged commit diff for high-confidence bugs, regressions, or security defects only.
+          Output a concise Markdown summary.
+
+          Merged diff:
+          EOF
+              cat /tmp/merge.diff
+            } > /tmp/prompt.txt
+            npx -y @google/gemini-cli "${MODEL_ARGS[@]}" -p "Review the merged diff in stdin and output only the Markdown summary." < /tmp/prompt.txt
+            exit 0
+          fi
+
+          {
+            cat <<'EOF'
+          You are reviewing a commit that was just merged into main.
+          Inspect AGENTS.md (if present) and the merged diff below.
+          ONLY if you find a clear, high-confidence correctness bug, regression, or security issue introduced by this diff:
+          - Apply the smallest surgical fix directly in the working tree.
+          - Write a concise explanation of the defect and fix into /tmp/ai-fix-summary.md.
+          If there are NO clear high-confidence defects (do NOT make style-only, formatting, or speculative edits), leave the working tree completely clean and do NOT create /tmp/ai-fix-summary.md.
+
+          Merged diff:
+          EOF
+            cat /tmp/merge.diff
+          } > /tmp/prompt.txt
+
+          npx -y @google/gemini-cli --yolo "${MODEL_ARGS[@]}" -p "Follow the review-and-fix instructions in stdin." < /tmp/prompt.txt
+
+      - name: Create Fix PR if changes were made
+        if: steps.key.outputs.has_key == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AI_REVIEW_TOKEN || github.token }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No defects fixed; working tree is clean."
+            exit 0
+          fi
+
+          SHORT="${SHORT_SHA:0:7}"
+          BRANCH="ai-fix/review-${SHORT}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "$BRANCH"
+          git add -A
+          git commit -m "fix(ai): address post-merge review findings for ${SHORT} [skip ai-review]" \
+                     -m "Automated minimal fix generated from post-merge Gemini review." \
+                     -m "Co-Authored-By: Gemini CLI <noreply@google.com>"
+          git push -u origin "$BRANCH"
+
+          BODY_FILE="/tmp/pr-body.md"
+          {
+            echo "## Automated Post-Merge Fix"
+            echo ""
+            echo "Triggered by merge commit \`${SHORT}\` on \`main\`."
+            echo ""
+            if [ -s /tmp/ai-fix-summary.md ]; then
+              cat /tmp/ai-fix-summary.md
+            else
+              echo "See the diff in this PR for the proposed minimal fix."
+            fi
+          } > "$BODY_FILE"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "fix(ai): address review findings for ${SHORT}" \
+            --body-file "$BODY_FILE"
