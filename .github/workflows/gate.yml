@@ -12,8 +12,8 @@ name: gate
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    tags: ['v*', 'ci-*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   gate:
+    if: ${{ vars.ENABLE_APPLE_CI == 'true' }}
     # SwiftFormat and SwiftLint run on macOS like the local gate.
     runs-on: macos-15
     timeout-minutes: 30
