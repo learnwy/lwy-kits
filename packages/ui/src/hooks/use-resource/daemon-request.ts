@@ -35,6 +35,38 @@ export function asDaemonRequestError(error: unknown): DaemonRequestError {
 }
 
 /**
+ * Like {@link requestJson} but also returns the raw `Response`, so a caller can read response
+ * headers (for example the records `ETag`) without re-issuing the request. The body is consumed
+ * exactly as `requestJson` consumes it.
+ */
+export async function requestJsonDetailed<T>(
+  api: ApiRequest,
+  path: string,
+  init: RequestInit = {},
+): Promise<{ data: T; response: Response }> {
+  let response: Response;
+  try {
+    response = await api(path, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw clientFailure('network', 0, 'no response from the service');
+  }
+  const text = await response.text().catch(() => '');
+  if (!response.ok) throw new DaemonRequestError(readDaemonError(response.status, text));
+  if (response.status === 204 || !text.trim()) return { data: undefined as T, response };
+  try {
+    return { data: JSON.parse(text) as T, response };
+  } catch {
+    throw clientFailure(
+      'response-format',
+      response.status,
+      'the response is not JSON',
+      text.trim(),
+    );
+  }
+}
+
+/**
  * Sends `path` through `api` and reads the JSON answer. A 204 or an empty success body
  * resolves `undefined`. Throws a `DaemonRequestError` for a refusal (the daemon's body), no
  * response (`check: 'network'`), or a success whose body is not JSON (`check:
@@ -45,26 +77,7 @@ export async function requestJson<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  let response: Response;
-  try {
-    response = await api(path, init);
-  } catch (error) {
-    if (init.signal?.aborted) throw error;
-    throw clientFailure('network', 0, 'no response from the service');
-  }
-  const text = await response.text().catch(() => '');
-  if (!response.ok) throw new DaemonRequestError(readDaemonError(response.status, text));
-  if (response.status === 204 || !text.trim()) return undefined as T;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw clientFailure(
-      'response-format',
-      response.status,
-      'the response is not JSON',
-      text.trim(),
-    );
-  }
+  return (await requestJsonDetailed<T>(api, path, init)).data;
 }
 
 /** `requestJson` with a JSON body: `sendJson(api, 'POST', '/api/feature', body)`. */
