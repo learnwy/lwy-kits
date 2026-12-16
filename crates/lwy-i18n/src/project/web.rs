@@ -128,11 +128,12 @@ fn dictionary(
             continue;
         };
         for entry in &c.entries {
-            let english = entry.text(&c.source);
-            if let Some(other) = owners.insert(english, format!("{current} `{}`", entry.id)) {
+            if let Some(other) =
+                owners.insert(entry.id.as_str(), format!("{current} `{}`", entry.id))
+            {
                 errors.push(format!(
-                    "{path}: source text \"{english}\" is defined by {other} and {current} `{}`; \
-                     English is the lookup key, so it has one owner per module",
+                    "{path}: id `{}` is defined by {other} and {current}; the dotted id is the \
+                     lookup key, so it has one owner per module",
                     entry.id
                 ));
             }
@@ -151,7 +152,6 @@ fn dictionary(
         file_name: file_name(path),
         export: export_name(catalog, file_name(path)),
         runtime: &web.runtime,
-        ids: web.ids,
         includes,
     }))
 }
