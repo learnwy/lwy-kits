@@ -15,6 +15,12 @@ pub enum TimeError {
         /// The component that was out of range.
         component: &'static str,
     },
+    /// A higher-level time value or schedule invariant does not hold.
+    #[error("{reason}")]
+    Invalid {
+        /// Why the value or schedule was rejected.
+        reason: &'static str,
+    },
 }
 
 impl TimeError {
@@ -24,5 +30,9 @@ impl TimeError {
 
     pub(crate) const fn out_of_range(component: &'static str) -> Self {
         Self::OutOfRange { component }
+    }
+
+    pub(crate) const fn invalid(reason: &'static str) -> Self {
+        Self::Invalid { reason }
     }
 }

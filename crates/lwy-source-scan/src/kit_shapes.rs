@@ -60,6 +60,28 @@ pub fn stringified_url_error(code: &str, previous: &str) -> bool {
     after_url_call && STRINGIFIES.iter().any(|s| code[at..].contains(s))
 }
 
+/// A hand-rolled constant-time comparison (`fn constant_time_eq(`) or direct `subtle` usage
+/// outside `lwy-server`. Every token and pairing-code comparison goes through
+/// `lwy_server::constant_time_eq`.
+pub fn hand_rolled_constant_time_eq(code: &str) -> bool {
+    code.contains("fn constant_time_eq(")
+        || code.contains("subtle::ConstantTimeEq")
+        || code.contains("use subtle::")
+}
+
+/// A direct `lwy_http::Purpose::new(` or `lwy_http::Client::new(` call outside the repository's
+/// egress purpose table (`lwy-http-egress`) or kit/provider owners.
+pub fn direct_lwy_http_client(code: &str) -> bool {
+    code.contains("lwy_http::Purpose::new(") || code.contains("lwy_http::Client::new(")
+}
+
+/// A hardcoded `.join(".runtime")` outside the layout owner (`lwy_types::Layout` /
+/// `BoundaryUnit`). Root runtime paths belong to `Layout::runtime*`; boundary runtime paths
+/// belong to `BoundaryUnit::runtime_*`.
+pub fn joins_root_runtime_literal(code: &str) -> bool {
+    code.contains(".join(\".runtime\")")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,5 +127,33 @@ mod tests {
         assert_eq!(lines, ["x.rs:1", "x.rs:3", "x.rs:4"], "{found:?}");
         assert!(uses_outbound_client("use lwy_http::blocking::Client;"));
         assert!(!uses_outbound_client("let out = run(cmd).text();"));
+    }
+
+    #[test]
+    fn kit_ownership_guards_fire_and_allow_delegating_calls() {
+        assert!(hand_rolled_constant_time_eq(
+            "fn constant_time_eq(a: &[u8], b: &[u8]) -> bool"
+        ));
+        assert!(hand_rolled_constant_time_eq("use subtle::ConstantTimeEq;"));
+        assert!(!hand_rolled_constant_time_eq(
+            "lwy_server::constant_time_eq(a, b)"
+        ));
+
+        assert!(direct_lwy_http_client(
+            "const P: Purpose = lwy_http::Purpose::new(\"ad-hoc\");"
+        ));
+        assert!(direct_lwy_http_client(
+            "lwy_http::Client::new(p, &pol, hook)"
+        ));
+        assert!(!direct_lwy_http_client(
+            "lwy_http_egress::async_client(Purpose::ModelProxy, &[u])"
+        ));
+
+        assert!(joins_root_runtime_literal(
+            "let dir = home.join(\".runtime\");"
+        ));
+        assert!(!joins_root_runtime_literal(
+            "let dir = Layout::new(home).runtime();"
+        ));
     }
 }

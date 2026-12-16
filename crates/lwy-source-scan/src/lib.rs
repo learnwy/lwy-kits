@@ -29,7 +29,8 @@ mod walk;
 pub use blocking::{BLOCKING_OK, BlockingScan, blocking_in_async};
 pub use fail_open::{FAIL_OPEN, fail_open_parse};
 pub use kit_shapes::{
-    hand_rolled_date, renames_a_temp, stringified_url_error, uses_outbound_client,
+    direct_lwy_http_client, hand_rolled_constant_time_eq, hand_rolled_date,
+    joins_root_runtime_literal, renames_a_temp, stringified_url_error, uses_outbound_client,
 };
 pub use lines::{
     covered, has_marker, is_comment, is_test_path, lines_where, lines_where_from, production_text,

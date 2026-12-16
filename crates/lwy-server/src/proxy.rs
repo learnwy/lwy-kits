@@ -12,13 +12,15 @@
 //! in [`SERVICE_TOKEN_HEADER`] instead (a value the caller sent there is dropped), so the
 //! service admits what its host relayed and nothing a local process sends it directly.
 
+pub(crate) mod hygiene;
+
 use crate::access::service_token::{SERVICE_TOKEN_HEADER, ServiceToken};
 use crate::error::ApiError;
 use crate::routes::{RouteClass, Routes};
 use axum::{
     body::Body,
     extract::{Request, State},
-    http::{HeaderMap, HeaderValue, header},
+    http::{HeaderMap, HeaderValue},
     response::{IntoResponse, Response},
     routing::any,
 };
@@ -41,23 +43,6 @@ pub struct Upstream {
 
 /// The upstream client's purpose name in egress refusals.
 const PURPOSE: lwy_http::Purpose = lwy_http::Purpose::new("proxy-upstream");
-
-/// Request headers never forwarded: the target's own `Host`, the caller's credentials, the
-/// service header (the proxy sets it), and the hop-by-hop headers of RFC 9110 §7.6.1.
-const STRIPPED_REQUEST_HEADERS: &[&str] = &[
-    "host",
-    "authorization",
-    "proxy-authorization",
-    "cookie",
-    SERVICE_TOKEN_HEADER,
-    "connection",
-    "keep-alive",
-    "proxy-connection",
-    "te",
-    "trailer",
-    "transfer-encoding",
-    "upgrade",
-];
 
 #[derive(Clone)]
 struct ProxyState {
@@ -116,27 +101,10 @@ fn proxy_class(prefix: &str, protected_prefix: &str) -> RouteClass {
     }
 }
 
-/// The headers sent upstream: the caller's, minus [`STRIPPED_REQUEST_HEADERS`] and every header
+/// The headers sent upstream: the caller's, minus stripped request headers and every header
 /// the caller's `Connection` names, plus the upstream's service token.
 fn upstream_headers(incoming: &HeaderMap, credential: Option<&ServiceToken>) -> HeaderMap {
-    let named_by_connection: Vec<String> = incoming
-        .get_all(header::CONNECTION)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(','))
-        .map(|name| name.trim().to_ascii_lowercase())
-        .filter(|name| !name.is_empty())
-        .collect();
-    let mut out = HeaderMap::new();
-    for (name, value) in incoming {
-        let name_str = name.as_str();
-        if STRIPPED_REQUEST_HEADERS.contains(&name_str)
-            || named_by_connection.iter().any(|named| named == name_str)
-        {
-            continue;
-        }
-        out.append(name.clone(), value.clone());
-    }
+    let mut out = hygiene::filter_request_headers(incoming, &[SERVICE_TOKEN_HEADER]);
     if let Some(value) = credential.and_then(|token| HeaderValue::from_str(token.expose()).ok()) {
         out.insert(SERVICE_TOKEN_HEADER, value);
     }

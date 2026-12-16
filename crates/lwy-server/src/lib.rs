@@ -33,6 +33,10 @@ pub use assets::{
 pub use diagnostics::{REQUEST_DIAGNOSTIC_EVENT, RequestDiagnostics, StatusClass};
 pub use error::ApiError;
 pub use lwy_wire::{ErrorBody, ErrorCode};
+pub use proxy::hygiene::{
+    connection_nominated_headers, filter_request_headers, filter_response_headers,
+    join_upstream_url,
+};
 pub use proxy::{Upstream, proxy_router};
 pub use routes::{Access, Admission, RouteClass, RouteTable, Routes};
 pub use spa::spa_fallback_response;
