@@ -2,14 +2,20 @@
 // the unit wording, so no page keeps its own `{value} min` catalog entries. The parts come from
 // `durationParts`; the wording lives in `duration-text.strings.json`.
 import { type DurationPart, type DurationUnit, durationParts } from './durations';
-import { durationUnits, durationUnitsById } from './duration-text.strings';
+import { durationUnits, type DurationUnitsMessageKey } from './duration-text.strings';
 import { formatList } from '#presentation/formatting/list-format';
 import { translate } from '#presentation/translate';
 import type { Locale } from '#presentation/types';
 
-// Every unit has wording: a unit without a catalog entry fails type-checking here.
-const unitIds: Readonly<Record<`unit.${DurationUnit}`, keyof typeof durationUnits>> =
-  durationUnitsById;
+// Catalog keys are the logical `unit.<u>` ids prefixed by the module name. The typed Record keeps
+// this exhaustive: adding a `DurationUnit` without a catalog entry fails type-checking here.
+const unitIds = {
+  'unit.d': 'durationText.unit.d',
+  'unit.h': 'durationText.unit.h',
+  'unit.min': 'durationText.unit.min',
+  'unit.s': 'durationText.unit.s',
+  'unit.ms': 'durationText.unit.ms',
+} as const satisfies Readonly<Record<`unit.${DurationUnit}`, DurationUnitsMessageKey>>;
 
 /** One part in `locale`, such as `43 min` (the value formatted for the locale: `1,500 ms`). */
 export function durationPartText(locale: Locale, { unit, value }: DurationPart): string {

@@ -86,9 +86,9 @@ export function useBandDescription(
     const { low, high } = bandRange(band);
     const from = format(low);
     const to = format(high);
-    if (!Number.isFinite(high)) return t('{label}: {from} and above', { label: band.label, from });
-    if (!Number.isFinite(low)) return t('{label}: up to {to}', { label: band.label, to });
-    return t('{label}: {from} to {to}', { label: band.label, from, to });
+    if (!Number.isFinite(high)) return t('lineChart.band.above', { label: band.label, from });
+    if (!Number.isFinite(low)) return t('lineChart.band.below', { label: band.label, to });
+    return t('lineChart.band.between', { label: band.label, from, to });
   });
-  return t('Shaded ranges: {ranges}.', { ranges: list(ranges, { type: 'conjunction' }) });
+  return t('lineChart.bands', { ranges: list(ranges, { type: 'conjunction' }) });
 }

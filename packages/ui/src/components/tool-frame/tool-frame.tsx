@@ -11,7 +11,7 @@ const idleSearch: SearchParamsAdapter = { params: new URLSearchParams(), set: ()
 /** The badge beside a tool's heading: the tool computes in the page and saves nothing typed. */
 export function ToolLocalNote() {
   const { t } = useI18n(toolFrameMessages);
-  return <span className="lwy-tool-local">{t('On-device · no input saved')}</span>;
+  return <span className="lwy-tool-local">{t('toolFrame.localNote')}</span>;
 }
 
 /**

@@ -4,10 +4,8 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const tableMessages = {
-  "Row number": "行号",
+  "table.rowNumber": { "en": "Row number", "zh-Hans": "行号" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const tableMessagesById = {
-  "rowNumber": "Row number",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type TableMessageKey = keyof typeof tableMessages;

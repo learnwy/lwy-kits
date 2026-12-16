@@ -3,22 +3,22 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "band.between": {
+    "lineChart.band.between": {
       "en": "{label}: {from} to {to}",
       "zh-Hans": "{label}：{from} 至 {to}",
       "note": "A shaded value range of a line chart, read out in the chart's description: its name and both bounds, formatted as the chart's value axis."
     },
-    "band.above": {
+    "lineChart.band.above": {
       "en": "{label}: {from} and above",
       "zh-Hans": "{label}：{from} 及以上",
       "note": "A shaded value range of a line chart with no upper bound, read out in the chart's description."
     },
-    "band.below": {
+    "lineChart.band.below": {
       "en": "{label}: up to {to}",
       "zh-Hans": "{label}：{to} 及以下",
       "note": "A shaded value range of a line chart with no lower bound, read out in the chart's description."
     },
-    "bands": {
+    "lineChart.bands": {
       "en": "Shaded ranges: {ranges}.",
       "zh-Hans": "阴影区间：{ranges}。",
       "note": "The line chart's accessible description of its shaded value ranges; {ranges} is a list of the ranges in the reader's language."

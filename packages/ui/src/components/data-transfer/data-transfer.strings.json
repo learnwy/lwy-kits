@@ -3,31 +3,57 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "title": {
+    "dataTransfer.title": {
       "en": "Export or import",
       "zh-Hans": "导出或导入",
       "note": "Title of the dialog that exports a page's data as JSON or imports a file."
     },
-    "export": { "en": "Export", "zh-Hans": "导出", "note": "Heading of the export part." },
-    "copy": { "en": "Copy JSON", "zh-Hans": "复制 JSON" },
-    "download": { "en": "Download file", "zh-Hans": "下载文件" },
-    "download.failed": {
+    "dataTransfer.export": {
+      "en": "Export",
+      "zh-Hans": "导出",
+      "note": "Heading of the export part."
+    },
+    "dataTransfer.copy": {
+      "en": "Copy JSON",
+      "zh-Hans": "复制 JSON"
+    },
+    "dataTransfer.download": {
+      "en": "Download file",
+      "zh-Hans": "下载文件"
+    },
+    "dataTransfer.download.failed": {
       "en": "The file could not be offered. Copy the JSON instead.",
       "zh-Hans": "无法提供下载，请改为复制 JSON。"
     },
-    "import": { "en": "Import", "zh-Hans": "导入", "note": "Heading of the import part." },
-    "import.text": { "en": "Paste an exported file", "zh-Hans": "粘贴导出的文件内容" },
-    "import.file": { "en": "Or choose a .json file", "zh-Hans": "或选择 .json 文件" },
-    "import.unreadable": {
+    "dataTransfer.import": {
+      "en": "Import",
+      "zh-Hans": "导入",
+      "note": "Heading of the import part."
+    },
+    "dataTransfer.import.text": {
+      "en": "Paste an exported file",
+      "zh-Hans": "粘贴导出的文件内容"
+    },
+    "dataTransfer.import.file": {
+      "en": "Or choose a .json file",
+      "zh-Hans": "或选择 .json 文件"
+    },
+    "dataTransfer.import.unreadable": {
       "en": "The file could not be read. Choose it again, or paste its text.",
       "zh-Hans": "无法读取该文件。请重新选择，或粘贴文件内容。"
     },
-    "import.go": { "en": "Replace with import", "zh-Hans": "用导入的数据替换" },
-    "confirm.ok": {
+    "dataTransfer.import.go": {
+      "en": "Replace with import",
+      "zh-Hans": "用导入的数据替换"
+    },
+    "dataTransfer.confirm.ok": {
       "en": "Replace",
       "zh-Hans": "替换",
       "note": "Confirms replacing the page's data with the imported file."
     },
-    "close": { "en": "Close", "zh-Hans": "关闭" }
+    "dataTransfer.close": {
+      "en": "Close",
+      "zh-Hans": "关闭"
+    }
   }
 }

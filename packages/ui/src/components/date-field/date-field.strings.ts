@@ -4,36 +4,21 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const dateFieldMessages = {
-  "Read as {date}.": "识别为 {date}。",
-  "Read as {date}, taking the day first. Type YYYY-MM-DD if you meant the month first.": "识别为 {date}（按“日在前、月在后”理解）。如果月份在前，请按 YYYY-MM-DD 输入。",
-  "Read as {date}, taking the month first. Type YYYY-MM-DD if you meant the day first.": "识别为 {date}（按“月在前、日在后”理解）。如果日在前，请按 YYYY-MM-DD 输入。",
-  "{month} has {days} days, so there is no day {day}.": "{month}只有 {days} 天，没有 {day} 日。",
-  "There is no month {month}; months run from 1 to 12.": "没有 {month} 月，月份只能是 1 到 12。",
-  "Write the year with four digits, such as 1990.": "年份请写满四位，例如 1990。",
-  "Type a date such as 1990-03-10, 19900310, or 1990/3/10.": "请输入日期，例如 1990-03-10、19900310、1990/3/10 或 1990年3月10日。",
-  "This date is not finished: type the year, month, and day.": "日期还不完整，请输入年、月、日。",
-  "Use a date on or after {date}.": "请输入 {date} 或之后的日期。",
-  "Use a date on or before {date}.": "请输入 {date} 或之前的日期。",
-  "{date} cannot be chosen.": "不能选择 {date}。",
-  "Enter a date.": "请输入日期。",
-  "Calendar": "日历",
-  "Calendar for {field}": "{field}的日历",
+  "dateField.read": { "en": "Read as {date}.", "zh-Hans": "识别为 {date}。" },
+  "dateField.read-dmy": { "en": "Read as {date}, taking the day first. Type YYYY-MM-DD if you meant the month first.", "zh-Hans": "识别为 {date}（按“日在前、月在后”理解）。如果月份在前，请按 YYYY-MM-DD 输入。" },
+  "dateField.read-mdy": { "en": "Read as {date}, taking the month first. Type YYYY-MM-DD if you meant the day first.", "zh-Hans": "识别为 {date}（按“月在前、日在后”理解）。如果日在前，请按 YYYY-MM-DD 输入。" },
+  "dateField.no-such-day": { "en": "{month} has {days} days, so there is no day {day}.", "zh-Hans": "{month}只有 {days} 天，没有 {day} 日。" },
+  "dateField.no-such-month": { "en": "There is no month {month}; months run from 1 to 12.", "zh-Hans": "没有 {month} 月，月份只能是 1 到 12。" },
+  "dateField.year": { "en": "Write the year with four digits, such as 1990.", "zh-Hans": "年份请写满四位，例如 1990。" },
+  "dateField.unreadable": { "en": "Type a date such as 1990-03-10, 19900310, or 1990/3/10.", "zh-Hans": "请输入日期，例如 1990-03-10、19900310、1990/3/10 或 1990年3月10日。" },
+  "dateField.incomplete": { "en": "This date is not finished: type the year, month, and day.", "zh-Hans": "日期还不完整，请输入年、月、日。" },
+  "dateField.before-min": { "en": "Use a date on or after {date}.", "zh-Hans": "请输入 {date} 或之后的日期。" },
+  "dateField.after-max": { "en": "Use a date on or before {date}.", "zh-Hans": "请输入 {date} 或之前的日期。" },
+  "dateField.unavailable": { "en": "{date} cannot be chosen.", "zh-Hans": "不能选择 {date}。" },
+  "dateField.required": { "en": "Enter a date.", "zh-Hans": "请输入日期。" },
+  "dateField.calendar": { "en": "Calendar", "zh-Hans": "日历" },
+  "dateField.calendar-for": { "en": "Calendar for {field}", "zh-Hans": "{field}的日历" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const dateFieldMessagesById = {
-  "read": "Read as {date}.",
-  "read-dmy": "Read as {date}, taking the day first. Type YYYY-MM-DD if you meant the month first.",
-  "read-mdy": "Read as {date}, taking the month first. Type YYYY-MM-DD if you meant the day first.",
-  "no-such-day": "{month} has {days} days, so there is no day {day}.",
-  "no-such-month": "There is no month {month}; months run from 1 to 12.",
-  "year": "Write the year with four digits, such as 1990.",
-  "unreadable": "Type a date such as 1990-03-10, 19900310, or 1990/3/10.",
-  "incomplete": "This date is not finished: type the year, month, and day.",
-  "before-min": "Use a date on or after {date}.",
-  "after-max": "Use a date on or before {date}.",
-  "unavailable": "{date} cannot be chosen.",
-  "required": "Enter a date.",
-  "calendar": "Calendar",
-  "calendar-for": "Calendar for {field}",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type DateFieldMessageKey = keyof typeof dateFieldMessages;

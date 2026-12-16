@@ -18,8 +18,8 @@ export function Notice({ tone, title, children, onDismiss }: NoticeProps) {
         <button
           type="button"
           onClick={onDismiss}
-          aria-label={t('Dismiss')}
-          title={t('Dismiss')}
+          aria-label={t('notice.dismiss')}
+          title={t('notice.dismiss')}
           className="absolute top-2 right-2 rounded-md p-1 text-fg-dim hover:bg-panel-2 hover:text-fg"
         >
           <Icon name={Icons.Close} size={14} />

@@ -3,10 +3,30 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "connecting": { "en": "Connecting…", "zh-Hans": "连接中…", "keep": true },
-    "connected": { "en": "Connected", "zh-Hans": "已连接", "keep": true },
-    "invalid-token": { "en": "Invalid token", "zh-Hans": "令牌无效", "keep": true },
-    "offline": { "en": "Offline", "zh-Hans": "离线", "keep": true },
-    "service-error": { "en": "Service error", "zh-Hans": "服务错误", "keep": true }
+    "connectionStatus.connecting": {
+      "en": "Connecting…",
+      "zh-Hans": "连接中…",
+      "keep": true
+    },
+    "connectionStatus.connected": {
+      "en": "Connected",
+      "zh-Hans": "已连接",
+      "keep": true
+    },
+    "connectionStatus.invalid-token": {
+      "en": "Invalid token",
+      "zh-Hans": "令牌无效",
+      "keep": true
+    },
+    "connectionStatus.offline": {
+      "en": "Offline",
+      "zh-Hans": "离线",
+      "keep": true
+    },
+    "connectionStatus.service-error": {
+      "en": "Service error",
+      "zh-Hans": "服务错误",
+      "keep": true
+    }
   }
 }

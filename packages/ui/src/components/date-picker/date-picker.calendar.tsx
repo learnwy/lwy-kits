@@ -127,15 +127,15 @@ export function CalendarPanel({
 
   const calendarLocale = calendarLocales[catalogLanguage(locale)];
   const labels: Partial<Labels> = {
-    labelNext: () => t('Go to the next month'),
-    labelPrevious: () => t('Go to the previous month'),
-    labelMonthDropdown: () => t('Month'),
-    labelYearDropdown: () => t('Year'),
+    labelNext: () => t('datePicker.calendar.next'),
+    labelPrevious: () => t('datePicker.calendar.previous'),
+    labelMonthDropdown: () => t('datePicker.calendar.month'),
+    labelYearDropdown: () => t('datePicker.calendar.year'),
     labelDayButton: (date, modifiers) => {
       // The widget's own full date ("Saturday, October 31st, 2026"), which pages' tests name.
       let name = format(date, 'PPPP', { locale: calendarLocale });
-      if (modifiers.today) name = t('Today, {date}', { date: name });
-      if (modifiers.selected) name = t('{date}, selected', { date: name });
+      if (modifiers.today) name = t('datePicker.calendar.today', { date: name });
+      if (modifiers.selected) name = t('datePicker.calendar.selected', { date: name });
       return name;
     },
   };

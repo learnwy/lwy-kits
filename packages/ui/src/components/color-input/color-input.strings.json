@@ -3,21 +3,25 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "picker": {
+    "colorInput.picker": {
       "en": "{name} picker",
       "zh-Hans": "{name}取色器",
-      "params": { "name": "string" },
+      "params": {
+        "name": "string"
+      },
       "note": "Accessible name of a colour picker; name is what the colour is for."
     },
-    "picker.word": {
+    "colorInput.picker.word": {
       "en": "picker",
       "zh-Hans": "取色器",
       "note": "Appended to a field label to name its colour picker (Background picker)."
     },
-    "hex": {
+    "colorInput.hex": {
       "en": "{name} hex value",
       "zh-Hans": "{name}十六进制值",
-      "params": { "name": "string" },
+      "params": {
+        "name": "string"
+      },
       "note": "Accessible name of the hex text field beside a colour picker."
     }
   }

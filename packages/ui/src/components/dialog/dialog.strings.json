@@ -3,12 +3,12 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "ok": {
+    "dialog.ok": {
       "en": "OK",
       "zh-Hans": "确定",
       "note": "Default confirming action of a confirmation or prompt dialog."
     },
-    "cancel": {
+    "dialog.cancel": {
       "en": "Cancel",
       "zh-Hans": "取消",
       "note": "Default cancelling action of a confirmation or prompt dialog."

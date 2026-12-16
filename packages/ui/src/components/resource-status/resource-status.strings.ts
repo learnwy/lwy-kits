@@ -4,16 +4,11 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const resourceStatusMessages = {
-  "Loading…": "加载中…",
-  "Retry": "重试",
-  "May be out of date": "可能不是最新",
-  "Nothing here yet.": "暂无内容。",
+  "resourceStatus.loading": { "en": "Loading…", "zh-Hans": "加载中…" },
+  "resourceStatus.retry": { "en": "Retry", "zh-Hans": "重试" },
+  "resourceStatus.stale": { "en": "May be out of date", "zh-Hans": "可能不是最新" },
+  "resourceStatus.empty": { "en": "Nothing here yet.", "zh-Hans": "暂无内容。" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const resourceStatusMessagesById = {
-  "loading": "Loading…",
-  "retry": "Retry",
-  "stale": "May be out of date",
-  "empty": "Nothing here yet.",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type ResourceStatusMessageKey = keyof typeof resourceStatusMessages;

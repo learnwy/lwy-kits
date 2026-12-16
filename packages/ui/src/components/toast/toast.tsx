@@ -103,7 +103,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
       {children}
       {/* The live region stays mounted, so screen readers announce the toasts added to it. */}
       <section
-        aria-label={t('Notifications')}
+        aria-label={t('toast.region')}
         aria-live="polite"
         className="pointer-events-none fixed right-4 bottom-4 z-50 w-[min(360px,calc(100vw-2rem))]"
       >
@@ -113,7 +113,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
               key={toast.id}
               toast={toast}
               onDismiss={dismiss}
-              dismissLabel={t('Dismiss notification')}
+              dismissLabel={t('toast.dismiss')}
             />
           ))}
         </ol>

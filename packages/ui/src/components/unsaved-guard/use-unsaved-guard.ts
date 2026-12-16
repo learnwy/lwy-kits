@@ -28,10 +28,10 @@ export function useUnsavedGuard(dirty: boolean, options: UnsavedGuardOptions = {
   const confirmDiscard = useCallback(async () => {
     if (!latest.current.dirty) return true;
     return confirm({
-      title: t('Discard unsaved changes?'),
-      message: latest.current.message ?? t('Your changes have not been saved and will be lost.'),
-      confirmLabel: t('Discard'),
-      cancelLabel: t('Keep editing'),
+      title: t('unsavedGuard.title'),
+      message: latest.current.message ?? t('unsavedGuard.message'),
+      confirmLabel: t('unsavedGuard.discard'),
+      cancelLabel: t('unsavedGuard.keep'),
       tone: 'danger',
     });
   }, [confirm, t]);

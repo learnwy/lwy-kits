@@ -12,9 +12,9 @@ export function BoundaryPicker({ boundaries, value, onChange }: BoundaryPickerPr
   if (boundaries.length <= 1) return null;
   return (
     <div className="mb-4 flex items-center gap-2">
-      <span className="text-fs-3 font-medium text-fg-dim">{t('Boundary')}</span>
+      <span className="text-fs-3 font-medium text-fg-dim">{t('boundaryPicker.label')}</span>
       <Select
-        ariaLabel={t('Boundary')}
+        ariaLabel={t('boundaryPicker.label')}
         value={value}
         onChange={onChange}
         options={boundaries.map((b) => ({

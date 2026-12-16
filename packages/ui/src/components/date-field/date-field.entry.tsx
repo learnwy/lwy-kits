@@ -135,7 +135,8 @@ export function DateEntryControl({
   // The button and its dialog: the caller's name, else "Calendar" and the field's label.
   const labelledBy = pickerLabel || !field ? undefined : `${wordId} ${field.labelId}`;
   const name =
-    pickerLabel ?? (ariaLabel ? t('Calendar for {field}', { field: ariaLabel }) : t('Calendar'));
+    pickerLabel ??
+    (ariaLabel ? t('dateField.calendar-for', { field: ariaLabel }) : t('dateField.calendar'));
   return (
     <div ref={popover.root} className="relative flex min-w-0 items-center gap-1.5">
       <TextInput
@@ -157,7 +158,7 @@ export function DateEntryControl({
         mono
       />
       <span id={wordId} hidden>
-        {t('Calendar')}
+        {t('dateField.calendar')}
       </span>
       <Button
         ref={popover.trigger}
@@ -213,37 +214,29 @@ export function describeDate(
       return {};
     case 'date': {
       const date = longDate(reading.value, locale);
-      if (unavailable) return { error: t('{date} cannot be chosen.', { date }) };
+      if (unavailable) return { error: t('dateField.unavailable', { date }) };
       if (reading.canonical) return {};
       if (reading.assumed === 'DMY') {
         return {
-          note: t(
-            'Read as {date}, taking the day first. Type YYYY-MM-DD if you meant the month first.',
-            { date },
-          ),
+          note: t('dateField.read-dmy', { date }),
         };
       }
       if (reading.assumed === 'MDY') {
         return {
-          note: t(
-            'Read as {date}, taking the month first. Type YYYY-MM-DD if you meant the day first.',
-            { date },
-          ),
+          note: t('dateField.read-mdy', { date }),
         };
       }
-      return { note: t('Read as {date}.', { date }) };
+      return { note: t('dateField.read', { date }) };
     }
     case 'partial':
-      return focused
-        ? {}
-        : { error: t('This date is not finished: type the year, month, and day.') };
+      return focused ? {} : { error: t('dateField.incomplete') };
     case 'out-of-range': {
       const date = longDate(reading.limit, locale);
       return {
         error:
           reading.bound === 'min'
-            ? t('Use a date on or after {date}.', { date })
-            : t('Use a date on or before {date}.', { date }),
+            ? t('dateField.before-min', { date })
+            : t('dateField.after-max', { date }),
       };
     }
     case 'invalid': {
@@ -251,7 +244,7 @@ export function describeDate(
       switch (problem.kind) {
         case 'day':
           return {
-            error: t('{month} has {days} days, so there is no day {day}.', {
+            error: t('dateField.no-such-day', {
               month: monthLabel(problem.year, problem.month, locale),
               days: problem.days,
               day: problem.day,
@@ -259,16 +252,14 @@ export function describeDate(
           };
         case 'month':
           return {
-            error: t('There is no month {month}; months run from 1 to 12.', {
+            error: t('dateField.no-such-month', {
               month: problem.month,
             }),
           };
         case 'year':
-          return { error: t('Write the year with four digits, such as 1990.') };
+          return { error: t('dateField.year') };
         case 'unreadable':
-          return focused
-            ? {}
-            : { error: t('Type a date such as 1990-03-10, 19900310, or 1990/3/10.') };
+          return focused ? {} : { error: t('dateField.unreadable') };
       }
     }
   }

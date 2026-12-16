@@ -40,16 +40,14 @@ export function ErrorFallback({ retry }: { retry: () => void }) {
   const { t } = useI18n(errorBoundaryMessages);
   return (
     <div className="page-failure px-[18px] py-4" role="alert">
-      <h2 className="m-0 mb-1 text-[14px] font-semibold">{t('This page is unavailable.')}</h2>
-      <p className="m-0 mb-3 text-fs-4 text-fg-muted">
-        {t('This page could not be displayed. Your other tools are still available.')}
-      </p>
+      <h2 className="m-0 mb-1 text-[14px] font-semibold">{t('errorBoundary.unavailable')}</h2>
+      <p className="m-0 mb-3 text-fs-4 text-fg-muted">{t('errorBoundary.failed')}</p>
       <button
         type="button"
         className="rounded-[var(--radius)] border border-border bg-panel px-3 py-1 text-fs-4"
         onClick={retry}
       >
-        {t('Try again')}
+        {t('errorBoundary.try-again')}
       </button>
     </div>
   );

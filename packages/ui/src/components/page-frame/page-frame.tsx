@@ -79,7 +79,7 @@ export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>)
     const selected = selectedSection(sections, search.params) ?? sections[0];
     body = (
       <Tabs
-        label={tabsLabel ?? (typeof title === 'string' ? title : t('Sections'))}
+        label={tabsLabel ?? (typeof title === 'string' ? title : t('pageFrame.tabs'))}
         items={sections.map(({ id, label }) => ({ id, label }))}
         active={selected.id}
         onSelect={(id) => {

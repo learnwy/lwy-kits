@@ -4,24 +4,15 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const datePickerMessages = {
-  "Choose a date": "选择日期",
-  "Weekdays only": "仅工作日",
-  "Go to the next month": "下个月",
-  "Go to the previous month": "上个月",
-  "Month": "月份",
-  "Year": "年份",
-  "Today, {date}": "今天，{date}",
-  "{date}, selected": "{date}，已选择",
+  "datePicker.date.choose": { "en": "Choose a date", "zh-Hans": "选择日期" },
+  "datePicker.date.weekdaysOnly": { "en": "Weekdays only", "zh-Hans": "仅工作日" },
+  "datePicker.calendar.next": { "en": "Go to the next month", "zh-Hans": "下个月" },
+  "datePicker.calendar.previous": { "en": "Go to the previous month", "zh-Hans": "上个月" },
+  "datePicker.calendar.month": { "en": "Month", "zh-Hans": "月份" },
+  "datePicker.calendar.year": { "en": "Year", "zh-Hans": "年份" },
+  "datePicker.calendar.today": { "en": "Today, {date}", "zh-Hans": "今天，{date}" },
+  "datePicker.calendar.selected": { "en": "{date}, selected", "zh-Hans": "{date}，已选择" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const datePickerMessagesById = {
-  "date.choose": "Choose a date",
-  "date.weekdaysOnly": "Weekdays only",
-  "calendar.next": "Go to the next month",
-  "calendar.previous": "Go to the previous month",
-  "calendar.month": "Month",
-  "calendar.year": "Year",
-  "calendar.today": "Today, {date}",
-  "calendar.selected": "{date}, selected",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type DatePickerMessageKey = keyof typeof datePickerMessages;

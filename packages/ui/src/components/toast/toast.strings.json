@@ -3,12 +3,12 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "region": {
+    "toast.region": {
       "en": "Notifications",
       "zh-Hans": "通知",
       "note": "Accessible name of the region that holds transient notifications (toasts)."
     },
-    "dismiss": {
+    "toast.dismiss": {
       "en": "Dismiss notification",
       "zh-Hans": "关闭通知",
       "note": "Button that removes one notification (toast)."

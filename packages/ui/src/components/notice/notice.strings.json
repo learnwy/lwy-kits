@@ -3,7 +3,7 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "dismiss": {
+    "notice.dismiss": {
       "en": "Dismiss",
       "zh-Hans": "关闭",
       "note": "Button that removes a status message or notification."

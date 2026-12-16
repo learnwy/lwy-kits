@@ -4,18 +4,12 @@
 import type { TranslationDictionary } from '#presentation/translate';
 
 export const durationUnits = {
-  "{value} d": "{value} 天",
-  "{value} h": "{value} 小时",
-  "{value} min": "{value} 分钟",
-  "{value} s": "{value} 秒",
-  "{value} ms": "{value} 毫秒",
+  "durationText.unit.d": { "en": "{value} d", "zh-Hans": "{value} 天" },
+  "durationText.unit.h": { "en": "{value} h", "zh-Hans": "{value} 小时" },
+  "durationText.unit.min": { "en": "{value} min", "zh-Hans": "{value} 分钟" },
+  "durationText.unit.s": { "en": "{value} s", "zh-Hans": "{value} 秒" },
+  "durationText.unit.ms": { "en": "{value} ms", "zh-Hans": "{value} 毫秒" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const durationUnitsById = {
-  "unit.d": "{value} d",
-  "unit.h": "{value} h",
-  "unit.min": "{value} min",
-  "unit.s": "{value} s",
-  "unit.ms": "{value} ms",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type DurationUnitsMessageKey = keyof typeof durationUnits;

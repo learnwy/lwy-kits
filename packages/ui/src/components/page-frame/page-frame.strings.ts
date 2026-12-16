@@ -4,14 +4,10 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const pageFrameMessages = {
-  "Sections": "分区",
-  "Examples": "示例",
-  "Load an example": "载入示例",
+  "pageFrame.tabs": { "en": "Sections", "zh-Hans": "分区" },
+  "pageFrame.examples.label": { "en": "Examples", "zh-Hans": "示例" },
+  "pageFrame.examples.prompt": { "en": "Load an example", "zh-Hans": "载入示例" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const pageFrameMessagesById = {
-  "tabs": "Sections",
-  "examples.label": "Examples",
-  "examples.prompt": "Load an example",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type PageFrameMessageKey = keyof typeof pageFrameMessages;

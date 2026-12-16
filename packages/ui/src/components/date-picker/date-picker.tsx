@@ -51,9 +51,9 @@ export function DatePicker({
         onClick={popover.toggle}
         onKeyDown={popover.dismissOnEscape}
         className={`${controlClass} inline-flex items-center gap-2`}
-        title={workdayOnly ? t('Weekdays only') : undefined}
+        title={workdayOnly ? t('datePicker.date.weekdaysOnly') : undefined}
       >
-        <span className="tabular-nums">{value || t('Choose a date')}</span>
+        <span className="tabular-nums">{value || t('datePicker.date.choose')}</span>
         <span className="text-fg-dim" aria-hidden="true">
           ▾
         </span>

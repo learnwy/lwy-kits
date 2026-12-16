@@ -5,17 +5,17 @@ import { useEffect, useState } from 'react';
 import { type ClipboardOutcome, copyText } from '#ui/effects';
 import { useI18n } from '#ui/hooks/use-i18n';
 import { Button } from '#ui/components/button';
-import { copyButtonMessages } from './copy-button.strings';
+import { copyButtonMessages, type CopyButtonMessageKey } from './copy-button.strings';
 import type { CopyButtonProps } from './types';
 
 /** How long the button shows the outcome before it reads its idle label again. */
 export const COPY_OUTCOME_MS = 1500;
 
 const OUTCOME_LABEL = {
-  copied: 'Copied',
-  unsupported: 'Copy unavailable',
-  denied: 'Copy failed',
-} as const satisfies Record<ClipboardOutcome, keyof typeof copyButtonMessages>;
+  copied: 'copyButton.copied',
+  unsupported: 'copyButton.unsupported',
+  denied: 'copyButton.denied',
+} as const satisfies Record<ClipboardOutcome, CopyButtonMessageKey>;
 
 export function CopyButton({
   text,
@@ -51,7 +51,7 @@ export function CopyButton({
           onOutcome?.(result);
         }}
       >
-        {said ?? label ?? t('Copy')}
+        {said ?? label ?? t('copyButton.copy')}
       </Button>
       <span role="status" className="sr-only">
         {said}

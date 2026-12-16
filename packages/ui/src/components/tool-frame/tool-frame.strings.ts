@@ -4,10 +4,8 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const toolFrameMessages = {
-  "On-device · no input saved": "本机处理 · 不保存输入",
+  "toolFrame.localNote": { "en": "On-device · no input saved", "zh-Hans": "本机处理 · 不保存输入" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const toolFrameMessagesById = {
-  "localNote": "On-device · no input saved",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type ToolFrameMessageKey = keyof typeof toolFrameMessages;

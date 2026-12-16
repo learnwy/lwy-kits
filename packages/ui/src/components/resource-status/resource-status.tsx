@@ -22,11 +22,13 @@ export function ResourceStatus<T>({
 }: ResourceStatusProps<T>) {
   const { t } = useI18n(resourceStatusMessages);
   const { data, error, stale, refetch } = resource;
-  const emptyView = empty ?? <p className="m-0 text-fs-3 text-fg-dim">{t('Nothing here yet.')}</p>;
+  const emptyView = empty ?? (
+    <p className="m-0 text-fs-3 text-fg-dim">{t('resourceStatus.empty')}</p>
+  );
   const failure = error !== null && (
     <Notice tone="crit" title={error}>
       <Button size="sm" onClick={refetch}>
-        {t('Retry')}
+        {t('resourceStatus.retry')}
       </Button>
     </Notice>
   );
@@ -37,7 +39,7 @@ export function ResourceStatus<T>({
         <>
           {loading ?? (
             <p role="status" className="m-0 text-fs-3 text-fg-dim">
-              {t('Loading…')}
+              {t('resourceStatus.loading')}
             </p>
           )}
         </>
@@ -53,7 +55,7 @@ export function ResourceStatus<T>({
       {failure}
       {stale && (
         <p role="status" className="m-0 text-fs-2 text-fg-dim" data-stale="">
-          {t('May be out of date')}
+          {t('resourceStatus.stale')}
         </p>
       )}
       {isEmpty(data) ? emptyView : children(data)}

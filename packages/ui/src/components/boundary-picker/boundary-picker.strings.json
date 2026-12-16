@@ -3,6 +3,10 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "label": { "en": "Boundary", "zh-Hans": "边界", "note": "Label of the boundary dropdown." }
+    "boundaryPicker.label": {
+      "en": "Boundary",
+      "zh-Hans": "边界",
+      "note": "Label of the boundary dropdown."
+    }
   }
 }

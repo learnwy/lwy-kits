@@ -18,7 +18,7 @@ export function PageExamplePicker<Id extends string>({
   label,
 }: ToolExamples<Id>) {
   const { t } = useI18n(pageFrameMessages);
-  const name = label ?? t('Examples');
+  const name = label ?? t('pageFrame.examples.label');
   const options = items.map((item) => ({ value: item.id, label: item.label }));
   return (
     <span className="lwy-tool-examples" data-part="examples">
@@ -26,7 +26,9 @@ export function PageExamplePicker<Id extends string>({
         ariaLabel={name}
         value={value ?? NONE}
         options={
-          value === undefined ? [{ value: NONE, label: t('Load an example') }, ...options] : options
+          value === undefined
+            ? [{ value: NONE, label: t('pageFrame.examples.prompt') }, ...options]
+            : options
         }
         onChange={(id) => {
           const chosen = items.find((item) => item.id === id);

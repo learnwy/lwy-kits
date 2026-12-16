@@ -4,32 +4,19 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const dataTransferMessages = {
-  "Export or import": "导出或导入",
-  "Export": "导出",
-  "Copy JSON": "复制 JSON",
-  "Download file": "下载文件",
-  "The file could not be offered. Copy the JSON instead.": "无法提供下载，请改为复制 JSON。",
-  "Import": "导入",
-  "Paste an exported file": "粘贴导出的文件内容",
-  "Or choose a .json file": "或选择 .json 文件",
-  "The file could not be read. Choose it again, or paste its text.": "无法读取该文件。请重新选择，或粘贴文件内容。",
-  "Replace with import": "用导入的数据替换",
-  "Replace": "替换",
-  "Close": "关闭",
+  "dataTransfer.title": { "en": "Export or import", "zh-Hans": "导出或导入" },
+  "dataTransfer.export": { "en": "Export", "zh-Hans": "导出" },
+  "dataTransfer.copy": { "en": "Copy JSON", "zh-Hans": "复制 JSON" },
+  "dataTransfer.download": { "en": "Download file", "zh-Hans": "下载文件" },
+  "dataTransfer.download.failed": { "en": "The file could not be offered. Copy the JSON instead.", "zh-Hans": "无法提供下载，请改为复制 JSON。" },
+  "dataTransfer.import": { "en": "Import", "zh-Hans": "导入" },
+  "dataTransfer.import.text": { "en": "Paste an exported file", "zh-Hans": "粘贴导出的文件内容" },
+  "dataTransfer.import.file": { "en": "Or choose a .json file", "zh-Hans": "或选择 .json 文件" },
+  "dataTransfer.import.unreadable": { "en": "The file could not be read. Choose it again, or paste its text.", "zh-Hans": "无法读取该文件。请重新选择，或粘贴文件内容。" },
+  "dataTransfer.import.go": { "en": "Replace with import", "zh-Hans": "用导入的数据替换" },
+  "dataTransfer.confirm.ok": { "en": "Replace", "zh-Hans": "替换" },
+  "dataTransfer.close": { "en": "Close", "zh-Hans": "关闭" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const dataTransferMessagesById = {
-  "title": "Export or import",
-  "export": "Export",
-  "copy": "Copy JSON",
-  "download": "Download file",
-  "download.failed": "The file could not be offered. Copy the JSON instead.",
-  "import": "Import",
-  "import.text": "Paste an exported file",
-  "import.file": "Or choose a .json file",
-  "import.unreadable": "The file could not be read. Choose it again, or paste its text.",
-  "import.go": "Replace with import",
-  "confirm.ok": "Replace",
-  "close": "Close",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type DataTransferMessageKey = keyof typeof dataTransferMessages;

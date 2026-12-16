@@ -34,7 +34,7 @@ export function ColorInput({
       <input
         type="color"
         value={value}
-        aria-label={label ? t('{name} picker', { name: label }) : undefined}
+        aria-label={label ? t('colorInput.picker', { name: label }) : undefined}
         // In a Field the picker is "<label> picker", so it and the hex field differ by name.
         aria-labelledby={label || !field ? undefined : `${field.labelId} ${pickerWord}`}
         onChange={(event) => onChange(event.target.value.toLowerCase())}
@@ -42,7 +42,7 @@ export function ColorInput({
       />
       {!label && field && (
         <span id={pickerWord} hidden>
-          {t('picker')}
+          {t('colorInput.picker.word')}
         </span>
       )}
       <span className="w-24 min-w-0">
@@ -56,7 +56,7 @@ export function ColorInput({
           spellCheck={false}
           autoComplete="off"
           maxLength={7}
-          aria-label={label ? t('{name} hex value', { name: label }) : undefined}
+          aria-label={label ? t('colorInput.hex', { name: label }) : undefined}
           onChange={(text) => {
             setDraft(text);
             const hex = parseHex(text);
