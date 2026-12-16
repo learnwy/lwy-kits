@@ -4,12 +4,9 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const dialogMessages = {
-  "OK": "确定",
-  "Cancel": "取消",
+  "dialog.ok": { "en": "OK", "zh-Hans": "确定" },
+  "dialog.cancel": { "en": "Cancel", "zh-Hans": "取消" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const dialogMessagesById = {
-  "ok": "OK",
-  "cancel": "Cancel",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type DialogMessageKey = keyof typeof dialogMessages;

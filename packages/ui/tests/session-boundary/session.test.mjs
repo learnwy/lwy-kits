@@ -30,9 +30,12 @@ test('each request outcome leaves a typed status that the catalog words', async 
   assert.equal(connectionStatusLabel('en', 'invalid-token'), 'Invalid token');
   assert.equal(
     connectionStatusLabel('zh-CN', 'invalid-token'),
-    connectionStatusMessages['Invalid token'],
+    connectionStatusMessages['connectionStatus.invalid-token']['zh-Hans'],
   );
-  assert.notEqual(connectionStatusMessages['Invalid token'], 'Invalid token');
+  assert.notEqual(
+    connectionStatusMessages['connectionStatus.invalid-token']['zh-Hans'],
+    'Invalid token',
+  );
 });
 
 // Moved from lwy's web/tests/client-behavior.test.mjs with the session adapter; the web app keeps

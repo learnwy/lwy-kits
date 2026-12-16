@@ -3,66 +3,78 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "time": {
+    "dateTimeField.time": {
       "en": "Time",
       "zh-Hans": "时间",
       "note": "Second word of a date-and-time field's time box name, after the field's label (Departure Time)."
     },
-    "time-for": {
+    "dateTimeField.time-for": {
       "en": "Time for {field}",
       "zh-Hans": "{field}的时间",
-      "params": { "field": "string" },
+      "params": {
+        "field": "string"
+      },
       "note": "Name of the time box when the field is named by aria-label rather than a visible label."
     },
-    "read-time": {
+    "dateTimeField.read-time": {
       "en": "Time read as {time}.",
       "zh-Hans": "时间识别为 {time}。",
-      "params": { "time": "string" },
+      "params": {
+        "time": "string"
+      },
       "note": "Under the field while the typed time is not yet written HH:MM; {time} is the time on the person's clock, such as 9:30 PM."
     },
-    "no-such-hour": {
+    "dateTimeField.no-such-hour": {
       "en": "There is no hour {hour}; hours run from 0 to 23, or 1 to 12 with am or pm.",
       "zh-Hans": "没有 {hour} 点，小时只能是 0 到 23（带 am/pm 时为 1 到 12）。",
-      "params": { "hour": "number" }
+      "params": {
+        "hour": "number"
+      }
     },
-    "no-such-minute": {
+    "dateTimeField.no-such-minute": {
       "en": "There is no minute {minute}; minutes run from 0 to 59.",
       "zh-Hans": "没有 {minute} 分，分钟只能是 0 到 59。",
-      "params": { "minute": "number" }
+      "params": {
+        "minute": "number"
+      }
     },
-    "time-unreadable": {
+    "dateTimeField.time-unreadable": {
       "en": "Type a time such as 09:30, 2130, or 9:30 pm.",
       "zh-Hans": "请输入时间，例如 09:30、2130 或 9:30 pm。"
     },
-    "time-incomplete": {
+    "dateTimeField.time-incomplete": {
       "en": "This time is not finished: type the hour and minutes.",
       "zh-Hans": "时间还不完整，请输入小时和分钟。"
     },
-    "time-missing": {
+    "dateTimeField.time-missing": {
       "en": "Add the time.",
       "zh-Hans": "请填写时间。",
       "note": "A date is typed but the time box is empty."
     },
-    "date-missing": {
+    "dateTimeField.date-missing": {
       "en": "Add the date.",
       "zh-Hans": "请填写日期。",
       "note": "A time is typed but the date box is empty."
     },
-    "required": {
+    "dateTimeField.required": {
       "en": "Enter a date and time.",
       "zh-Hans": "请输入日期和时间。",
       "note": "A required date-and-time field left empty."
     },
-    "before-min": {
+    "dateTimeField.before-min": {
       "en": "Use a time on or after {when}.",
       "zh-Hans": "请输入 {when} 或之后的时间。",
-      "params": { "when": "string" },
+      "params": {
+        "when": "string"
+      },
       "note": "{when} is a date with its time, such as January 20, 1990 at 9:30 PM."
     },
-    "after-max": {
+    "dateTimeField.after-max": {
       "en": "Use a time on or before {when}.",
       "zh-Hans": "请输入 {when} 或之前的时间。",
-      "params": { "when": "string" }
+      "params": {
+        "when": "string"
+      }
     }
   }
 }

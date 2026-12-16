@@ -4,14 +4,10 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const errorBoundaryMessages = {
-  "This page is unavailable.": "此页面不可用。",
-  "This page could not be displayed. Your other tools are still available.": "此页面暂时无法显示，其他工具仍然可用。",
-  "Try again": "重试",
+  "errorBoundary.unavailable": { "en": "This page is unavailable.", "zh-Hans": "此页面不可用。" },
+  "errorBoundary.failed": { "en": "This page could not be displayed. Your other tools are still available.", "zh-Hans": "此页面暂时无法显示，其他工具仍然可用。" },
+  "errorBoundary.try-again": { "en": "Try again", "zh-Hans": "重试" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const errorBoundaryMessagesById = {
-  "unavailable": "This page is unavailable.",
-  "failed": "This page could not be displayed. Your other tools are still available.",
-  "try-again": "Try again",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type ErrorBoundaryMessageKey = keyof typeof errorBoundaryMessages;

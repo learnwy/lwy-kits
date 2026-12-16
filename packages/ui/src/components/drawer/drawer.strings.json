@@ -3,11 +3,15 @@
   "source": "en",
   "languages": ["en", "zh-Hans"],
   "strings": {
-    "title": {
+    "drawer.title": {
       "en": "Details",
       "zh-Hans": "详情",
       "note": "Drawer heading when the caller passes no title."
     },
-    "close": { "en": "Close (Esc)", "zh-Hans": "关闭（Esc）", "note": "Close button label." }
+    "drawer.close": {
+      "en": "Close (Esc)",
+      "zh-Hans": "关闭（Esc）",
+      "note": "Close button label."
+    }
   }
 }

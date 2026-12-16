@@ -4,14 +4,10 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const colorInputMessages = {
-  "{name} picker": "{name}取色器",
-  "picker": "取色器",
-  "{name} hex value": "{name}十六进制值",
+  "colorInput.picker": { "en": "{name} picker", "zh-Hans": "{name}取色器" },
+  "colorInput.picker.word": { "en": "picker", "zh-Hans": "取色器" },
+  "colorInput.hex": { "en": "{name} hex value", "zh-Hans": "{name}十六进制值" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const colorInputMessagesById = {
-  "picker": "{name} picker",
-  "picker.word": "picker",
-  "hex": "{name} hex value",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type ColorInputMessageKey = keyof typeof colorInputMessages;

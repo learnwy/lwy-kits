@@ -49,7 +49,7 @@ export function Drawer({
       <div className="lwy-detail-panel">
         <header className="flex flex-shrink-0 items-center gap-2.5 border-b border-border px-[18px] py-3.5">
           <span id={titleId} className="break-words font-mono text-[14px] font-semibold">
-            {title ?? t('Details')}
+            {title ?? t('drawer.title')}
           </span>
           {path != null && (
             <span className="break-all font-mono text-fs-2 text-fg-dim">{path}</span>
@@ -58,7 +58,7 @@ export function Drawer({
             type="button"
             autoFocus
             onClick={requestClose}
-            aria-label={closeLabel ?? t('Close (Esc)')}
+            aria-label={closeLabel ?? t('drawer.close')}
             className="ml-auto shrink-0 rounded-md p-1.5 text-fg-muted hover:bg-panel-2 hover:text-fg"
           >
             <Icon name={Icons.Close} size={18} />

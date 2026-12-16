@@ -51,7 +51,7 @@ export function DataTransferDialog<T>({
     } catch {
       // Moved, deleted, or no longer permitted since it was chosen.
       setStatus(undefined);
-      setError(t('The file could not be read. Choose it again, or paste its text.'));
+      setError(t('dataTransfer.import.unreadable'));
       return;
     }
     edit(content);
@@ -66,7 +66,7 @@ export function DataTransferDialog<T>({
     const sure = await confirm({
       title: words.replaceTitle,
       message: words.replaceMessage(incoming),
-      confirmLabel: t('Replace'),
+      confirmLabel: t('dataTransfer.confirm.ok'),
       tone: 'danger',
     });
     if (!sure) return;
@@ -79,15 +79,15 @@ export function DataTransferDialog<T>({
     <Dialog
       open={open}
       onClose={onClose}
-      title={t('Export or import')}
+      title={t('dataTransfer.title')}
       description={words.description}
-      actions={<Button onClick={onClose}>{t('Close')}</Button>}
+      actions={<Button onClick={onClose}>{t('dataTransfer.close')}</Button>}
     >
       <section className="flex flex-col gap-2" data-part="export">
-        <h3 className="m-0 text-fs-4 font-semibold">{t('Export')}</h3>
+        <h3 className="m-0 text-fs-4 font-semibold">{t('dataTransfer.export')}</h3>
         <p className="m-0 text-fs-3 text-fg-muted">{words.exportSummary}</p>
         <div className="flex flex-wrap gap-2">
-          <CopyButton text={exportText} label={t('Copy JSON')} />
+          <CopyButton text={exportText} label={t('dataTransfer.copy')} />
           <Button
             size="sm"
             icon="install"
@@ -97,20 +97,18 @@ export function DataTransferDialog<T>({
               )
             }
           >
-            {t('Download file')}
+            {t('dataTransfer.download')}
           </Button>
         </div>
-        {downloadFailed && (
-          <Notice tone="warn">{t('The file could not be offered. Copy the JSON instead.')}</Notice>
-        )}
+        {downloadFailed && <Notice tone="warn">{t('dataTransfer.download.failed')}</Notice>}
       </section>
       <section className="flex flex-col gap-2 border-t border-border pt-3" data-part="import">
-        <h3 className="m-0 text-fs-4 font-semibold">{t('Import')}</h3>
-        <Field label={t('Paste an exported file')} error={error}>
+        <h3 className="m-0 text-fs-4 font-semibold">{t('dataTransfer.import')}</h3>
+        <Field label={t('dataTransfer.import.text')} error={error}>
           <TextArea mono rows={6} spellCheck={false} value={text} onChange={edit} />
         </Field>
         <label htmlFor={fileId} className="text-fs-3 text-fg-muted">
-          {t('Or choose a .json file')}
+          {t('dataTransfer.import.file')}
         </label>
         <input
           id={fileId}
@@ -121,7 +119,7 @@ export function DataTransferDialog<T>({
         />
         <div>
           <Button variant="primary" disabled={text.trim() === ''} onClick={replace}>
-            {t('Replace with import')}
+            {t('dataTransfer.import.go')}
           </Button>
         </div>
         <p role="status" className="m-0 text-fs-3 text-ok" data-part="import-status">

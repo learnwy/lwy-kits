@@ -30,14 +30,14 @@ export function ConfirmDialog({
       actions={
         <>
           <Button ref={cancel} onClick={() => onAnswer(false)}>
-            {options.cancelLabel ?? t('Cancel')}
+            {options.cancelLabel ?? t('dialog.cancel')}
           </Button>
           <Button
             ref={accept}
             variant={danger ? 'danger' : 'primary'}
             onClick={() => onAnswer(true)}
           >
-            {options.confirmLabel ?? t('OK')}
+            {options.confirmLabel ?? t('dialog.ok')}
           </Button>
         </>
       }
@@ -74,9 +74,11 @@ export function PromptDialog({
       initialFocus={input}
       actions={
         <>
-          <Button onClick={() => onAnswer(null)}>{options.cancelLabel ?? t('Cancel')}</Button>
+          <Button onClick={() => onAnswer(null)}>
+            {options.cancelLabel ?? t('dialog.cancel')}
+          </Button>
           <Button type="submit" form={formId} variant="primary">
-            {options.confirmLabel ?? t('OK')}
+            {options.confirmLabel ?? t('dialog.ok')}
           </Button>
         </>
       }

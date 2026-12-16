@@ -4,16 +4,11 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const unsavedGuardMessages = {
-  "Discard unsaved changes?": "放弃未保存的更改？",
-  "Your changes have not been saved and will be lost.": "更改尚未保存，离开后将丢失。",
-  "Discard": "放弃",
-  "Keep editing": "继续编辑",
+  "unsavedGuard.title": { "en": "Discard unsaved changes?", "zh-Hans": "放弃未保存的更改？" },
+  "unsavedGuard.message": { "en": "Your changes have not been saved and will be lost.", "zh-Hans": "更改尚未保存，离开后将丢失。" },
+  "unsavedGuard.discard": { "en": "Discard", "zh-Hans": "放弃" },
+  "unsavedGuard.keep": { "en": "Keep editing", "zh-Hans": "继续编辑" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const unsavedGuardMessagesById = {
-  "title": "Discard unsaved changes?",
-  "message": "Your changes have not been saved and will be lost.",
-  "discard": "Discard",
-  "keep": "Keep editing",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type UnsavedGuardMessageKey = keyof typeof unsavedGuardMessages;

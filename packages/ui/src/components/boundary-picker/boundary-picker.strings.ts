@@ -4,10 +4,8 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const boundaryPickerMessages = {
-  "Boundary": "边界",
+  "boundaryPicker.label": { "en": "Boundary", "zh-Hans": "边界" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const boundaryPickerMessagesById = {
-  "label": "Boundary",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type BoundaryPickerMessageKey = keyof typeof boundaryPickerMessages;

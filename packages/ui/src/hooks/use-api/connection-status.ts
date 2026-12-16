@@ -3,7 +3,7 @@
 import { type Locale, translate } from '@learnwy/presentation';
 import {
   connectionStatusMessages,
-  connectionStatusMessagesById,
+  type ConnectionStatusMessageKey,
 } from './connection-status.strings';
 
 /**
@@ -24,9 +24,15 @@ export function statusOfResponse(httpStatus: number, ok: boolean): ConnectionSta
   return ok ? 'connected' : 'service-error';
 }
 
-// Every status has wording: a status without a catalog entry fails type-checking here.
-const statusText: Readonly<Record<ConnectionStatus, keyof typeof connectionStatusMessages>> =
-  connectionStatusMessagesById;
+// Every status has wording: a status without a catalog id fails type-checking here. The catalog
+// keys are the logical status ids prefixed by the module name.
+const statusText = {
+  connecting: 'connectionStatus.connecting',
+  connected: 'connectionStatus.connected',
+  'invalid-token': 'connectionStatus.invalid-token',
+  offline: 'connectionStatus.offline',
+  'service-error': 'connectionStatus.service-error',
+} as const satisfies Readonly<Record<ConnectionStatus, ConnectionStatusMessageKey>>;
 
 /** The status's wording in `locale` (`Connecting…`, `Invalid token`, ...). */
 export function connectionStatusLabel(locale: Locale, status: ConnectionStatus): string {

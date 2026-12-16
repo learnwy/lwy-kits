@@ -4,10 +4,8 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const noticeMessages = {
-  "Dismiss": "关闭",
+  "notice.dismiss": { "en": "Dismiss", "zh-Hans": "关闭" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const noticeMessagesById = {
-  "dismiss": "Dismiss",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type NoticeMessageKey = keyof typeof noticeMessages;

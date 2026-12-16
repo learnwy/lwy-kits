@@ -4,16 +4,11 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const copyButtonMessages = {
-  "Copy": "复制",
-  "Copied": "已复制",
-  "Copy unavailable": "无法复制",
-  "Copy failed": "复制失败",
+  "copyButton.copy": { "en": "Copy", "zh-Hans": "复制" },
+  "copyButton.copied": { "en": "Copied", "zh-Hans": "已复制" },
+  "copyButton.unsupported": { "en": "Copy unavailable", "zh-Hans": "无法复制" },
+  "copyButton.denied": { "en": "Copy failed", "zh-Hans": "复制失败" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const copyButtonMessagesById = {
-  "copy": "Copy",
-  "copied": "Copied",
-  "unsupported": "Copy unavailable",
-  "denied": "Copy failed",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type CopyButtonMessageKey = keyof typeof copyButtonMessages;

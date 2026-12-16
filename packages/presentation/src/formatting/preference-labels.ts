@@ -1,6 +1,6 @@
 // Display labels for the preference choices every lwy surface offers. The text lives in
 // `preference-labels.strings.json`; `make i18n` generates `preference-labels.strings.ts` from it.
-import { preferenceLabels, preferenceLabelsById } from './preference-labels.strings';
+import { preferenceLabels, type PreferenceLabelsMessageKey } from './preference-labels.strings';
 import { translate } from '#presentation/translate';
 import type { Locale, Preferences } from '#presentation/types';
 
@@ -23,8 +23,10 @@ type LabelId =
   | 'timeZone.system'
   | 'currency.system';
 
-// Every choice has a label: a choice without a catalog entry fails type-checking here.
-const labelsById: Readonly<Record<LabelId, keyof typeof preferenceLabels>> = preferenceLabelsById;
+// Catalog keys are the logical choice ids prefixed by the module name (e.g. logical
+// `language.zh-CN` → `preferenceLabels.language.zh-CN`); the hyphen is part of the id.
+const catalogId = (leaf: LabelId): PreferenceLabelsMessageKey =>
+  `preferenceLabels.${leaf}` as PreferenceLabelsMessageKey;
 
 /** The label of a preference choice in `locale`; languages are named in themselves. */
 export function preferenceLabel<K extends LabeledPreference>(
@@ -32,7 +34,7 @@ export function preferenceLabel<K extends LabeledPreference>(
   name: K,
   value: Preferences[K],
 ): string {
-  return translate(locale, preferenceLabels, labelsById[`${name}.${value}` as LabelId]);
+  return translate(locale, preferenceLabels, catalogId(`${name}.${value}` as LabelId));
 }
 
 /** The label of the `system` choice of a preference whose other choices are data. */
@@ -40,5 +42,5 @@ export function systemChoiceLabel(
   locale: Locale,
   name: 'region' | 'timeZone' | 'currency',
 ): string {
-  return translate(locale, preferenceLabels, labelsById[`${name}.system`]);
+  return translate(locale, preferenceLabels, catalogId(`${name}.system`));
 }

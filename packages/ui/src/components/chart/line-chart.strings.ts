@@ -4,16 +4,11 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const lineChartMessages = {
-  "{label}: {from} to {to}": "{label}：{from} 至 {to}",
-  "{label}: {from} and above": "{label}：{from} 及以上",
-  "{label}: up to {to}": "{label}：{to} 及以下",
-  "Shaded ranges: {ranges}.": "阴影区间：{ranges}。",
+  "lineChart.band.between": { "en": "{label}: {from} to {to}", "zh-Hans": "{label}：{from} 至 {to}" },
+  "lineChart.band.above": { "en": "{label}: {from} and above", "zh-Hans": "{label}：{from} 及以上" },
+  "lineChart.band.below": { "en": "{label}: up to {to}", "zh-Hans": "{label}：{to} 及以下" },
+  "lineChart.bands": { "en": "Shaded ranges: {ranges}.", "zh-Hans": "阴影区间：{ranges}。" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const lineChartMessagesById = {
-  "band.between": "{label}: {from} to {to}",
-  "band.above": "{label}: {from} and above",
-  "band.below": "{label}: up to {to}",
-  "bands": "Shaded ranges: {ranges}.",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type LineChartMessageKey = keyof typeof lineChartMessages;

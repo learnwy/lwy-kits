@@ -129,9 +129,9 @@ export function DateTimeField({
   const timeEmpty = timeReading.kind === 'empty';
   let partError: string | undefined;
   if (settled && left && dateEmpty !== timeEmpty) {
-    partError = dateEmpty ? t('Add the date.') : t('Add the time.');
+    partError = dateEmpty ? t('dateTimeField.date-missing') : t('dateTimeField.time-missing');
   } else if (settled && left && dateEmpty && timeEmpty && required) {
-    partError = t('Enter a date and time.');
+    partError = t('dateTimeField.required');
   }
   const moment =
     dateReading.kind === 'date' && timeReading.kind === 'time'
@@ -139,9 +139,9 @@ export function DateTimeField({
       : '';
   let rangeError: string | undefined;
   if (moment && min && moment < min) {
-    rangeError = t('Use a time on or after {when}.', { when: momentText(min, locale, hourCycle) });
+    rangeError = t('dateTimeField.before-min', { when: momentText(min, locale, hourCycle) });
   } else if (moment && max && moment > max) {
-    rangeError = t('Use a time on or before {when}.', { when: momentText(max, locale, hourCycle) });
+    rangeError = t('dateTimeField.after-max', { when: momentText(max, locale, hourCycle) });
   }
   const shownError =
     dateMessage.error ?? timeMessage.error ?? partError ?? rangeError ?? error ?? undefined;
@@ -186,7 +186,7 @@ export function DateTimeField({
       </div>
       <div className="min-w-0 flex-[1_1_6rem]">
         <span id={`${ids}-time`} hidden>
-          {t('Time')}
+          {t('dateTimeField.time')}
         </span>
         <TextInput
           ref={timeInput}
@@ -199,7 +199,7 @@ export function DateTimeField({
           required={own ? ownRequired : undefined}
           aria-describedby={describedBy}
           aria-labelledby={labelId ? `${labelId} ${ids}-time` : undefined}
-          aria-label={labelId ? undefined : t('Time for {field}', { field: ariaLabel ?? '' })}
+          aria-label={labelId ? undefined : t('dateTimeField.time-for', { field: ariaLabel ?? '' })}
           disabled={disabled}
           placeholder="HH:MM"
           // A 12-hour reader may type "pm"; a 24-hour one only digits.
@@ -261,27 +261,27 @@ function describeTime(
       if (reading.canonical) return {};
       const [hour, minute] = reading.value.split(':').map(Number);
       const time = formatTimeOfDay({ hour, minute }, locale, hourCycle);
-      return { note: t('Time read as {time}.', { time }) };
+      return { note: t('dateTimeField.read-time', { time }) };
     }
     case 'partial':
-      return focused ? {} : { error: t('This time is not finished: type the hour and minutes.') };
+      return focused ? {} : { error: t('dateTimeField.time-incomplete') };
     case 'invalid': {
       const { problem } = reading;
       if (problem.kind === 'hour') {
         return {
-          error: t('There is no hour {hour}; hours run from 0 to 23, or 1 to 12 with am or pm.', {
+          error: t('dateTimeField.no-such-hour', {
             hour: problem.hour,
           }),
         };
       }
       if (problem.kind === 'minute') {
         return {
-          error: t('There is no minute {minute}; minutes run from 0 to 59.', {
+          error: t('dateTimeField.no-such-minute', {
             minute: problem.minute,
           }),
         };
       }
-      return focused ? {} : { error: t('Type a time such as 09:30, 2130, or 9:30 pm.') };
+      return focused ? {} : { error: t('dateTimeField.time-unreadable') };
     }
   }
 }

@@ -4,18 +4,12 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const connectionStatusMessages = {
-  "Connecting…": "连接中…",
-  "Connected": "已连接",
-  "Invalid token": "令牌无效",
-  "Offline": "离线",
-  "Service error": "服务错误",
+  "connectionStatus.connecting": { "en": "Connecting…", "zh-Hans": "连接中…" },
+  "connectionStatus.connected": { "en": "Connected", "zh-Hans": "已连接" },
+  "connectionStatus.invalid-token": { "en": "Invalid token", "zh-Hans": "令牌无效" },
+  "connectionStatus.offline": { "en": "Offline", "zh-Hans": "离线" },
+  "connectionStatus.service-error": { "en": "Service error", "zh-Hans": "服务错误" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const connectionStatusMessagesById = {
-  "connecting": "Connecting…",
-  "connected": "Connected",
-  "invalid-token": "Invalid token",
-  "offline": "Offline",
-  "service-error": "Service error",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type ConnectionStatusMessageKey = keyof typeof connectionStatusMessages;

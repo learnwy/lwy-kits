@@ -4,12 +4,9 @@
 import type { TranslationDictionary } from '@learnwy/presentation';
 
 export const drawerMessages = {
-  "Details": "详情",
-  "Close (Esc)": "关闭（Esc）",
+  "drawer.title": { "en": "Details", "zh-Hans": "详情" },
+  "drawer.close": { "en": "Close (Esc)", "zh-Hans": "关闭（Esc）" },
 } as const satisfies TranslationDictionary;
 
-/** Catalog id → source text, for text chosen by id at run time. */
-export const drawerMessagesById = {
-  "title": "Details",
-  "close": "Close (Esc)",
-} as const;
+/** Stable semantic ids accepted by this catalog's `t`. */
+export type DrawerMessageKey = keyof typeof drawerMessages;

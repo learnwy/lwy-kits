@@ -5,26 +5,26 @@ import type { DaemonError, ErrorCode } from '@learnwy/host';
 import { type Locale, translate } from '@learnwy/presentation';
 import { HOST_TOKEN, useApiSession } from '#ui/hooks/use-api';
 import { useI18n } from '#ui/hooks/use-i18n';
-import { requestFailureMessages } from './request-failure.strings';
+import { requestFailureMessages, type RequestFailureMessageKey } from './request-failure.strings';
 
 /**
  * The catalog sentence for each daemon refusal class, the same wording as the Apple apps'
  * `UserFacingError`. A `Record` over `ErrorCode`, so a new code fails the type check until it
  * has a sentence here and in the catalog.
  */
-const codeMessages: Readonly<Record<ErrorCode, keyof typeof requestFailureMessages>> = {
-  bad_request: 'The daemon refused the request as invalid.',
-  unauthorized: 'The daemon did not accept this connection’s token.',
-  forbidden: 'This connection may not perform this action.',
-  not_found: 'The daemon could not find what was requested.',
-  conflict: 'The current state does not allow this action.',
-  payload_too_large: 'The request is larger than the daemon accepts.',
-  unsupported: 'This daemon or host does not support this action.',
-  internal: 'The daemon failed while handling the request.',
-  upstream: 'A service the daemon relies on did not answer correctly.',
-  unavailable: 'A service the daemon needs is unavailable right now.',
-  timeout: 'The daemon ran out of time handling the request.',
-};
+const codeMessages = {
+  bad_request: 'requestFailure.code-bad-request',
+  unauthorized: 'requestFailure.code-unauthorized',
+  forbidden: 'requestFailure.code-forbidden',
+  not_found: 'requestFailure.code-not-found',
+  conflict: 'requestFailure.code-conflict',
+  payload_too_large: 'requestFailure.code-payload-too-large',
+  unsupported: 'requestFailure.code-unsupported',
+  internal: 'requestFailure.code-internal',
+  upstream: 'requestFailure.code-upstream',
+  unavailable: 'requestFailure.code-unavailable',
+  timeout: 'requestFailure.code-timeout',
+} as const satisfies Readonly<Record<ErrorCode, RequestFailureMessageKey>>;
 
 /** The sentence for a refusal class in `locale`: what `code` means, without the status. */
 export function errorCodeMessage(locale: Locale, code: ErrorCode): string {
@@ -61,14 +61,12 @@ export function requestFailureMessage(
 ): string {
   const t = (key: keyof typeof requestFailureMessages) =>
     translate(locale, requestFailureMessages, key);
-  if (failure.check === 'network') return t('Unable to connect. Check the service and try again.');
-  if (failure.check === 'response-format') return t('The service returned an invalid response.');
-  if (failure.check === 'client') return t('Something went wrong on this page. Try again.');
+  if (failure.check === 'network') return t('requestFailure.offline');
+  if (failure.check === 'response-format') return t('requestFailure.invalid-response');
+  if (failure.check === 'client') return t('requestFailure.page-error');
   if (failure.code === 'unauthorized')
-    return hosted
-      ? t("The app's access to this page was refused. Reconnect in the app's connection settings.")
-      : t('Invalid token. Update the daemon token to retry.');
-  return translate(locale, requestFailureMessages, 'Request failed ({status}): {reason}', {
+    return hosted ? t('requestFailure.host-refused') : t('requestFailure.invalid-token');
+  return translate(locale, requestFailureMessages, 'requestFailure.request-failed', {
     status: failure.status,
     reason: errorCodeMessage(locale, failure.code),
   });

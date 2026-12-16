@@ -40,7 +40,7 @@ export function Table<T extends object>({
             {rowNumbers && (
               <th
                 scope="col"
-                aria-label={t('Row number')}
+                aria-label={t('table.rowNumber')}
                 className={`${HEAD} ${pad} ${boxed ? 'sticky top-0 left-0 z-[3]' : ''}`}
               >
                 #

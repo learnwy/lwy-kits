@@ -85,7 +85,7 @@ export function DateField({
   const unavailable = reading.kind === 'date' && Boolean(disabledDays?.(reading.value));
   const own = describeDate(reading, { focused, unavailable }, t, locale);
   const missing = required && left && !focused && reading.kind === 'empty';
-  const shownError = own.error ?? (missing ? t('Enter a date.') : undefined) ?? error;
+  const shownError = own.error ?? (missing ? t('dateField.required') : undefined) ?? error;
   const note = own.note ?? hint;
   const picked = reading.kind === 'date' || reading.kind === 'out-of-range' ? reading.value : '';
 
