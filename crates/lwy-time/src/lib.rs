@@ -28,6 +28,10 @@ pub use calendar::rfc3339::{
     UnixTime, format_rfc3339_millis, format_rfc3339_seconds, format_unix_millis,
     format_unix_seconds, format_unix_seconds_at, offset_suffix, parse_rfc3339,
 };
+pub use calendar::time_of_day::{MINUTES_PER_DAY, MinuteOfDay};
+pub use calendar::window::{
+    HolidayCalendar, UtcTimeWindow, WindowBlockReason, WindowScheduleStatus, evaluate_utc_windows,
+};
 pub use clock::{
     Clock, FixedClock, SharedClock, SystemClock, from_unix_millis, from_unix_seconds, unix_millis,
     unix_seconds,

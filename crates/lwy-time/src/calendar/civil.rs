@@ -24,8 +24,8 @@ pub struct CivilDate {
     day: u8,
 }
 
-/// A day of the week.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A day of the week (Monday through Sunday).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Weekday {
     /// Monday.
     Monday,
@@ -215,6 +215,41 @@ impl Weekday {
     /// 1 for Monday through 7 for Sunday (ISO 8601).
     pub const fn number_from_monday(self) -> u32 {
         self.days_from_monday() + 1
+    }
+
+    /// Parse a lowercase 3-letter weekday name (`mon`..`sun`).
+    pub fn parse_short(raw: &str) -> Option<Self> {
+        match raw {
+            "mon" => Some(Self::Monday),
+            "tue" => Some(Self::Tuesday),
+            "wed" => Some(Self::Wednesday),
+            "thu" => Some(Self::Thursday),
+            "fri" => Some(Self::Friday),
+            "sat" => Some(Self::Saturday),
+            "sun" => Some(Self::Sunday),
+            _ => None,
+        }
+    }
+
+    /// Lowercase 3-letter canonical name (`mon`..`sun`).
+    pub const fn short_name(self) -> &'static str {
+        match self {
+            Self::Monday => "mon",
+            Self::Tuesday => "tue",
+            Self::Wednesday => "wed",
+            Self::Thursday => "thu",
+            Self::Friday => "fri",
+            Self::Saturday => "sat",
+            Self::Sunday => "sun",
+        }
+    }
+
+    /// True for Monday through Friday.
+    pub const fn is_weekday(self) -> bool {
+        matches!(
+            self,
+            Self::Monday | Self::Tuesday | Self::Wednesday | Self::Thursday | Self::Friday
+        )
     }
 }
 
