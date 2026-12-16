@@ -10,13 +10,10 @@ include = ["packages/presentation/src/**", "packages/ui/**"]
 catalogs = ["packages/presentation/src/**/*.strings.json"]
 # The runtime is this package's own module; outside it, the default `@learnwy/presentation` applies.
 runtime = "#presentation/translate"
-# Endonyms are chosen by id (`preferenceLabel`), so the modules also export `<export>ById`.
-ids = true
 sources = ["packages/presentation/src/**/*.ts"]
 
 [[web]]
 # The UI kit's own chrome wording, one catalog beside each component or hook; the runtime is the
 # default `@learnwy/presentation`. Connection statuses are chosen by id (`connectionStatusLabel`).
 catalogs = ["packages/ui/src/**/*.strings.json"]
-ids = true
 sources = ["packages/ui/src/**/*.ts", "packages/ui/src/**/*.tsx"]
