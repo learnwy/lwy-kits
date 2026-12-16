@@ -1,9 +1,9 @@
 //! `lwy-i18n check`: every generated file equals a fresh render, the audit passes, and no key is
-//! unused. A web key is used when a source names its English text as a string literal; an Apple
-//! key when a source names its accessor (`.<memberName>`) or the key itself, or a kit contract of
-//! its catalog lists it; a kit contract key when a kit source names its case (`.<memberName>`).
-//! `keep: true` exempts a key built at run time. An English source text that writes a plural as
-//! `(s)` fails unless the baseline lists it ([`crate::core::plural_suffix`]).
+//! unused. A web key is used when a source names its stable dotted id as a string literal; an
+//! Apple key when a source names its accessor (`.<memberName>`) or the key itself, or a kit
+//! contract of its catalog lists it; a kit contract key when a kit source names its case
+//! (`.<memberName>`). `keep: true` exempts a key built at run time. An English source text that
+//! writes a plural as `(s)` fails unless the baseline lists it ([`crate::core::plural_suffix`]).
 
 use crate::audit::{Finding, audit};
 use crate::project::{Plan, Project};
@@ -76,8 +76,8 @@ pub fn unused(project: &Project, plan: &Plan) -> Vec<Finding> {
             .map(str::to_owned)
             .collect();
         for entry in web.catalog.entries.iter().filter(|e| !e.keep) {
-            let english = entry.text(&web.catalog.source);
-            let forms = literal_forms(english);
+            // A web key is used when a source names its stable dotted id as a string literal.
+            let forms = literal_forms(&entry.id);
             if !texts
                 .iter()
                 .any(|t| forms.iter().any(|f| t.contains(f.as_str())))
@@ -85,8 +85,8 @@ pub fn unused(project: &Project, plan: &Plan) -> Vec<Finding> {
                 findings.push(Finding::file(
                     &web.path,
                     format!(
-                        "key `{}` (\"{english}\") is used by no source; remove it, or mark it \
-                         `\"keep\": true` when its text is chosen at run time",
+                        "key `{}` is used by no source; remove it, or mark it `\"keep\": true` \
+                         when its id is chosen at run time",
                         entry.id
                     ),
                 ));

@@ -1,47 +1,18 @@
 //! One catalog as a keyed TypeScript module: `<Prefix>Lang`, `<prefix>SourceLang`,
-//! `<prefix>Strings` (key → text per language, sorted by key), one `<prefix><Name>Order` per
-//! configured key prefix (ids in catalog order), `<prefix>Text`, and `<prefix>Messages` (source
-//! text → Chinese, the `useI18n` dictionary shape). This is the shape of lwy's
-//! `shell-strings.ts`, which the golden test reproduces byte for byte.
+//! `<prefix>Strings` (id → text per language, sorted by key), one `<prefix><Name>Order` per
+//! configured key prefix (ids in catalog order), `<prefix>Text`, and `<prefix>Messages` (the id →
+//! per-language `useI18n` dictionary shape plus a `<prefix>MessageKey` union). This is the shape of
+//! lwy's `shell-strings.ts`, which the golden test reproduces byte for byte.
 
 use crate::core::manifest::Single;
 use crate::core::table::Table;
 use crate::core::text::{json_string, upper_camel};
 use crate::render::render_ts::WEB_TARGET;
-use std::collections::BTreeMap;
-
-/// The source-text conflicts that prevent the `<prefix>Messages` dictionary: two keys whose
-/// source text matches but whose Chinese differs.
-pub fn source_text_conflicts(table: &Table) -> Vec<String> {
-    let mut seen: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
-    let mut conflicts = Vec::new();
-    let mut rows: Vec<_> = table.rows.iter().collect();
-    rows.sort_by(|a, b| a.key.cmp(&b.key));
-    for row in rows {
-        let source = row.text(&table.source);
-        let chinese = row.text(WEB_TARGET);
-        match seen.get(source) {
-            Some((other, other_chinese)) if *other_chinese != chinese => conflicts.push(format!(
-                "`{other}` and `{}` share the source text \"{source}\" but translate differently",
-                row.key
-            )),
-            Some(_) => {}
-            None => {
-                seen.insert(source, (row.key.as_str(), chinese));
-            }
-        }
-    }
-    conflicts
-}
 
 /// Render the keyed module for `table` read from `catalog` (its path, for the header).
 pub fn render_single(table: &Table, single: &Single, catalog: &str) -> Result<String, String> {
     if !table.languages.iter().any(|l| l == WEB_TARGET) {
         return Err(format!("{catalog}: a web module needs `{WEB_TARGET}` text"));
-    }
-    let conflicts = source_text_conflicts(table);
-    if !conflicts.is_empty() {
-        return Err(conflicts.join("\n"));
     }
     let p = &single.prefix;
     let ty = format!("{}Lang", upper_camel(p));
@@ -69,7 +40,7 @@ pub fn render_single(table: &Table, single: &Single, catalog: &str) -> Result<St
     ));
     let mut rows: Vec<_> = table.rows.iter().collect();
     rows.sort_by(|a, b| a.key.cmp(&b.key));
-    for row in rows {
+    for row in &rows {
         let fields: Vec<String> = table
             .languages
             .iter()
@@ -106,12 +77,30 @@ pub fn render_single(table: &Table, single: &Single, catalog: &str) -> Result<St
     ));
     out.push_str(&format!(
         "/**\n \
-         * Source text → Chinese, the dictionary shape `useI18n` consumes, so {p} components keep\n \
-         * passing their English text to `t`. Generation rejects two keys whose source text matches\n \
-         * but whose Chinese differs.\n \
+         * Stable id → per-language message, the dictionary shape `useI18n` consumes, so {p}\n \
+         * components pass the dotted id to `t`.\n \
          */\n\
-         export const {p}Messages: Readonly<Record<string, string>> = Object.fromEntries(\n  \
-         Object.values({p}Strings).map(texts => [texts[{p}SourceLang], texts['{WEB_TARGET}']]));\n"
+         export const {p}Messages = {{\n"
+    ));
+    for row in &rows {
+        let fields: Vec<String> = table
+            .languages
+            .iter()
+            .map(|lang| format!("{}: {}", json_string(lang), json_string(row.text(lang))))
+            .collect();
+        out.push_str(&format!(
+            "  {}: {{ {} }},\n",
+            json_string(&row.key),
+            fields.join(", ")
+        ));
+    }
+    out.push_str(&format!(
+        "}} as const satisfies Readonly<Record<string, Readonly<Record<{ty}, string>>>>;\n"
+    ));
+    out.push_str(&format!(
+        "\n/** Stable semantic ids accepted by this catalog's `t`. */\n\
+         export type {}MessageKey = keyof typeof {p}Messages;\n",
+        upper_camel(p)
     ));
     Ok(out)
 }
@@ -154,11 +143,22 @@ mod tests {
         let z = text.find("\"tab.z\"").unwrap();
         assert!(a < z, "rows are sorted by key");
         assert!(text.contains("export const uiTabOrder: readonly string[] = ['z', 'a'];"));
-        assert!(text.contains("texts['zh-Hans']]));\n"));
+        // The `useI18n` dictionary is keyed by the stable id with every language, plus a key union.
+        assert!(
+            text.contains("\"tab.a\": { \"en\": \"A\", \"zh-Hans\": \"甲\" }"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"tab.z\": { \"en\": \"Z\", \"zh-Hans\": \"乙\" }"),
+            "{text}"
+        );
+        assert!(text.contains("export type UiMessageKey = keyof typeof uiMessages;"));
     }
 
     #[test]
-    fn rejects_conflicting_source_text_but_accepts_identical_duplicates() {
+    fn keys_by_id_allow_shared_or_differing_source_text() {
+        // With stable ids as the lookup key, the English source text is just a value: two ids may
+        // share it, and may even translate it differently, without a generation failure.
         let same = table(
             r#"{"version":1,"source":"en","languages":["en","zh-Hans"],"strings":{
                 "a":{"en":"Tools","zh-Hans":"工具"},"b":{"en":"Tools","zh-Hans":"工具"}}}"#,
@@ -168,11 +168,9 @@ mod tests {
             r#"{"version":1,"source":"en","languages":["en","zh-Hans"],"strings":{
                 "a":{"en":"Tools","zh-Hans":"工具"},"b":{"en":"Tools","zh-Hans":"开发工具"}}}"#,
         );
-        let err = render_single(&differ, &single(&[]), "s.json").unwrap_err();
-        assert!(
-            err.contains("`a` and `b` share the source text \"Tools\""),
-            "{err}"
-        );
+        let text = render_single(&differ, &single(&[]), "s.json").unwrap();
+        assert!(text.contains("\"a\": { \"en\": \"Tools\", \"zh-Hans\": \"工具\" }"));
+        assert!(text.contains("\"b\": { \"en\": \"Tools\", \"zh-Hans\": \"开发工具\" }"));
     }
 
     #[test]

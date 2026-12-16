@@ -105,9 +105,6 @@ pub struct Web {
     /// Module the generated dictionaries import `TranslationDictionary` from.
     #[serde(default = "default_runtime")]
     pub runtime: String,
-    /// Whether each module also exports `<export>ById` (catalog id → source text).
-    #[serde(default)]
-    pub ids: bool,
     /// Globs of the sources whose literals the unused-key check reads; no check when empty.
     #[serde(default)]
     pub sources: Vec<String>,

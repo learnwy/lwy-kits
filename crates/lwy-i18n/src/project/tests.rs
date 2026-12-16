@@ -74,7 +74,7 @@ fn web_dictionaries_import_their_includes_and_check_clean_after_generate() {
         ("src/feature/feature.strings.json", FEATURE),
         (
             "src/feature/feature.tsx",
-            "t('Plan'); t(\"{n} worktrees\"); t(`Loading…`);\n",
+            "t('plan'); t('count'); t('loading');\n",
         ),
     ]);
     let project = sandbox.project(WEB);
@@ -91,9 +91,12 @@ fn web_dictionaries_import_their_includes_and_check_clean_after_generate() {
     );
     assert!(
         feature.contains(
-            "export const featureMessages = {\n  ...pageMessages,\n  \"Plan\": \"计划\",\n"
-        )
+            "export const featureMessages = {\n  ...pageMessages,\n  \
+             \"plan\": { \"en\": \"Plan\", \"zh-Hans\": \"计划\" },\n"
+        ),
+        "{feature}"
     );
+    assert!(feature.contains("export type FeatureMessageKey = keyof typeof featureMessages;"));
     assert_eq!(stale(&project, &plan).len(), 2, "nothing is generated yet");
     for output in &plan.outputs {
         assert_eq!(write_output(&project, output), Ok(Written::Wrote));
@@ -108,7 +111,7 @@ fn unused_keys_fail_unless_kept() {
     let sandbox = Sandbox::new(&[
         ("src/i18n/page.strings.json", PAGE),
         ("src/feature/feature.strings.json", FEATURE),
-        ("src/feature/feature.tsx", "t('Plan');\n"),
+        ("src/feature/feature.tsx", "t('plan');\n"),
     ]);
     let project = sandbox.project(WEB);
     let plan = project.plan().unwrap();
@@ -117,16 +120,20 @@ fn unused_keys_fail_unless_kept() {
         .map(ToString::to_string)
         .collect();
     assert_eq!(found.len(), 2, "{found:#?}");
-    assert!(found[0].contains("key `count` (\"{n} worktrees\") is used by no source"));
+    assert!(found[0].contains("key `count` is used by no source"));
     assert!(found[1].starts_with("src/i18n/page.strings.json: key `loading`"));
 }
 
 #[test]
-fn english_has_one_owner_per_module_and_includes_must_be_catalogs() {
-    let dup = FEATURE.replace("\"Plan\"", "\"Loading…\"");
+fn id_has_one_owner_per_module_and_includes_must_be_catalogs() {
+    // The page catalog already owns id `loading`; defining it again in the include closure is an
+    // error because the dotted id, not the English text, is the lookup key.
+    let dup = r#"{"version":2,"source":"en","languages":["en","zh-Hans"],
+      "include":["../i18n/page.strings.json"],
+      "strings":{"loading":{"en":"Reload","zh-Hans":"重新加载"}}}"#;
     let sandbox = Sandbox::new(&[
         ("src/i18n/page.strings.json", PAGE),
-        ("src/feature/feature.strings.json", &dup),
+        ("src/feature/feature.strings.json", dup),
         (
             "src/other.strings.json",
             &FEATURE.replace("../i18n/page", "missing"),
@@ -137,7 +144,8 @@ fn english_has_one_owner_per_module_and_includes_must_be_catalogs() {
     assert!(
         errors
             .iter()
-            .any(|e| e.contains("source text \"Loading…\" is defined by"))
+            .any(|e| e.contains("id `loading` is defined by")),
+        "{errors:#?}"
     );
     assert!(
         errors
