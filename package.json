@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "pnpm -r run build",
-    "dist": "node scripts/build-dist.mjs packages/presentation packages/host packages/ui",
+    "dist": "node scripts/build-dist.mjs packages/presentation packages/host packages/ui packages/topology",
     "test": "node --import @learnwy/tooling/ts-resolve --test 'packages/*/tests/**/*.test.mjs' 'tests/**/*.test.mjs'",
     "generate": "node scripts/generate-design.mjs",
     "docs": "typedoc",
@@ -28,6 +28,7 @@
     "@learnwy/host": "workspace:*",
     "@learnwy/presentation": "workspace:*",
     "@learnwy/tooling": "workspace:*",
+    "@learnwy/topology": "workspace:*",
     "@learnwy/ui": "workspace:*",
     "@types/dompurify": "catalog:",
     "@types/node": "catalog:",

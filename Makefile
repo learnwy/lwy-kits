@@ -36,7 +36,7 @@ check: siblings lockfile-check file-length folder-layout make-loops biome-plugin
 
 # The packages npm receives, built from the same sources (scripts/build-dist.mjs). Only each
 # package's dist/ is packed or published; the sources and the repository stay private.
-PUBLISHED := presentation host ui
+PUBLISHED := presentation host ui topology
 NPM_REGISTRY := https://registry.npmjs.org/
 
 .PHONY: dist
