@@ -5,6 +5,7 @@ import SwiftUI
 
 /// Semantic icon identity. SF Symbol spelling belongs only to this mapping.
 public enum AppIcon: String, CaseIterable, Sendable, Codable {
+    case atlas
     case base64
     case battery
     case canteen
@@ -15,6 +16,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case clipboard
     case clock
     case color
+    case command
     case commit
     case computer
     case connected
@@ -43,7 +45,9 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case moon
     case network
     case networkOffline
+    case number
     case offline
+    case overview
     case palette
     case processor
     case quit
@@ -68,6 +72,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
 
     public var systemImage: String {
         switch self {
+        case .atlas: "map"
         case .base64: "character.cursor.ibeam"
         case .battery: "battery.100"
         case .canteen: "fork.knife"
@@ -78,6 +83,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .clipboard: "doc.on.clipboard"
         case .clock: "clock"
         case .color: "paintpalette"
+        case .command: "terminal"
         case .commit: "smallcircle.filled.circle"
         case .computer: "desktopcomputer"
         case .connected: "checkmark.circle.fill"
@@ -106,7 +112,9 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .moon: "moon"
         case .network: "network"
         case .networkOffline: "network.slash"
+        case .number: "number"
         case .offline: "wifi.slash"
+        case .overview: "square.grid.2x2"
         case .palette: "paintbrush.pointed"
         case .processor: "cpu"
         case .quit: "power"
