@@ -1,0 +1,155 @@
+.lwy-topology-stage {
+  position: relative;
+  height: 68vh;
+  max-height: 820px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.lwy-topology-canvas-host {
+  width: 100%;
+  height: 100%;
+}
+
+.react-flow .lwy-topology-handle.react-flow__handle {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px;
+  height: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lwy-topology-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  transition:
+    opacity 180ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.lwy-topology-pill:hover {
+  border-color: var(--topo-accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+
+.lwy-topology-pill[data-kind="root"] {
+  border-width: 2px;
+  border-color: var(--topo-accent);
+  border-radius: 20px;
+  padding: 0 16px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.lwy-topology-pill[data-kind="pillar"] {
+  border-width: 1.75px;
+  border-color: color-mix(in srgb, var(--topo-accent) 55%, var(--border));
+  border-radius: 16px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.lwy-topology-pill[data-kind="cluster"] {
+  border-radius: 12px;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.lwy-topology-pill[data-kind="leaf"] {
+  font-size: 12.5px;
+}
+
+.lwy-topology-pill[data-selected="true"],
+.lwy-topology-pill[data-active-match="true"] {
+  border-color: var(--topo-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--topo-accent) 26%, transparent);
+}
+
+.lwy-topology-pill[data-matched="true"] {
+  border-color: var(--topo-accent);
+}
+
+.lwy-topology-pill[data-dimmed="true"] {
+  opacity: 0.24;
+}
+
+.lwy-topology-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--topo-accent);
+  flex-shrink: 0;
+}
+
+.lwy-topology-pill-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.lwy-topology-pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.lwy-topology-pill-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+
+.lwy-topology-pill-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.lwy-topology-pill-chevron,
+.lwy-topology-pill-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.react-flow .lwy-topology-minimap.react-flow__minimap {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}

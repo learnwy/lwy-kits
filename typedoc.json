@@ -4,6 +4,7 @@
   "tsconfig": "typedoc.tsconfig.json",
   "entryPoints": [
     "packages/ui/src/index.ts",
+    "packages/topology/src/index.ts",
     "packages/presentation/src/preferences.ts",
     "packages/presentation/src/reader.ts",
     "packages/presentation/src/markdown.ts",

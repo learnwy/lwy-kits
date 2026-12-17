@@ -4,5 +4,10 @@
     "allowJs": true,
     "checkJs": false
   },
-  "include": ["packages/ui/src", "packages/presentation/src", "packages/tooling/src"]
+  "include": [
+    "packages/ui/src",
+    "packages/topology/src",
+    "packages/presentation/src",
+    "packages/tooling/src"
+  ]
 }
