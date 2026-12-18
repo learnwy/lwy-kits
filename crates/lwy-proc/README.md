@@ -1,8 +1,19 @@
 # lwy-proc
 
-The process owner for lwy programs. Existing `run_bounded`, `run_limited`, `Limits`, `Outcome`
-and `ProcessError` keep their existing contracts. `run_supervised` is an additive entry for
-commands requiring cancellation, independent output limits and mandatory OS resource controls.
+Process owner for lwy programs. `run_bounded`, `run_limited`, `Limits`, `Outcome` and
+`ProcessError` keep their existing contracts; additive `run_supervised` serves commands needing
+cancellation, independent output limits and mandatory OS resource controls.
+
+## Choosing the runner
+
+- `run_bounded` / `run_limited` with `Limits` are the legacy bounded-runner path: a wall-clock
+  timeout, per-stream output caps, `Overflow::Drain` or `Overflow::Terminate`, and an optional
+  SIGTERM-to-SIGKILL grace. `run_bounded` uses the default 64 MiB cap and returns complete output
+  or a `ProcessError`.
+- `run_supervised` with `Supervision` is the additive path for one absolute deadline, independent
+  stdout/stderr limits, cancellation, explicit per-process resource controls, and sampled group
+  RSS monitoring. Its OS-control driver is currently macOS-only; other platforms return
+  `UnsupportedControl` before spawn.
 
 ```rust,no_run
 use lwy_proc::{
@@ -29,11 +40,11 @@ assert!(output.status.success());
 # Ok::<(), lwy_proc::SupervisedError>(())
 ```
 
-The host can cancel through another clone. Cancellation is one-shot and idempotent; dropping
-a clone does not cancel survivors. There is no callback registration. The synchronous runner
-can be called from an existing async runtime, but the host should move blocking work to its
-blocking adapter. The same absolute deadline must be passed to sequential runs sharing a budget;
-the library never replaces it with another full timeout.
+The host cancels through another clone. Cancellation is one-shot and idempotent; dropping a
+clone does not cancel survivors; there is no callback registration. The synchronous runner can
+be called from an existing async runtime, but blocking work belongs on the blocking adapter.
+Sequential runs sharing a budget receive the same absolute deadline; the library never replaces
+it with another full timeout.
 
 ## Supervised contract
 
@@ -76,19 +87,19 @@ the library never replaces it with another full timeout.
   Ordinary signal/reap failures are returned, never reported as successful cleanup.
 
 `SupervisedError` is non-exhaustive. Its display text is fixed and excludes command text,
-captured output and underlying I/O text. Sources remain available for controlled diagnostics;
+captured output and underlying I/O text. Sources stay available for controlled diagnostics;
 hosts must not serialize arbitrary error chains or captured bytes into logs.
 
 This library supplies process mechanisms, not filesystem/network confinement or a general
 sandbox. The consumer owns any static platform profile, parameter binding, program provenance,
-environment, roots and output parsing. Cancellation/reference ownership in a request registry
-also remains with that consumer.
+environment, roots and output parsing, plus cancellation/reference ownership in a request
+registry.
 
 ## Verification
 
 `cargo test -p lwy-proc -- --test-threads=1` runs unchanged legacy compatibility tests, owned
-failure/unwind/drop tests and synthetic public-entry process tests. The ignored child fixture
-is executed only by those supervised tests. Tests cover both output caps, stdin/stdout/stderr
+failure/unwind/drop tests and synthetic public-entry process tests; the ignored child fixture
+runs only under the supervised tests. Coverage includes both output caps, stdin/stdout/stderr
 pressure, deadline reuse, cancellation races, pre-exec descriptor denial, CPU/FD/core controls,
 RSS excess/group churn/descendants, monitor/setup/I/O failure and no late descendant effects.
 Repository `make check` and `make test` remain the required gates.

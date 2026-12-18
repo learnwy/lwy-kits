@@ -1,5 +1,8 @@
 //! Hand-rolled work a platform kit owns: civil-date math (`lwy-time`), a temp-then-rename
-//! (`lwy-fs`), and a request error stringified with its URL (`lwy-http`).
+//! (`lwy-fs`), a request error stringified with its URL (`lwy-http`), constant-time comparison
+//! or direct `subtle` use (`lwy-server`), direct `lwy-http` client construction, and a hardcoded
+//! `.runtime` path owned by the layout boundary types. [`uses_outbound_client`] identifies the
+//! files in which the URL-error shape applies.
 
 const DATE_CONSTANTS: &[&str] = &[
     "719468",
