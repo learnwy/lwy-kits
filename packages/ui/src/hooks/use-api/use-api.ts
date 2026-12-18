@@ -15,9 +15,10 @@ let session: ApiSession | undefined;
 let preferHost = false;
 
 /**
- * Kept for pages written before framed documents defaulted to the host session; it changes
- * nothing for a framed page or a native shell. A top-level document that calls it still keeps
- * the browser session, because it has no host.
+ * @deprecated New code should remove this call because native, framed, and host sessions are
+ * selected automatically. The opt-in switch remains only for pages written before that default;
+ * it changes nothing for a framed page or a native shell. A top-level document that calls it still
+ * keeps the browser session, because it has no host.
  */
 export function preferHostSession(): void {
   preferHost = true;

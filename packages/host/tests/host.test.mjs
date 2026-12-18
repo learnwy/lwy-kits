@@ -79,8 +79,8 @@ test('every host method round-trips over the channel and the page never sees a t
   const host = createHostClient(client);
   const served = createHostServer(server, handlers(log));
   assert.deepEqual(await host.presentation(), { mode: 'dark', palette: 'tide', language: 'en' });
-  const result = await host.call('/api/canteen/menu', { method: 'GET' });
-  assert.equal(result.body, 'ok /api/canteen/menu');
+  const result = await host.call('/api/demo/menu', { method: 'GET' });
+  assert.equal(result.body, 'ok /api/demo/menu');
   assert.deepEqual(await host.store.get('prefs'), { key: 'prefs' });
   assert.equal(await host.store.get('missing'), undefined);
   await host.store.set('prefs', { a: 1 });
@@ -94,7 +94,7 @@ test('every host method round-trips over the channel and the page never sees a t
   );
   assert.equal(await host.download('cancel.txt', { mime: 'text/plain', text: '' }), 'cancelled');
   assert.deepEqual(log, [
-    ['call', '/api/canteen/menu', { method: 'GET' }],
+    ['call', '/api/demo/menu', { method: 'GET' }],
     ['get', 'prefs'],
     ['get', 'missing'],
     ['set', 'prefs', { a: 1 }],

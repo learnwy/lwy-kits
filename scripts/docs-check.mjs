@@ -1,7 +1,8 @@
 // Compares the committed API reference with a fresh TypeDoc render. TypeDoc stores its navigation
-// and search data as deflate-compressed base64 (`window.navigationData = "…"`), whose bytes vary
-// with the zlib of the Node that ran it; those payloads are compared after inflating, every
-// other file byte for byte. Exits 1 and names each differing path.
+// and search data as deflate-compressed base64 (`window.navigationData = "…"`), whose compressed
+// bytes vary with the zlib of the Node that ran it; those payloads are inflated and compared by
+// content, while every other file is compared byte for byte. A stale tree exits 1 and names each
+// differing path; missing arguments are a usage error and exit 2.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -21,7 +22,10 @@ function files(root, dir = root) {
 
 const PAYLOAD = /^window\.(\w+) = "([A-Za-z0-9+/=]+)"\s*$/;
 
-/** The comparable content: an inflated payload, or the raw bytes. */
+/**
+ * Returns comparable content: for a TypeDoc payload assignment, the variable name, `=`, and the
+ * inflated payload; otherwise the unchanged raw bytes.
+ */
 function content(path) {
   const bytes = readFileSync(path);
   const match = PAYLOAD.exec(bytes.toString('utf8'));
@@ -33,6 +37,7 @@ const left = new Set(files(committed));
 const right = new Set(files(fresh));
 const differing = [];
 for (const path of new Set([...left, ...right])) {
+  // A file added or removed in either render is stale even if no shared file differs.
   if (!left.has(path) || !right.has(path)) differing.push(`${path} (only in one tree)`);
   else if (!content(join(committed, path)).equals(content(join(fresh, path)))) differing.push(path);
 }

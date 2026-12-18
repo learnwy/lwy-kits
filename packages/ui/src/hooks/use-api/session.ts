@@ -17,8 +17,11 @@ export interface Connection {
   /** Where the session stands; branch on this, and word it with `connectionStatusLabel`. */
   status: ConnectionStatus;
   /**
-   * Untranslated diagnostic text (`connecting…`, `invalid token`, `error 500`, ...).
-   * @deprecated Branch on `status`; this text is kept until every app has switched.
+   * Raw, untranslated diagnostic text (`connecting…`, `invalid token`, `error 500`, ...).
+   *
+   * @deprecated This text is compatibility-only. Branch on `status` and call
+   * `connectionStatusLabel(locale, status)` for localized wording. The field remains until every
+   * app has switched.
    */
   msg: string;
 }

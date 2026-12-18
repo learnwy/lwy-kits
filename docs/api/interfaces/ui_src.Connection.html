@@ -32,11 +32,13 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="msg"><span class="deprecated">msg</span><a href="#msg" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">msg</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
-<div class="tsd-comment tsd-typography"><p>Untranslated diagnostic text (<code>connecting…</code>, <code>invalid token</code>, <code>error 500</code>, ...).</p>
+<div class="tsd-comment tsd-typography"><p>Raw, untranslated diagnostic text (<code>connecting…</code>, <code>invalid token</code>, <code>error 500</code>, ...).</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-deprecated">
-<h4 class="tsd-anchor-link" id="deprecated">Deprecated<a href="#deprecated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Branch on <code>status</code>; this text is kept until every app has switched.</p>
+<h4 class="tsd-anchor-link" id="deprecated">Deprecated<a href="#deprecated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>This text is compatibility-only. Branch on <code>status</code> and call
+<code>connectionStatusLabel(locale, status)</code> for localized wording. The field remains until every
+app has switched.</p>
 </div></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="ok"><span>ok</span><a href="#ok" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>

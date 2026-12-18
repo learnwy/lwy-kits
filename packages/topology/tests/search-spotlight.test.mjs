@@ -37,7 +37,7 @@ const NODES = [
     kind: 'leaf',
     label: 'Latency Overview',
     pillarId: 'p1',
-    searchText: 'p99 slardar',
+    searchText: 'p99 telemetry',
   },
   { id: 'l2', parentId: 'c1', kind: 'leaf', label: 'Error Budget', pillarId: 'p1' },
 ];
@@ -45,7 +45,7 @@ const NODES = [
 describe('@learnwy/topology search, spotlight, and React Flow adapter', () => {
   it('auto-expands matching ancestry and dims unrelated branches in search mode', () => {
     const byId = new Map(NODES.map((n) => [n.id, n]));
-    const search = computeSearchMatches(NODES, byId, 'slardar');
+    const search = computeSearchMatches(NODES, byId, 'telemetry');
     assert.equal(search.active, true);
     assert.ok(search.matchSet.has('l1'));
     assert.ok(search.pathIds.has('c1'));
