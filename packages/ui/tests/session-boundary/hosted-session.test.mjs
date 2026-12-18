@@ -48,6 +48,10 @@ const server = (() => {
           });
         }
         calls.push({ path, init });
+        if (path.includes('/api/ext/life-tools/store/missing'))
+          return { status: 404, headers: {}, body: '' };
+        if (path.includes('/api/ext/broken/ping')) return { status: 502, headers: {}, body: '' };
+        if (path.includes('/api/diagnostics/client')) return { status: 500, headers: {}, body: '' };
         // Both hosts answer an empty body as `''` (the wire's `body` is a required string).
         if (init.method === 'PUT' || init.method === 'DELETE')
           return { status: 204, headers: {}, body: '' };
@@ -106,9 +110,10 @@ const loader = await createSsrLoader({
   root: packagePath('.', import.meta.url),
 });
 after(() => loader.close());
-const { HOST_TOKEN, getToken } = await loader.load('/src/hooks/use-api/index.ts');
+const { HOST_TOKEN, getToken, useApi, useApiSession } = await loader.load(
+  '/src/hooks/use-api/index.ts',
+);
 const { useResource, sendJson } = await loader.load('/src/hooks/use-resource/index.ts');
-const { useApi } = await loader.load('/src/hooks/use-api/index.ts');
 const { useMutation } = await loader.load('/src/hooks/use-mutation/index.ts');
 const { defineStorageKeys, useLocalStorageValue } = await loader.load(
   '/src/hooks/use-local-storage/index.ts',
@@ -232,5 +237,34 @@ test('hosted useApi forwards its AbortSignal through the actual shared host', as
   await rejected;
   await stopped;
   heldRequest({ status: 200, headers: {}, body: 'obsolete' });
+  await act(async () => root.unmount());
+});
+
+test('hosted useApi keeps session connected on 404/502 and skips onConn with ignoreConnectionStatus', async () => {
+  let api;
+  let connection;
+  const connEvents = [];
+  const onConn = (ok, msg, status) => connEvents.push({ ok, msg, status });
+  function Probe() {
+    api = useApi('base', onConn);
+    connection = useApiSession().connection;
+    return null;
+  }
+  const root = await render(Probe);
+  const notFound = await api('/api/ext/life-tools/store/missing');
+  assert.equal(notFound.status, 404);
+  const upstreamFail = await api('/api/ext/broken/ping');
+  assert.equal(upstreamFail.status, 502);
+  const ignoredFail = await api('/api/diagnostics/client', {
+    method: 'POST',
+    ignoreConnectionStatus: true,
+  });
+  assert.equal(ignoredFail.status, 500);
+  await settle();
+  assert.deepEqual(connection, { ok: true, status: 'connected', msg: 'connected' });
+  assert.deepEqual(connEvents, [
+    { ok: true, msg: 'connected', status: 'connected' },
+    { ok: true, msg: 'connected', status: 'connected' },
+  ]);
   await act(async () => root.unmount());
 });

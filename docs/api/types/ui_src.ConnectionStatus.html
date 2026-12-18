@@ -13,8 +13,10 @@
 <h1>Type Alias ConnectionStatus</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">ConnectionStatus</span><span class="tsd-signature-symbol">:</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;connecting&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;connected&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;invalid-token&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;offline&quot;</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;service-error&quot;</span></div>
 <div class="tsd-comment tsd-typography"><p>Where the session stands: <code>connecting</code> before the first answer for the current token,
-<code>connected</code> on a success, <code>invalid-token</code> on a 401, <code>offline</code> when the request failed to
-reach the service, and <code>service-error</code> on any other non-success status.</p>
+<code>connected</code> when the daemon answered and accepted the session (2xx, 3xx, 4xx other than 401,
+or single-route upstream/capability statuses 501/502/504), <code>invalid-token</code> on a 401,
+<code>offline</code> when the request failed to reach the service, and <code>service-error</code> on a core daemon
+server error (such as 500 or 503).</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">

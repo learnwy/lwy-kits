@@ -8,8 +8,10 @@ import {
 
 /**
  * Where the session stands: `connecting` before the first answer for the current token,
- * `connected` on a success, `invalid-token` on a 401, `offline` when the request failed to
- * reach the service, and `service-error` on any other non-success status.
+ * `connected` when the daemon answered and accepted the session (2xx, 3xx, 4xx other than 401,
+ * or single-route upstream/capability statuses 501/502/504), `invalid-token` on a 401,
+ * `offline` when the request failed to reach the service, and `service-error` on a core daemon
+ * server error (such as 500 or 503).
  */
 export type ConnectionStatus =
   | 'connecting'
@@ -18,10 +20,26 @@ export type ConnectionStatus =
   | 'offline'
   | 'service-error';
 
-/** The status a response with this HTTP status leaves. */
+/**
+ * The session connection status a response with this HTTP status leaves.
+ *
+ * A 401 rejects the session credential (`invalid-token`). Every 2xx/3xx, non-401 4xx, and
+ * single-route upstream/capability status (501, 502, 504) proves the daemon itself answered and
+ * authenticated the session (`connected`); only core daemon 5xx errors (500, 503, or other
+ * unrecognized failure statuses) degrade the session to `service-error`.
+ */
 export function statusOfResponse(httpStatus: number, ok: boolean): ConnectionStatus {
   if (httpStatus === 401) return 'invalid-token';
-  return ok ? 'connected' : 'service-error';
+  if (
+    ok ||
+    (httpStatus >= 200 && httpStatus < 500) ||
+    httpStatus === 501 ||
+    httpStatus === 502 ||
+    httpStatus === 504
+  ) {
+    return 'connected';
+  }
+  return 'service-error';
 }
 
 // Every status has wording: a status without a catalog id fails type-checking here. The catalog
