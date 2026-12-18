@@ -1,7 +1,7 @@
 //! Design tokens: the colors, radii, and spacing that the web app and the Apple apps share.
 //!
 //! Three tiers, read from `design/tokens.json`:
-//! - `primitive` — named hex colors, plus the radius and spacing scales;
+//! - `primitive` — named hex colors, plus the radius, spacing, and font-size scales;
 //! - `palette` — per selectable palette, the accent values for each [`Mode`];
 //! - `semantic` — per [`Mode`], every role a client renders (`bg`, `fg`, `accent`, …) plus the
 //!   panel shadow and the named elevations (`popover`, `dialog`).
@@ -141,7 +141,7 @@ pub struct Tokens {
     pub version: u32,
     /// The palette a client shows when none is selected.
     pub default_palette: String,
-    /// The primitive tier: named colors, radii, and the spacing scale.
+    /// The primitive tier: named colors, radii, spacing, and font-size scales.
     pub primitive: Primitive,
     /// Palette name → key (`accent`, `accent-soft`) → mode → color value.
     pub palette: BTreeMap<String, BTreeMap<String, BTreeMap<Mode, String>>>,

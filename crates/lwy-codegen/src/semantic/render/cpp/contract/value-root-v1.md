@@ -8,13 +8,20 @@ the result keeps the exact registered native type and original acquisition,
 retirement and failure owners. It creates no store, budget or recovery epoch.
 
 In the source-neutral helper declaration the Work/Value pair is the implicit
-call context, T is one ordinary stored logical value, the argument is borrowed,
-and the result owns its newly acquired root lease. The result envelope preserves
-the complete original containment/native failure. Source logical value copying
-continues to share immutable native nodes through separate leases.
+call context, T is one ordinary stored logical value — the normal registered
+`value<T>` storage: one immutable native node reached through one owned handle,
+rather than a special physical result such as a status code or order struct —
+the argument is borrowed, and the result owns its newly acquired root lease (the
+handle together with its acquisition/retirement reservation on that node). The
+result envelope preserves the complete original containment/native failure;
+containment here means the original `host_values` composition that holds the
+value and its native failure. Source logical value copying continues to share
+immutable native nodes through separate leases.
 
 The clone binding identifies the ordinary `value<T>` storage owner used inside the
-compiler's private nominal wrapper. It is not an authored nominal constructor,
+compiler's private nominal wrapper, where *nominal* means identity by declared
+definition (defining package/content/module and full specialization), not by
+structural shape or printed spelling. It is not an authored nominal constructor,
 a callable Code representation, a Codec family or an affine/control/opaque
 representation, and issues no Eq/Hash/Ord/Key/code/resource/scope/loader grant.
 The compiler selects those independent ports at their actual Source positions.
@@ -27,7 +34,10 @@ with public entry `LwyApp::Cpp`. Metadata selection is neither final generated
 body admission nor compilation, package qualification or loaded-code authority.
 
 The same public owner provides `equal<T, Boolean>`. Its original Work/Value
-context includes the exact registered Bool witness. Two borrowed roots of the
+context includes the exact registered Bool witness — a witness is the registered,
+typed anchor for a logical kind: the exact native type/operator (with its seed
+where one exists) that the port must bind, supplied as physical context rather
+than inferred from a name. Two borrowed roots of the
 same T are compared through the original native protocol; its full failure is
 forwarded before any Bool acquisition. Success boxes the decision through that
 original owner. The compiler selects Boolean only at the original Scalar Bool
@@ -94,7 +104,9 @@ access. Compound updates retain their original supplied-field evaluation order.
 original Variant tag in its physical context. The original Core Work validates
 the parent, tag, path bounds, depth and final registered type, then acquires only
 the final Child lease. No intermediate payload lease escapes or needs Source
-retirement. `match<Parent,Boolean>` charges the original Work before inspecting
+retirement; this is the lease confinement rule: a lease stays with the
+operation that acquired it, and only the final result lease leaves.
+`match<Parent,Boolean>` charges the original Work before inspecting
 the tag and boxing Bool; the selector requires the original MatchView/Bool
 position. Neither port supplies constructor or visibility authority.
 
@@ -129,7 +141,6 @@ constructor, and original Source inhabitedness checks remain mandatory. This
 allows an uninhabited product's formal signature to be described without claiming
 that a Never value was acquired or that a function returning Never completed.
 
-
 `numeric_unary<T>` and `numeric_binary<L,R>` are direct scalar native-call ports.
 Their exact original numeric witnesses, kinds and selected operation are physical
 context alongside the same Work/NumericValue owner. Logical operands have Value
@@ -147,7 +158,6 @@ selection still determines operation/kinds; this helper grants no arbitrary leaf
 or arithmetic-domain semantics. Result-producing native bindings need their own
 original temporary-root retention and domain projection producer.
 
-
 The fixed numeric_result_unary, numeric_result_binary and numeric_result_pair
 bindings select the real source_numeric_ports::unary/binary/div_rem entry points
 in source-numeric-ports.hpp. They retain original scalar Value operands and the
@@ -162,8 +172,9 @@ The SDK invokes the original NumericValue operation once. A stopped Work,
 containment failure or pending original recovery association is forwarded intact.
 Only an original settled native domain failure reaches the selected Source case
 map; an unmatched status is forwarded, never guessed into a case. The actual
-compiler IR retains the constructor operations selected by the writer as well
-as independent original selections and exact source spans.
+compiler IR retains the constructor operations selected by the writer (the C++
+emitter that writes the IR and emitted declarations) as well as independent
+original selections and exact source spans.
 
 Success/error constructors nest source_numeric_ports::payload over their actual
 typed child results. Each level builds its parent and then calls the child's

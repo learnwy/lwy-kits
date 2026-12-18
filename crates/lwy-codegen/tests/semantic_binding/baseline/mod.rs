@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-#[path = "portable-range.rs"]
+#[path = "portable_range.rs"]
 mod portable_range;
 // Different integration targets consume different fixture families.
 #[allow(unused_imports)]

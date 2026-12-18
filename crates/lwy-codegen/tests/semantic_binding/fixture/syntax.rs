@@ -4,9 +4,9 @@ use lwy_codegen::semantic::{
     graph::*, render_control::*, request::*, symbol::*, target_binding_plan::*, target_resource::*,
     target_types::*,
 };
-#[path = "syntax-build.rs"]
+#[path = "syntax_build.rs"]
 mod build;
-#[path = "syntax-inputs.rs"]
+#[path = "syntax_inputs.rs"]
 mod inputs;
 pub struct SyntaxFixture {
     pub request: TypeEmissionRequest,

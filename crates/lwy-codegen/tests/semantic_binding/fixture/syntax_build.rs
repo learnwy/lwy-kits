@@ -1,5 +1,5 @@
 use super::*;
-#[path = "syntax-rules.rs"]
+#[path = "syntax_rules.rs"]
 mod rules;
 impl SyntaxFixture {
     pub fn new(rule: SyntaxRuleV1, empty: bool) -> Self {

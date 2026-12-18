@@ -1,6 +1,6 @@
 //! C17 source writing: the [`emit::Emitter`] orchestration and its scalar,
 //! accessor, and union-case implementation blocks. The value, schema, product,
-//! and codec-group impl blocks remain private path-based submodules of `emit`.
+//! and codec_group impl blocks remain private path-based submodules of `emit`.
 //! Grouped to keep the `c` folder within the source-file cap; members stay
 //! visible to the `c` renderer exactly as before.
 pub(in crate::semantic::render::c) mod accessor;
