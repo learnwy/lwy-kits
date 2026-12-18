@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 import { createSsrLoader } from '@learnwy/tooling/ssr-loader';
 import { JSDOM } from 'jsdom';
@@ -374,4 +375,30 @@ test('useSelectedSection reads the query the frame reads; missing or unknown is 
   assert.equal(await readSelected(ids, undefined, page(true)), 'performance');
   assert.equal(await readSelected(ids, undefined, page(false)), 'summary');
   window.history.replaceState(null, '', '/page');
+});
+
+test('tab buttons carry a pointer cursor so the hover affordance matches their action', async () => {
+  const { adapter } = memorySearch();
+  const view = await mount({ title: 'Activity', sections: three, search: adapter });
+  const tabs = view.tabs();
+  assert.ok(tabs.length > 1, 'renders the section tabs');
+  for (const tab of tabs) {
+    assert.ok(tab.classList.contains('cursor-pointer'), 'each tab is a pointer target');
+  }
+  await view.unmount();
+});
+
+test('the section tab row is sticky and settles below the action bar when one is rendered', () => {
+  const css = readFileSync(
+    packagePath('src/components/page-frame/page-frame.css', import.meta.url),
+    'utf8',
+  ).replace(/\/\*[\s\S]*?\*\//g, '');
+  const tabRule = css.match(/\.lwy-page-tabs\s*\{([^}]*)\}/);
+  assert.ok(tabRule, 'the tab row has its own rule');
+  assert.match(tabRule[1], /position:\s*sticky/);
+  assert.match(tabRule[1], /top:\s*0/);
+  assert.match(tabRule[1], /z-index:\s*10/);
+  const belowBar = css.match(/\.lwy-page-frame\[data-page-bar\]\s*\.lwy-page-tabs\s*\{([^}]*)\}/);
+  assert.ok(belowBar, 'a framed action bar pushes the sticky tabs below it');
+  assert.match(belowBar[1], /top:\s*var\(--lwy-page-bar-offset\)/);
 });

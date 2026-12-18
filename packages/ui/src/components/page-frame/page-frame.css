@@ -25,6 +25,15 @@
   box-sizing: border-box;
   min-height: var(--lwy-page-tabs-height);
   margin-bottom: var(--space-4);
+  /* Keep the section tabs visible while their panel scrolls. When the frame also renders a
+     sticky action bar, settle directly beneath it via its published offset; otherwise top: 0. */
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+}
+.lwy-page-frame[data-page-bar] .lwy-page-tabs {
+  top: var(--lwy-page-bar-offset);
 }
 .lwy-page-tabs > [role="tab"] {
   font-size: var(--font-size-4);

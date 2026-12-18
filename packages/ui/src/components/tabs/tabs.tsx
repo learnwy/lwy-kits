@@ -66,7 +66,7 @@ export function Tabs<T extends string>({
               aria-controls={panelId}
               tabIndex={selected ? 0 : -1}
               onClick={() => onSelect(item.id)}
-              className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${selected ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-transparent text-fg-dim hover:text-fg'}`}
+              className={`-mb-px shrink-0 cursor-pointer border-b-2 px-3 py-2 text-sm font-medium ${selected ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-transparent text-fg-dim hover:text-fg'}`}
             >
               {item.label}
             </button>
