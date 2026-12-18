@@ -15,15 +15,7 @@ const dom = new JSDOM('<!doctype html><body></body>', {
   url: 'http://localhost/page',
   pretendToBeVisual: true,
 });
-for (const name of [
-  'window',
-  'document',
-  'navigator',
-  'HTMLElement',
-  'Node',
-  'KeyboardEvent',
-  'Event',
-]) {
+for (const name of 'window document navigator HTMLElement Node KeyboardEvent Event'.split(' ')) {
   Object.defineProperty(globalThis, name, { value: dom.window[name], configurable: true });
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

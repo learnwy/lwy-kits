@@ -5,8 +5,8 @@ import { appAlias, embeddedAppConfig } from '@learnwy/tooling/vite-preset';
 
 test('an embedded app emits predictable asset names under the host base, in one stylesheet', () => {
   const plugins = [{ name: 'react' }, { name: 'tailwind' }];
-  const config = embeddedAppConfig({ base: '/canteen-app/', plugins });
-  assert.equal(config.base, '/canteen-app/');
+  const config = embeddedAppConfig({ base: '/demo-app/', plugins });
+  assert.equal(config.base, '/demo-app/');
   // The app alias resolver first, then the app's own plugins as given.
   assert.equal(config.plugins[0].name, 'lwy-app-alias');
   assert.deepEqual(config.plugins.slice(1), plugins);

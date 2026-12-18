@@ -1,5 +1,5 @@
 // Calendar dates as text and month arithmetic. The cases were the pages' own (age-calc,
-// habit-grid, reading-plan, workdays, countdown, subscriptions, bmi-tdee, canteen, the web app),
+// habit-grid, reading-plan, workdays, countdown, subscriptions, bmi-tdee, and the web app),
 // copied here when their formatters moved into the kit.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

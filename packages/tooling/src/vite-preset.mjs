@@ -6,7 +6,7 @@ import { appAliasTarget } from './ts-resolve.mjs';
 
 /**
  * @typedef {object} EmbeddedAppOptions
- * @property {string} base Public path the host serves the app under, e.g. `/` or `/canteen-app/`.
+ * @property {string} base Public path the host serves the app under, e.g. `/` or `/demo-app/`.
  * @property {unknown[]} plugins The app's own Vite plugins (React, Tailwind), created with the
  *   app's installed versions so the preset never resolves a second copy.
  */

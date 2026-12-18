@@ -26,7 +26,7 @@ node_modules: package.json pnpm-workspace.yaml pnpm-lock.yaml $(wildcard package
 	@touch node_modules
 
 .PHONY: check
-check: siblings lockfile-check file-length folder-layout make-loops biome-plugins i18n-check node_modules ## Lockfile registry, file length, folder cap, Biome plugin parity, i18n, Biome lint and format check, type-check every package, the tests, docs currency
+check: siblings lockfile-check file-length folder-layout make-loops public-terms-check biome-plugins i18n-check node_modules ## Lockfile registry, file length, folder cap, public terms, Biome plugin parity, i18n, Biome lint and format check, type-check every package, the tests, docs currency
 	$(PNPM) run lint
 	$(PNPM) run format:check
 	$(PNPM) -r run build
@@ -93,6 +93,10 @@ biome-plugins: siblings ## The root biome.jsonc enables every required shared pl
 .PHONY: make-loops
 make-loops: siblings ## Every recipe for loop stops on failure (lwy-standards; Make 3.81 ignores .SHELLFLAGS)
 	"$(STANDARDS)/make/loop-check.sh" $(MAKEFILE_LIST)
+
+.PHONY: public-terms-check
+public-terms-check: ## Tracked text files carry no authoritative red-line terms (dependency-free Node scanner)
+	node scripts/check-public-terms.mjs
 
 .PHONY: docs
 docs: siblings node_modules ## Regenerate the API reference in docs/api with TypeDoc

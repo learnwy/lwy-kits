@@ -289,6 +289,7 @@ async function buildPackage(packageDir, versions) {
   writeFileSync(join(out, '.npmrc'), `registry=${REGISTRY}\n`);
   const problems = verify(out, published, metafile);
   if (problems.length > 0) {
+    // Continue with the remaining packages; the process exits non-zero after the loop.
     process.stderr.write(`${pkg.name}: dist is not publishable:\n  ${problems.join('\n  ')}\n`);
     process.exitCode = 1;
     return;
@@ -302,4 +303,6 @@ if (packages.length === 0) {
   process.exit(2);
 }
 const versions = catalog();
+// Build every requested package even if one fails publishability checks; `buildPackage` records
+// that failure on `process.exitCode` instead of throwing, so the final process status is non-zero.
 for (const packageDir of packages) await buildPackage(packageDir, versions);

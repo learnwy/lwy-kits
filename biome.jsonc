@@ -89,10 +89,6 @@
       "linter": { "rules": { "a11y": { "noAutofocus": "off" } } }
     },
     {
-      "includes": ["packages/ui/src/components/chart/chart.tsx"],
-      "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } }
-    },
-    {
       "includes": ["packages/ui/src/components/sidebar/sidebar.tsx"],
       "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
     },
@@ -110,19 +106,14 @@
       "linter": { "rules": { "security": { "noDangerouslySetInnerHtml": "off" } } }
     },
     {
-      // Static lists and positional rows; keys need a stable identity chosen per component.
-      "includes": [
-        "packages/ui/src/components/chart/chart.tsx",
-        "packages/ui/src/components/table/table.tsx"
-      ],
+      // Table rows are positional today (`key={i}`); a stable row identity is the follow-up.
+      // The chart uses the stable `bar.key`, so it needs no exemption.
+      "includes": ["packages/ui/src/components/table/table.tsx"],
       "linter": { "rules": { "suspicious": { "noArrayIndexKey": "off" } } }
     },
     {
       // `Object.hasOwn` needs the ES2022 library; the packages target ES2020 today.
-      "includes": [
-        "packages/presentation/src/translate.ts",
-        "packages/presentation/src/message-format.ts"
-      ],
+      "includes": ["packages/presentation/src/translate.ts"],
       "linter": { "rules": { "suspicious": { "noPrototypeBuiltins": "off" } } }
     }
   ]

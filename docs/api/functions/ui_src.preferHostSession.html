@@ -10,17 +10,20 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="../modules/ui_src.html">ui/src</a></li>
 <li><a href="" aria-current="page">preferHostSession</a></li></ul>
-<h1>Function preferHostSession</h1></div>
+<h1 class="deprecated">Function preferHostSession</h1></div>
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="preferhostsession"><span class="tsd-kind-call-signature">preferHostSession</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#preferhostsession" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Kept for pages written before framed documents defaulted to the host session; it changes
-nothing for a framed page or a native shell. A top-level document that calls it still keeps
-the browser session, because it has no host.</p>
-</div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-deprecated">
+<h4 class="tsd-anchor-link" id="deprecated">Deprecated<a href="#deprecated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>New code should remove this call because native, framed, and host sessions are
+selected automatically. The opt-in switch remains only for pages written before that default;
+it changes nothing for a framed page or a native shell. A top-level document that calls it still
+keeps the browser session, because it has no host.</p>
+</div></div></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

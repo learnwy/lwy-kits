@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import { packagePath } from '#tests/support/package-root.mjs';
 
-// The accessibility baseline of the components the web app and canteen use most: each has an
+// The accessibility baseline of the components the web app and its hosted services use most: each has an
 // accessible name, and each interactive one has a keyboard path. Behavior runs in a jsdom
 // window; the dialog-based Drawer is checked on its rendered markup (jsdom has no showModal).
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
