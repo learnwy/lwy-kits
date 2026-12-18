@@ -28,7 +28,7 @@ export function ExtensionRoot({ page, now, height = 'viewport', children }: Exte
   send.current = request;
   const [report] = useState(() =>
     createClientErrorReporter({
-      send: (path, init) => send.current(path, init),
+      send: (path, init) => send.current(path, { ...init, ignoreConnectionStatus: true }),
       page: () => page,
       hosted,
       now,

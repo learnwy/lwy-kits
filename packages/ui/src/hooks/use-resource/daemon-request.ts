@@ -1,9 +1,10 @@
 // One way to read a daemon JSON answer: success is the parsed body, every failure a typed
 // `DaemonRequestError` whose `daemon` the caller branches on and words through a catalog.
 import { type DaemonError, DaemonRequestError, readDaemonError } from '@learnwy/host';
+import type { ApiOptions } from '#ui/hooks/use-api';
 
 /** A session request function, as `useApi` returns it. */
-export type ApiRequest = (path: string, options?: RequestInit) => Promise<Response>;
+export type ApiRequest = (path: string, options?: ApiOptions) => Promise<Response>;
 
 /**
  * The `check` the kit sets on a failure it derived without a daemon answer: no response
@@ -42,7 +43,7 @@ export function asDaemonRequestError(error: unknown): DaemonRequestError {
 export async function requestJsonDetailed<T>(
   api: ApiRequest,
   path: string,
-  init: RequestInit = {},
+  init: ApiOptions = {},
 ): Promise<{ data: T; response: Response }> {
   let response: Response;
   try {
@@ -75,7 +76,7 @@ export async function requestJsonDetailed<T>(
 export async function requestJson<T>(
   api: ApiRequest,
   path: string,
-  init: RequestInit = {},
+  init: ApiOptions = {},
 ): Promise<T> {
   return (await requestJsonDetailed<T>(api, path, init)).data;
 }
@@ -86,7 +87,7 @@ export function sendJson<T>(
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
-  init: Omit<RequestInit, 'method' | 'body'> = {},
+  init: Omit<ApiOptions, 'method' | 'body'> = {},
 ): Promise<T> {
   return requestJson<T>(api, path, {
     ...init,

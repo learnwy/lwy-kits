@@ -2,9 +2,9 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { hasNativeHost, isFramed, pageHost } from '@learnwy/host';
 import type { ConnectionStatus } from './connection-status';
 import { browserStorage, kitStorageKeys } from '#ui/hooks/use-local-storage';
-import { ApiSession } from './session';
+import { type ApiOptions, ApiSession, isAbortError } from './session';
 
-export type ApiOptions = RequestInit;
+export type { ApiOptions };
 export type ConnCallback = (ok: boolean, msg: string, status: ConnectionStatus) => void;
 const TOKEN_KEY = kitStorageKeys.token;
 /** The placeholder token of a session whose host attaches the real one. */
@@ -103,10 +103,14 @@ export function useApi(boundary = 'base', onConn?: ConnCallback) {
   return useCallback(
     async (path: string, options: ApiOptions = {}) => {
       const owner = browserSession();
+      let aborted = false;
       try {
         return await owner.request(boundary, path, options);
+      } catch (error) {
+        aborted = isAbortError(error);
+        throw error;
       } finally {
-        if (!options.signal?.aborted) {
+        if (!aborted && !options.signal?.aborted && !options.ignoreConnectionStatus) {
           const { ok, msg, status } = owner.snapshot().connection;
           onConn?.(ok, msg, status);
         }

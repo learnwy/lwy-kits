@@ -33,6 +33,7 @@ const loader = await createSsrLoader({
 });
 after(() => loader.close());
 const resource = await loader.load('/src/hooks/use-resource/index.ts');
+const { useApiSession } = await loader.load('/src/hooks/use-api/index.ts');
 const { useMutation } = await loader.load('/src/hooks/use-mutation/index.ts');
 const { createRequestOwner } = await loader.load('/src/hooks/request-owner/index.ts');
 const { useResource, invalidate, sendJson, requestJson, resourceMatches } = resource;
@@ -111,8 +112,10 @@ test('a read publishes, refetches on invalidate keeping its data, and types a fa
     Response.json({ code: 'not_found', message: 'none' }, { status: 404 }),
   );
   const seen = [];
+  let sessionConnection;
   function Probe({ path }) {
     const read = useResource(path);
+    sessionConnection = useApiSession().connection;
     seen.push(read);
     return null;
   }
@@ -144,6 +147,11 @@ test('a read publishes, refetches on invalidate keeping its data, and types a fa
     missing.error,
     'Request failed (404): The daemon could not find what was requested.',
   );
+  assert.deepEqual(
+    sessionConnection,
+    { ok: true, status: 'connected', msg: 'connected' },
+    'a 404 resource read surfaces locally without degrading the global session',
+  );
   await view.unmount();
   assert.equal(invalidate('/api/missing'), 0, 'an unmounted read is no longer registered');
 });
@@ -161,8 +169,10 @@ test('a mutation is busy, then ok with its result, invalidating the reads it nam
   let read;
   let mutation;
   let failing;
+  let sessionConnection;
   function Page() {
     read = useResource('/api/items');
+    sessionConnection = useApiSession().connection;
     mutation = useMutation(
       (body, { api, signal }) => sendJson(api, 'POST', '/api/items/add', body, { signal }),
       {
@@ -194,6 +204,11 @@ test('a mutation is busy, then ok with its result, invalidating the reads it nam
   assert.equal(failing.error.daemon.code, 'bad_request');
   assert.equal(failing.message, 'Request failed (400): The daemon refused the request as invalid.');
   assert.equal(failing.ok, false);
+  assert.deepEqual(
+    sessionConnection,
+    { ok: true, status: 'connected', msg: 'connected' },
+    'a 400 mutation failure surfaces locally without degrading the global session',
+  );
   await view.unmount();
 });
 
