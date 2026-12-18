@@ -12,7 +12,8 @@
 //! - [`OFFLINE_CACHE_BUNDLES`]`/<hash>/` — one bundle per snapshot hash, shared by every feature
 //!   that serves it; its files keep their snapshot paths.
 //! - [`OFFLINE_CACHE_BUNDLES`]`/`[`OFFLINE_CACHE_STAGING_PREFIX`]`<hash>/` — a bundle being
-//!   written; it is renamed to its hash only when complete, so a reader never sees a partial copy.
+//!   written (the prefix is `.staging-`, so the directory is `.staging-<hash>/`); it is renamed
+//!   to its hash only when complete, so a reader never sees a partial copy.
 //!
 //! Any other directory under the root is a legacy per-feature copy (`<feature>/<hash>/`) that a
 //! prune removes.

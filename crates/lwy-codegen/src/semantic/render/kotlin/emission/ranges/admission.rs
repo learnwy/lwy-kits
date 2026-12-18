@@ -1,4 +1,8 @@
-//! Legacy ordinary representation admission; the factory writer owns its added declarations.
+//! Active admission check for the ordinary non-factory Kotlin representation.
+//!
+//! `emission::emit` calls [`admit`] on the ordinary path. When a factory is supplied, the
+//! declarations added for factory-supported nodes are owned by the factory writer and do not
+//! pass through this check.
 use super::nested_range;
 use crate::semantic::render::kotlin::{driver, shape};
 use crate::semantic::{

@@ -5,7 +5,7 @@ use lwy_codegen::semantic::{
     graph::*, render_control::*, request::*, symbol::*, target_binding_plan::*, target_resource::*,
     target_types::*,
 };
-#[path = "frame-inputs.rs"]
+#[path = "frame_inputs.rs"]
 mod inputs;
 pub struct FrameFixture {
     pub base: PlanFixture,

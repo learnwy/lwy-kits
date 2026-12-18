@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod value;
 #[path = "schema.rs"]
 mod schema;
-#[path = "codec-group.rs"]
+#[path = "codec_group.rs"]
 mod codec_group;
 #[path = "product.rs"]
 mod product;
