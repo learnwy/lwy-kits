@@ -1,0 +1,8 @@
+# public-terms default denylist — SYNTHETIC PLACEHOLDERS ONLY.
+#
+# This public library must never contain a real private-term list, so the shipped default only
+# demonstrates the format with invented tokens. Adopters pass their own patterns out of band via
+# --pattern-file, LWY_PRIVATE_TERMS_PATTERN_FILE, or LWY_PRIVATE_TERMS_REGEX; see check.sh.
+# Extended regular expressions, one per line; blank lines and lines starting with # are ignored.
+INTERNAL_CORP_TOKEN
+acme-internal\.example

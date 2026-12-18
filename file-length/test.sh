@@ -12,6 +12,10 @@ trap 'rm -rf "$work" "$outside"' EXIT
 
 # $1: the file to write; $2: how many newline-terminated lines.
 write_lines() {
+  if [ "$1" = /dev/stdout ]; then
+    awk -v n="$2" 'BEGIN { for (i = 0; i < n; i++) print "let x = 1;" }'
+    return
+  fi
   mkdir -p "$(dirname "$1")"
   awk -v n="$2" 'BEGIN { for (i = 0; i < n; i++) print "let x = 1;" }' > "$1"
 }
