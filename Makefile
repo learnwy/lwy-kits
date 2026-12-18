@@ -95,8 +95,8 @@ make-loops: siblings ## Every recipe for loop stops on failure (lwy-standards; M
 	"$(STANDARDS)/make/loop-check.sh" $(MAKEFILE_LIST)
 
 .PHONY: public-terms-check
-public-terms-check: ## Tracked text files carry no authoritative red-line terms (dependency-free Node scanner)
-	node scripts/check-public-terms.mjs
+public-terms-check: siblings ## Tracked text files contain no disallowed private terms (lwy-standards)
+	"$(STANDARDS)/public-terms/check.sh"
 
 .PHONY: docs
 docs: siblings node_modules ## Regenerate the API reference in docs/api with TypeDoc
