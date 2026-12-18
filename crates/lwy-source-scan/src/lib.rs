@@ -9,8 +9,9 @@
 //! - `lines`       -- comment-aware line matching, allowlist prefixes, test-code boundaries, and
 //!   the `// lwy:<escape> <reason>` markers ([`has_marker`])
 //! - `pinned_size` -- a test pinning a collection's size to a large literal
-//! - `kit_shapes`  -- hand-rolled work a kit owns: civil-date math, temp-then-rename, a
-//!   stringified request error
+//! - `kit_shapes`  -- hand-rolled kit work: civil-date math, temp-then-rename, URL-stringified
+//!   request errors, constant-time comparisons, direct HTTP-client construction, and
+//!   hardcoded `.runtime` paths
 //! - `fail_open`   -- a config or state parse whose error becomes an empty value
 //! - `blocking`    -- a blocking call inside an async body outside the blocking helper
 //!

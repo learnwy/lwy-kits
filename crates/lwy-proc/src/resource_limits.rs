@@ -3,10 +3,15 @@ use std::num::NonZeroU64;
 use crate::SupervisedError;
 
 /// Optional mandatory resource requests. An omitted resource keeps its inherited limit.
+// These values are read only by the macOS-gated preparation driver; the builders are public on
+// every platform.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ResourceLimits {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) cpu: Option<CpuLimit>,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) open_files: Option<DescriptorLimit>,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) core_dump: Option<CoreDumpLimit>,
 }
 
@@ -41,7 +46,9 @@ impl ResourceLimits {
 /// Per-process CPU seconds, inherited by descendants; not a process-group CPU budget.
 #[derive(Clone, Copy, Debug)]
 pub struct CpuLimit {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) soft: u64,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) hard: u64,
 }
 
@@ -60,7 +67,7 @@ impl CpuLimit {
 
 /// Per-process soft and hard limit on open file descriptors.
 #[derive(Clone, Copy, Debug)]
-pub struct DescriptorLimit(pub(crate) u64);
+pub struct DescriptorLimit(#[cfg_attr(not(target_os = "macos"), allow(dead_code))] pub(crate) u64);
 
 impl DescriptorLimit {
     /// Require this finite descriptor limit. Values the platform cannot apply are refused.
@@ -71,7 +78,7 @@ impl DescriptorLimit {
 
 /// Per-process soft and hard core-file size limit in bytes.
 #[derive(Clone, Copy, Debug)]
-pub struct CoreDumpLimit(pub(crate) u64);
+pub struct CoreDumpLimit(#[cfg_attr(not(target_os = "macos"), allow(dead_code))] pub(crate) u64);
 
 impl CoreDumpLimit {
     /// Disable core-file generation.

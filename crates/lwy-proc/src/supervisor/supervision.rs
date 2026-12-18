@@ -4,12 +4,18 @@ use std::time::{Duration, Instant};
 use crate::{ResourceLimits, SupervisedError};
 
 /// Mandatory controls for a supervised run, independent of the legacy [`crate::Limits`].
+// The driver that reads these controls is macOS-only; the public builders remain available on
+// every platform, so suppress the non-macOS "field is never read" lint for the stored values.
 #[derive(Clone, Copy, Debug)]
 pub struct Supervision {
     pub(crate) deadline: Instant,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) stdout_limit: usize,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) stderr_limit: usize,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) resources: ResourceLimits,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) group_rss: Option<GroupRssLimit>,
 }
 
@@ -48,7 +54,9 @@ impl Supervision {
 /// real-time guarantee. Deliberately detached descendants require separate host containment.
 #[derive(Clone, Copy, Debug)]
 pub struct GroupRssLimit {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) max_bytes: u64,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) sample_interval: Duration,
 }
 

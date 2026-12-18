@@ -2,8 +2,9 @@
 //! upstream tables, prefixes, and assets in.
 //!
 //! - `auth`   -- who a bearer is: primary, paired device, or scoped token (`Auth`, `Credential`)
-//! - `routes` -- every route registered with an auth class (`Routes`, `RouteClass`) and one
-//!   layer that enforces the classes, failing closed on an unclassified route
+//! - `routes` -- every route registered with an auth class (`Routes`, `RouteClass`,
+//!   `Admission`) and one layer that enforces the classes, failing closed on an unclassified
+//!   route
 //! - `assets` -- exact-match lookup and serving of an embedded asset table
 //! - `spa`    -- the single-page-app fallback response
 //! - `proxy`  -- a reverse proxy that picks the longest matching path prefix, never follows
