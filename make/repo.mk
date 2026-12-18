@@ -42,3 +42,7 @@ release-check: ## The release script against throwaway fixture repositories
 .PHONY: editorconfig-check
 editorconfig-check: ## This repository's own .editorconfig equals the one it ships
 	diff .editorconfig editorconfig/.editorconfig
+
+.PHONY: public-terms-check
+public-terms-check: ## The public-terms scanner fixtures and pattern precedence tests
+	public-terms/test.sh

@@ -9,6 +9,34 @@ It is consumed by path: the composition root mounts it at `libs/standards`, next
 products (`lwy/code`, `self/code`, `work/code`). Paths below are written from a product checked
 out two levels below the composition root, so `libs/` is `../../libs`.
 
+## Glossary
+
+`(implied)` marks a concept the rules enforce but this README never names by that word.
+
+- **Adopter** — a repository or configuration that enables a standard by copying a file,
+  extending a config, or listing a plugin. The kit and runtime owners (`@learnwy/ui`,
+  `@learnwy/presentation`) are not adopters of their own rules.
+- **Ambient clock** — code that reads the current time directly (`SystemTime::now`,
+  `time::…::now`, `Date.now()`, an argument-less `new Date()`); library code takes a clock
+  parameter or `lwy_time::Clock` instead.
+- **Carrier** `(implied)` — the `foo.rs` module root paired with a `foo/` directory in the
+  2018 layout; it is the folder's module entry and counts toward its parent's file cap.
+- **Composition root** — the top-level assembler repository that mounts this library at
+  `libs/standards` next to the products; the paths here assume a product two levels below it.
+- **Facade** `(implied)` — a module root's public re-export surface (a `foo.rs`/`lib.rs` root
+  or an `index.ts`) that hands out a folder's modules; re-exports are allowed only of the same
+  folder or a package.
+- **Grit plugin** — a Biome rule implemented as a `.grit` file (for example
+  `biome/no-ambient-clock.grit`), enabled at a root or inside an `overrides` entry.
+- **Pinned collection size** — a test assertion that fixes a collection's literal count
+  (`icons.length === 55`, `toHaveLength(n)`); the rules reject literals of 10 or more unless
+  the count itself is the behavior.
+- **Ratchet** `(implied)` — a control that forbids new regressions and only tightens: a
+  consumer may tighten a shared rule or record a shrinking baseline, never loosen one.
+- **Shrinking baseline** — a temporary legacy allowlist (migrated `!path` entries or a
+  SwiftLint baseline) whose entries disappear as violations are fixed and are never added to;
+  each adopter keeps its own.
+
 | Directory | Contents |
 | --- | --- |
 | `editorconfig/` | `.editorconfig` restating the formatter settings for editors |
@@ -31,14 +59,14 @@ out two levels below the composition root, so `libs/` is `../../libs`.
 **Editor.** Copy `editorconfig/.editorconfig` to the repository root.
 
 **Rust.** rustfmt has no `extends`, so copy `rust/rustfmt.toml` next to the workspace
-`Cargo.toml` and keep it equal with a test that compares the two files. Copy the tables of
-`rust/workspace-lints.toml`, from the first `[workspace.lints` line to the end, into the
-workspace root `Cargo.toml`; add `[lints]` / `workspace = true` to every member; keep the copy
-equal with a substring test. Copy `rust/clippy.toml` next to the workspace `Cargo.toml` too
-(Clippy reads the nearest one in the manifest directory or an ancestor) and keep it equal with a
-test that compares the two files. The gate is
+`Cargo.toml` and keep the two equal with a comparison test. Copy the tables of
+`rust/workspace-lints.toml`, from the first `[workspace.lints` line to the end, into the root
+`Cargo.toml`; add `[lints]` / `workspace = true` to every member and keep the copy equal with
+a substring test. Copy `rust/clippy.toml` next to the workspace `Cargo.toml` too (Clippy reads
+the nearest file in the manifest directory or an ancestor), likewise kept equal by a comparison
+test. The gate is
 `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check`.
-(`lwy/code/source/cli/tests/standards_parity.rs` is the reference implementation of these tests.)
+(`lwy/code/source/cli/tests/standards_parity.rs` is the reference for these tests.)
 
 **Rust file and module layout.** Source files are snake_case (`foo_bar.rs`); declare modules
 with plain `mod foo_bar;`, never a `#[path = "..."]` bridge. A directory module uses the 2018
@@ -48,8 +76,8 @@ unaffected (they are Cargo identity, not module file names), and a bin target ke
 kebab-case name through an explicit `[[bin]] name/path` table even when its source file is
 snake_case. `rust/file-names-check.sh` enforces the file-name rule in every repository's
 `make check`; `rust/rename-module-files.sh` is the one-shot, dry-run-by-default migration that
-performed the family-wide alignment (it stays for the record and for other repositories, with
-`rust/rename-module-files-test.sh` covering its plans). A genuinely unavoidable `#[path]`
+performed the family-wide alignment. It stays for the record and for other repositories, with
+`rust/rename-module-files-test.sh` covering its plans. A genuinely unavoidable `#[path]`
 (structural, such as a shared integration-test helper) is documented with its reason rather
 than worked around silently.
 
@@ -73,8 +101,8 @@ and the kit's `systemClock` is the one reader, under `// biome-ignore lint/plugi
 `@learnwy/ui` (`browserStorage()`, `useLocalStorageValue(key)`), whose key type only an app's one
 `defineStorageKeys` registry module produces, so every stored key is listed in one place. The
 kit's owner module is the one exception, under `// biome-ignore lint/plugin`. Adopt both host
-plugins through `overrides` in the root `biome.jsonc` (or a nested app configuration's
-`plugins`), like the UI-kit plugin below.
+plugins through `overrides` in the root `biome.jsonc` (or `plugins` in a nested app config),
+like the UI-kit plugin below.
 
 **Browser launch.** `biome/no-raw-browser-launch.grit` rejects `chromium`, `firefox`, or
 `webkit` `.launch(…)` and `.launchPersistentContext(…)`: browser tests launch through
@@ -259,9 +287,9 @@ The token sheet (lwy-design's generated `tokens.css`) and the kit that owns the 
 adopt them. A QR code's modules are data, not theme, so the colour override leaves `**/*qr*` out;
 any other exception carries `// biome-ignore lint/plugin: <reason>`
 (`/* … */` in CSS). An adopter enables them with `overrides` entries in its own root
-`biome.jsonc`: one entry per rule for each source tree, each listing the plugin paths and, as
-`!path` includes, the files that violated the rule on adoption. Each adopter keeps its own
-shrinking baseline there and nowhere else; this library holds no copy (lwy's, in
+`biome.jsonc`: one entry per rule per source tree, listing the plugin paths and, as `!path`
+includes, the files that violated the rule on adoption. Each adopter keeps its own shrinking
+baseline there and nowhere else; this library holds no copy (lwy's, in
 `lwy/code/web/biome.jsonc`, is live). The shape of one entry:
 
 ```jsonc
@@ -284,8 +312,8 @@ in the comment above it.
 
 Add `"lint": "biome lint --error-on-warnings ."` and `"format:check": "biome format ."` to
 `package.json` and run both from `make check`. Exclude generated files and test-fixture bytes.
-Record existing violations as `overrides` entries that turn one rule off for exactly the files
-that violated it, each with a comment; never turn a rule off for the whole repository.
+Record existing violations as `overrides` entries that disable one rule for exactly the files
+that violated it, each with a comment; never disable a rule repository-wide.
 
 **tsconfig.** In each package: `"extends": "<relative path>/libs/standards/tsconfig/tsconfig.json"`,
 then add only what the package needs (`include`, `types`, `lib`). Never enable
@@ -327,8 +355,8 @@ equal to the template.
 
 A repository whose gate needs sibling lwy repositories (the libraries, lwy, and self all do)
 cannot adopt it yet: those repositories are private, and the workflow's token cannot read
-another private repository. That needs either a read-only token secret or public repositories,
-which is the owner's decision. The organization repository is not on GitHub.
+another private repository. That requires a read-only token secret or public repositories;
+the owner decides. The organization repository is not on GitHub.
 
 ## Use one pnpm workspace per repository
 
