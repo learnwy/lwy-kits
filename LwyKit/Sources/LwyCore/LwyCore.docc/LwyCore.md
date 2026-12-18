@@ -10,15 +10,15 @@ window identity, the persisted ``AppSettings``, ``LwyLog``, a per-subsystem `os.
 privacy rule allows only static event names, error codes, and counts, the injected clock
 (``LwyClock``), and the one Keychain store (``KeychainStore``).
 
-This module knows no product: a logger is ``LwyLog/kit`` for the kit's code or ``LwyLog/app``
-(the running bundle's identifier) for an app's, and a Keychain item's service is the caller's.
+This module knows no product: kit code uses ``LwyLog/kit`` and app code ``LwyLog/app`` (the
+running bundle's identifier), and the caller chooses a Keychain item's service.
 
 ## Clock
 
-Library code reads the time through a ``LwyClock`` it is given: ``LwyClock/now`` for timestamps
-that are stored or shown, ``LwyClock/uptime`` for deadlines and durations, which a wall-clock
-change must not stretch. ``SystemClock`` reads the device; ``FixedClock`` moves only when a test
-advances it.
+Library code reads the time through a ``LwyClock`` it is given: ``LwyClock/now`` for
+timestamps that are stored or shown, ``LwyClock/uptime`` for deadlines and durations, which a
+wall-clock change cannot affect. ``SystemClock`` reads the device clock; ``FixedClock`` moves
+only when a test advances it.
 
 ## Keychain
 
@@ -37,11 +37,11 @@ pattern where a cited source gives them. Names are not stored;
 
 ## Regional settings
 
-``RegionalSettings`` holds the person-wide regional preferences beside the language: country,
-time zone, currency, units, temperature, clock, and first day of the week, each a choice of the
-web vocabulary with `system` included. The choices come from the country table (codes, zones
-plus `UTC`, legal tenders); ``RegionalSettings/load(_:)`` reads them from `UserDefaults` under
-each ``RegionalField/storageKey``, and a stored value outside the vocabulary reads as `system`.
+``RegionalSettings`` holds the user's regional preferences beside the language: country, time
+zone, currency, units, temperature, clock, and first day of the week, each chosen from the web
+vocabulary, `system` included. The choices come from the country table (codes, zones plus
+`UTC`, currency codes); ``RegionalSettings/load(_:)`` reads them from `UserDefaults` under each
+``RegionalField/storageKey``, and a stored value outside the vocabulary reads as `system`.
 
 ## Topics
 
