@@ -3,7 +3,8 @@
 //! The output keeps the variable names, values, and cascade of the web app's former hand-written
 //! blocks: the bare `:root` (light, default palette), one `[data-palette]` block per other
 //! palette, the explicit dark choice, and system dark when no explicit choice is made, plus the
-//! radius and spacing scales. It contains no Tailwind directive, so any page can load it.
+//! radius, spacing, and font-size scales. It contains no Tailwind directive, so any page can load
+//! it.
 
 use crate::tokens::{ColorRef, Mode, Tokens, hex_channels};
 

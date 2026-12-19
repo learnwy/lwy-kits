@@ -18,6 +18,12 @@ semantic-rust = []
 semantic-kotlin = []
 semantic-cpp = []
 
+# The source file follows the snake_case file convention; the target keeps the
+# kebab-case name consumed by the documented `cargo run --example semantic-c` command.
+[[example]]
+name = "semantic-c"
+path = "examples/semantic_c.rs"
+
 [dependencies]
 schemars = { workspace = true }
 serde = { workspace = true }

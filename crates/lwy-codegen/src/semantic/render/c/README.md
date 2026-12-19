@@ -42,8 +42,11 @@ its actual SHA-256 digest. Generated mappings identify module glue and its input
 origins. Behavior expression/debug mappings remain LOWER's responsibility.
 
 Register the module's ordinary schemas once in a caller-owned Value context before
-constructing values. A module containing Json also takes its caller-owned
-`lwy_json_env`; registration checks that it uses the same Value context. Serialize
+constructing values. Ordinary schemas are the module's normal registered types,
+whose values travel in opaque `lwy_value` handles; the Task/Resource/Stream/Scope
+locator wrappers and affine Option/Result/Outcome layouts described below are
+separate and excluded from these schemas. A module containing Json also takes its
+caller-owned `lwy_json_env`; registration checks that it uses the same Value context. Serialize
 context access on the host queue. Ordinary results own one Value handle; child inputs
 are borrowed, accessor children are retained, and release delegates to Value's iterative
 drain. Scalar byte views borrow storage until the retained input is released.
@@ -56,7 +59,9 @@ field order, and failure leaves caller output untouched. A nonempty accessor out
 must be released before reuse. Private constructors are not exported as public helpers.
 
 Numeric constructors/views use `LwyNumeric::Value` sealed kind-specific ports. Duration
-has its separate nominal frame tag and signed nanosecond constructor. Numeric views
+has its separate nominal frame tag and signed nanosecond constructor; *nominal* means
+identity follows the declared definition and full specialization, not the underlying
+integer shape or printed name. Numeric views
 copy limbs into aligned caller arena storage; consume them before resetting the
 caller's pre-view mark. Both Numeric and Value statuses are retained.
 Bytes uses App's byte port; String and Scalar use the public text validator; Regex uses
@@ -74,9 +79,12 @@ scalar kind tags, supplies no Eq callback and adds no Hash/Ord/StateData/wire el
 ## Bind codecs and private factories
 
 Each root has a caller-owned metadata bundle covering its finite requested identities.
-The root's `CodecSchema` entry opens a requested composition index from the request's
-codec list. `CodecIdentity` returns that exact identity. This C composition selector
-is not a source-language dynamic profile operation.
+A root is a top-level requested type, and the request's codec compositions are grouped
+by its type identity. All requested codec compositions for one root form that root's
+codec group: the renderer emits them as one bundle struct whose tag selects the
+matching per-composition bundle. The root's `CodecSchema` entry opens a requested
+composition index from the request's codec list. `CodecIdentity` returns that exact
+identity. This C composition selector is not a source-language dynamic profile operation.
 
 `Codec<T,P>` is an ordinary closed metadata value. Its constructor tag selects among
 the requested identities with that exact compile-time profile. Its schema entry accepts
@@ -88,8 +96,11 @@ Schema projection follows the validated root and paired graph/schema edges. It d
 not infer TypeId associations from printed nominal names or numeric SchemaId ordering,
 and does not repeat codec eligibility decisions.
 
-A private factory selection carries the exact concrete nominal identity, authored
-conversion pair and positive owner-assigned registry revision. Generated registry keys
+A private factory selection is the trusted request-side choice of one module-owned
+newtype conversion: the exact concrete nominal identity, authored conversion pair
+and positive owner-assigned registry revision. The codegen writer turns that
+selection into generated registry keys and glue; it does not author or own the
+callbacks. Generated registry keys
 retain the full defining package/content/module/specialization and function identities.
 They are distinct from wire identity and schema version. Factory callbacks remain owned
 by the defining module, must use the public work/cancellation port, borrow input and

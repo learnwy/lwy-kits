@@ -1,12 +1,13 @@
-//! The audit: UI text lives only in catalogs. Within `[audit] include`, every file that is not a
-//! catalog, a title source, or a generated output fails when it
+//! The audit keeps UI text in catalogs only. Within `[audit] include`, a file is skipped when
+//! the plan reads it as an input (a catalog, title source, or kit/Apple key contract), writes it
+//! as an output, or an `[[allow]]` matches it. Every other file fails when it
 //!
 //! - contains a [`CJK_RANGES`](crate::core::text::CJK_RANGES) character, in any file type;
 //! - is a hand-written `*messages*.ts`/`*messages*.tsx` or `*.words.ts`/`*.words.tsx` table;
 //! - is a `*.fixture.*` or `*.content.*` file without an `[[allow]]` naming it.
 //!
-//! An `[[allow]]` exempts the files it matches from all three; an `[[allow]]` that matches no
-//! file is stale and fails too, so the exceptions only shrink.
+//! An `[[allow]]` exempts the files it matches from all three checks; an `[[allow]]` that
+//! matches no file is stale and fails too, so the exceptions only shrink.
 
 use crate::core::text::has_cjk;
 use crate::glob;

@@ -65,7 +65,7 @@ pub(in crate::semantic::target_binding_plan) fn basis(
     }
     Ok(rules)
 }
-#[path = "syntax-format.rs"]
+#[path = "syntax_format.rs"]
 mod formatting;
 use formatting::{format, has_scalar};
 pub(in crate::semantic::target_binding_plan) fn signature(
