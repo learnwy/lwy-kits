@@ -22,6 +22,7 @@ public enum LwyKitStringKey: String, CaseIterable, Sendable {
     case errorNotFound = "error.notFound"
     case errorOffline = "error.offline"
     case errorPayloadTooLarge = "error.payloadTooLarge"
+    case errorRateLimited = "error.rateLimited"
     case errorRedirectRefused = "error.redirectRefused"
     case errorRequestFailed = "error.requestFailed"
     case errorTimeout = "error.timeout"

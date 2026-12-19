@@ -18,6 +18,7 @@
     "error.notFound",
     "error.offline",
     "error.payloadTooLarge",
+    "error.rateLimited",
     "error.redirectRefused",
     "error.requestFailed",
     "error.timeout",
