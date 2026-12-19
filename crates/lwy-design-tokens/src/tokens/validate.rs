@@ -35,6 +35,24 @@ impl Tokens {
             }
             check_length(&format!("primitive.font-size-display.{name}"), value)?;
         }
+        for (name, &value) in &self.primitive.font_weight {
+            check_name(name)?;
+            if !(100..=900).contains(&value) || value % 100 != 0 {
+                return Err(TokensError::InvalidFontWeight {
+                    at: format!("primitive.font-weight.{name}"),
+                    value,
+                });
+            }
+        }
+        for (name, value) in &self.primitive.illustration {
+            check_name(name)?;
+            if !valid_hex(value) {
+                return Err(TokensError::InvalidColor {
+                    at: format!("primitive.illustration.{name}"),
+                    value: value.clone(),
+                });
+            }
+        }
 
         if !self.palette.contains_key(&self.default_palette) {
             return Err(TokensError::UnknownDefaultPalette(

@@ -24,6 +24,8 @@ pub enum ErrorCode {
     Conflict,
     /// The request body exceeds the route's limit (413).
     PayloadTooLarge,
+    /// Too many requests in the current rate-limit window (429).
+    RateLimited,
     /// The server cannot perform this on this host or build (501).
     Unsupported,
     /// The server failed while handling a valid request (500).
@@ -38,13 +40,14 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in contract order.
-    pub const ALL: [ErrorCode; 11] = [
+    pub const ALL: [ErrorCode; 12] = [
         ErrorCode::BadRequest,
         ErrorCode::Unauthorized,
         ErrorCode::Forbidden,
         ErrorCode::NotFound,
         ErrorCode::Conflict,
         ErrorCode::PayloadTooLarge,
+        ErrorCode::RateLimited,
         ErrorCode::Unsupported,
         ErrorCode::Internal,
         ErrorCode::Upstream,
@@ -61,6 +64,7 @@ impl ErrorCode {
             ErrorCode::NotFound => 404,
             ErrorCode::Conflict => 409,
             ErrorCode::PayloadTooLarge => 413,
+            ErrorCode::RateLimited => 429,
             ErrorCode::Internal => 500,
             ErrorCode::Unsupported => 501,
             ErrorCode::Upstream => 502,
@@ -91,6 +95,7 @@ impl ErrorCode {
             ErrorCode::NotFound => "not_found",
             ErrorCode::Conflict => "conflict",
             ErrorCode::PayloadTooLarge => "payload_too_large",
+            ErrorCode::RateLimited => "rate_limited",
             ErrorCode::Unsupported => "unsupported",
             ErrorCode::Internal => "internal",
             ErrorCode::Upstream => "upstream",
@@ -150,6 +155,14 @@ impl ErrorBody {
         self.check = Some(check.into());
         self
     }
+
+    /// Whether `check` is a machine-readable check slug (`^[a-z0-9_-]+$`, no whitespace or prose).
+    pub fn is_valid_check_slug(check: &str) -> bool {
+        !check.is_empty()
+            && check
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+    }
 }
 
 #[cfg(test)]
@@ -166,8 +179,21 @@ mod tests {
             assert!(statuses.insert(code.status()), "{code:?} shares a status");
             assert_eq!(ErrorCode::for_status(code.status()), code);
         }
+        assert_eq!(ErrorCode::for_status(429), ErrorCode::RateLimited);
         assert_eq!(ErrorCode::for_status(418), ErrorCode::BadRequest);
         assert_eq!(ErrorCode::for_status(507), ErrorCode::Internal);
+    }
+
+    #[test]
+    fn check_slug_validator_accepts_machine_slugs_and_rejects_prose() {
+        assert!(ErrorBody::is_valid_check_slug("if-match"));
+        assert!(ErrorBody::is_valid_check_slug("service-auth"));
+        assert!(ErrorBody::is_valid_check_slug("lore_validation"));
+        assert!(!ErrorBody::is_valid_check_slug(""));
+        assert!(!ErrorBody::is_valid_check_slug(
+            "name a project from GET /api"
+        ));
+        assert!(!ErrorBody::is_valid_check_slug("UpperCase"));
     }
 
     #[test]

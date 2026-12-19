@@ -16,6 +16,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: lwy-i18n generate [--manifest i18n.toml]\n       \
                      lwy-i18n check [--manifest i18n.toml]\n       \
+                     lwy-i18n duplicates [--manifest i18n.toml]\n       \
                      lwy-i18n --list [--manifest i18n.toml]";
 
 /// A result line on stdout. A closed pipe ends output quietly.
@@ -32,6 +33,7 @@ fn complain(line: &str) {
 enum Verb {
     Generate,
     Check,
+    Duplicates,
     List,
 }
 
@@ -40,6 +42,7 @@ fn parse_args(args: &[String]) -> Option<(Verb, PathBuf)> {
     let verb = match verb.as_str() {
         "generate" => Verb::Generate,
         "check" => Verb::Check,
+        "duplicates" => Verb::Duplicates,
         "--list" => Verb::List,
         _ => return None,
     };
@@ -115,6 +118,16 @@ fn run(verb: Verb, manifest: &Path) -> Result<ExitCode, Vec<String>> {
             say(&format!(
                 "lwy-i18n check: {} generated file(s) fresh, audit clean, no unused keys",
                 plan.outputs.len()
+            ));
+        }
+        Verb::Duplicates => {
+            let findings = lwy_i18n::check::duplicate_values(&plan, 3);
+            for finding in &findings {
+                say(&finding.to_string());
+            }
+            say(&format!(
+                "lwy-i18n duplicates: {} repeated translation tuple(s) (>= 3 catalogs)",
+                findings.len()
             ));
         }
     }

@@ -103,6 +103,14 @@ pub enum TokensError {
         /// The opacity as written.
         value: f64,
     },
+    /// A font weight is not a standard 100..=900 step.
+    #[error("tokens.json: `{at}`: font weight {value} is not a multiple of 100 in 100..=900")]
+    InvalidFontWeight {
+        /// Where the value is.
+        at: String,
+        /// The weight as written.
+        value: u16,
+    },
     /// A role, palette, or key name is not kebab-case.
     #[error("tokens.json: `{0}` is not a kebab-case name")]
     InvalidName(String),

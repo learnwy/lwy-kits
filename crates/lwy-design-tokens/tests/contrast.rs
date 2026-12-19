@@ -12,7 +12,7 @@
 use lwy_design_tokens::{Mode, tokens};
 
 /// Foreground role on background role.
-const PAIRS: [(&str, &str); 7] = [
+const PAIRS: [(&str, &str); 11] = [
     ("fg", "bg"),
     ("accent-fg", "accent"),
     ("ok", "ok-soft"),
@@ -20,6 +20,10 @@ const PAIRS: [(&str, &str); 7] = [
     ("crit", "crit-soft"),
     ("info", "info-soft"),
     ("code-fg", "code-bg"),
+    ("series-1", "series-1-soft"),
+    ("series-2", "series-2-soft"),
+    ("series-3", "series-3-soft"),
+    ("series-4", "series-4-soft"),
 ];
 
 const AA_NORMAL_TEXT: f64 = 4.5;

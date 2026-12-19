@@ -83,7 +83,15 @@ fn rejects_malformed_symbol_names_and_unknown_fields() {
 
 #[test]
 fn glyph_references_resolve_and_every_drawing_is_used() {
-    let err = with(|doc| doc["icons"][0]["glyph"] = "atlas-map".into()).unwrap_err();
+    let err = with(|doc| {
+        doc["icons"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|icon| icon["id"] == "atlas")
+            .unwrap()["glyph"] = "atlas-map".into();
+    })
+    .unwrap_err();
     assert!(
         matches!(&err, IconsError::UnknownGlyph { id, glyph } if id == "atlas" && glyph == "atlas-map"),
         "{err}"

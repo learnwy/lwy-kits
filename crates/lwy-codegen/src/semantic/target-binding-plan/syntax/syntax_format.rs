@@ -2,9 +2,7 @@
 use super::super::super::semantic_inputs::SemanticInputs;
 use super::super::super::*;
 use crate::semantic::target_resource::TargetResourceReadErrorV1 as R;
-use crate::semantic::{
-    graph::*, request::*, target_resource::wire::closed_wire::*, target_types::*,
-};
+use crate::semantic::{graph::*, request::*, target_resource::wire::closed_wire::*};
 use TargetBindingReadErrorV1 as E;
 pub(in crate::semantic::target_binding_plan) fn scalar(
     ty: &DeclType,

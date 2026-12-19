@@ -90,6 +90,15 @@ object LwyGeneratedTokens {
     for (step, value) in &tokens.primitive.space {
         dp_constant(&mut out, &format!("step{step}"), value);
     }
+    if !tokens.primitive.font_weight.is_empty() {
+        out.push_str("    }\n\n    /** Named OpenType font weights. */\n    object FontWeight {\n");
+        for (name, value) in &tokens.primitive.font_weight {
+            out.push_str(&format!(
+                "        const val {}: Int = {value}\n",
+                case_name(name)
+            ));
+        }
+    }
     out.push_str("    }\n}\n");
     out
 }

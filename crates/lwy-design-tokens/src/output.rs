@@ -22,6 +22,8 @@ pub enum Output {
     IconsGlyphs,
     /// The icon vocabulary as the Apple apps' `AppIcon` enum.
     IconsSwift,
+    /// The icon vocabulary as the Android app's `LwyGeneratedIcons` Compose vectors.
+    IconsKotlin,
     /// The country reference data as the browser's `countries` table.
     CountriesTs,
     /// The country reference data as the Apple apps' `Country.all`.
@@ -30,7 +32,7 @@ pub enum Output {
 
 impl Output {
     /// Every output, in `lwy-design-gen --list` order.
-    pub const ALL: [Output; 9] = [
+    pub const ALL: [Output; 10] = [
         Output::Css,
         Output::Swift,
         Output::Kotlin,
@@ -38,6 +40,7 @@ impl Output {
         Output::IconsTs,
         Output::IconsGlyphs,
         Output::IconsSwift,
+        Output::IconsKotlin,
         Output::CountriesTs,
         Output::CountriesSwift,
     ];
@@ -52,6 +55,7 @@ impl Output {
             Output::IconsTs => "icons-ts",
             Output::IconsGlyphs => "icons-glyphs",
             Output::IconsSwift => "icons-swift",
+            Output::IconsKotlin => "icons-kotlin",
             Output::CountriesTs => "countries-ts",
             Output::CountriesSwift => "countries-swift",
         }
@@ -67,6 +71,7 @@ impl Output {
             Output::IconsTs => crate::icon_render::render_icons_ts(crate::icons()),
             Output::IconsGlyphs => crate::icon_render::render_icons_glyphs(crate::icons()),
             Output::IconsSwift => crate::icon_render::render_icons_swift(crate::icons()),
+            Output::IconsKotlin => crate::icon_render::render_icons_kotlin(crate::icons()),
             Output::CountriesTs => {
                 crate::country::country_render::render_countries_ts(crate::countries())
             }
@@ -112,7 +117,7 @@ mod tests {
         assert_eq!(
             err.to_string(),
             "unknown output `scss`; expected one of: css, swift, kotlin, icons-rust, icons-ts, \
-             icons-glyphs, icons-swift, countries-ts, countries-swift"
+             icons-glyphs, icons-swift, icons-kotlin, countries-ts, countries-swift"
         );
     }
 

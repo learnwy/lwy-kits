@@ -36,9 +36,11 @@ pub use model::*;
 
 mod preparation;
 pub use preparation::prepared_assembly::*;
+#[cfg(test)]
+pub(in crate::semantic) use preparation::prepared_view::PreparedProjectionParts;
 pub(in crate::semantic) use preparation::prepared_view::prepare_target_type_view_with_work_v1;
 pub(in crate::semantic) use preparation::prepared_view::{
-    AdmittedProjectionSource, PreparedProjectionParts, PreparedProjectionSource,
+    AdmittedProjectionSource, PreparedProjectionSource,
 };
 pub use preparation::prepared_view::{
     PreparedTargetProjectionV1, PreparedTargetTypeInputsV1, PreparedTargetTypeViewV1,
@@ -50,6 +52,7 @@ pub(in crate::semantic) use assembly::admission::work::WorkIdentity;
 pub(in crate::semantic) use graph::checked_graph::CheckedTargetGraphV1;
 #[cfg(test)]
 pub(in crate::semantic) use preparation::structural::structural_view::PreparedStructuralTargetTypeViewV1;
+#[cfg(test)]
 pub(in crate::semantic) use preparation::structural::structural_view::prepare_structural_target_type_view_with_work_v1;
 #[cfg(test)]
 pub(in crate::semantic) use preparation::structural::structural_work::StructuralTargetWorkV1;

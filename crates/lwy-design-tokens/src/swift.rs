@@ -38,6 +38,20 @@ fn swift_rgba(hex: &str) -> String {
     format!("0x{r:02x}{g:02x}{b:02x}{a:02x}")
 }
 
+fn swift_font_weight(weight: u16) -> &'static str {
+    match weight {
+        100 => ".ultraLight",
+        200 => ".thin",
+        300 => ".light",
+        400 => ".regular",
+        500 => ".medium",
+        600 => ".semibold",
+        700 => ".bold",
+        800 => ".heavy",
+        _ => ".black",
+    }
+}
+
 /// Render `Tokens.swift`. Deterministic.
 pub fn render_tokens_swift(tokens: &Tokens) -> String {
     let resolved = |role: &str, mode: Mode, palette: &str| {
@@ -93,17 +107,39 @@ pub fn render_tokens_swift(tokens: &Tokens) -> String {
             value.trim_end_matches("px")
         ));
     }
+    if !tokens.primitive.font_weight.is_empty() {
+        out.push_str("    }\n\n    /// Named font weights.\n    public enum FontWeight {\n");
+        for (name, &value) in &tokens.primitive.font_weight {
+            out.push_str(&format!(
+                "        public static let {}: Font.Weight = {}\n",
+                case_name(name),
+                swift_font_weight(value)
+            ));
+        }
+    }
+    if !tokens.primitive.illustration.is_empty() {
+        out.push_str("    }\n\n    /// Fixed illustration and brand artwork colors, mode-independent.\n    public enum Illustration {\n");
+        for (name, hex) in &tokens.primitive.illustration {
+            out.push_str(&format!(
+                "        public static let {}: Color = LwyTokens.rgbaColor({})\n",
+                case_name(name),
+                swift_rgba(hex)
+            ));
+        }
+    }
     out.push_str(
         "    }\n\n    \
-         public static func color(_ role: TokenRole, palette: AppPalette, scheme: ColorScheme) -> Color {\n        \
-             let value = rgba(role, palette: palette, scheme: scheme)\n        \
-             return Color(\n            \
+         fileprivate static func rgbaColor(_ value: UInt32) -> Color {\n        \
+             Color(\n            \
                  .sRGB,\n            \
                  red: Double((value >> 24) & 0xff) / 255,\n            \
                  green: Double((value >> 16) & 0xff) / 255,\n            \
                  blue: Double((value >> 8) & 0xff) / 255,\n            \
                  opacity: Double(value & 0xff) / 255\n        \
              )\n    \
+         }\n\n    \
+         public static func color(_ role: TokenRole, palette: AppPalette, scheme: ColorScheme) -> Color {\n        \
+             rgbaColor(rgba(role, palette: palette, scheme: scheme))\n    \
          }\n\n    \
          /// The role's value as `0xRRGGBBAA`.\n    \
          public static func rgba(_ role: TokenRole, palette: AppPalette, scheme: ColorScheme) -> UInt32 {\n        \

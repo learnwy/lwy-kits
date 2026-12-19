@@ -136,6 +136,44 @@ pub fn unused(project: &Project, plan: &Plan) -> Vec<Finding> {
     findings
 }
 
+/// Source/translation tuples repeated across at least `min_catalogs` distinct web catalogs,
+/// candidates for promotion to shared `common.*` keys.
+pub fn duplicate_values(plan: &Plan, min_catalogs: usize) -> Vec<Finding> {
+    let threshold = min_catalogs.max(2);
+    let mut by_texts: BTreeMap<Vec<(String, String)>, Vec<(String, String)>> = BTreeMap::new();
+    for web in &plan.web {
+        for entry in &web.catalog.entries {
+            if entry.texts.is_empty() {
+                continue;
+            }
+            let bucket = by_texts.entry(entry.texts.clone()).or_default();
+            if !bucket.iter().any(|(path, _)| path == &web.path) {
+                bucket.push((web.path.clone(), entry.id.clone()));
+            }
+        }
+    }
+    let mut findings = Vec::new();
+    for (texts, locations) in by_texts {
+        if locations.len() < threshold {
+            continue;
+        }
+        let sample = texts.first().map_or("", |(_, value)| value.as_str());
+        let sites: Vec<String> = locations
+            .iter()
+            .map(|(path, id)| format!("{path}:{id}"))
+            .collect();
+        findings.push(Finding::file(
+            &locations[0].0,
+            format!(
+                "duplicate value {sample:?} repeated across {} catalogs ({}); consider a shared `common.*` key",
+                locations.len(),
+                sites.join(", ")
+            ),
+        ));
+    }
+    findings
+}
+
 /// Every check: stale outputs, the audit, unused keys, and the plural-suffix rule.
 pub fn check(project: &Project, plan: &Plan) -> Vec<Finding> {
     let mut findings = stale(project, plan);
@@ -162,5 +200,33 @@ mod tests {
         assert!(names_member("Text(LwyStrings.menuQuit)", "menuQuit"));
         assert!(!names_member("Text(LwyStrings.menuQuitAll)", "menuQuit"));
         assert!(names_member("x.menuQuit\n", "menuQuit"));
+    }
+
+    #[test]
+    fn duplicate_values_flags_tuples_repeated_across_catalogs() {
+        let parse = |json: &str| crate::Catalog::parse(json).unwrap();
+        let make = |path: &str, key: &str, en: &str, zh: &str| crate::project::WebCatalog {
+            path: path.into(),
+            catalog: parse(&format!(
+                r#"{{"version":2,"source":"en","languages":["en","zh-Hans"],"strings":{{"{key}":{{"en":"{en}","zh-Hans":"{zh}"}}}}}}"#
+            )),
+            sources: Vec::new(),
+        };
+        let plan = Plan {
+            web: vec![
+                make("a.strings.json", "cancel", "Cancel", "取消"),
+                make("b.strings.json", "close", "Cancel", "取消"),
+                make("c.strings.json", "dismiss", "Cancel", "取消"),
+                make("d.strings.json", "unique", "Save", "保存"),
+            ],
+            ..Plan::default()
+        };
+        let findings = duplicate_values(&plan, 3);
+        assert_eq!(findings.len(), 1);
+        assert!(
+            findings[0]
+                .to_string()
+                .contains("repeated across 3 catalogs")
+        );
     }
 }

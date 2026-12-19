@@ -18,5 +18,6 @@ pub use generated_body::*;
 pub use generated_definition::GeneratedDefinitionViewV1;
 pub use generated_render_inputs::*;
 pub use preparation::*;
+#[cfg(test)]
 pub(in crate::semantic::target_binding_plan) use semantic_inputs::SemanticInputs;
 pub use source_storage::*;
