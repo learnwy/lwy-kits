@@ -4,7 +4,7 @@ SHELL := /bin/bash
 
 CARGO := cargo
 
-.PHONY: standards-check design-check rust-check web-check apple-check check test gate help
+.PHONY: standards-check design-check rust-check web-check apple-check check test gate gate-affected help
 
 standards-check: ## Check standards fixtures and lwy-source-scan crate
 	$(MAKE) -C standards check
@@ -30,6 +30,9 @@ test: check ## Run all foundation checks and tests
 	$(MAKE) -C web test
 
 gate: test ## Run full foundation verification gate
+
+gate-affected: ## Run only the foundation lanes affected by changed files
+	node scripts/affected-gate.mjs
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
