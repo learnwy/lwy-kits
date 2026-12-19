@@ -1,0 +1,105 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*', '!v0.0.*', 'ci-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kits-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  CARGO_BUILD_JOBS: 2
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      standards: ${{ steps.filter.outputs.standards }}
+      design: ${{ steps.filter.outputs.design }}
+      rust: ${{ steps.filter.outputs.rust }}
+      web: ${{ steps.filter.outputs.web }}
+      apple: ${{ steps.filter.outputs.apple }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            standards:
+              - 'standards/**'
+              - 'layers.toml'
+            design:
+              - 'standards/**'
+              - 'design/**'
+            rust:
+              - 'standards/**'
+              - 'design/**'
+              - 'rust/**'
+            web:
+              - 'standards/**'
+              - 'design/**'
+              - 'web/**'
+            apple:
+              - 'standards/**'
+              - 'design/**'
+              - 'apple/**'
+
+  standards:
+    needs: changes
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.standards == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: cargo test --manifest-path standards/crates/lwy-source-scan/Cargo.toml -- --test-threads=1
+
+  design:
+    needs: changes
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.design == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo clippy --manifest-path design/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path design/Cargo.toml -- --test-threads=1
+
+  rust:
+    needs: changes
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path rust/Cargo.toml -- --test-threads=1
+
+  web:
+    needs: changes
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      - run: pnpm run lint && pnpm run format:check && pnpm test
+        working-directory: web
+
+  apple:
+    needs: changes
+    if: ${{ vars.ENABLE_APPLE_CI == 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true') }}
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '26.2'
+      - run: swift test --build-system swiftbuild -j 2
+        working-directory: apple/LwyKit

@@ -1,0 +1,9 @@
+# Foundation monorepo Layer DAG v3 (`lwy-kits`, mounted at `~/.learnwy/libs`).
+# Dependencies must point strictly downward: standards (L0) < design (L1a) < {rust, web, apple} (L1b).
+
+[layers]
+standards = { rung = 0, paths = ["standards"] }
+design = { rung = 1, paths = ["design"] }
+rust = { rung = 2, paths = ["rust"] }
+web = { rung = 2, paths = ["web"] }
+apple = { rung = 2, paths = ["apple"] }
