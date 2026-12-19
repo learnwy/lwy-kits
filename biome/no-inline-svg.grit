@@ -1,0 +1,17 @@
+// Interface icons come from `@learnwy/ui`'s generated `<Icon name={Icons.*} />` vocabulary
+// (`libs/design/design/icons.json`), never ad-hoc inline `<svg>` elements inside feature controls.
+// Bespoke illustrations and data visualizations (`*art*`, `*chart*`, `*graph*`, `*mark*`, `*qr*`)
+// are excluded in the adopter's `overrides` or carry `// biome-ignore lint/plugin: <reason>`.
+language js
+
+or {
+  JsxOpeningElement(name = $name) as $element,
+  JsxSelfClosingElement(name = $name) as $element
+} where {
+  $name <: `svg`,
+  register_diagnostic(
+    span=$element,
+    message="Use `<Icon name={Icons.<Name>} />` from @learnwy/ui (backed by `libs/design/design/icons.json`) instead of an inline `<svg>` glyph.",
+    severity="error"
+  )
+}

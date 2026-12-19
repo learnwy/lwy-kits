@@ -1,0 +1,15 @@
+// Corner radii come from the design tokens (`var(--radius-xs)`, `var(--radius-sm)`,
+// `var(--radius)`, `var(--radius-xl)`, `var(--radius-lg)`, `var(--radius-pill)`), `0`, `50%`, or
+// `inherit`, never arbitrary `px`/`rem`/`em` literals.
+//
+// Opt-in via `overrides` in an adopting root `biome.jsonc`.
+language css
+
+CssDeclaration() as $declaration where {
+  $declaration <: r"(?is)\s*border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius\s*:\s*[0-9.]+(?:px|rem|em)\b.*",
+  register_diagnostic(
+    span=$declaration,
+    message="Use a radius token (`var(--radius-xs)`, `var(--radius-sm)`, `var(--radius)`, `var(--radius-xl)`, `var(--radius-lg)`, or `var(--radius-pill)`) instead of a literal pixel/rem radius.",
+    severity="error"
+  )
+}

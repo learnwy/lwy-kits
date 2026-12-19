@@ -13,7 +13,7 @@ export function Settings({ confirm }: { confirm: (question: string) => Promise<b
     <div>
       <Button onClick={() => confirm('Reset?')}>Reset</Button>
       <FieldGroup legend="Name">
-        <TextInput value="" onChange={() => {}} />
+        <TextInput value="" onChange={(next) => void confirm(next)} />
       </FieldGroup>
       <form.input name="kit" />
       <input type="checkbox" aria-label="Enabled" />

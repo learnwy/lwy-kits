@@ -1,0 +1,5 @@
+/* Rejected fixture: a literal pixel border-radius instead of a radius token. */
+/* rejects: plugin no-raw-radius-css */
+.card {
+  border-radius: 10px;
+}
