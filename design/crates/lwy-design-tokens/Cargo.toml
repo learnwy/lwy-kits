@@ -1,0 +1,27 @@
+[package]
+name = "lwy-design-tokens"
+description = "Parse, validate, resolve, and render the lwy design tokens and icon vocabulary"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+# The source file follows the snake_case file convention; the target keeps the package-aligned
+# kebab-case name consumed by `cargo run --bin lwy-design-gen`.
+[[bin]]
+name = "lwy-design-gen"
+path = "src/bin/lwy_design_gen.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+# The shared source-scan gates (`tests/source_scan.rs`), from lwy-rust mounted at ../rust. A
+# dev-only tool dependency: the crate depends on nothing, so no kit code reaches lwy-design.
+lwy-source-scan = { path = "../../../rust/crates/lwy-source-scan" }

@@ -1,0 +1,96 @@
+# The selected dependency is a staged Debug APP C++ package. Hash the selected
+# installed package payload with relative paths so relocation preserves the lock.
+function(lwy_generated_load_app)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin"
+       OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang"
+       OR NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "21.0.0.21000334"
+       OR NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64"
+       OR NOT CMAKE_OSX_SYSROOT MATCHES "/MacOSX27[.]0[.]sdk$"
+       OR NOT CMAKE_OSX_DEPLOYMENT_TARGET STREQUAL "27.0"
+       OR NOT CMAKE_BUILD_TYPE STREQUAL "Debug"
+       OR CMAKE_CONFIGURATION_TYPES)
+        message(FATAL_ERROR "LwyGeneratedCpp requires the selected arm64 macOS 27.0 AppleClang Debug profile")
+    endif()
+
+    if(NOT IS_ABSOLUTE "${LwyAppCpp_DIR}")
+        message(FATAL_ERROR "Set LwyAppCpp_DIR to the explicit selected package directory")
+    endif()
+    get_filename_component(prefix "${LwyAppCpp_DIR}/../../.." REALPATH)
+    get_filename_component(selected_dir "${LwyAppCpp_DIR}" REALPATH)
+    if(NOT selected_dir STREQUAL "${prefix}/lib/cmake/LwyAppCpp")
+        message(FATAL_ERROR "LwyAppCpp_DIR does not resolve to the selected package layout")
+    endif()
+    foreach(required IN ITEMS LwyAppCppConfig.cmake LwyAppCppConfigVersion.cmake
+            LwyAppCppTargets.cmake LwyAppCppTargets-debug.cmake)
+        if(NOT EXISTS "${selected_dir}/${required}")
+            message(FATAL_ERROR "Missing selected LwyAppCpp package file: ${required}")
+        endif()
+    endforeach()
+
+    file(GLOB_RECURSE files LIST_DIRECTORIES false RELATIVE "${prefix}"
+        "${prefix}/include/lwy/app/*.hpp"
+        "${prefix}/lib/cmake/LwyAppCpp/*.cmake"
+        "${prefix}/share/LwyAppCpp/*")
+    list(APPEND files "lib/liblwy-app-cpp.a")
+    list(SORT files)
+    set(manifest "")
+    foreach(path IN LISTS files)
+        get_filename_component(real_path "${prefix}/${path}" REALPATH)
+        if(NOT real_path STREQUAL "${prefix}/${path}" OR NOT EXISTS "${real_path}")
+            message(FATAL_ERROR "LwyAppCpp payload path is missing or escapes the selected layout: ${path}")
+        endif()
+        file(SHA256 "${real_path}" hash)
+        string(APPEND manifest "${hash}  ${path}\n")
+    endforeach()
+    string(SHA256 actual "${manifest}")
+    if(NOT actual STREQUAL "|@APP_SHA@|")
+        message(FATAL_ERROR "LwyAppCpp installed payload differs from the selected content")
+    endif()
+    # Installed exports can return early when their targets already exist. Let
+    # only the selected export and its normal transitive exports create them.
+    set(app_targets LwyApp::Cpp LwyApp::C LwyNumeric::C LwyNumeric::Primitive
+        LwyNumeric::Value LwyCodec::C)
+    foreach(target IN LISTS app_targets)
+        if(TARGET "${target}")
+            message(FATAL_ERROR "Pre-existing APP dependency target: ${target}")
+        endif()
+    endforeach()
+
+    set(lwy_app_loaded FALSE)
+    lwy_generated_include_verified_app("${selected_dir}")
+    if(NOT lwy_app_loaded)
+        message(FATAL_ERROR "Selected LwyAppCpp Core package failed to load")
+    endif()
+    foreach(target IN LISTS app_targets)
+        if(NOT TARGET "${target}")
+            message(FATAL_ERROR "Missing selected APP dependency target: ${target}")
+        endif()
+    endforeach()
+    get_target_property(archive LwyApp::Cpp IMPORTED_LOCATION_DEBUG)
+    if(NOT archive STREQUAL "${prefix}/lib/liblwy-app-cpp.a")
+        message(FATAL_ERROR "LwyAppCpp target does not resolve to the verified archive")
+    endif()
+endfunction()
+
+# The direct config is selected by verified bytes and path, with no redirect or
+# search fallback. Its own dependency discovery and component checks still run.
+function(lwy_generated_include_verified_app selected_dir)
+    set(PACKAGE_FIND_NAME LwyAppCpp)
+    set(PACKAGE_FIND_VERSION "0.1.0")
+    unset(PACKAGE_FIND_VERSION_RANGE)
+    set(PACKAGE_VERSION_EXACT FALSE)
+    set(PACKAGE_VERSION_UNSUITABLE FALSE)
+    include("${selected_dir}/LwyAppCppConfigVersion.cmake")
+    if(NOT PACKAGE_VERSION_EXACT OR PACKAGE_VERSION_UNSUITABLE)
+        message(FATAL_ERROR "Expected the exact LwyAppCpp 0.1.0 package")
+    endif()
+    set(LwyAppCpp_FOUND TRUE)
+    set(LwyAppCpp_FIND_REQUIRED TRUE)
+    set(LwyAppCpp_FIND_COMPONENTS Core)
+    set(LwyAppCpp_FIND_REQUIRED_Core TRUE)
+    set(LwyAppCpp_Core_FOUND FALSE)
+    include("${selected_dir}/LwyAppCppConfig.cmake")
+    if(LwyAppCpp_FOUND AND LwyAppCpp_Core_FOUND)
+        set(lwy_app_loaded TRUE PARENT_SCOPE)
+    endif()
+endfunction()

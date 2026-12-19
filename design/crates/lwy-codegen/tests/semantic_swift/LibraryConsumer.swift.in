@@ -1,0 +1,97 @@
+import LwyAppCore
+import SwiftSemanticFixture
+
+struct LibraryFailure: Error {}
+func rejectForeignLibrary(_ work: CoreWork, _ memory: CoreMemory, _ action: () throws -> Void) throws {
+    let consumed = work.consumed, remaining = work.remaining, stop = work.stop
+    let bytes = memory.liveBytes, items = memory.liveItems
+    do { try action(); throw LibraryFailure() }
+    catch let error as CoreCollectionError {
+        guard case .value(.foreignStore) = error else { throw error }
+    }
+    try requireLibrary(work.consumed == consumed && work.remaining == remaining && work.stop == stop)
+    try requireLibrary(memory.liveBytes == bytes && memory.liveItems == items)
+}
+func requireLibrary(_ condition: @autoclosure () throws -> Bool) throws {
+    guard try condition() else { throw LibraryFailure() }
+}
+@main
+struct LibraryConsumer {
+    static func main() throws {
+        let work = CoreWork(allowance: 20_000_000, cancellation: { false })
+        let memory = CoreMemory(byteLimit: 10_000_000, itemLimit: 100_000)
+        let values = CoreValues(work: work, memory: memory,
+            profile: CoreStorageProfile(nodeBytes: 16, rootBytes: 16, edgeBytes: 16))
+        let c = try CoreCollections(values: values, limit: 100_000, slotBytes: 64)
+        let b = try LwyNominalBindings(collections: c, costs: CoreNominalProfileCosts(limit: 100_000, slotBytes: 64))
+        let absent = try c.absent(of: LString.self)
+        let record: LwySupport0 = try b.makeSupport0_0(LUInt64(UInt64.max), absent)
+        let retained = try record.clone()
+        try record.release()
+        let foreignWork = CoreWork(allowance: 100_000, cancellation: { false })
+        let foreignMemory = CoreMemory(byteLimit: 1_000_000, itemLimit: 10_000)
+        let foreignValues = CoreValues(work: foreignWork, memory: foreignMemory,
+            profile: CoreStorageProfile(nodeBytes: 16, rootBytes: 16, edgeBytes: 16))
+        let foreignCollections = try CoreCollections(values: foreignValues, limit: 1000, slotBytes: 64)
+        let foreignOptional = try foreignCollections.absent(of: LString.self)
+        let foreignElement = try foreignCollections.index(LUInt64(8)), foreignPair = try foreignCollections.pair(foreignElement, foreignElement)
+        try foreignElement.release()
+        let localElement = try c.index(LUInt64(9)), localPair = try c.pair(localElement, localElement)
+        try localElement.release()
+        let pairHolder = try b.makeSupport8_0(localPair), pairUpdated = try b.updateSupport8_0(pairHolder, localPair)
+        let projectedPair = try b.projectSupport8_0(pairUpdated), projectedElement = try projectedPair.first()
+        try requireLibrary(c.indexValue(projectedElement).hostValue == 9)
+        try projectedElement.release(); try projectedPair.release(); try pairUpdated.release()
+        for exhausted in [false, true] {
+            if exhausted { try requireLibrary(foreignWork.take(foreignWork.remaining, kind: .value)); try requireLibrary(foreignWork.stop == nil) }
+            try rejectForeignLibrary(foreignWork, foreignMemory) { let unexpected = try b.makeSupport0_0(LUInt64(1), foreignOptional); try unexpected.release() }
+            try rejectForeignLibrary(foreignWork, foreignMemory) { let unexpected = try b.updateSupport0_1(retained, foreignOptional); try unexpected.release() }
+            try rejectForeignLibrary(foreignWork, foreignMemory) { let unexpected = try b.makeSupport8_0(foreignPair); try unexpected.release() }
+            try rejectForeignLibrary(foreignWork, foreignMemory) { let unexpected = try b.updateSupport8_0(pairHolder, foreignPair); try unexpected.release() }
+            if !exhausted { let copy = try foreignOptional.clone(), pairCopy = try foreignPair.clone(); try copy.release(); try pairCopy.release() }
+        }
+        try foreignOptional.release()
+        try foreignPair.release(); try pairHolder.release(); try localPair.release()
+        try requireLibrary(foreignMemory.liveBytes == 0 && foreignMemory.liveItems == 0 && foreignWork.stop == nil)
+        try requireLibrary(b.projectSupport0_0(retained).hostValue == UInt64.max)
+        let text = try values.string(utf8: [0x65, 0xcc, 0x81]).get(), boxed = try c.string(text)
+        let present = try c.present(boxed), changed = try b.updateSupport0_1(retained, present)
+        let name = try b.projectSupport0_1(changed), option = try c.presenceToOption(name)
+        guard let payload = try c.optionPayload(option) else { throw LibraryFailure() }
+        let actualText = try c.stringValue(payload)
+        try requireLibrary(actualText.copyUTF8ToHost().get() == [0x65, 0xcc, 0x81])
+        _ = try actualText.release().get(); try payload.release(); try option.release(); try name.release()
+        try present.release(); try boxed.release(); _ = try text.release().get(); try absent.release()
+        try changed.release(); try retained.release()
+        let mirror = try b.make400_0(LUInt64(UInt64.max))
+        let libraryMirror: LwySupport6 = mirror
+        try requireLibrary(@MIRROR_VALUE@(libraryMirror).hostValue == UInt64.max)
+        try mirror.release()
+        let foreign: LwySupport7 = try b.makeSupport7_0(LUInt64(UInt64.max))
+        try requireLibrary(b.projectSupport7_0(foreign).hostValue == UInt64.max)
+        try foreign.release()
+        let a = try b.makeSupport3c0_0(), z = try b.makeSupport3c1_0()
+        try requireLibrary(b.matchesSupport3_0(a) && !b.matchesSupport3_1(a))
+        try requireLibrary(b.matchesSupport3_1(z))
+        try a.release(); try z.release()
+        do { _ = try b.witnessSupport4().make { _ in }; throw LibraryFailure() }
+        catch CoreNominalError.privateAccess {}
+        var tree: LwySupport1 = try b.makeSupport1c0_0(LUInt64(1))
+        for _ in 0 ..< 4096 {
+            let item = try tree.value(), children = try c.list([item])
+            let next = try b.makeSupport1c1_0(children)
+            try tree.release(); try item.release(); try children.release(); tree = next
+        }
+        let children = try b.projectSupport1c1_0(tree)
+        guard let child = try children.get(0) else { throw LibraryFailure() }
+        let subtree = try b.adoptSupport1(child)
+        try children.release(); try child.release()
+        try requireLibrary(b.matchesSupport1_1(subtree))
+        try requireLibrary(!work.take(work.remaining + 1, kind: .value))
+        let used = work.consumed
+        b.close()
+        try tree.release(); try subtree.release()
+        try requireLibrary(work.stop == .budgetExceeded && work.consumed == used)
+        try requireLibrary(memory.liveBytes == 0 && memory.liveItems == 0)
+    }
+}

@@ -1,0 +1,253 @@
+package consumer
+
+import {{pkg}}.*
+import learnwy.app.values.*
+import learnwy.app.values.execution.*
+
+private fun <T> completed(result: Call<T>): T = when (result) {
+    is Call.Completed -> result.value
+    is Call.Halted -> error("APP Core halted")
+}
+
+private fun <T, E> accepted(result: Verdict<T, E>): T = when (result) {
+    is Verdict.Ok -> result.value
+    is Verdict.Err -> error("APP Core rejected input: ${result.error}")
+}
+
+public fun main(args: Array<String>) {
+    val input = args.single()
+    val expected = input.encodeToByteArray()
+    val uint64: {{uint64_type}} = ULong.MAX_VALUE
+    check(uint64 == 18446744073709551615uL)
+    val work = Work.open(WorkLimits(100_000uL, 64u))
+    val store = accepted(ValueStore.open(work, MemoryLimits(100_000uL, 10_000uL),
+        StoreLimits(512, 512u), StorageCharges(16uL, 8uL, 8uL), HashSeed(13uL, 29uL)))
+    val text = accepted(completed(LString.fromUtf16(store, input)))
+    val value = completed({{nullable_value}}(store, text))
+    accepted({{text_release}}(text))
+    val present = completed({{presence_present}}(store, value))
+    accepted({{nullable_release}}(value))
+    val some = completed({{option_some}}(store, present))
+    accepted({{presence_release}}(present))
+    val clone = completed({{option_clone}}(some))
+    accepted({{option_release}}(some))
+
+    val observedSome = completed(clone.observe())
+    check(observedSome is LOption.Some<{{presence_type}}>)
+    val observedPresent = completed(observedSome.value.observe())
+    check(observedPresent is LPresence.Present<{{nullable_type}}>)
+    val observedValue = completed(observedPresent.value.observe())
+    check(observedValue is LNullable.Value<LString>)
+    val payload = observedValue.value
+    accepted({{option_release}}(clone))
+    accepted({{presence_release}}(observedSome.value))
+    accepted({{nullable_release}}(observedPresent.value))
+    check(payload.byteLength == expected.size)
+    check(expected.indices.all { accepted(payload.byteAt(it)) == expected[it].toUByte() })
+    accepted({{text_release}}(payload))
+
+    val emptyOption = completed({{option_none}}(store))
+    check(completed(emptyOption.observe()) === LOption.None)
+    accepted({{option_release}}(emptyOption))
+    val absent = completed({{presence_absent}}(store))
+    check(completed(absent.observe()) === LPresence.Absent)
+    accepted({{presence_release}}(absent))
+    val nullValue = completed({{nullable_null}}(store))
+    val presentNull = completed({{presence_present}}(store, nullValue))
+    accepted({{nullable_release}}(nullValue))
+    val observedNull = completed(presentNull.observe())
+    check(observedNull is LPresence.Present<{{nullable_type}}>)
+    check(completed(observedNull.value.observe()) === LNullable.Null)
+    accepted({{nullable_release}}(observedNull.value))
+    accepted({{presence_release}}(presentNull))
+
+    exerciseAggregateFamilies(store, input, expected)
+    val construction = accepted(store.collectionConstruction())
+    exerciseKeyedCollections(store, construction, input)
+    exerciseAggregateKeys(store, construction, input)
+    check(work.consumed > 0uL)
+    check(store.memory.liveItems == 0uL && store.memory.liveBytes == 0uL)
+    accepted(store.close())
+    check({{map_make}}(construction) is Call.Halted)
+}
+
+private fun checkText(value: LString, expected: ByteArray) {
+    check(value.byteLength == expected.size)
+    check(expected.indices.all { accepted(value.byteAt(it)) == expected[it].toUByte() })
+    accepted({{text_release}}(value))
+}
+
+private fun exerciseAggregateFamilies(store: ValueStore, input: String, expected: ByteArray) {
+    val text = accepted(completed(LString.fromUtf16(store, input)))
+    val empty = completed({{list_make}}(store))
+    val list = completed({{list_append}}(empty, text))
+    val tuple = completed({{tuple_make}}(store, list, true))
+    val ok = completed({{result_ok}}(store, tuple))
+    val success = completed({{outcome_success}}(store, ok))
+    val resultError = completed({{result_error}}(store, text))
+    val failure = completed({{outcome_failure}}(store, text))
+    val secondInput = input + "!"
+    val secondText = accepted(completed(LString.fromUtf16(store, secondInput)))
+    val array = accepted(completed({{array_make}}(store, text, secondText)))
+    val arrayClone = completed({{array_clone}}(array))
+    accepted({{array_release}}(array))
+    accepted({{text_release}}(text))
+    accepted({{text_release}}(secondText))
+    val missing = completed({{list_at}}(empty, 0uL))
+    check(missing is Verdict.Err && missing.error == Misuse.INVALID)
+    accepted({{list_release}}(empty))
+    accepted({{list_release}}(list))
+    accepted({{tuple_release}}(tuple))
+    accepted({{result_release}}(ok))
+
+    val successView = completed(success.observe())
+    check(successView is LOutcome.Success)
+    accepted({{outcome_release}}(success))
+    val okView = completed(successView.value.observe())
+    check(okView is LResult.Ok)
+    accepted({{result_release}}(successView.value))
+    check(completed({{tuple_second}}(okView.value)))
+    val projectedList = completed({{tuple_first}}(okView.value))
+    accepted({{tuple_release}}(okView.value))
+    val projectedText = accepted(completed({{list_at}}(projectedList, 0uL)))
+    accepted({{list_release}}(projectedList))
+    checkText(projectedText, expected)
+
+    val errorView = completed(resultError.observe())
+    check(errorView is LResult.Err)
+    accepted({{result_release}}(resultError))
+    checkText(errorView.error, expected)
+    val failureView = completed(failure.observe())
+    check(failureView is LOutcome.Failure)
+    accepted({{outcome_release}}(failure))
+    checkText(failureView.error, expected)
+
+    val denied = completed({{outcome_denied}}(store))
+    val cancelled = completed({{outcome_cancelled}}(store))
+    val deadline = completed({{outcome_deadline}}(store))
+    val unavailable = completed({{outcome_unavailable}}(store))
+    check(completed(denied.observe()) === LOutcome.Denied)
+    check(completed(cancelled.observe()) === LOutcome.Cancelled)
+    check(completed(deadline.observe()) === LOutcome.Deadline)
+    check(completed(unavailable.observe()) === LOutcome.Unavailable)
+    for (outcome in listOf(denied, cancelled, deadline, unavailable)) {
+        accepted({{outcome_release}}(outcome))
+    }
+
+    val outOfRange = completed({{array_at}}(arrayClone, 2uL))
+    check(outOfRange is Verdict.Err && outOfRange.error == Misuse.INVALID)
+    val firstProjected = accepted(completed({{array_at}}(arrayClone, 0uL)))
+    val secondProjected = accepted(completed({{array_at}}(arrayClone, 1uL)))
+    accepted({{array_release}}(arrayClone))
+    checkText(firstProjected, expected)
+    checkText(secondProjected, secondInput.encodeToByteArray())
+}
+
+private fun exerciseKeyedCollections(store: ValueStore, construction: CollectionConstruction, input: String) {
+    val composedInput = input + "\u00e9"
+    val decomposedInput = input + "e\u0301"
+    val replacementInput = input + "!"
+    val composed = accepted(completed(LString.fromUtf16(store, composedInput)))
+    val decomposed = accepted(completed(LString.fromUtf16(store, decomposedInput)))
+    val original = accepted(completed(LString.fromUtf16(store, input)))
+    val replacement = accepted(completed(LString.fromUtf16(store, replacementInput)))
+
+    val emptyMap = completed({{map_make}}(construction))
+    val one = accepted(completed({{map_put}}(emptyMap, composed, original)))
+    val two = accepted(completed({{map_put}}(one, decomposed, original)))
+    val updated = accepted(completed({{map_put}}(two, composed, replacement)))
+    val removed = accepted(completed({{map_remove}}(updated, decomposed)))
+    check(!completed({{map_contains}}(one, decomposed)))
+    check(completed({{map_contains}}(updated, decomposed)))
+    val missingLookup = completed({{map_get}}(removed, decomposed))
+    val replacedLookup = completed({{map_get}}(removed, composed))
+    val priorLookup = completed({{map_get}}(two, composed))
+    val firstKey = accepted(completed({{map_key_at}}(updated, 0uL)))
+    val secondKey = accepted(completed({{map_key_at}}(updated, 1uL)))
+
+    val emptySet = completed({{set_make}}(construction))
+    val firstSet = accepted(completed({{set_insert}}(emptySet, composed)))
+    val both = accepted(completed({{set_insert}}(firstSet, decomposed)))
+    val duplicate = accepted(completed({{set_insert}}(both, composed)))
+    val remaining = completed({{set_remove}}(duplicate, composed))
+    check(completed({{set_contains}}(both, composed)))
+    check(!completed({{set_contains}}(remaining, composed)))
+    check(completed({{set_contains}}(remaining, decomposed)))
+    val setFirst = accepted(completed({{set_at}}(duplicate, 0uL)))
+    val setSecond = accepted(completed({{set_at}}(duplicate, 1uL)))
+    val missing = completed({{set_at}}(duplicate, 2uL))
+    check(missing is Verdict.Err && missing.error == Misuse.INVALID)
+
+    for (value in listOf(composed, decomposed, original, replacement)) accepted({{text_release}}(value))
+    for (map in listOf(emptyMap, one, two, updated, removed)) accepted({{map_release}}(map))
+    for (set in listOf(emptySet, firstSet, both, duplicate, remaining)) accepted({{set_release}}(set))
+    check(completed(missingLookup.observe()) === LOption.None)
+    val priorView = completed(priorLookup.observe())
+    val replacedView = completed(replacedLookup.observe())
+    check(priorView is LOption.Some)
+    check(replacedView is LOption.Some)
+    for (lookup in listOf(missingLookup, priorLookup, replacedLookup)) accepted({{lookup_release}}(lookup))
+    checkText(priorView.value, input.encodeToByteArray())
+    checkText(replacedView.value, replacementInput.encodeToByteArray())
+    checkText(firstKey, composedInput.encodeToByteArray())
+    checkText(secondKey, decomposedInput.encodeToByteArray())
+    checkText(setFirst, composedInput.encodeToByteArray())
+    checkText(setSecond, decomposedInput.encodeToByteArray())
+}
+
+private fun makeAggregateKey(store: ValueStore, input: String, marker: Boolean): {{tuple_type}} {
+    val text = accepted(completed(LString.fromUtf16(store, input)))
+    val empty = completed({{list_make}}(store))
+    val elements = completed({{list_append}}(empty, text))
+    val key = completed({{tuple_make}}(store, elements, marker))
+    accepted({{text_release}}(text))
+    accepted({{list_release}}(empty))
+    accepted({{list_release}}(elements))
+    return key
+}
+
+private fun exerciseAggregateKeys(store: ValueStore, construction: CollectionConstruction, input: String) {
+    val first = makeAggregateKey(store, input, true)
+    val equal = makeAggregateKey(store, input, true)
+    val distinct = makeAggregateKey(store, input, false)
+    val original = accepted(completed(LString.fromUtf16(store, input)))
+    val replacementInput = input + " updated"
+    val replacement = accepted(completed(LString.fromUtf16(store, replacementInput)))
+    val before = store.work.consumed
+
+    val emptyMap = completed({{aggregate_map_make}}(construction))
+    val one = accepted(completed({{aggregate_map_put}}(emptyMap, first, original)))
+    val two = accepted(completed({{aggregate_map_put}}(one, distinct, original)))
+    val updated = accepted(completed({{aggregate_map_put}}(two, equal, replacement)))
+    val firstKey = accepted(completed({{aggregate_map_key_at}}(updated, 0uL)))
+    val secondKey = accepted(completed({{aggregate_map_key_at}}(updated, 1uL)))
+    val extraKey = completed({{aggregate_map_key_at}}(updated, 2uL))
+    check(extraKey is Verdict.Err && extraKey.error == Misuse.INVALID)
+    val retained = completed({{aggregate_map_get}}(updated, first))
+    val prior = completed({{aggregate_map_get}}(two, equal))
+    val miss = completed({{aggregate_map_get}}(one, distinct))
+
+    val emptySet = completed({{aggregate_set_make}}(construction))
+    val inserted = accepted(completed({{aggregate_set_insert}}(emptySet, first)))
+    check(completed({{aggregate_set_contains}}(inserted, equal)))
+    check(!completed({{aggregate_set_contains}}(inserted, distinct)))
+
+    for (key in listOf(first, equal, distinct)) accepted({{tuple_release}}(key))
+    for (value in listOf(original, replacement)) accepted({{text_release}}(value))
+    for (map in listOf(emptyMap, one, two, updated)) accepted({{aggregate_map_release}}(map))
+    for (set in listOf(emptySet, inserted)) accepted({{aggregate_set_release}}(set))
+    check(completed({{tuple_second}}(firstKey)))
+    check(!completed({{tuple_second}}(secondKey)))
+    accepted({{tuple_release}}(firstKey))
+    accepted({{tuple_release}}(secondKey))
+
+    check(completed(miss.observe()) === LOption.None)
+    val retainedView = completed(retained.observe())
+    val priorView = completed(prior.observe())
+    check(retainedView is LOption.Some)
+    check(priorView is LOption.Some)
+    for (result in listOf(retained, prior, miss)) accepted({{lookup_release}}(result))
+    checkText(retainedView.value, replacementInput.encodeToByteArray())
+    checkText(priorView.value, input.encodeToByteArray())
+    check(store.work.consumed > before)
+}

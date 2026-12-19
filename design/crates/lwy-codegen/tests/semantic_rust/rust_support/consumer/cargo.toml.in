@@ -1,0 +1,14 @@
+[package]
+name = "rust-ordinary-consumer"
+version = "0.1.0"
+edition = "2024"
+default-run = "rust-ordinary-consumer"
+
+[dependencies]
+rust-semantic-fixture = { path = "../generated" }
+lwy-app-core = { version = "=0.1.0", default-features = false }
+
+[patch.crates-io]
+lwy-app-core = { path = {{app_path}} }
+
+[workspace]

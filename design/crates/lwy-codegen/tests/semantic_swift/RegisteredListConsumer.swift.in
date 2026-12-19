@@ -1,0 +1,152 @@
+import LwyAppCore
+import SwiftSemanticFixture
+
+struct FactoryFailure: Error {}
+typealias TreeList = CoreList<CoreNominalShape<LwyNominal410>>
+typealias PatchArguments = GeneratedHostArguments3V1<LUInt64, CoreItem<CorePresenceShape<CoreNullableShape<LString>>>, CoreItem<CorePresenceShape<LJson>>>
+func require(_ value: @autoclosure () throws -> Bool) throws {
+    guard try value() else { throw FactoryFailure() }
+}
+func completed<T>(_ call: Call<T>) throws -> T {
+    guard case let .completed(value) = call else { throw FactoryFailure() }
+    return value
+}
+func identity(_ name: String, _ kind: CoreNominalFamily) -> CoreNominalIdentity {
+    CoreNominalIdentity(declaration: CoreNominalDeclaration(
+        package: CoreNominalPackage(name: Array("fixture".utf8),
+            version: CoreNominalVersion(major: 1, minor: 0, patch: 0, prerelease: nil, build: nil), source: Array("@SOURCE@".utf8)),
+        module: [Array("fixture".utf8)], path: [Array(name.utf8)], kind: kind, occurrence: nil), typeArguments: [], constArguments: [])
+}
+// Host policy is independently written for this actual Graph fixture. No generated Source claim.
+func expected() -> GeneratedModuleExpectationV1 {
+    let patch = GeneratedLeafDefinitionV1<PatchArguments, LwyNominalValue400>(operation: 1, body: 1, role: .make, helpers: [1])
+    let leaf = GeneratedLeafDefinitionV1<LUInt64, LwyNominalValue410>(operation: 2, body: 2, role: .caseMake, helpers: [2])
+    let composed = GeneratedLeafDefinitionV1<LUnit, LwyNominalValue420>(operation: 3, body: 3, role: .caseMake, helpers: [3])
+    let decomposed = GeneratedLeafDefinitionV1<LUnit, LwyNominalValue420>(operation: 4, body: 4, role: .caseMake, helpers: [4])
+    let branch = GeneratedLeafDefinitionV1<CoreList<CoreNominalShape<LwyNominal410>>, LwyNominalValue410>(operation: 5, body: 5, role: .caseMake, helpers: [5])
+    return GeneratedModuleExpectationV1(entries: [.init(patch), .init(leaf), .init(composed), .init(decomposed), .init(branch)], helpers: [
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, PatchArguments, LwyNominalValue400>(helper: 1, module: 1, body: 1)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, LUInt64, LwyNominalValue410>(helper: 2, module: 1, body: 2)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, LUnit, LwyNominalValue420>(helper: 3, module: 1, body: 3)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, LUnit, LwyNominalValue420>(helper: 4, module: 1, body: 4)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, CoreList<CoreNominalShape<LwyNominal410>>, LwyNominalValue410>(helper: 5, module: 1, body: 5))
+    ], nominals: [
+        .init(LwyNominal400.self, identity: identity("Patch", .record)),
+        .init(LwyNominal410.self, identity: identity("Tree", .union)),
+        .init(LwyNominal420.self, identity: identity("ScalarKey", .enumeration)),
+        .init(LwyNominal430.self, identity: identity("Hidden", .newtype)),
+        .init(LwyNominal450.self, identity: identity("ArrayHolder", .record)),
+        .init(LwyNominal460.self, identity: identity("SumHolder", .record)),
+        .init(LwyNominal470.self, identity: identity("PairHolder", .record))
+    ])
+}
+
+
+func inspectLeaves(_ branch: LwyNominalValue410) throws {
+    try require(@TREE_MATCH_BRANCH@(branch).hostValue)
+    let list = try @TREE_CHILDREN@(branch); defer { try? list.release() }
+    try require(list.count() == 2)
+    guard let first = try branch.element410c1_0(LUInt64(0)) else { throw FactoryFailure() }
+    defer { try? first.release() }
+    guard let second = try branch.element410c1_0(LUInt64(1)) else { throw FactoryFailure() }
+    defer { try? second.release() }
+    try require(@TREE_VALUE@(first).hostValue == 73)
+    try require(@TREE_VALUE@(second).hostValue == 97)
+    try require(branch.element410c1_0(LUInt64(2)) == nil)
+}
+
+@main struct RegisteredListConsumer {
+    static func main() throws {
+        let work = CoreWork(allowance: 20_000_000, cancellation: { false })
+        let memory = CoreMemory(byteLimit: 10_000_000, itemLimit: 100_000)
+        let values = CoreValues(work: work, memory: memory, profile: CoreStorageProfile(nodeBytes: 16, rootBytes: 16, edgeBytes: 16))
+        let c = try CoreCollections(values: values, limit: 100_000, slotBytes: 64)
+        let numbers = try CoreNumbers(values: values, digits: 1000, outputBytes: 100_000, slotBytes: 64)
+        let text = try CoreText(values: values, limits: CoreTextLimits(scalars: 100_000, bytes: 100_000,
+            items: 20000, regexNodes: 32, regexStates: 32, captures: 4, nesting: 64, slotBytes: 64))
+        let json = try CoreJson(values: values, numbers: numbers, collections: c, text: text,
+            decodeLimits: CoreDecodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20000, maxNumberDigits: 1000),
+            encodeLimits: CoreEncodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20000), slotBytes: 64)
+        let original = GeneratedOriginalOwnersV1(work: work, memory: memory, values: values, json: json, collections: c, numbers: numbers, text: text)
+        let limits = GeneratedBindingLimitsV1(entries: 5, offers: 8, activations: 8, results: 16, moduleSlots: 1,
+            slotBytes: 64, nominals: CoreNominalProfileCosts(limit: 100_000, slotBytes: 64))
+        let module = try completed(LwyNominalBindings.bindRegisteredFactories(original: original, collections: c, json: json,
+            limits: limits, independentlyExpected: expected())).get()
+        let compiler: (borrowing CallContextV1, TreeList) throws -> Call<LwyNominalValue410> = module.entries.call410c1_0
+        _ = compiler
+        let firstOffer = try completed(module.entries.entry410c0_0.prepare(LUInt64(73)).get())
+        let first = try completed(module.call(module.entries.entry410c0_0, firstOffer).get())
+        let secondOffer = try completed(module.entries.entry410c0_0.prepare(LUInt64(97)).get())
+        let second = try completed(module.call(module.entries.entry410c0_0, secondOffer).get())
+        // Wrong-variant projection must fail on a valid named leaf.
+        try first.read { leaf in
+            try require(@TREE_VALUE@(leaf).hostValue == 73)
+            var rejected = false
+            do { let unexpected = try leaf.element410c1_0(LUInt64(0)); try unexpected?.release() }
+            catch { rejected = true }
+            try require(rejected)
+        }
+        let item73 = try first.read { try $0.value() }
+        let item97 = try second.read { try $0.value() }
+        let caller = try c.list([item73, item97])
+        let prepared = try completed(module.entries.entry410c1_0.prepare(caller).get())
+        // Every caller lease goes away before activation; persistent edges must suffice.
+        try item73.release(); try item97.release(); try first.release(); try second.release(); try caller.release()
+        let branch: GeneratedResultV1<LwyNominalValue410> = try completed(module.call(module.entries.entry410c1_0, prepared).get())
+        try branch.read { try inspectLeaves($0) }
+        let clone = try branch.clone()
+        try branch.release()
+        try clone.read { try inspectLeaves($0) }
+        // Receiver projection creates an independent child, surviving the parent lease.
+        let projected = try clone.read { try $0.element410c1_0(LUInt64(1)) }
+        guard let projected else { throw FactoryFailure() }
+        let inner = try clone.read { try $0.value() }
+        let nestedCaller = try c.list([inner])
+        let nestedOffer = try completed(module.entries.entry410c1_0.prepare(nestedCaller).get())
+        try inner.release(); try nestedCaller.release(); try clone.release()
+        try require(@TREE_VALUE@(projected).hostValue == 97)
+        try projected.release()
+        let nested = try completed(module.call(module.entries.entry410c1_0, nestedOffer).get())
+        try nested.read { outer in
+            try require(@TREE_MATCH_BRANCH@(outer).hostValue)
+            let list = try @TREE_CHILDREN@(outer); defer { try? list.release() }
+            try require(list.count() == 1)
+            guard let child = try outer.element410c1_0(LUInt64(0)) else { throw FactoryFailure() }
+            defer { try? child.release() }
+            try inspectLeaves(child)
+        }
+        // An empty original-family list is valid; it needs no child registry stamp.
+        let empty: TreeList = try c.list([])
+        let emptyOffer = try completed(module.entries.entry410c1_0.prepare(empty).get())
+        try empty.release()
+        let emptyBranch = try completed(module.call(module.entries.entry410c1_0, emptyOffer).get())
+        try emptyBranch.read { value in
+            try require(@TREE_MATCH_BRANCH@(value).hostValue)
+            try require(value.element410c1_0(LUInt64(0)) == nil)
+        }
+        try emptyBranch.release()
+        // A second real generated owner contributes foreign children into a local container.
+        let other = try completed(LwyNominalBindings.bindRegisteredFactories(original: original, collections: c, json: json,
+            limits: limits, independentlyExpected: expected())).get()
+        let foreignOffer = try completed(other.entries.entry410c0_0.prepare(LUInt64(111)).get())
+        let foreign = try completed(other.call(other.entries.entry410c0_0, foreignOffer).get())
+        let foreignItem = try foreign.read { try $0.value() }
+        let invalid = try c.list([foreignItem])
+        let baseline = memory.liveBytes
+        switch module.entries.entry410c1_0.prepare(invalid) {
+        case .failure(.admission(.invalidInput)): break
+        default: throw FactoryFailure()
+        }
+        try require(memory.liveBytes == baseline)
+        try foreign.read { try require(@TREE_VALUE@($0).hostValue == 111) }
+        try invalid.release(); try foreignItem.release(); try foreign.release()
+        try require(other.close() == .complete)
+        try require(module.close() == .pending)
+        let named: LwyNominalValue410 = try nested.takeCoreValue()
+        try require(module.reconcile() == .complete)
+        let consumed = work.consumed
+        try named.release()
+        try require(work.consumed == consumed)
+        try require(memory.liveBytes == 0 && memory.liveItems == 0)
+    }
+}

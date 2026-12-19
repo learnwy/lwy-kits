@@ -1,0 +1,34 @@
+use lwy_app_core::{binding::*, value::nominal::*};
+
+const VERSION: PackageVersion = PackageVersion { major: 1, minor: 0, patch: 0, prerelease: None, build: None };
+const fn identity(declaration: &'static [&'static str], kind: NominalKind) -> ConcreteNominalIdentity {
+    ConcreteNominalIdentity { package: "synthetic", version: VERSION,
+        source: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        module: &["model"], declaration, kind, occurrence: None, arguments: &[] }
+}
+const PATCH: ConcreteNominalIdentity = identity(&["Patch"], NominalKind::Record);
+const TREE: ConcreteNominalIdentity = identity(&["Tree"], NominalKind::Union);
+const KEY: ConcreteNominalIdentity = identity(&["ScalarKey"], NominalKind::Enum);
+macro_rules! helper {
+    ($entry:literal, $args:expr, $result:expr) => { HelperExpectation { helper: concat!("h_", $entry), body: concat!("b_", $entry), arguments: $args, result: $result } };
+}
+macro_rules! entry {
+    ($name:literal, $role:ident, $args:expr, $result:expr) => { EntryExpectation { entry: $name, helper: concat!("h_", $name), body: concat!("b_", $name), role: EntryRole::$role, arguments: $args, result: $result } };
+}
+// Associations are built independently from the synthetic source contract.
+// Only public operation spellings come from the actual returned symbol index.
+pub const EXPECTED: ModuleExpectation = ModuleExpectation { module: "rust_semantic_fixture",
+    helpers: &[
+        helper!("{{patch_ctor}}", ArgumentDescriptor::Patch, PATCH),
+        helper!("{{leaf_ctor}}", ArgumentDescriptor::UInt64, TREE),
+        helper!("{{branch_ctor}}", ArgumentDescriptor::NominalList(TREE), TREE),
+        helper!("{{composed_ctor}}", ArgumentDescriptor::Empty, KEY),
+        helper!("{{decomposed_ctor}}", ArgumentDescriptor::Empty, KEY),
+    ],
+    entries: &[
+        entry!("{{patch_ctor}}", Constructor, ArgumentDescriptor::Patch, PATCH),
+        entry!("{{leaf_ctor}}", CaseConstructor, ArgumentDescriptor::UInt64, TREE),
+        entry!("{{branch_ctor}}", CaseConstructor, ArgumentDescriptor::NominalList(TREE), TREE),
+        entry!("{{composed_ctor}}", CaseConstructor, ArgumentDescriptor::Empty, KEY),
+        entry!("{{decomposed_ctor}}", CaseConstructor, ArgumentDescriptor::Empty, KEY),
+    ] };

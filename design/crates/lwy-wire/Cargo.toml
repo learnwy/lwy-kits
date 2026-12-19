@@ -1,0 +1,23 @@
+[package]
+name = "lwy-wire"
+description = "The lwy kits' wire contracts (error body, extension registry, host bridge lwy.host.v1, navigation groups, the assembled menu, the records listing) and their TypeScript/Swift generator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+# The source file follows the snake_case file convention; the target keeps the package-aligned
+# kebab-case name consumed by `cargo run --bin lwy-wire-gen`.
+[[bin]]
+name = "lwy-wire-gen"
+path = "src/bin/lwy_wire_gen.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+lwy-codegen = { path = "../lwy-codegen" }
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,587 @@
+{
+  "debug": {
+    "leaf": "FMT/debug",
+    "source": {
+      "tag": "Symbol",
+      "fields": [
+        {
+          "module": {
+            "package": {
+              "name": "lwy.std.l1",
+              "version": {
+                "major": "1",
+                "minor": "0",
+                "patch": "0",
+                "prerelease": null,
+                "build": null
+              },
+              "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+            },
+            "path": [
+              "std",
+              "text",
+              "format"
+            ]
+          },
+          "declaration_path": [
+            "debug"
+          ],
+          "kind": {
+            "tag": "Function",
+            "fields": []
+          },
+          "occurrence": null
+        }
+      ]
+    },
+    "category": {
+      "tag": "Intrinsic",
+      "fields": []
+    },
+    "static_only": false,
+    "signature": {
+      "type_parameters": [
+        {
+          "name": "T",
+          "bounds": [
+            {
+              "trait_symbol": {
+                "module": {
+                  "package": {
+                    "name": "lwy.std.l1",
+                    "version": {
+                      "major": "1",
+                      "minor": "0",
+                      "patch": "0",
+                      "prerelease": null,
+                      "build": null
+                    },
+                    "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+                  },
+                  "path": [
+                    "std",
+                    "core",
+                    "constraints"
+                  ]
+                },
+                "declaration_path": [
+                  "Debug"
+                ],
+                "kind": {
+                  "tag": "Trait",
+                  "fields": []
+                },
+                "occurrence": null
+              },
+              "arguments": []
+            }
+          ]
+        }
+      ],
+      "const_parameters": [],
+      "codec_profile_parameters": [],
+      "parameters": [
+        {
+          "name": "arg0",
+          "ty": {
+            "tag": "Parameter",
+            "fields": [
+              "0"
+            ]
+          },
+          "ownership": {
+            "tag": "Value",
+            "fields": []
+          }
+        },
+        {
+          "name": "limits",
+          "ty": {
+            "tag": "Named",
+            "fields": [
+              {
+                "module": {
+                  "package": {
+                    "name": "lwy.std.l1",
+                    "version": {
+                      "major": "1",
+                      "minor": "0",
+                      "patch": "0",
+                      "prerelease": null,
+                      "build": null
+                    },
+                    "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+                  },
+                  "path": [
+                    "std",
+                    "core",
+                    "debug_limits"
+                  ]
+                },
+                "declaration_path": [
+                  "DebugLimits"
+                ],
+                "kind": {
+                  "tag": "Record",
+                  "fields": []
+                },
+                "occurrence": null
+              },
+              []
+            ]
+          },
+          "ownership": {
+            "tag": "Value",
+            "fields": []
+          }
+        }
+      ],
+      "returns": {
+        "tag": "Named",
+        "fields": [
+          {
+            "module": {
+              "package": {
+                "name": "lwy.std.l1",
+                "version": {
+                  "major": "1",
+                  "minor": "0",
+                  "patch": "0",
+                  "prerelease": null,
+                  "build": null
+                },
+                "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+              },
+              "path": [
+                "std",
+                "core",
+                "result"
+              ]
+            },
+            "declaration_path": [
+              "Result"
+            ],
+            "kind": {
+              "tag": "Union",
+              "fields": []
+            },
+            "occurrence": null
+          },
+          [
+            {
+              "tag": "Type",
+              "fields": [
+                {
+                  "tag": "Named",
+                  "fields": [
+                    {
+                      "module": {
+                        "package": {
+                          "name": "lwy.std.l1",
+                          "version": {
+                            "major": "1",
+                            "minor": "0",
+                            "patch": "0",
+                            "prerelease": null,
+                            "build": null
+                          },
+                          "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+                        },
+                        "path": [
+                          "std",
+                          "text",
+                          "string"
+                        ]
+                      },
+                      "declaration_path": [
+                        "String"
+                      ],
+                      "kind": {
+                        "tag": "BuiltinType",
+                        "fields": []
+                      },
+                      "occurrence": null
+                    },
+                    []
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "Type",
+              "fields": [
+                {
+                  "tag": "Named",
+                  "fields": [
+                    {
+                      "module": {
+                        "package": {
+                          "name": "lwy.std.l1",
+                          "version": {
+                            "major": "1",
+                            "minor": "0",
+                            "patch": "0",
+                            "prerelease": null,
+                            "build": null
+                          },
+                          "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+                        },
+                        "path": [
+                          "std",
+                          "core",
+                          "overflow"
+                        ]
+                      },
+                      "declaration_path": [
+                        "SizeError"
+                      ],
+                      "kind": {
+                        "tag": "Enum",
+                        "fields": []
+                      },
+                      "occurrence": null
+                    },
+                    []
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      "return_ownership": {
+        "tag": "Value",
+        "fields": []
+      },
+      "call_mode": {
+        "tag": "Sync",
+        "fields": []
+      },
+      "effects": []
+    },
+    "semantics": {
+      "component": "l1-semantics",
+      "major": "1",
+      "minor": "0",
+      "patch": "0",
+      "content": "f056a4d69e7285a800bf01a59035bec92e6243efa3b3cde16601186710ef9580"
+    },
+    "requirements": [
+      {
+        "contract_id": "H-TEXT",
+        "revision": {
+          "component": "h-text-declarations",
+          "major": "1",
+          "minor": "0",
+          "patch": "0",
+          "content": "f056a4d69e7285a800bf01a59035bec92e6243efa3b3cde16601186710ef9580"
+        },
+        "symbols": [
+          "FMT/debug"
+        ]
+      }
+    ]
+  },
+  "range": {
+    "module": {
+      "package": {
+        "name": "lwy.std.l1",
+        "version": {
+          "major": "1",
+          "minor": "0",
+          "patch": "0",
+          "prerelease": null,
+          "build": null
+        },
+        "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+      },
+      "path": [
+        "std",
+        "numbers",
+        "range"
+      ]
+    },
+    "declaration_path": [
+      "Range"
+    ],
+    "kind": {
+      "tag": "BuiltinType",
+      "fields": []
+    },
+    "occurrence": null
+  },
+  "integers": [
+    {
+      "kind": {
+        "tag": "Int8",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "int8"
+          ]
+        },
+        "declaration_path": [
+          "Int8"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    },
+    {
+      "kind": {
+        "tag": "Int16",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "int16"
+          ]
+        },
+        "declaration_path": [
+          "Int16"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    },
+    {
+      "kind": {
+        "tag": "Int32",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "int32"
+          ]
+        },
+        "declaration_path": [
+          "Int32"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    },
+    {
+      "kind": {
+        "tag": "Int64",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "int64"
+          ]
+        },
+        "declaration_path": [
+          "Int64"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    },
+    {
+      "kind": {
+        "tag": "UInt8",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "u_int8"
+          ]
+        },
+        "declaration_path": [
+          "UInt8"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    },
+    {
+      "kind": {
+        "tag": "UInt16",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "u_int16"
+          ]
+        },
+        "declaration_path": [
+          "UInt16"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    },
+    {
+      "kind": {
+        "tag": "UInt32",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "u_int32"
+          ]
+        },
+        "declaration_path": [
+          "UInt32"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    },
+    {
+      "kind": {
+        "tag": "UInt64",
+        "fields": []
+      },
+      "declaration": {
+        "module": {
+          "package": {
+            "name": "lwy.std.l1",
+            "version": {
+              "major": "1",
+              "minor": "0",
+              "patch": "0",
+              "prerelease": null,
+              "build": null
+            },
+            "source": "19ef01680183af92e798a8c97dedeb9ac57faa36a1c83394f0f5ffbd99266084"
+          },
+          "path": [
+            "std",
+            "numbers",
+            "u_int64"
+          ]
+        },
+        "declaration_path": [
+          "UInt64"
+        ],
+        "kind": {
+          "tag": "BuiltinType",
+          "fields": []
+        },
+        "occurrence": null
+      }
+    }
+  ]
+}

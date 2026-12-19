@@ -1,0 +1,18 @@
+#pragma once
+#include <lwy/app/scalar.hpp>
+#include <lwy/app/value.hpp>
+
+#if __cplusplus != 202002L |OR| !defined(__apple_build_version__) |OR| __apple_build_version__ != 21000334 |OR| !defined(__arm64__)
+#error "Expected AppleClang 21.0.0.21000334, arm64, and C++20"
+#endif
+#if !defined(_LIBCPP_VERSION) |OR| _LIBCPP_VERSION != 220106 |OR| defined(__cpp_exceptions) |OR| defined(__cpp_rtti)
+#error "Expected libc++ 220106 with exceptions and RTTI disabled"
+#endif
+
+namespace lwy_generated {
+|@BEGIN@|using |@TYPE@| = lwy::app::value<lwy::app::boolean>;
+
+// Borrows the caller's original Work and value. Success owns an independent APP retain.
+[[nodiscard]] lwy::app::result<|@TYPE@|, lwy::app::value_failure>
+|@CLONE@|(lwy::app::work_view work, const |@TYPE@|& input) noexcept;
+|@END@|}

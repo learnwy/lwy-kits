@@ -1,0 +1,162 @@
+#if LWY_TEST_GENERATED_OWNER
+@testable import LwyAppCore
+#else
+import LwyAppCore
+#endif
+import SwiftSemanticFixture
+
+struct FactoryFailure: Error {}
+typealias PatchArguments = GeneratedHostArguments3V1<LUInt64, CoreItem<CorePresenceShape<CoreNullableShape<LString>>>, CoreItem<CorePresenceShape<LJson>>>
+enum PatchName { case absent, null, text }
+func patchName(_ state: PatchName, _ values: CoreValues, _ c: CoreCollections) throws -> CoreItem<CorePresenceShape<CoreNullableShape<LString>>> {
+    switch state {
+    case .absent: return try c.absent(of: CoreNullableShape<LString>.self)
+    case .null:
+        let root = try c.null(of: LString.self); defer { try? root.release() }
+        return try c.present(root)
+    case .text:
+        let text = try values.string(utf8: Array("retained".utf8)).get(); defer { try? text.release() }
+        let string = try c.string(text); defer { try? string.release() }
+        let nullable = try c.nullableValue(string); defer { try? nullable.release() }
+        return try c.present(nullable)
+    }
+}
+func inspectPatch(_ result: GeneratedResultV1<LwyNominalValue400>, _ state: PatchName, _ c: CoreCollections, _ values: CoreValues, _ json: CoreJson) throws {
+    try result.read { value in
+        try require(@PATCH_COUNT@(value).hostValue == 97)
+        let name = try @PATCH_NAME@(value); defer { try? name.release() }
+        let optional = try c.presenceToOption(name); defer { try? optional.release() }
+        let payload = try @PATCH_PAYLOAD@(value); defer { try? payload.release() }
+        let payloadOption = try c.presenceToOption(payload); defer { try? payloadOption.release() }
+        guard let item = try c.optionPayload(payloadOption) else { throw FactoryFailure() }
+        defer { try? item.release() }
+        let semantic = try c.jsonValue(item, using: json); defer { try? semantic.release() }
+        try require(json.kind(semantic) == .null)
+        if case .absent = state { try require(c.optionPayload(optional) == nil); return }
+        guard let nullable = try c.optionPayload(optional) else { throw FactoryFailure() }
+        defer { try? nullable.release() }
+        let stringOption = try c.nullableToOption(nullable); defer { try? stringOption.release() }
+        if case .null = state { try require(c.optionPayload(stringOption) == nil); return }
+        guard let actual = try c.optionPayload(stringOption) else { throw FactoryFailure() }
+        defer { try? actual.release() }
+        let expectedText = try values.string(utf8: Array("retained".utf8)).get(); defer { try? expectedText.release() }
+        let expected = try c.string(expectedText); defer { try? expected.release() }
+        try require(c.stringOrdering().compare(actual, expected) == 0)
+    }
+}
+func require(_ value: @autoclosure () throws -> Bool) throws {
+    guard try value() else { throw FactoryFailure() }
+}
+func completed<T>(_ call: Call<T>) throws -> T {
+    guard case let .completed(value) = call else { throw FactoryFailure() }
+    return value
+}
+func identity(_ name: String, _ kind: CoreNominalFamily) -> CoreNominalIdentity {
+    CoreNominalIdentity(declaration: CoreNominalDeclaration(
+        package: CoreNominalPackage(name: Array("fixture".utf8),
+            version: CoreNominalVersion(major: 1, minor: 0, patch: 0, prerelease: nil, build: nil), source: Array("@SOURCE@".utf8)),
+        module: [Array("fixture".utf8)], path: [Array(name.utf8)], kind: kind, occurrence: nil), typeArguments: [], constArguments: [])
+}
+// Host policy is independently written for this actual Graph fixture. No generated Source claim.
+func expected() -> GeneratedModuleExpectationV1 {
+    let patch = GeneratedLeafDefinitionV1<PatchArguments, LwyNominalValue400>(operation: 1, body: 1, role: .make, helpers: [1])
+    let leaf = GeneratedLeafDefinitionV1<LUInt64, LwyNominalValue410>(operation: 2, body: 2, role: .caseMake, helpers: [2])
+    let composed = GeneratedLeafDefinitionV1<LUnit, LwyNominalValue420>(operation: 3, body: 3, role: .caseMake, helpers: [3])
+    let decomposed = GeneratedLeafDefinitionV1<LUnit, LwyNominalValue420>(operation: 4, body: 4, role: .caseMake, helpers: [4])
+    let branch = GeneratedLeafDefinitionV1<CoreList<CoreNominalShape<LwyNominal410>>, LwyNominalValue410>(operation: 5, body: 5, role: .caseMake, helpers: [5])
+    return GeneratedModuleExpectationV1(entries: [.init(patch), .init(leaf), .init(composed), .init(decomposed), .init(branch)], helpers: [
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, PatchArguments, LwyNominalValue400>(helper: 1, module: 1, body: 1)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, LUInt64, LwyNominalValue410>(helper: 2, module: 1, body: 2)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, LUnit, LwyNominalValue420>(helper: 3, module: 1, body: 3)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, LUnit, LwyNominalValue420>(helper: 4, module: 1, body: 4)),
+        .init(GeneratedHelperDefinitionV1<LwyNominalBindings, CoreList<CoreNominalShape<LwyNominal410>>, LwyNominalValue410>(helper: 5, module: 1, body: 5))
+    ], nominals: [
+        .init(LwyNominal400.self, identity: identity("Patch", .record)),
+        .init(LwyNominal410.self, identity: identity("Tree", .union)),
+        .init(LwyNominal420.self, identity: identity("ScalarKey", .enumeration)),
+        .init(LwyNominal430.self, identity: identity("Hidden", .newtype)),
+        .init(LwyNominal450.self, identity: identity("ArrayHolder", .record)),
+        .init(LwyNominal460.self, identity: identity("SumHolder", .record)),
+        .init(LwyNominal470.self, identity: identity("PairHolder", .record))
+    ])
+}
+
+@main struct RegisteredFactoryConsumer {
+    static func main() throws {
+        let work = CoreWork(allowance: 20_000_000, cancellation: { false })
+        let memory = CoreMemory(byteLimit: 10_000_000, itemLimit: 100_000)
+        let values = CoreValues(work: work, memory: memory, profile: CoreStorageProfile(nodeBytes: 16, rootBytes: 16, edgeBytes: 16))
+        let c = try CoreCollections(values: values, limit: 100_000, slotBytes: 64)
+        let numbers = try CoreNumbers(values: values, digits: 1000, outputBytes: 100_000, slotBytes: 64)
+        let text = try CoreText(values: values, limits: CoreTextLimits(scalars: 100_000, bytes: 100_000,
+            items: 20000, regexNodes: 32, regexStates: 32, captures: 4, nesting: 64, slotBytes: 64))
+        let json = try CoreJson(values: values, numbers: numbers, collections: c, text: text,
+            decodeLimits: CoreDecodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20000, maxNumberDigits: 1000),
+            encodeLimits: CoreEncodeLimits(maxBytes: 100_000, maxDepth: 128, maxItems: 20000), slotBytes: 64)
+        let original = GeneratedOriginalOwnersV1(work: work, memory: memory, values: values, json: json, collections: c, numbers: numbers, text: text)
+        let limits = GeneratedBindingLimitsV1(entries: 5, offers: 8, activations: 8, results: 16, moduleSlots: 1,
+            slotBytes: 64, nominals: CoreNominalProfileCosts(limit: 100_000, slotBytes: 64))
+        let module = try completed(LwyNominalBindings.bindRegisteredFactories(original: original, collections: c, json: json,
+            limits: limits, independentlyExpected: expected())).get()
+        // Exact generated flat C-first compiler witnesses, including a C-only enum function.
+        let treeCompiler: (borrowing CallContextV1, LUInt64) throws -> Call<LwyNominalValue410> = module.entries.call410c0_0
+        let caseCompiler: (borrowing CallContextV1) throws -> Call<LwyNominalValue420> = module.entries.call420c0_0
+        _ = treeCompiler; _ = caseCompiler
+        let offer = try completed(module.entries.entry410c0_0.prepare(LUInt64(73)).get())
+        let tree: GeneratedResultV1<LwyNominalValue410> = try completed(module.call(module.entries.entry410c0_0, offer).get())
+        try tree.read { try require(@TREE_VALUE@($0).hostValue == 73) }
+        let clone = try tree.clone()
+        try tree.release()
+        try clone.read { try require(@TREE_VALUE@($0).hostValue == 73) }
+        let c0 = try completed(module.entries.entry420c0_0.prepare().get())
+        let composed: GeneratedResultV1<LwyNominalValue420> = try completed(module.call(module.entries.entry420c0_0, c0).get())
+        let c1 = try completed(module.entries.entry420c1_0.prepare().get())
+        let decomposed = try completed(module.call(module.entries.entry420c1_0, c1).get())
+        try composed.read { value in
+            try require(@ENUM_COMPOSED@(value).hostValue)
+            try require(!@ENUM_DECOMPOSED@(value).hostValue)
+        }
+        try decomposed.read { try require(@ENUM_DECOMPOSED@($0).hostValue) }
+        let patchCompiler: (borrowing CallContextV1, LUInt64, CoreItem<CorePresenceShape<CoreNullableShape<LString>>>, CoreItem<CorePresenceShape<LJson>>) throws -> Call<LwyNominalValue400> = module.entries.call400_0
+        _ = patchCompiler
+        for state in [PatchName.absent, .null, .text] {
+            let name = try patchName(state, values, c)
+            let semanticNull = try json.null()
+            let jsonItem = try c.json(semanticNull)
+            let payload = try c.present(jsonItem)
+            let prepared = try completed(module.entries.entry400_0.prepare(PatchArguments(LUInt64(97), name, payload)).get())
+            // Retire every caller root and precursor before actual activation.
+            try name.release(); try payload.release(); try jsonItem.release(); try semanticNull.release()
+            let patch: GeneratedResultV1<LwyNominalValue400> = try completed(module.call(module.entries.entry400_0, prepared).get())
+            try inspectPatch(patch, state, c, values, json)
+            try patch.release()
+        }
+        #if LWY_TEST_GENERATED_OWNER
+        // Supplementary internal boundary probe uses the ACTUAL generated named wrappers.
+        // The default consumer above/below still compiles with plain public imports.
+        let other = try completed(LwyNominalBindings.bindRegisteredFactories(original: original, collections: c, json: json,
+            limits: limits, independentlyExpected: expected())).get()
+        let otherOffer = try completed(other.entries.entry410c0_0.prepare(LUInt64(99)).get())
+        let otherResult = try completed(other.call(other.entries.entry410c0_0, otherOffer).get())
+        let otherWrapper = try otherResult.read { copy $0 }
+        guard let receivingPlan = module.entries.entry410c0_0.resultPlan else { throw FactoryFailure() }
+        let beforeUsed = work.consumed, beforeBytes = memory.liveBytes, beforeItems = memory.liveItems
+        do { _ = try receivingPlan.preflight(otherWrapper); throw FactoryFailure() }
+        catch let error as GeneratedBindErrorV1 { try require(error == .mismatch) }
+        do { _ = try receivingPlan.clone(otherWrapper); throw FactoryFailure() }
+        catch let error as GeneratedBindErrorV1 { try require(error == .mismatch) }
+        try require(work.consumed == beforeUsed && memory.liveBytes == beforeBytes && memory.liveItems == beforeItems)
+        try otherResult.read { try require(@TREE_VALUE@($0).hostValue == 99) }
+        try otherResult.release()
+        try require(other.close() == .complete)
+        #endif
+        try require(module.close() == .pending)
+        try composed.release(); try decomposed.release()
+        let named: LwyNominalValue410 = try clone.takeCoreValue()
+        try require(module.reconcile() == .complete)
+        let consumed = work.consumed
+        try named.release()
+        try require(work.consumed == consumed)
+        try require(memory.liveBytes == 0 && memory.liveItems == 0)
+    }
+}

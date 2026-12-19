@@ -1,0 +1,7 @@
+use lwy_app_core::{binding::*, value::*};
+use rust_semantic_fixture::*;
+fn raw(entries: &Entries, c: &mut CallContext<'_>, children: &{{list_type}})
+    -> BindingCall<Value<Nominal<{{tree_type}}Marker>>> {
+    entries.{{branch_ctor}}(c, children)
+}
+fn main() {}

@@ -1,0 +1,20 @@
+public class @self@ private constructor(private val owner: LList<LRange>) {
+    internal fun append(first: @first_type@): Call<@self@> =
+        mapRangeCall(owner.append(@first_in@)) { @self@(it) }
+
+    internal fun at(index: ULong): Call<Verdict<@first_type@, Misuse>> =
+        mapRangeCall(owner.at(index)) { projected ->
+            when (projected) {
+                is Verdict.Err -> projected
+                is Verdict.Ok -> projected.value.let { Verdict.Ok(@first_out@) }
+            }
+        }
+
+    internal fun clone(): Call<@self@> = mapRangeCall(owner.clone()) { @self@(it) }
+    internal fun release(): Verdict<Unit, Misuse> = owner.release()
+
+    internal companion object {
+        internal fun empty(store: ValueStore): Call<@self@> =
+            mapRangeCall(LList.fromValues(store, @first_witness@, emptyList())) { @self@(it) }
+    }
+}

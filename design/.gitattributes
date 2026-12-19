@@ -1,0 +1,4 @@
+# Resource-shaped test inputs, not maintained source: hand-authored TypeScript
+# render fixtures the code generator is checked against. Whitelist the whole
+# tree from the 8-source-file folder cap (lwy folder-layout standard).
+crates/lwy-codegen/fixtures/** linguist-generated=false lwy-folder-layout-ignore=set

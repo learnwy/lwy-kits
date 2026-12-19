@@ -1,0 +1,13 @@
+# Golden fixture: lwy's shell catalog and the console module generated from it, copied from lwy
+# d50315f (`design/strings.json`, `web/packages/console/src/shell-strings/shell-strings.ts`). The
+# manifest is the one lwy adopts for its shell module.
+
+[[web]]
+
+[[web.single]]
+catalog = "design/strings.json"
+output = "web/packages/console/src/shell-strings/shell-strings.ts"
+prefix = "shell"
+summary = "Shell wording shared with the daemon and the Apple apps"
+command = "lwy handbook shell-strings --apply"
+order = ["group"]

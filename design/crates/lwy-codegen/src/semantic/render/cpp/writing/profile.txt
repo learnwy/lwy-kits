@@ -1,0 +1,9 @@
+C++20 without language extensions
+AppleClang 21.0.0.21000334
+libc++ 220106
+libSystem 1359.0.0
+arm64-apple-macos27.0
+macOS SDK and minimum deployment 27.0
+exceptions off
+RTTI off
+single-config Debug

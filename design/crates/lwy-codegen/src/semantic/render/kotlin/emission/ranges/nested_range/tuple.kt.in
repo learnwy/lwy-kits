@@ -1,0 +1,12 @@
+public class @self@ private constructor(private val owner: LTuple2<@first_carrier@, @second_carrier@>) {
+    internal fun first(): Call<@first_type@> = mapRangeCall(owner.first()) { @first_out@ }
+    internal fun second(): Call<@second_type@> = mapRangeCall(owner.second()) { @second_out@ }
+    internal fun clone(): Call<@self@> = mapRangeCall(owner.clone()) { @self@(it) }
+    internal fun release(): Verdict<Unit, Misuse> = owner.release()
+
+    internal companion object {
+        internal fun make(store: ValueStore, first: @first_type@, second: @second_type@): Call<@self@> =
+            mapRangeCall(LTuple2.make(store, @first_witness@, @first_in@,
+                @second_witness@, @second_in@)) { @self@(it) }
+    }
+}

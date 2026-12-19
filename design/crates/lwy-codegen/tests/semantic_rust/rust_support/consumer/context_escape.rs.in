@@ -1,0 +1,3 @@
+use lwy_app_core::binding::CallContext;
+fn escape<'call>(context: CallContext<'call>) -> CallContext<'static> { context }
+fn main() {}

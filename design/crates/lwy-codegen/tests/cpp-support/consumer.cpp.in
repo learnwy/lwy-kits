@@ -1,0 +1,131 @@
+#include <lwy-generated/bool.hpp>
+#include <lwy/app/profile.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <string_view>
+#include <type_traits>
+
+namespace {
+using namespace lwy::app;
+using @NS@::@TYPE@;
+using @NS@::@CLONE@;
+
+#define CHECK(expression) do { \
+    if (!(expression)) { \
+        std::fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #expression); \
+        std::abort(); \
+    } \
+} while (false)
+
+static_assert(std::is_move_constructible_v<@TYPE@>);
+static_assert(!std::is_copy_constructible_v<@TYPE@>);
+
+struct allocation_counter {
+    std::size_t bytes = 0;
+};
+
+void* allocate(void* state, std::size_t bytes) noexcept {
+    auto* memory = std::malloc(bytes);
+    if (memory) static_cast<allocation_counter*>(state)->bytes += bytes;
+    return memory;
+}
+
+void deallocate(void* state, void* memory, std::size_t bytes) noexcept {
+    if (!memory) return;
+    auto& counter = *static_cast<allocation_counter*>(state);
+    CHECK(counter.bytes >= bytes);
+    counter.bytes -= bytes;
+    std::free(memory);
+}
+
+void unexpected_retirement(void*, lwy_value_context*, lwy_value, lwy_value, lwy_value_status) noexcept {
+    std::abort();
+}
+
+void open_work(lwy_work_scope_v1& work, allocation_counter& memory, std::uint64_t owner,
+               std::uint64_t funded) {
+    lwy_work_config_v1 config{};
+    config.struct_bytes = sizeof(config);
+    config.abi_revision = LWY_WORK_ABI_REVISION;
+    config.owner = owner;
+    config.funded = funded;
+    config.required_capabilities = LWY_WORK_CAPABILITIES_V1;
+    config.charge_revision = LWY_WORK_CHARGE_REVISION;
+    config.max_scopes = 8;
+    config.max_depth = 16;
+    config.allocator = {&memory, allocate, deallocate};
+    CHECK(completed(lwy_work_open_v1(&config, &work)));
+}
+
+void close_work(lwy_work_scope_v1& work) {
+    const auto closed = lwy_work_close_v1(&work);
+    CHECK(closed.api == LWY_WORK_API_OK && closed.complete);
+}
+
+void check_profile() {
+    const auto& profile = compiled_profile();
+    CHECK(std::string_view(profile.compiler) == "AppleClang");
+    CHECK(std::string_view(profile.compiler_version) == __clang_version__);
+    CHECK(std::string_view(profile.standard_library) == "libc++");
+    CHECK(profile.standard_library_revision == _LIBCPP_VERSION);
+    CHECK(std::string_view(profile.crt) == "darwin-system");
+    CHECK(std::string_view(profile.triple) == "arm64-apple-darwin27.0.0");
+    CHECK(!profile.exceptions && !profile.rtti);
+}
+
+void check_clone(bool input) {
+    allocation_counter memory;
+    const lwy_value_config config{LWY_VALUE_ABI_REVISION, 7510, 100000, 32, 32, 8, 8, 10000,
+                                  {&memory, allocate, deallocate}};
+    auto opened = lwy_value_context_open(&config);
+    CHECK(opened.status == LWY_VALUE_OK);
+    lwy_value_schema schema{};
+    schema.type = {7512, 1};
+    schema.kind = LWY_VALUE_BOOL;
+    CHECK(lwy_value_types_add(opened.context, &schema, 1) == LWY_VALUE_OK);
+
+    lwy_work_scope_v1 funded{};
+    lwy_work_scope_v1 exhausted{};
+    open_work(funded, memory, 7511, 100000);
+    open_work(exhausted, memory, 7513, 1);
+    const work_view no_budget(exhausted);
+    CHECK(completed(no_budget.take(LWY_WORK_VALUE, 1)));
+
+    {
+        auto attached = host_values::attach(opened.context, {nullptr, unexpected_retirement});
+        CHECK(attached.is_ok());
+        const auto& values = *attached.value_if();
+        auto type = values.bind<boolean>(schema.type, schema);
+        CHECK(type.is_ok());
+        auto original = values.make_bool(work_view(funded), *type.value_if(), input);
+        CHECK(original.is_ok());
+        auto stopped = @CLONE@(no_budget, *original.value_if());
+        CHECK(!stopped.is_ok() && stopped.value_if() == nullptr);
+        CHECK(stopped.error_if()->status == LWY_VALUE_BUDGET);
+        CHECK(stopped.error_if()->operation.work.stop == LWY_WORK_STOP_BUDGET);
+        CHECK(stopped.error_if()->operation.work.stop == no_budget.read().stop);
+
+        const work_view funded_work(funded);
+        const auto before = funded_work.read().used.total;
+        auto retained = @CLONE@(funded_work, *original.value_if());
+        CHECK(retained.is_ok() && funded_work.read().used.total > before);
+        CHECK(original.value_if()->release() == LWY_VALUE_OK);
+        close_work(funded);
+        auto observed = values.inspect(*retained.value_if());
+        CHECK(observed.is_ok() && observed.value_if()->first == static_cast<std::uint64_t>(input));
+        CHECK(retained.value_if()->release() == LWY_VALUE_OK);
+    }
+
+    close_work(exhausted);
+    CHECK(lwy_value_context_close(&opened.context) == LWY_VALUE_OK);
+    CHECK(memory.bytes == 0);
+}
+}
+
+int main(int argc, char** argv) {
+    CHECK(argc == 2);
+    const std::string_view input(argv[1]);
+    CHECK(input == "true" || input == "false");
+    check_profile();
+    check_clone(input == "true");
+}

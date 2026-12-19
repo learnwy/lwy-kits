@@ -1,0 +1,169 @@
+mod expectation;
+use expectation::EXPECTED;
+use lwy_app_core::{binding::*, execution::{Call, Work, WorkLimits}, value::{*, json::{Jsons, JsonView}}};
+use rust_semantic_fixture::*;
+
+fn host<T>(call: HostCall<T>) -> T { match call { Call::Completed(Ok(v)) => v, Call::Completed(Err(e)) => panic!("host: {e:?}"), Call::Halted(s) => panic!("halt: {:?}", s.cause()) } }
+fn done<T>(call: BindingCall<T>) -> T { match call.expect("ordinary binding") { Call::Completed(v) => v, Call::Halted(s) => panic!("halt: {:?}", s.cause()) } }
+fn integer(value: u64) -> Integer<UInt64> { Integer::from_unsigned(value).unwrap() }
+fn complete<L: TypedLeaf>(leaf: &L, work: &mut Work, input: <L::Arguments as Arguments>::Input<'_>) -> Completion<L::Result, L::Marker> {
+    let offer = done(leaf.prepare(work, input));
+    match leaf.activate(work, offer) { Activation::Complete(c) => c, _ => panic!("actual admitted leaf") }
+}
+fn call<L: TypedLeaf>(leaf: &L, work: &mut Work, input: <L::Arguments as Arguments>::Input<'_>) -> L::Result {
+    match complete(leaf, work, input).into_terminal() { Terminal::Returned(v) => v, _ => panic!("actual named result") }
+}
+fn limits(completions: u32) -> BindingLimits { BindingLimits { entries: 8, helpers: 8, offers: 8, completions, offer_issuances: 100, read_issuances: 100, max_argument_bytes: 512, max_completion_bytes: 512 } }
+fn fixture() -> (Work, Store) {
+    let mut work = Work::open(WorkLimits { work: 2_000_000, depth: 128, live_bytes: 64_000_000, live_items: 100_000 });
+    let store = host(Store::open(&mut work, StoreLimits { nodes: 2048, types: 256, references_per_node: 10_000, traversal_pairs: 4096 }));
+    (work, store)
+}
+fn closed(result: ModuleClose) { if let ModuleClose::Retiring(mut r) = result { assert_eq!(r.reconcile(), RetirementState::Settled); } }
+fn named(entries: &Entries, c: &mut CallContext<'_>, list: &{{list_type}}) -> BindingCall<{{tree_type}}> { entries.{{branch_ctor}}(c, list) }
+fn text(value: &Value<Text>) -> String { String::from_utf8((0..value.byte_len().unwrap()).map(|i| value.byte_at(i).unwrap().unwrap()).collect()).unwrap() }
+
+fn values() {
+    let (mut work, mut store) = fixture();
+    let module = done({{tree_type}}::bind_registered(&mut work, &mut store, limits(4), &EXPECTED));
+    let leaf = module.entries().registered_{{leaf_ctor}}();
+    let branch = module.entries().registered_{{branch_ctor}}();
+    let patch = module.entries().registered_{{patch_ctor}}();
+    let composed = module.entries().registered_{{composed_ctor}}();
+    let decomposed = module.entries().registered_{{decomposed_ctor}}();
+    let managed = complete(&leaf, &mut work, integer(73));
+    let managed_copy = done(managed.try_clone(&mut work)); managed.release();
+    let managed_value = match managed_copy.into_terminal() { Terminal::Returned(v) => v, _ => panic!("independent named managed clone") };
+    assert_eq!(host({{leaf_value}}(&mut work, module.entries(), &managed_value)).unwrap().to_unsigned().unwrap(), 73); managed_value.release();
+    let a = call(&leaf, &mut work, integer(73));
+    let b = call(&leaf, &mut work, integer(97));
+    let list_ty = host(store.list_type(&mut work, &a.as_core().type_witness()));
+    let list = host(store.list(&mut work, &list_ty, &[a.as_core(), b.as_core()]));
+    let before = store.usage();
+    let offer = done(branch.prepare(&mut work, &list));
+    assert_eq!(store.usage().ordinary_roots, before.ordinary_roots + 1, "one actual list-root retain");
+    assert_eq!(store.usage().live_nodes, before.live_nodes, "prepare creates no replacement list");
+    a.release(); b.release(); list.release();
+    let tree = match branch.activate(&mut work, offer) { Activation::Complete(c) => match c.into_terminal() { Terminal::Returned(v) => v, _ => panic!("branch result") }, _ => panic!("branch activation") };
+    assert!(host({{branch_match}}(&mut work, module.entries(), &tree)));
+    assert!(host({{leaf_value}}(&mut work, module.entries(), &tree)).is_none());
+    for (index, expected) in [(0, 73), (1, 97)] {
+        let child = host({{child}}(&mut work, module.entries(), &tree, integer(index))).unwrap();
+        assert_eq!(host({{leaf_value}}(&mut work, module.entries(), &child)).unwrap().to_unsigned().unwrap(), expected);
+    }
+    assert!(host({{child}}(&mut work, module.entries(), &tree, integer(2))).is_none());
+    let clone = host({{tree_clone}}(&mut work, &tree));
+    let transferred = clone.into_core(); transferred.release();
+    let nested_list = host(store.list(&mut work, &list_ty, &[tree.as_core()]));
+    let nested_offer = done(branch.prepare(&mut work, &nested_list));
+    nested_list.release(); tree.release();
+    let nested = match branch.activate(&mut work, nested_offer) { Activation::Complete(c) => match c.into_terminal() { Terminal::Returned(v) => v, _ => panic!("nested result") }, _ => panic!("nested activation") };
+    let child = host({{child}}(&mut work, module.entries(), &nested, integer(0))).unwrap();
+    assert!(host({{branch_match}}(&mut work, module.entries(), &child)));
+    child.release(); nested.release();
+    let empty = host(store.list(&mut work, &list_ty, &[]));
+    let empty_offer = done(branch.prepare(&mut work, &empty)); empty.release();
+    let empty_tree = match branch.activate(&mut work, empty_offer) { Activation::Complete(c) => match c.into_terminal() { Terminal::Returned(v) => v, _ => panic!("empty result") }, _ => panic!("empty activation") };
+    assert!(host({{child}}(&mut work, module.entries(), &empty_tree, integer(0))).is_none()); empty_tree.release();
+    let first = call(&composed, &mut work, ()); let second = call(&decomposed, &mut work, ());
+    assert_eq!(host(first.view(&mut work, module.entries())).wire_tag(), "é");
+    assert_eq!(host(second.view(&mut work, module.entries())).wire_tag(), "e\u{301}");
+    first.release(); second.release();
+    let text_ty = host(store.text_type(&mut work));
+    let nullable = host(store.nullable_type(&mut work, &text_ty));
+    let name_ty = host(store.presence_type(&mut work, &nullable));
+    let bigint = host(store.big_integer_type(&mut work)); let decimal = host(store.decimal_type(&mut work, &bigint));
+    let json = host(Jsons::open(&mut work, &mut store, &decimal, &text_ty));
+    let payload_ty = host(store.presence_type(&mut work, &json.type_witness()));
+    for state in 0..3 {
+        let name = if state == 0 { host(store.absent(&mut work, &name_ty)) } else {
+            let nullable_value = if state == 1 { host(store.null(&mut work, &nullable)) } else {
+                let t = host(store.text(&mut work, &text_ty, "retained")); host(store.non_null(&mut work, &nullable, &t))
+            };
+            host(store.present(&mut work, &name_ty, &nullable_value))
+        };
+        let payload = if state == 0 { host(store.absent(&mut work, &payload_ty)) } else { let null = host(json.null(&mut work)); host(store.present(&mut work, &payload_ty, &null)) };
+        let offer = done(patch.prepare(&mut work, PatchInput { count: integer(97), name: &name, payload: &payload }));
+        name.release(); payload.release();
+        let value = match patch.activate(&mut work, offer) { Activation::Complete(c) => match c.into_terminal() { Terminal::Returned(v) => v, _ => panic!("Patch result") }, _ => panic!("Patch activation") };
+        assert_eq!(host({{patch_count}}(&mut work, module.entries(), &value)).to_unsigned().unwrap(), 97);
+        let alias = host(value.try_clone(&mut work));
+        let updated = host({{patch_update}}(&mut work, &mut store, module.entries(), &value, integer(73)));
+        assert_eq!(host({{patch_count}}(&mut work, module.entries(), &updated)).to_unsigned().unwrap(), 73);
+        assert_eq!(host({{patch_count}}(&mut work, module.entries(), &alias)).to_unsigned().unwrap(), 97);
+        updated.release(); alias.release();
+        let name = host({{patch_name}}(&mut work, module.entries(), &value));
+        let present = host(name.present_value(&mut work));
+        if state == 0 { assert!(present.is_none()); } else {
+            let nullable_value = present.unwrap(); let t = host(nullable_value.non_null_value(&mut work));
+            if state == 1 { assert!(t.is_none()); } else { assert_eq!(text(&t.unwrap()), "retained"); }
+        }
+        let payload = host({{patch_payload}}(&mut work, module.entries(), &value));
+        let present = host(payload.present_value(&mut work));
+        if state == 0 { assert!(present.is_none()); } else { assert!(matches!(host(json.view(&mut work, &present.unwrap())), JsonView::Null)); }
+    }
+    let (mut other_work, mut other_store) = fixture();
+    let other = done({{tree_type}}::bind_registered(&mut other_work, &mut other_store, limits(4), &EXPECTED));
+    let other_leaf = other.entries().registered_{{leaf_ctor}}();
+    let foreign = call(&other_leaf, &mut other_work, integer(73));
+    let before = work.usage(); let foreign_before = other_work.usage();
+    assert!(matches!({{leaf_value}}(&mut work, module.entries(), &foreign), Call::Completed(Err(HostMisuse::ForeignOwner))));
+    assert_eq!(work.usage(), before); assert_eq!(other_work.usage(), foreign_before);
+    foreign.release();
+    let other_text = host(other_store.text_type(&mut other_work));
+    let other_big = host(other_store.big_integer_type(&mut other_work)); let other_decimal = host(other_store.decimal_type(&mut other_work, &other_big));
+    let other_json = host(Jsons::open(&mut other_work, &mut other_store, &other_decimal, &other_text));
+    let other_presence = host(other_store.presence_type(&mut other_work, &other_json.type_witness()));
+    let bad_payload = host(other_store.absent(&mut other_work, &other_presence));
+    let local_name = host(store.absent(&mut work, &name_ty));
+    let before = work.usage(); let other_before = other_work.usage();
+    assert!(matches!(patch.prepare(&mut work, PatchInput { count: integer(97), name: &local_name, payload: &bad_payload }), Err(BindingMisuse::ForeignOwner)));
+    assert_eq!(work.usage(), before); assert_eq!(other_work.usage(), other_before);
+    name_ty.validate(&work, &local_name).unwrap(); other_presence.validate(&other_work, &bad_payload).unwrap();
+    local_name.release(); bad_payload.release(); drop(other_json); drop(other_leaf); closed(other.close()); other_store.close().unwrap();
+    assert_eq!(other_work.usage().memory.live_bytes, 0);
+    drop((leaf, branch, patch, composed, decomposed, json));
+    closed(module.close()); store.close().unwrap();
+    assert_eq!(work.usage().memory.live_bytes, 0); assert_eq!(work.usage().memory.live_items, 0);
+    let _positive_named_signature = named;
+}
+
+fn capacity_claim() {
+    let (mut work, mut store) = fixture();
+    let module = done({{tree_type}}::bind_registered(&mut work, &mut store, limits(1), &EXPECTED));
+    let leaf = module.entries().registered_{{leaf_ctor}}(); let branch = module.entries().registered_{{branch_ctor}}();
+    let key = module.entries().registered_{{composed_ctor}}();
+    let base = store.usage(); let base_memory = work.usage().memory;
+    let a = call(&leaf, &mut work, integer(73)); let b = call(&leaf, &mut work, integer(97));
+    let leaf_usage = store.usage(); let leaf_memory = work.usage().memory;
+    let c1 = complete(&key, &mut work, ());
+    let c1_and_leaves = store.usage(); let c1_and_leaves_memory = work.usage().memory;
+    // Measured ownership delta, rather than a copied implementation node count.
+    let c1_nodes = c1_and_leaves.live_nodes - (leaf_usage.live_nodes - base.live_nodes);
+    let c1_roots = c1_and_leaves.ordinary_roots - (leaf_usage.ordinary_roots - base.ordinary_roots);
+    let c1_bytes = c1_and_leaves_memory.live_bytes - (leaf_memory.live_bytes - base_memory.live_bytes);
+    let c1_items = c1_and_leaves_memory.live_items - (leaf_memory.live_items - base_memory.live_items);
+    let list_ty = host(store.list_type(&mut work, &a.as_core().type_witness()));
+    let list = host(store.list(&mut work, &list_ty, &[a.as_core(), b.as_core()]));
+    let offer = done(branch.prepare(&mut work, &list)); a.release(); b.release(); list.release();
+    let (mut foreign_work, mut foreign_store) = fixture();
+    let foreign_module = done({{tree_type}}::bind_registered(&mut foreign_work, &mut foreign_store, limits(1), &EXPECTED));
+    let foreign_branch = foreign_module.entries().registered_{{branch_ctor}}();
+    let before = work.usage(); let foreign_before = foreign_work.usage(); let owners = module.usage(); let roots = store.usage();
+    let offer = match foreign_branch.activate(&mut foreign_work, offer) { Activation::MembershipRejected { reason: OfferMembershipMisuse::ForeignReceiver, offer } => offer, _ => panic!("foreign receiver must preserve this offer") };
+    assert_eq!(work.usage(), before); assert_eq!(foreign_work.usage(), foreign_before); assert_eq!(module.usage(), owners); assert_eq!(store.usage(), roots);
+    let rejected = match branch.activate(&mut work, offer) { Activation::ClaimedRejected(r) => r, _ => panic!("valid capacity rejection must consume the offer") };
+    assert!(matches!(rejected.reason(), AdmissionRejection::Capacity));
+    assert_eq!(work.usage().spent, before.spent, "no body or useful cleanup work");
+    assert_eq!(store.usage().live_nodes, c1_nodes); assert_eq!(store.usage().ordinary_roots, c1_roots);
+    assert_eq!(work.usage().memory.live_bytes, c1_bytes); assert_eq!(work.usage().memory.live_items, c1_items);
+    assert_eq!(module.usage().offers, 0); assert_eq!(module.usage().offer_issuances, owners.offer_issuances);
+    let mut retirement = match module.close() { ModuleClose::Retiring(r) => r, _ => panic!("C1 and entry handles are still owned") };
+    assert_eq!(retirement.reconcile(), RetirementState::Pending);
+    c1.release(); drop((leaf, branch, key));
+    assert_eq!(retirement.reconcile(), RetirementState::Settled);
+    assert!(matches!(rejected.reason(), AdmissionRejection::Capacity));
+    drop(retirement); drop(rejected); store.close().unwrap(); assert_eq!(work.usage().memory.live_bytes, 0);
+    drop(foreign_branch); closed(foreign_module.close()); foreign_store.close().unwrap(); assert_eq!(foreign_work.usage().memory.live_bytes, 0);
+}
+fn main() { values(); capacity_claim(); }

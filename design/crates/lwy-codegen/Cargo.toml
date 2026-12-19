@@ -1,0 +1,32 @@
+[package]
+name = "lwy-codegen"
+description = "Render Rust contract types (via their JSON Schema) as TypeScript types and Swift Codable structs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["semantic-typescript"]
+semantic-typescript = []
+semantic-swift = []
+semantic-rust = []
+semantic-kotlin = []
+semantic-cpp = []
+
+# The source file follows the snake_case file convention; the target keeps the
+# kebab-case name consumed by the documented `cargo run --example semantic-c` command.
+[[example]]
+name = "semantic-c"
+path = "examples/semantic_c.rs"
+
+[dependencies]
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+sha2 = "0.10.9"

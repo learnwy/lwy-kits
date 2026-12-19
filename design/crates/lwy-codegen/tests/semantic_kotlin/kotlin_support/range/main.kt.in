@@ -1,0 +1,126 @@
+package consumer
+
+import {{package}}.*
+import learnwy.app.values.*
+import learnwy.app.values.execution.*
+
+private fun <T, E> accepted(result: Verdict<T, E>): T = when (result) {
+    is Verdict.Ok -> result.value
+    is Verdict.Err -> error("APP rejected value: ${result.error}")
+}
+
+private fun <T> completed(call: Call<T>): T = when (call) {
+    is Call.Completed -> call.value
+    is Call.Halted -> error("APP stopped")
+}
+
+private fun <I, R> checkRange(
+    work: Work,
+    start: I,
+    end: I,
+    last: I,
+    make: (I, I, Long) -> Verdict<R, RangeError>,
+    count: (R) -> ULong,
+    at: (R, ULong) -> Verdict<I, RangeError>,
+    reverse: (Work, R) -> Call<R>,
+    equal: (Work, R, R) -> Call<Boolean>,
+) {
+    val descending = accepted(make(start, end, -2L))
+    check(count(descending) == 3uL)
+    check(accepted(at(descending, 0uL)) == start)
+    check(accepted(at(descending, 2uL)) == last)
+    val bounds = at(descending, 3uL)
+    check(bounds is Verdict.Err && bounds.error == RangeError.COUNT)
+    val zero = make(start, end, 0L)
+    check(zero is Verdict.Err && zero.error == RangeError.ZERO_DIVISOR)
+    val empty = accepted(make(end, start, -2L))
+    val sameEmpty = accepted(make(start, start, Long.MIN_VALUE))
+    check(count(empty) == 0uL && completed(equal(work, empty, sameEmpty)))
+    val reversed = completed(reverse(work, descending))
+    check(accepted(at(reversed, 0uL)) == last)
+    check(accepted(at(reversed, 2uL)) == start)
+    check(!completed(equal(work, reversed, descending)))
+    check(completed(equal(work, completed(reverse(work, reversed)), descending)))
+}
+
+public fun main(args: Array<String>) {
+    val span = args.single().toInt()
+    check(span == 6)
+    val work = Work.open(WorkLimits(100_000uL, 32u))
+    checkRange(work, (Byte.MIN_VALUE + span).toByte(), Byte.MIN_VALUE, (Byte.MIN_VALUE + 2).toByte(),
+        ::{{Int8_make}}, ::{{Int8_count}}, ::{{Int8_at}}, ::{{Int8_reverse}}, ::{{Int8_equal}})
+    checkRange(work, (Short.MIN_VALUE + span).toShort(), Short.MIN_VALUE, (Short.MIN_VALUE + 2).toShort(),
+        ::{{Int16_make}}, ::{{Int16_count}}, ::{{Int16_at}}, ::{{Int16_reverse}}, ::{{Int16_equal}})
+    checkRange(work, Int.MIN_VALUE + span, Int.MIN_VALUE, Int.MIN_VALUE + 2,
+        ::{{Int32_make}}, ::{{Int32_count}}, ::{{Int32_at}}, ::{{Int32_reverse}}, ::{{Int32_equal}})
+    checkRange(work, Long.MIN_VALUE + span, Long.MIN_VALUE, Long.MIN_VALUE + 2,
+        ::{{Int64_make}}, ::{{Int64_count}}, ::{{Int64_at}}, ::{{Int64_reverse}}, ::{{Int64_equal}})
+    checkRange(work, UByte.MAX_VALUE, (UByte.MAX_VALUE.toUInt() - span.toUInt()).toUByte(), 251u.toUByte(),
+        ::{{UInt8_make}}, ::{{UInt8_count}}, ::{{UInt8_at}}, ::{{UInt8_reverse}}, ::{{UInt8_equal}})
+    checkRange(work, UShort.MAX_VALUE, (UShort.MAX_VALUE.toUInt() - span.toUInt()).toUShort(), 65531u.toUShort(),
+        ::{{UInt16_make}}, ::{{UInt16_count}}, ::{{UInt16_at}}, ::{{UInt16_reverse}}, ::{{UInt16_equal}})
+    checkRange(work, UInt.MAX_VALUE, UInt.MAX_VALUE - span.toUInt(), UInt.MAX_VALUE - 4u,
+        ::{{UInt32_make}}, ::{{UInt32_count}}, ::{{UInt32_at}}, ::{{UInt32_reverse}}, ::{{UInt32_equal}})
+    checkRange(work, ULong.MAX_VALUE, ULong.MAX_VALUE - span.toULong(), ULong.MAX_VALUE - 4uL,
+        ::{{UInt64_make}}, ::{{UInt64_count}}, ::{{UInt64_at}}, ::{{UInt64_reverse}}, ::{{UInt64_equal}})
+
+    val full = accepted({{UInt64_make}}(0uL, ULong.MAX_VALUE, 1L))
+    check({{UInt64_count}}(full) == ULong.MAX_VALUE)
+    check(accepted({{UInt64_at}}(full, ULong.MAX_VALUE - 1uL)) == ULong.MAX_VALUE - 1uL)
+    val minStep = accepted({{Int64_make}}(Long.MAX_VALUE, Long.MIN_VALUE, Long.MIN_VALUE))
+    check({{Int64_count}}(minStep) == 2uL)
+    check(accepted({{Int64_at}}(completed({{Int64_reverse}}(work, minStep)), 0uL)) == -1L)
+    val limited = Work.open(WorkLimits(1uL, 32u))
+    check({{Int64_equal}}(limited, minStep, minStep) is Call.Halted)
+    check(limited.isStopped && limited.consumed == 1uL)
+    val cancelled = Work.open(WorkLimits(1_000uL, 32u))
+    cancelled.cancel()
+    check({{Int64_reverse}}(cancelled, minStep) is Call.Halted)
+    check(cancelled.consumed == 0uL)
+
+    val store = accepted(ValueStore.open(work, MemoryLimits(100_000uL, 10_000uL),
+        StoreLimits(512, 512u), StorageCharges(16uL, 8uL, 8uL)))
+    val expected = "Range<Int64>{first: 9223372036854775807, count: 2, descending: true, magnitude: 9223372036854775808}"
+        .encodeToByteArray()
+    for (limits in listOf({{limits_make}}(1u, 256uL), {{limits_make}}(UInt.MAX_VALUE, ULong.MAX_VALUE))) {
+        val rendered = completed({{debug}}(store, minStep, limits))
+        val renderedView = completed(rendered.observe())
+        check(renderedView is LResult.Ok)
+        accepted({{debug_release}}(rendered))
+        val text = renderedView.value
+        check(text.byteLength == expected.size)
+        check(expected.indices.all { accepted(text.byteAt(it)) == expected[it].toUByte() })
+        accepted({{text_release}}(text))
+    }
+    for (denied in listOf({{limits_make}}(1u, 8uL), {{limits_make}}(0u, 256uL), {{limits_make}}(1u, 0uL))) {
+        val result = completed({{debug}}(store, minStep, denied))
+        val view = completed(result.observe())
+        check(view is LResult.Err && view.error == SizeError.LIMIT)
+        accepted({{debug_release}}(result))
+    }
+    val some = completed({{option_make}}(store, minStep))
+    val clone = completed({{option_clone}}(some))
+    accepted({{option_release}}(some))
+    val observed = completed(clone.observe())
+    check(observed is LOption.Some)
+    accepted({{option_release}}(clone))
+    check(completed({{Int64_equal}}(work, observed.value, minStep)))
+    val none = completed({{option_empty}}(store))
+    check(completed(none.observe()) === LOption.None)
+    accepted({{option_release}}(none))
+
+    val empty = completed({{list_make}}(store))
+    val list = completed({{list_append}}(empty, minStep))
+    accepted({{list_release}}(empty))
+    val listed = accepted(completed({{list_at}}(list, 0uL)))
+    accepted({{list_release}}(list))
+    check(accepted({{Int64_at}}(listed, 1uL)) == -1L)
+
+    val tuple = completed({{tuple_make}}(store, listed, true))
+    check(completed({{tuple_second}}(tuple)))
+    val paired = completed({{tuple_first}}(tuple))
+    accepted({{tuple_release}}(tuple))
+    check(completed({{Int64_equal}}(work, paired, minStep)))
+    check(store.memory.liveItems == 0uL && store.memory.liveBytes == 0uL)
+    accepted(store.close())
+}

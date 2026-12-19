@@ -1,0 +1,5 @@
+
+private inline fun <A, B> mapRangeCall(call: Call<A>, project: (A) -> B): Call<B> = when (call) {
+    is Call.Halted -> call
+    is Call.Completed -> Call.Completed(project(call.value))
+}
