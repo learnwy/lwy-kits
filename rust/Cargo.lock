@@ -674,6 +674,7 @@ dependencies = [
 name = "lwy-fs"
 version = "0.6.0"
 dependencies = [
+ "lwy-source-scan",
  "lwy-time",
  "serde_yaml",
  "tempfile",
@@ -725,9 +726,6 @@ dependencies = [
 [[package]]
 name = "lwy-source-scan"
 version = "0.6.0"
-dependencies = [
- "tempfile",
-]
 
 [[package]]
 name = "lwy-time"

@@ -17,19 +17,13 @@ use lwy_source_scan::{
     stringified_url_error, test_start, uses_outbound_client,
 };
 
-/// The lwy-rust repository root (this crate lives at `crates/lwy-source-scan`).
+/// The lwy-rust workspace root (this crate lives at `crates/lwy-fs`).
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// This crate spells every shape it rejects in its definitions and unit tests.
-const SHAPE_OWNER: &str = "crates/lwy-source-scan/src/";
-
 fn files() -> Vec<SourceFile> {
     source_files(&repo_root(), &["crates"])
-        .into_iter()
-        .filter(|file| !covered(SHAPE_OWNER, &file.rel))
-        .collect()
 }
 
 fn production_hits(
@@ -56,7 +50,7 @@ fn the_scan_sees_every_crate() {
         "crates/lwy-fs/src/lib.rs",
         "crates/lwy-http/src/lib.rs",
         "crates/lwy-time/src/lib.rs",
-        "crates/lwy-source-scan/tests/repository.rs",
+        "crates/lwy-fs/tests/repository_scan.rs",
     ] {
         assert!(
             files.iter().any(|file| file.rel == expected),

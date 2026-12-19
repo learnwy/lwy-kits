@@ -17,7 +17,6 @@ members = [
     "crates/lwy-server",
     "crates/lwy-http",
     "crates/lwy-time",
-    "crates/lwy-source-scan",
 ]
 
 [workspace.package]

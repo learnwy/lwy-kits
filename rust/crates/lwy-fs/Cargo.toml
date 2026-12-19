@@ -16,3 +16,6 @@ serde_yaml = { workspace = true }
 thiserror = { workspace = true }
 # Unique same-directory temp files for `atomic_write` (exclusive create, removed on drop).
 tempfile = "3.8"
+
+[dev-dependencies]
+lwy-source-scan = { path = "../../../standards/crates/lwy-source-scan" }
