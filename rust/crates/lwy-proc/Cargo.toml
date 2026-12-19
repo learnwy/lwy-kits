@@ -1,0 +1,23 @@
+[package]
+name = "lwy-proc"
+description = "Bounded subprocess execution and foreground process replacement"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tokio = { workspace = true }
+thiserror = { workspace = true }
+tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[[test]]
+name = "supervised"
+path = "tests/supervised/main.rs"

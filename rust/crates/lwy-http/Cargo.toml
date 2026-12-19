@@ -1,0 +1,23 @@
+[package]
+name = "lwy-http"
+description = "The one outbound HTTP client builder: named policies and an egress hook"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The blocking client (`lwy_http::blocking`); the async client is always available.
+blocking = ["reqwest/blocking"]
+# TLS through rustls, including the pinned-root policy (`Policy::pinned`).
+rustls = ["reqwest/rustls-tls"]
+
+[dependencies]
+reqwest = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

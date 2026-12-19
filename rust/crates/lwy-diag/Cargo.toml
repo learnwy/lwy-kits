@@ -1,0 +1,20 @@
+[package]
+name = "lwy-diag"
+description = "Diagnostics event record, sink trait, bounded NDJSON event stream, and locked snapshot reads"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The advisory locks that coordinate writers, readers, and compaction.
+lwy-fs = { path = "../lwy-fs" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

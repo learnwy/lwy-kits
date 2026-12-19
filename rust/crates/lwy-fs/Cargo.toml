@@ -1,0 +1,18 @@
+[package]
+name = "lwy-fs"
+description = "Atomic and private-mode file writes, frontmatter splitting, unknown-key-preserving frontmatter edits, and cross-process advisory locks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The contended-lock retry waits through lwy_time::poll_until on a sleep-counted budget.
+lwy-time = { path = "../lwy-time" }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+# Unique same-directory temp files for `atomic_write` (exclusive create, removed on drop).
+tempfile = "3.8"

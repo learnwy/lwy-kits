@@ -1,0 +1,27 @@
+[package]
+name = "lwy-server"
+description = "Axum shell helpers: classified routes behind one auth layer, a no-redirect longest-prefix reverse proxy, SPA fallback, embedded asset serving, request diagnostics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = { workspace = true }
+lwy-diag = { path = "../lwy-diag" }
+# The proxy's upstream client (no-redirect policy, upstream-table egress hook).
+lwy-http = { path = "../lwy-http" }
+# The host's injected clock (request diagnostics windows).
+lwy-time = { path = "../lwy-time" }
+# The shared error body (kits depend on lwy-design, mounted next to this repository).
+lwy-wire = { path = "../../../design/crates/lwy-wire" }
+reqwest = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tower = "0.5"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
