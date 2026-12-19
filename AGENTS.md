@@ -1,91 +1,42 @@
 # AGENTS.md — lwy-apple
 
-## E2E and application-launch tests are forbidden
+## Forbidden execution and Git
 
-Agents must not run end-to-end (E2E) tests in this repository. This includes CLI/API E2E
-suites (including `api_e2e`), browser journeys through the full application, native UI
-launch tests, XCTest/XCUITest UI runners, and `app-ui-probe`. Do not launch the application
-or a synthetic application host to verify a change, even with isolated data or a temporary HOME.
+E2E/app-launch tests are forbidden: `api_e2e`, CLI and API E2E, full-app browser journeys, native UI launch tests, XCTest and XCUITest runners, and `app-ui-probe`. Never launch the app or synthetic host, even with isolated data or a temporary `HOME`.
 
-Use static checks and unit/package tests that do not perform those actions. Before running
-an aggregate such as `make test`, `make check`, `web-test`, `app-test`, or `libs-check`, inspect
-its invoked targets; do not run it if it includes forbidden tests. Run the permitted subset
-and report the omitted coverage. Never rename, wrap, delegate, or retry a forbidden test to
-bypass this rule. General requests to verify, finish a milestone, or resume a goal do not
-authorize these tests. This restriction takes precedence over gate lists and test instructions
-elsewhere in this repository.
+Use static, unit, and package tests. Before `make test`, `make check`, `web-test`, `app-test`, or `libs-check`, inspect targets; skip forbidden-test aggregates and report omitted coverage. Never rename, wrap, delegate, or retry them. This precedes all gates.
 
+No commit or push. Requested commits follow `libs/standards/git/commit-convention.md`, including `Co-Authored-By: <agent> <model> <email>`.
 
-This repository owns the shared Swift package `LwyKit` (see `README.md`). It holds mechanisms and
-vocabularies only, never product features, catalogs, wording, or personal or organizational
-content, and it depends on no product. A file that originated in a personal or organizational
-repository never moves here; write the generic mechanism from public sources instead.
+## Product-neutral kit contract
 
-Products consume the kit by path (`libs/apple/LwyKit`). Preserve every public symbol a product
-uses when moving implementation, and keep the observable contracts stable: the preference
-storage keys (`lwy.appLanguage`, theme, palette, layout), the embedded presentation hint grammar,
-the rendered token values, the registry's group and order rules, alias resolution, and the
-unsaved-draft guard. A breaking change lands in two steps (add, migrate every product, remove).
+`LwyKit` is the product-neutral shared Swift package (see `README.md`): mechanisms and vocabularies only, never product features, catalogs, wording, personal or organizational content, or product dependencies. Never move files from such repositories; derive them from public sources.
 
-The kit never compiles a product's catalog, strings, or session state in: the product injects
-its catalog (`ClientFeatureCatalog`), registers its string bundle (`L.register(bundle:)`), and
-keeps its session state in `ClientSessionAttachment`s. Daemon HTTP is a kit mechanism: every
-request, the kit's and a product's, goes through `LwyDaemon.DaemonClient`, and the
-`no_raw_url_session` SwiftLint rule rejects a hand-rolled `URLSession` call. The other kit
-primitives are owned the same way (README, "Foundations"): a failure reaches the screen only as a
-`UserFacingError` (`no_localized_description`), the Keychain only through `KeychainStore`, the
-time only through an injected `LwyClock` (`no_ambient_clock`), a shown time only through `Fmt`
-with the app's locale (`no_relative_time_format`), sizes and colors only through
-`LwyTokens`/`.token(_:)`/`AppIcon` (`no_literal_font_size`, `no_literal_spacing`,
-`no_literal_corner_radius`, `no_raw_color`), and logs only through `LwyLog.kit`/`LwyLog.app`
-(`no_log_subsystem_literal`, `no_empty_catch`). Each product's `.swiftlint.yml` mirrors these
-rules. `LwyTestStrings` is a synthetic catalog for the
-kit's own tests and is not a product. Tests use synthetic values and isolated `UserDefaults`
-suites; they never assemble a product scene or start capture services.
+Consume `libs/apple/LwyKit` by path; preserve public symbols and contracts: `lwy.appLanguage`; theme, palette, and layout storage; embedded presentation hint grammar; rendered token values; registry group/order; alias resolution; unsaved-draft guard. Breaking changes: add, migrate all products, remove.
 
-## Formatting, linting, and gates (from lwy-standards)
+Products inject `ClientFeatureCatalog`, register `L.register(bundle:)`, and own `ClientSessionAttachment`s; the kit owns no product catalogs, strings, or session state. All HTTP goes through `LwyDaemon.DaemonClient`; `no_raw_url_session` bans hand-rolled `URLSession`.
 
-This repository formats and lints with the shared configurations in `libs/standards`. Do not
-hand-format to a competing style, add a second formatter, or loosen a shared rule locally; a
-repository may tighten a rule or record an explicit, shrinking baseline with a comment.
+- `UserFacingError` (`no_localized_description`);
+- `KeychainStore`;
+- injected `LwyClock` (`no_ambient_clock`);
+- `Fmt` with the app locale (`no_relative_time_format`);
+- `LwyTokens`, `.token(_:)`, `AppIcon` (`no_literal_font_size`, `no_literal_spacing`, `no_literal_corner_radius`, `no_raw_color`);
+- `LwyLog.kit`/`LwyLog.app` (`no_log_subsystem_literal`, `no_empty_catch`).
 
-| Language | Format | Lint |
-| --- | --- | --- |
-| Rust | `cargo fmt --all -- --check` with `rustfmt.toml` copied from `libs/standards/rust/` | `cargo clippy --workspace --all-targets -- -D warnings` with the `[workspace.lints]` preset |
-| TypeScript / JavaScript / JSON / CSS | `biome format` extending `libs/standards/biome/biome.json` | `biome lint --error-on-warnings` |
-| Swift | `swiftformat --lint --base-config libs/standards/swift/.swiftformat` | `swiftlint lint --strict` with `parent_config` pointing at `libs/standards/swift/.swiftlint.yml` |
+Product `.swiftlint.yml` files mirror these. `LwyTestStrings` is synthetic kit-test content, not product. Use synthetic values/isolated `UserDefaults`; never assemble product scenes or start capture services.
 
-Generated files are excluded from formatters and linters; their generator and its
-committed-equals-fresh test own those bytes.
+## Gates and generation
 
-Run the repository's gates (`make check`, `make test`, and the platform targets it names) after
-the last change. A completion claim names each gate and its real exit status; a piped command
-must not hide the status it reports.
+Use `libs/standards`; no competing formatter, second formatter, or local loosening. Tighten rules or record an explicit shrinking baseline with a comment. Run `swiftformat --lint --base-config libs/standards/swift/.swiftformat` and `swiftlint lint --strict` with `parent_config` pointing to `libs/standards/swift/.swiftlint.yml`. `.swiftlint-baseline.json` carries findings moved with lwy; remove fixed entries and never add one.
 
-Agents run unit and package tests only, never launch the applications. Every `xcodebuild` passes a
-never-indexed `-derivedDataPath` (a directory containing `.metadata_never_index`), never the
-default DerivedData, and build products are removed when the task ends.
+Generated files are format/lint-exempt; generator and committed-equals-fresh test own bytes. `Tokens.swift`, `AppIcon.swift`, and `*.generated.swift` contracts come from `make generate`; the Rust generator and `swift test` freshness check require `cargo`.
 
-Commits follow `libs/standards/git/commit-convention.md`, including the active agent's
-`Co-Authored-By: <agent> <model> <email>` trailer.
+After the last change, run `make check`, `make test`, and named platform targets. Name each gate and real exit status; a pipe must not hide it. Unit/package tests only, never launches. Every `xcodebuild` uses never-indexed `-derivedDataPath` with `.metadata_never_index`, never default DerivedData; remove products when done.
 
-## This repository
+`make lint` runs SwiftFormat/SwiftLint; `make test` runs `swift test` in `LwyKit/`. `make check` includes `.editorconfig` parity, 400-line `make file-length` check (`Generated ... Do not edit` header exempt), `make i18n-check`, `make lint-rules`, and `make docs` (DocC). New rules need `lint-fixtures/rejected/<rule>/` to fail with `<rule>` and clean `lint-fixtures/accepted/`.
 
-Only Swift applies here: `make lint` runs SwiftFormat and SwiftLint (`.swiftlint-baseline.json`
-holds the findings carried from lwy with the moved files; remove an entry when its code is fixed,
-never add one), `make test` runs `swift test` in `LwyKit/` (the freshness test needs `cargo`), and
-`make check` runs the `.editorconfig` parity check, lwy-standards' 400-line file-length check
-(`make file-length`; a generated file is exempt by its "Generated ... Do not edit" header),
-`make i18n-check`, both of those, `make lint-rules`, and `make docs`. `make lint-rules` proves the
-kit's custom SwiftLint rules: each file under `lint-fixtures/rejected/<rule>/` must fail with
-`<rule>`, and `lint-fixtures/accepted/` (the control) must lint clean; a new custom rule adds
-both. `Tokens.swift`, `AppIcon.swift`, and the `*.generated.swift` wire contracts come from
-`make generate`.
+## i18n contract
 
-The kit holds no wording. `LwyKit/i18n/keys.json` lists every key the kit's views look up;
-`make i18n` (lwy-i18n, `i18n.toml`) renders it as `LwyI18n/LwyKitStringKey.swift`, and kit code
-writes `L.key(.settingsAppearance)`, never a quoted key (SwiftLint `no_raw_l10n_key`; `no_cjk_literal`
-and `no_cjk_comment` are on too). `make i18n-check` (in `make check`) fails on a stale enum, a
-contract key no kit source names, or CJK text in the sources. Adding a key is a contract change:
-add it to `keys.json`, regenerate, and add its text to every product's catalog (lwy's
-`lwy-i18n check` reads this file and fails until it does).
+`LwyKit/i18n/keys.json` lists every kit key. `make i18n` (lwy-i18n, `i18n.toml`) renders `LwyI18n/LwyKitStringKey.swift`; use `L.key(.settingsAppearance)`, never a quoted key. SwiftLint enforces `no_raw_l10n_key`, `no_cjk_literal`, and `no_cjk_comment`.
+
+`make i18n-check` fails on stale enums, unused contract keys, or CJK source text. Key additions are contract changes: update `keys.json`, regenerate, and add text to every product catalog. lwy's `lwy-i18n check` fails until products supply it.
