@@ -32,7 +32,8 @@
     "rules": {
       "recommended": true,
       "suspicious": {
-        "noConsole": "error"
+        "noConsole": "error",
+        "noEmptyBlockStatements": "error"
       },
       "style": {
         "noRestrictedImports": {
@@ -67,7 +68,8 @@
       "linter": {
         "rules": {
           "suspicious": {
-            "noConsole": "off"
+            "noConsole": "off",
+            "noEmptyBlockStatements": "off"
           }
         }
       }

@@ -1,0 +1,19 @@
+// App layering DAG (Rule A7): lower layers (`components/`, `contracts/`, `hooks/`, `features/`)
+// never import upward from `@/pages/*`. Pages sit at the top of the app graph and compose
+// features, hooks, and components, never the reverse.
+//
+// The rule is opt-in: an adopting root `biome.jsonc` enables it through `overrides` scoped to
+// `src/{components,contracts,hooks,features}/**`.
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $source <: r"^['\"]@/pages(?:/.*)?['\"]$",
+  register_diagnostic(
+    span=$source,
+    message="Lower layers must not import from `@/pages/*`: move shared models, messages, or components down into `features/`, `hooks/`, `components/`, or `contracts/`.",
+    severity="error"
+  )
+}

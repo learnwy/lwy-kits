@@ -1,0 +1,18 @@
+// Feature encapsulation (Rule A8): callers outside a feature import its public barrel
+// (`@/features/<feature>` or `@/features/<group>/<subfeature>`), never three or more path segments
+// deep into private internal files (`@/features/<feature>/<a>/<b>/...`).
+//
+// Enable through `overrides` on `src/{pages,components,hooks}/**`.
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $source <: r"^['\"]@/features/[^/'\"]+/[^/'\"]+/[^/'\"]+(?:/.*)?['\"]$",
+  register_diagnostic(
+    span=$source,
+    message="Do not reach deep into a feature's internal files: import its public barrel (`@/features/<name>` or `@/features/<group>/<subfeature>`).",
+    severity="error"
+  )
+}
