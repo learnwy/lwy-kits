@@ -22,4 +22,8 @@ export interface SwitchProps {
   onChange: (v: boolean) => void;
   /** The visible label, which is also the switch's accessible name. */
   label: ReactNode;
+  /** Disables interaction. */
+  disabled?: boolean;
+  /** Marks an in-flight async toggle (`aria-busy` + disabled). */
+  loading?: boolean;
 }

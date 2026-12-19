@@ -62,7 +62,9 @@ export function createClientErrorReporter(ports: ClientErrorReporterPorts): Repo
           body: JSON.stringify(report),
           keepalive: true,
         }),
-      ).catch(() => {});
+      ).catch(() => {
+        /* dropped: a report never breaks the page */
+      });
     } catch {
       /* dropped: a report never breaks the page */
     }

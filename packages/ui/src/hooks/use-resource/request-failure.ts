@@ -19,6 +19,7 @@ const codeMessages = {
   not_found: 'requestFailure.code-not-found',
   conflict: 'requestFailure.code-conflict',
   payload_too_large: 'requestFailure.code-payload-too-large',
+  rate_limited: 'requestFailure.code-rate-limited',
   unsupported: 'requestFailure.code-unsupported',
   internal: 'requestFailure.code-internal',
   upstream: 'requestFailure.code-upstream',

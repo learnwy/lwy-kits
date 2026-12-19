@@ -8,13 +8,16 @@
 <div class="col-content">
 <div class="tsd-page-title">
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
-<li><a href="../modules/ui_src.html">ui/src</a></li>
+<li><a href="../modules/host_src.html">host/src</a></li>
 <li><a href="" aria-current="page">ClientCheck</a></li></ul>
 <h1>Type Alias ClientCheck</h1></div>
 <div class="tsd-signature"><span class="tsd-kind-type-alias">ClientCheck</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;network&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;response-format&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;client&quot;</span></div>
-<div class="tsd-comment tsd-typography"><p>The <code>check</code> the kit sets on a failure it derived without a daemon answer: no response
-(<code>network</code>), a success whose body is not JSON (<code>response-format</code>), or an error thrown by the
-caller's own code (<code>client</code>).</p>
+<div class="tsd-comment tsd-typography"><p>The <code>check</code> slug synthesized on the client when no daemon <code>ErrorBody</code> could be read:</p>
+<ul>
+<li><code>network</code> — transport threw before returning a response, or the page runs standalone offline;</li>
+<li><code>response-format</code> — a 2xx response body was not valid JSON;</li>
+<li><code>client</code> — non-daemon exception wrapped via <a href="../functions/host_src.asDaemonRequestError.html" class="tsd-kind-function">asDaemonRequestError</a>.</li>
+</ul>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">

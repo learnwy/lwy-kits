@@ -18,6 +18,7 @@
  * @module
  */
 
+export * from './client';
 export * from './transport/browser';
 export * from './transport/client';
 export * from './content';

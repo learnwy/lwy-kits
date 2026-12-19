@@ -29,6 +29,8 @@ export const errorCodeValues = [
   'conflict',
   /** The request body exceeds the route's limit (413). */
   'payload_too_large',
+  /** Too many requests in the current rate-limit window (429). */
+  'rate_limited',
   /** The server cannot perform this on this host or build (501). */
   'unsupported',
   /** The server failed while handling a valid request (500). */

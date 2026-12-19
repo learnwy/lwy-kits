@@ -94,20 +94,47 @@ test('the shared roles retain their values under the original selectors and medi
   // Added since the former blocks: the backdrop and the popover and dialog elevations, the code-block
   // roles (the background per mode), the large card radius, the spacing scale shared with Apple,
   // the compact font-size scale, the display sizes above it, and the web motion scale.
+  const darkAddedRoles = [
+    'code-bg',
+    'focus-ring',
+    'series-1',
+    'series-1-soft',
+    'series-2',
+    'series-2-soft',
+    'series-3',
+    'series-3-soft',
+    'series-4',
+    'series-4-soft',
+  ];
   assert.deepEqual(added, [
     ' | :root | --backdrop',
+    ' | :root | --brand-mark-dot',
     ' | :root | --code-bg',
     ' | :root | --code-fg',
+    ' | :root | --focus-ring',
+    ...[
+      'series-1',
+      'series-1-soft',
+      'series-2',
+      'series-2-soft',
+      'series-3',
+      'series-3-soft',
+      'series-4',
+      'series-4-soft',
+    ].map((n) => ` | :root | --${n}`),
     ' | :root | --shadow-dialog',
     ' | :root | --shadow-popover',
-    ' | :root | --radius-lg',
+    ...['lg', 'pill', 'xl', 'xs'].map((n) => ` | :root | --radius-${n}`),
     ...Array.from({ length: 8 }, (_, i) => ` | :root | --space-${i + 1}`),
     ...Array.from({ length: 4 }, (_, i) => ` | :root | --font-size-${i + 1}`),
     ...['display', 'display-lg', 'display-sm', 'heading', 'title'].map(
       (n) => ` | :root | --font-size-${n}`,
     ),
-    ' | :root[data-theme="dark"] | --code-bg',
-    '@media (prefers-color-scheme: dark) | :root:not([data-theme="light"]) | --code-bg',
+    ...['bold', 'medium', 'regular', 'semibold'].map((n) => ` | :root | --font-weight-${n}`),
+    ...darkAddedRoles.map((n) => ` | :root[data-theme="dark"] | --${n}`),
+    ...darkAddedRoles.map(
+      (n) => `@media (prefers-color-scheme: dark) | :root:not([data-theme="light"]) | --${n}`,
+    ),
     ...['fast', 'base', 'ease'].map((name) => ` | :root | --motion-${name}`),
   ]);
   // The light status colors changed for WCAG AA (2026-10-11).

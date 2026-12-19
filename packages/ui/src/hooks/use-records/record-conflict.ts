@@ -1,4 +1,11 @@
-import { DaemonRequestError, type DaemonError } from '@learnwy/host';
+import {
+  DaemonRequestError,
+  isOptimisticConflictError,
+  isTransientOfflineError,
+  type DaemonError,
+} from '@learnwy/host';
+
+export { isOptimisticConflictError, isTransientOfflineError };
 
 /** The daemon's stable `check` marker for an optimistic-concurrency mismatch. */
 export const IF_MATCH_CHECK = 'if-match' as const;

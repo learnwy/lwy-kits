@@ -27,14 +27,23 @@ export function Select({ value, options, onChange, ariaLabel, disabled }: Select
  * One native button with the switch role: the track and the label are a single control, so a
  * click on either toggles it, Enter and Space toggle it natively, and the label names it.
  */
-export function Switch({ checked, onChange, label }: SwitchProps) {
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled = false,
+  loading = false,
+}: SwitchProps) {
+  const inactive = disabled || loading;
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex cursor-pointer select-none items-center gap-2 text-fs-4 text-fg-muted"
+      aria-busy={loading || undefined}
+      disabled={inactive}
+      onClick={() => !inactive && onChange(!checked)}
+      className="flex cursor-pointer select-none items-center gap-2 text-fg-muted text-fs-4 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span
         aria-hidden="true"

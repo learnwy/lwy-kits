@@ -15,6 +15,8 @@ const {
   errorCodeForStatus,
   errorCodeStatus,
   errorCodeValues,
+  isOptimisticConflictError,
+  isTransientOfflineError,
   readDaemonError,
 } = await loader.load('/src/index.ts');
 const fixtures = JSON.parse(
@@ -70,4 +72,20 @@ test('DaemonRequestError carries the error and names it in the message', () => {
   assert.ok(error instanceof Error);
   assert.equal(error.daemon.code, 'not_found');
   assert.equal(error.message, 'read: unknown extension (not_found, HTTP 404)');
+});
+
+test('rate_limited maps to 429 and conflict/offline classifiers recognize daemon failures', () => {
+  assert.equal(errorCodeForStatus(429), 'rate_limited');
+  assert.equal(errorCodeStatus.rate_limited, 429);
+  assert.equal(
+    isOptimisticConflictError({ daemon: { code: 'conflict', check: 'if-match' } }),
+    true,
+  );
+  assert.equal(isOptimisticConflictError({ name: 'RecordConflictError' }), true);
+  assert.equal(isOptimisticConflictError({ daemon: { code: 'conflict', check: 'slug' } }), false);
+  assert.equal(
+    isTransientOfflineError({ daemon: { check: 'network', code: 'unavailable' } }),
+    true,
+  );
+  assert.equal(isTransientOfflineError({ daemon: { code: 'bad_request' } }), false);
 });

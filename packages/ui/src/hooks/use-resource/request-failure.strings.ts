@@ -13,6 +13,7 @@ export const requestFailureMessages = {
   "requestFailure.code-not-found": { "en": "The daemon could not find what was requested.", "zh-Hans": "服务找不到所请求的内容。" },
   "requestFailure.code-conflict": { "en": "The current state does not allow this action.", "zh-Hans": "当前状态不允许此操作。" },
   "requestFailure.code-payload-too-large": { "en": "The request is larger than the daemon accepts.", "zh-Hans": "请求内容超出服务允许的大小。" },
+  "requestFailure.code-rate-limited": { "en": "Too many requests right now. Wait a moment and try again.", "zh-Hans": "当前请求过于频繁，请稍后再试。" },
   "requestFailure.code-unsupported": { "en": "This daemon or host does not support this action.", "zh-Hans": "此服务或主机不支持此操作。" },
   "requestFailure.code-internal": { "en": "The daemon failed while handling the request.", "zh-Hans": "服务处理请求时出错。" },
   "requestFailure.code-upstream": { "en": "A service the daemon relies on did not answer correctly.", "zh-Hans": "服务依赖的上游服务未正确响应。" },
