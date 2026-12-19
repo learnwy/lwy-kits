@@ -152,6 +152,13 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
     match rb.send().await {
         Ok(resp) => {
             let status = resp.status();
+            // An upstream extension rejecting its own service token must never leak a bare 401
+            // back to the browser, which interprets 401 as primary daemon session invalidation.
+            if status == reqwest::StatusCode::UNAUTHORIZED {
+                return ApiError::new(ErrorCode::Upstream, "upstream service rejected credentials")
+                    .with_check("service-auth")
+                    .into_response();
+            }
             let ct = resp
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)

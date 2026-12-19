@@ -225,3 +225,20 @@ async fn longest_prefix_wins_protected_prefix_needs_bearer_redirects_pass_throug
         StatusCode::BAD_REQUEST
     );
 }
+
+#[tokio::test]
+async fn an_upstream_401_becomes_502_service_auth_so_primary_session_stays_valid() {
+    let base = serve(Router::new().fallback(any(|| async {
+        (StatusCode::UNAUTHORIZED, "bad service token").into_response()
+    })))
+    .await;
+    let router = proxy_router(vec![upstream("/api/ext", &base)], "/api/")
+        .unwrap()
+        .into_router(Arc::new(Auth::new("primary")));
+
+    let (status, raw) = send(&router, "/api/ext/items", Some("primary")).await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    let body: crate::ErrorBody = serde_json::from_str(&raw).unwrap();
+    assert_eq!(body.code, ErrorCode::Upstream);
+    assert_eq!(body.check.as_deref(), Some("service-auth"));
+}

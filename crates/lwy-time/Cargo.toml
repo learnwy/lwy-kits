@@ -10,4 +10,5 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+jiff = { workspace = true }
 thiserror = { workspace = true }
