@@ -1,0 +1,110 @@
+# lwy-standards SwiftLint configuration (SwiftLint 0.65).
+#
+# Adopt with a repository-local `.swiftlint.yml` whose first line is
+# `parent_config: <relative path to libs/standards>/swift/.swiftlint.yml`, then run
+# `swiftlint lint --strict`. The local file may add excludes, a stricter setting, or a recorded
+# baseline; it never disables a rule enabled here.
+#
+# SwiftFormat owns layout. SwiftLint keeps its default rules for what formatting cannot express
+# (force casts and tries, complexity and size metrics, naming, unused or redundant code), minus
+# the layout rules SwiftFormat already decides, so the two tools never disagree.
+
+disabled_rules:
+  # Layout: SwiftFormat's `elseOnSameLine`, `trailingCommas`, `indent`, and `--max-width none`
+  # decide these.
+  - statement_position
+  - trailing_comma
+  - line_length
+  - opening_brace
+  - vertical_whitespace
+  # The i18n rules below are opt-in while each product moves its wording into catalogs: a
+  # repository or folder enables them with its own `.swiftlint.yml` (a nested one applies to its
+  # folder) listing `opt_in_rules: [no_cjk_literal, no_cjk_comment, no_raw_l10n_key]`.
+  - no_cjk_literal
+  - no_cjk_comment
+  - no_raw_l10n_key
+
+custom_rules:
+  # User-facing text lives in the i18n catalogs that `lwy-i18n` turns into `Localizable.xcstrings`
+  # and typed accessors. The ranges match the lwy-i18n audit and the Biome `no-cjk-literal` plugin
+  # (unified ideographs and extension A, compatibility ideographs, extensions B and later, CJK
+  # symbols and punctuation, fullwidth forms), never `\p{Han}`. Tests may assert localized output.
+  no_cjk_literal:
+    name: "No CJK string literal"
+    regex: '[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{20000}-\x{2FA1F}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]+'
+    match_kinds:
+      - string
+    excluded: '(/Tests/|Tests\.swift$)'
+    message: "Move this text into the i18n catalog and use its generated accessor (`make i18n`)."
+    severity: error
+  # Maintained source is written in English, comments included.
+  no_cjk_comment:
+    name: "No CJK comment"
+    regex: '[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{20000}-\x{2FA1F}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]+'
+    match_kinds:
+      - comment
+      - doccomment
+    message: "Write comments in English; user-facing text belongs in the i18n catalog."
+    severity: error
+  # A raw key compiles even when it is mistyped and then shows the key in the UI. The generated
+  # accessors (`*StringKeys.swift`) are the only place a key is spelled out.
+  no_raw_l10n_key:
+    name: "No raw localization key"
+    regex: '(?<![\w.])(?:L\s*\.\s*(?:key|string)\s*\(|String\s*\(\s*localized\s*:|NSLocalizedString\s*\(|LocalizedStringResource\s*\(|LocalizedStringKey\s*\()\s*"'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    excluded: '(/Tests/|Tests\.swift$|StringKeys\.swift$)'
+    message: "Use the generated accessor (`<Type>.<key>` from `*StringKeys.swift`) instead of a raw localization key."
+    severity: error
+  # App and library code logs through the kit's `LwyLog` (os.Logger with its privacy rule) and
+  # shows state in its UI; `print`, `debugPrint`, and `NSLog` bypass both. Scripts and tests are
+  # their own process and may print.
+  no_print_or_nslog:
+    name: "No print or NSLog"
+    regex: '(?<![\w.])(print|debugPrint|NSLog)\('
+    match_kinds:
+      - identifier
+    excluded: '(/Scripts/|/Tests/|Tests\.swift$)'
+    message: "Log through LwyLog (os.Logger) and show state in the UI; print, debugPrint, and NSLog are not used outside scripts and tests."
+    severity: error
+  # Code rule 4: the process environment is read at the host and injected. The host is the app
+  # entry — the `@main` type's file (`*App.swift`), a `main.swift`, or the application delegate
+  # that owns launch (`*Delegate.swift`) — which passes the values to library code as parameters,
+  # so a test injects fake ones. Scripts and tests are their own process.
+  no_ambient_environment:
+    name: "No ambient environment read"
+    regex: '(?<![\w.])(ProcessInfo\s*\.\s*processInfo|ProcessInfo\s*\(\s*\))\s*\.\s*environment\b|(?<![\w.])getenv\('
+    match_kinds:
+      - identifier
+    excluded: '(/Scripts/|/Tests/|Tests\.swift$|/main\.swift$|App\.swift$|Delegate\.swift$)'
+    message: "Read the environment at the app entry and inject it; library code takes it as a parameter (code rule 4)."
+    severity: error
+
+  # A test asserts what each entry of a growing collection must hold and names the entries callers
+  # depend on; it does not pin how many entries the repository has today (the lwy `testing`
+  # skill, references/bad-cases.md). Counts of 10 or more are flagged: a count the test built by
+  # hand is almost always single-digit, a repository catalog almost never is. A two-digit count
+  # that is the behavior (a 64-character SHA-256 hex digest, a fixed frame size) says why on the
+  # line above: `// swiftlint:disable:next no_pinned_collection_size` after a reason comment.
+  no_pinned_collection_size:
+    name: "No pinned collection size"
+    # SwiftLint compiles custom regexes with `.` matching newlines, so each part is held to one
+    # line; a match that ran across lines would report the wrong line and swallow the next one.
+    regex: 'XCTAssertEqual\([^,\n]+\.count,[ \t]*\d{2,}|XCTAssertEqual\([ \t]*\d{2,}[ \t]*,[^,)\n]+\.count\b|#expect\([^\n]*\.count == \d{2,}'
+    included: '(/Tests/|Tests\.swift$)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "Do not pin the size of a collection: assert the property every entry holds and the entries callers depend on (lwy testing skill, references/bad-cases.md)."
+    severity: error
+
+identifier_name:
+  # Coordinates, color channels, and POSIX descriptors (`x`, `r`, `fd`) are idiomatic short names.
+  min_length: 1
+  max_length: 60
+
+excluded:
+  - .build
+  - build
+  - "**/.build"

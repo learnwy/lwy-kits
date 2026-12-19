@@ -1,0 +1,10 @@
+# Stub of libs/rust's lwy-time: only the path `rust/clippy.toml` bans (`lwy_time::SystemClock::new`),
+# declared in a module and re-exported from the root the way the kit does.
+[package]
+name = "lwy-time"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"

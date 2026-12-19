@@ -1,0 +1,5 @@
+/* Rejected fixture: a numeric rgb() colour (the no-raw-colour-css plugin); use var(--color-…). */
+/* rejects: plugin no-raw-colour-css */
+.backdrop {
+  background: rgb(0 0 0 / 40%);
+}

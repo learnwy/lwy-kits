@@ -1,0 +1,26 @@
+# Rejected fixture: Clippy must refuse the legacy `x/mod.rs` layout under the shared preset
+# (mod_module_files); the 2018 layout is `x.rs` beside `x/`.
+[package]
+name = "rejected-mod-layout"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[workspace]
+
+[lints]
+workspace = true
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+mod_module_files = "deny"

@@ -1,0 +1,25 @@
+// Production code never reaches into a `tests/` folder: a test module is not shipped with the
+// package, so an import that names a `tests/` path segment couples shipped code to a fixture, a
+// harness, or a helper that only exists in the test target. Shared test helpers live in the
+// owning source folder (or a package alias the tests also use), and test-to-test imports stay
+// legal because product roots enable this plugin through `overrides` scoped to production
+// globs, with test globs left out:
+//
+//   { "includes": ["src/**", "!src/**/tests/**"], "plugins": [".../no-test-import.grit"] }
+//
+// The rule matches a `tests` path segment in static import/export specifiers and in dynamic
+// `import()`, including the `#tests/*` alias and relative climbs. Biome resolves plugin paths
+// against the root configuration, not the extended one.
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  $source <: r"^['\"](?:[^'\"]*/|#)tests/[^'\"]*['\"]$",
+  register_diagnostic(
+    span=$source,
+    message="Production code does not import from a `tests/` folder: test modules are not shipped with the package. Move the shared helper into the owning source folder or reach it through a package alias.",
+    severity="error"
+  )
+}

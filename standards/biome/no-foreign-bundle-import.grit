@@ -1,0 +1,35 @@
+// A web bundle (`web/<id>/` with its own package.json, the shape lab and lwy share) imports only
+// the shared kit (`@learnwy/*`), React (`react`, `react-dom`, and their subpaths), its own sources
+// through the app alias (`@/<path>`, the bundle's `src/`), and modules in the importer's own
+// folder (`./name`). Then moving the folder to another repository's `web/` changes no import:
+// every crossing goes through the kit's package links, which each workspace declares once.
+//
+// A climb (`../`) is rejected here as well as by `no-parent-import`; an absolute path, a `..`
+// segment after a name, and any other bare specifier (`node:*`, a package the kit does not wrap)
+// are rejected.
+//
+// Adopt it through `overrides` scoped to the bundles' sources, excluding Node unit tests (which
+// import `node:test`), in the web root's `biome.jsonc` (Biome resolves plugin paths against the
+// root file):
+//
+//   { "includes": ["*/src/**", "!*/src/**/*.test.ts"], "plugins": [".../no-foreign-bundle-import.grit"] }
+language js
+
+or {
+  JsModuleSource() as $source,
+  `import($source)`
+} where {
+  // Groups are non-capturing: a capturing group would bind a Grit variable. A path segment that
+  // is not `..` is `(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+)`.
+  not or {
+    // The kit and React.
+    $source <: r"^['\"](?:@learnwy/[^'\"]+|react|react-dom|react/[^'\"]+|react-dom/[^'\"]+)['\"]$",
+    // `./name…` or `@/name…` with no `..` segment.
+    $source <: r"^['\"](?:\.|@)/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+)(?:/(?:[^./'\"][^/'\"]*|\.[^./'\"][^/'\"]*|\.\.[^/'\"]+))*/?['\"]$"
+  },
+  register_diagnostic(
+    span=$source,
+    message="A web bundle imports only `@learnwy/*`, `react`, `react-dom`, its own sources (`@/…`), and modules in the same folder (`./…`), so moving the bundle between repositories changes no import. Reach a shared module through the kit (libs/web) instead.",
+    severity="error"
+  )
+}

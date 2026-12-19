@@ -1,0 +1,5 @@
+/* Rejected fixture: a literal font size (the no-raw-font-size-css plugin); use var(--font-size-…). */
+/* rejects: plugin no-raw-font-size-css */
+.caption {
+  font-size: 11px;
+}

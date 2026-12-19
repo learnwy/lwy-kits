@@ -1,0 +1,25 @@
+# lwy-standards Clippy preset. Copy these tables verbatim into the workspace root `Cargo.toml`
+# (after `[workspace.dependencies]`), and opt every member in with `[lints] workspace = true`.
+#
+# They state what the gate enforces today: Clippy's default groups at their default levels
+# (`correctness` denies, the rest warn), run as
+# `cargo clippy --workspace --all-targets -- -D warnings`, so every warning below fails the gate.
+# Three restriction lints are denied on top of the groups: `print_stdout`, `print_stderr`, and
+# `dbg_macro`. Terminal output goes through one writer (`lwy-output` in the Rust kit; a crate
+# below the kit keeps a single writer of its own), never the print macros; a build script's
+# `cargo:` directives are the one allowed use, behind a named `#[allow(..., reason = ...)]`.
+# `mod_module_files` enforces the 2018 `foo.rs` + `foo/` layout over legacy `foo/mod.rs`; it
+# does not restrict a genuinely needed `#[path]` (a shared integration-test helper).
+# A product may add stricter lints after these tables; it never lowers a level here.
+# A consumer keeps the text from the first `[workspace.lints` line to the end of this file
+# byte-for-byte, so a parity test can compare it with a substring check.
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+mod_module_files = "deny"

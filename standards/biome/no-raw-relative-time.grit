@@ -1,0 +1,22 @@
+// Relative and absolute times have one owner: @learnwy/ui's `formatRelative(then, now, locale)`,
+// `formatInstant(then, locale, { zone })`, and the `RelativeTime` component, which take the
+// clock and the locale from the host and show the absolute time (with its zone) beside the
+// relative one. A page that builds its own `Intl.RelativeTimeFormat` picks its own thresholds
+// and rounding, reads no injected clock, and drops the absolute time. This rejects
+// `new Intl.RelativeTimeFormat(…)`, with or without arguments.
+//
+// The kit is the owner and does not adopt this plugin. The rule is opt-in: an adopting root
+// `biome.jsonc` lists this file through `overrides` for its app sources.
+language js
+
+or {
+  `new Intl.RelativeTimeFormat($args)`,
+  `new Intl.RelativeTimeFormat()`,
+  `new Intl.RelativeTimeFormat`
+} as $format where {
+  register_diagnostic(
+    span=$format,
+    message="Format times through @learnwy/ui: `formatRelative(then, now, locale)` or `<RelativeTime value={…} />` (the absolute time with its zone is its title).",
+    severity="error"
+  )
+}

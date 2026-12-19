@@ -1,0 +1,8 @@
+# An adopter of the opt-in i18n rules: the base configuration plus the three rules. A product
+# writes the same `opt_in_rules` in its root `.swiftlint.yml`, or in a nested one for one folder.
+parent_config: ../../swift/.swiftlint.yml
+
+opt_in_rules:
+  - no_cjk_literal
+  - no_cjk_comment
+  - no_raw_l10n_key

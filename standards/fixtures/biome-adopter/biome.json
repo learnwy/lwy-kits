@@ -1,0 +1,20 @@
+{
+  "extends": ["../../biome/biome.json"],
+  "plugins": [
+    "../../biome/no-ts-import-extension.grit",
+    "../../biome/no-cjk-literal.grit",
+    "../../biome/no-handwritten-i18n.grit",
+    "../../biome/no-raw-controls.grit",
+    "../../biome/no-ambient-clock.grit",
+    "../../biome/no-raw-local-storage.grit",
+    "../../biome/no-raw-browser-launch.grit",
+    "../../biome/no-pinned-collection-size.grit",
+    "../../biome/no-raw-colour.grit",
+    "../../biome/no-raw-colour-css.grit",
+    "../../biome/no-raw-font-size.grit",
+    "../../biome/no-raw-font-size-css.grit",
+    "../../biome/no-raw-radius-css.grit",
+    "../../biome/no-inline-svg.grit",
+    "../../biome/no-raw-relative-time.grit"
+  ]
+}

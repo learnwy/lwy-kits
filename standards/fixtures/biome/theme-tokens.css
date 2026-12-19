@@ -1,0 +1,16 @@
+/* Fixture for `make check`: the no-raw-colour-css and no-raw-font-size-css plugins accept this
+   sheet. Colours and sizes are tokens; a mix of tokens is not a raw value. */
+.summary {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: rgb(var(--border-rgb) / 50%);
+  font-size: var(--font-size-1);
+}
+
+.summary-title {
+  font-size: var(--font-size-heading);
+}
+
+.summary-hero {
+  font-size: var(--font-size-display-sm);
+}

@@ -1,0 +1,25 @@
+// Rejected: a web root without no-raw-controls (the gap self and work had before parity).
+{
+  "root": true,
+  "extends": ["../../../../biome/biome.json"],
+  "plugins": [
+    "../../../../biome/no-ts-import-extension.grit",
+    "../../../../biome/no-raw-browser-launch.grit",
+    "../../../../biome/no-parent-import.grit"
+  ],
+  "overrides": [
+    {
+      "includes": ["**/src/**"],
+      "plugins": [
+        "../../../../biome/no-cjk-literal.grit",
+        "../../../../biome/no-handwritten-i18n.grit",
+        "../../../../biome/no-ambient-clock.grit",
+        "../../../../biome/no-raw-local-storage.grit"
+      ]
+    },
+    {
+      "includes": ["**/*.test.*"],
+      "plugins": ["../../../../biome/no-pinned-collection-size.grit"]
+    }
+  ]
+}

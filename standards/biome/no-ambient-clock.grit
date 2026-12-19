@@ -1,0 +1,21 @@
+// Code rule 4: app code takes the time from its host (`useClock()` from @learnwy/ui, or a `now`
+// parameter) instead of reading the ambient clock, so a test or preview injects a fixed one.
+// This rejects `Date.now()` and an argument-less `new Date()`. `new Date(value)`, `Date.UTC`, and
+// `Date.parse` stay allowed: they convert a given time.
+//
+// The clock's owner (`systemClock` in @learnwy/ui) is the one place that reads it, under
+// `// biome-ignore lint/plugin: <reason>`. An adopting root `biome.jsonc` lists this file
+// through `overrides` for the folders it covers (Biome resolves plugin paths against the root
+// file); a nested app configuration lists it in its own `plugins`.
+language js
+
+or {
+  `Date.now()`,
+  `new Date()`
+} as $read where {
+  register_diagnostic(
+    span=$read,
+    message="Read the clock at the host and inject it: `useClock().now()` from @learnwy/ui, or a `now` parameter (code rule 4).",
+    severity="error"
+  )
+}

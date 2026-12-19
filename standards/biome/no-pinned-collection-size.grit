@@ -1,0 +1,38 @@
+// A test asserts what each entry of a growing collection must hold, and names the entries callers
+// depend on; it does not pin how many entries the repository has today. `icons.length === 55`
+// fails on every legitimate addition and passes when a wrong entry replaces a right one (the lwy
+// `testing` skill, references/bad-cases.md). This rejects an equality assertion between a literal integer
+// of 10 or more and a `.length`, a `.size`, or an awaited Playwright `.count()`, in either
+// argument order, through `assert.equal`, `strictEqual`, `deepEqual`, or `deepStrictEqual`, and
+// `expect(…).toHaveLength(n)` / `toHaveCount(n)`.
+//
+// The threshold of 10 keeps counts the test builds by hand out of the rule: three lines in,
+// three rows out is a count the test owns, and hand-built inputs are almost always single-digit.
+// Repository catalogs (countries, icons, routes, menu items, chapters) are almost always larger.
+// A two-digit count that is the behavior (24 hours in a day, a limit of 20, 1000 generated ids)
+// says so: `// biome-ignore lint/plugin: count is the behavior: <reason>`.
+//
+// An adopting root `biome.jsonc` lists this file through `overrides` on its test paths (Biome
+// resolves plugin paths against the root file).
+language js
+
+or {
+  `assert.$method($actual, $count, $...)` as $call where {
+    $method <: or { `equal`, `strictEqual`, `deepEqual`, `deepStrictEqual` },
+    $actual <: or { `$_.length`, `$_.size`, `await $_.count()` }
+  },
+  `assert.$method($count, $actual, $...)` as $call where {
+    $method <: or { `equal`, `strictEqual`, `deepEqual`, `deepStrictEqual` },
+    $actual <: or { `$_.length`, `$_.size`, `await $_.count()` }
+  },
+  `expect($_).$method($count)` as $call where {
+    $method <: or { `toHaveLength`, `toHaveCount` }
+  }
+} where {
+  $count <: r"^[1-9][0-9_]*[0-9]$",
+  register_diagnostic(
+    span=$call,
+    message="Do not pin the size of a collection: assert the property every entry holds and the entries callers depend on (lwy testing skill, references/bad-cases.md). If the count is the behavior, say why under `// biome-ignore lint/plugin: count is the behavior: <reason>`.",
+    severity="error"
+  )
+}

@@ -1,0 +1,8 @@
+{
+  "extends": ["../../biome/biome.json"],
+  "plugins": [
+    "../../biome/no-parent-import.grit",
+    "../../biome/no-upward-page-import.grit",
+    "../../biome/no-deep-feature-import.grit"
+  ]
+}

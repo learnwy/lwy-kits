@@ -1,0 +1,71 @@
+# lwy gate workflow template. A repository copies this file to `.github/workflows/gate.yml`
+# and keeps it equal to this template except where noted below; lwy-standards adopts it as is.
+#
+# It runs the repository's own `make check` on pushes to `main` and on pull requests (a feature
+# branch push alone starts no run). It uses no secrets: `contents: read` on this repository only.
+# A repository whose gate needs sibling lwy repositories cannot adopt it until those checkouts
+# are readable without a secret (see README.md, "Run the gate in CI").
+#
+# Tool versions are pinned to the ones the gate is maintained with; change them together with a
+# local run of `make check`.
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    # SwiftFormat and SwiftLint run on macOS like the local gate.
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      RUST_TOOLCHAIN: "1.98.0"
+      NODE_VERSION: "24"
+      SWIFTFORMAT_VERSION: "0.63.0"
+      SWIFTLINT_VERSION: "0.65.1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Swift tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/swiftformat.zip" \
+            "https://github.com/nicklockwood/SwiftFormat/releases/download/$SWIFTFORMAT_VERSION/swiftformat.zip"
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/portable_swiftlint.zip"
+          unzip -oq "$RUNNER_TEMP/swiftformat.zip" -d "$RUNNER_TEMP/bin"
+          unzip -oq "$RUNNER_TEMP/swiftlint.zip" swiftlint -d "$RUNNER_TEMP/bin"
+          chmod +x "$RUNNER_TEMP/bin/swiftformat" "$RUNNER_TEMP/bin/swiftlint"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: |
+          rustc --version
+          node --version
+          swiftformat --version
+          swiftlint version
+
+      - name: Gate
+        run: make check

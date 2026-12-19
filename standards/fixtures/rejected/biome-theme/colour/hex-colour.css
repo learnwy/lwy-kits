@@ -1,0 +1,5 @@
+/* Rejected fixture: a raw hex colour (the no-raw-colour-css plugin); use var(--color-…). */
+/* rejects: plugin no-raw-colour-css */
+.alert {
+  color: #b42318;
+}

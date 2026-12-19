@@ -1,0 +1,7 @@
+// Rejected: a nested configuration whose plugin path climbs one level too few, so it names no
+// file and the rule would be inert.
+{
+  "root": false,
+  "extends": "//",
+  "plugins": ["../../../biome/no-raw-controls.grit"]
+}

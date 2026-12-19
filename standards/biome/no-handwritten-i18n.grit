@@ -1,0 +1,84 @@
+// Translation tables are generated, never written by hand: the wording lives in a
+// `<name>.strings.json` catalog and `lwy-i18n` generates the `<name>.strings.ts` dictionary
+// (`make i18n`). This rejects the hand-written forms:
+//
+// - an object literal passed to `useI18n`, or declared `satisfies TranslationDictionary` or
+//   `: TranslationDictionary` (generated modules are excluded from Biome, so only hand-written
+//   ones reach this);
+// - `translate('<locale>', ...)` with a literal locale: the locale comes from `useI18n` or the
+//   host, and only the runtime (`@learnwy/presentation`) picks the catalog language;
+// - branching on a Chinese locale (`=== 'zh-CN'`, `.startsWith('zh')`, `case 'zh-Hans':`): a
+//   locale-specific text is a catalog entry, not a code path.
+//
+// Biome resolves a plugin path against the root configuration, so an adopting root `biome.jsonc`
+// lists this file itself, usually through `overrides` for the folders already migrated. The i18n
+// runtime itself is not an adopter.
+language js
+
+or {
+  `useI18n($dictionary)` where {
+    $dictionary <: JsObjectExpression(),
+    register_diagnostic(
+      span=$dictionary,
+      message="Pass the dictionary the generated `<name>.strings` module exports; its wording lives in `<name>.strings.json`.",
+      severity="error"
+    )
+  },
+  `$value satisfies TranslationDictionary` where {
+    register_diagnostic(
+      span=$value,
+      message="A translation dictionary is generated: move this wording into `<name>.strings.json` and run `make i18n`.",
+      severity="error"
+    )
+  },
+  `const $name: TranslationDictionary = $value` where {
+    register_diagnostic(
+      span=$value,
+      message="A translation dictionary is generated: move this wording into `<name>.strings.json` and run `make i18n`.",
+      severity="error"
+    )
+  },
+  or {
+    `translate($locale, $dictionary, $key)`,
+    `translate($locale, $dictionary, $key, $parameters)`
+  } where {
+    $locale <: JsStringLiteralExpression(),
+    register_diagnostic(
+      span=$locale,
+      message="Translate for the current locale (`t` from `useI18n`, or the locale the host passes); a literal locale is a hand-written translation path.",
+      severity="error"
+    )
+  },
+  or {
+    `$left === $right`,
+    `$left !== $right`,
+    `$left == $right`,
+    `$left != $right`
+  } as $compare where {
+    or {
+      $left <: r"['\"`]zh(?:-[A-Za-z]+)*['\"`]",
+      $right <: r"['\"`]zh(?:-[A-Za-z]+)*['\"`]"
+    },
+    register_diagnostic(
+      span=$compare,
+      message="Do not branch on a Chinese locale: put each language's text in the catalog and let the runtime choose it.",
+      severity="error"
+    )
+  },
+  `$text.startsWith($prefix)` where {
+    $prefix <: r"['\"`]zh.*['\"`]",
+    register_diagnostic(
+      span=$prefix,
+      message="Do not branch on a Chinese locale: `resolveLocale` from `@learnwy/presentation` resolves the platform language.",
+      severity="error"
+    )
+  },
+  JsCaseClause() as $case where {
+    $case <: r"(?s)case\s*['\"`]zh(?:-[A-Za-z]+)*['\"`].*",
+    register_diagnostic(
+      span=$case,
+      message="Do not branch on a Chinese locale: put each language's text in the catalog and let the runtime choose it.",
+      severity="error"
+    )
+  }
+}

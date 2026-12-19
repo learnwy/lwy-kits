@@ -1,0 +1,65 @@
+# lwy-standards Clippy configuration. Copy this file verbatim next to the workspace root
+# `Cargo.toml` (like `rustfmt.toml`); Clippy reads the nearest `clippy.toml` in the manifest
+# directory or its ancestors. A consumer never edits its copy: a parity check compares it.
+#
+# Code rule 4: time, the environment, and the working directory are read at the host and injected.
+# Library code takes them as parameters (a typed environment struct, a `now` value, or a clock), so
+# a test can pass fake values and two callers never disagree about the process state.
+# The host itself (a binary's `main`, its explicit host-environment module, a build script) reads
+# them behind the narrowest `#[expect(clippy::disallowed_methods, reason = "...")]`.
+disallowed-methods = [
+    { path = "std::env::var", reason = "read the environment at the host and inject the value (code rule 4)" },
+    { path = "std::env::var_os", reason = "read the environment at the host and inject the value (code rule 4)" },
+    { path = "std::env::vars", reason = "read the environment at the host and inject the values (code rule 4)" },
+    { path = "std::env::vars_os", reason = "read the environment at the host and inject the values (code rule 4)" },
+    { path = "std::env::current_dir", reason = "read the working directory at the host and inject it (code rule 4)" },
+    { path = "std::env::home_dir", reason = "read the home directory at the host and inject it (code rule 4)" },
+    { path = "std::time::SystemTime::now", reason = "read the clock at the host and inject `now` or a clock (code rule 4)" },
+    # The one clock shape is `lwy_time::Clock` (libs/rust); only a host builds the wall clock
+    # (`SystemClock::new`) and injects it. The `time` crate's ambient readers are the same clock.
+    { path = "lwy_time::SystemClock::new", reason = "build the wall clock at the host and inject it as a lwy_time::Clock (code rule 4)", allow-invalid = true },
+    { path = "time::OffsetDateTime::now_utc", reason = "read the clock at the host and inject `now` or a lwy_time::Clock (code rule 4)", allow-invalid = true },
+    { path = "time::OffsetDateTime::now_local", reason = "read the clock at the host and inject `now` or a lwy_time::Clock (code rule 4)", allow-invalid = true },
+    { path = "time::UtcDateTime::now", reason = "read the clock at the host and inject `now` or a lwy_time::Clock (code rule 4)", allow-invalid = true },
+    # Code rule 6: every subprocess has an owner and an end. Execution goes through `lwy-proc`
+    # (`run_bounded` / `run_limited`: timeout, process-group kill, per-stream output cap, or
+    # `replace_process`). Building a `Command` stays allowed; running it directly does not. An
+    # interactive host path (a foreground harness, a detached service the host then owns) carries
+    # the narrowest `#[expect(clippy::disallowed_methods, reason = "...")]`.
+    { path = "std::process::Command::output", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)" },
+    { path = "std::process::Command::status", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)" },
+    { path = "std::process::Command::spawn", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)" },
+    { path = "std::os::unix::process::CommandExt::exec", reason = "replace the process through lwy_proc::replace_process (code rule 6)" },
+    { path = "tokio::process::Command::output", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
+    { path = "tokio::process::Command::status", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
+    { path = "tokio::process::Command::spawn", reason = "run subprocesses through lwy-proc so they are bounded (code rule 6)", allow-invalid = true },
+    # Code rule 8: the process edge owns the exit status and returns it from `main` as an
+    # `ExitCode`, so destructors run and buffered output is flushed. `exit` skips both. (The
+    # `ExitCode::from(u8)` trait call cannot be named here; a repository with an exit-status
+    # enum guards its numeric literals with its own check.)
+    { path = "std::process::exit", reason = "return the exit status from main as an ExitCode so cleanup runs (code rule 8)" },
+    # Code rule 4: every outbound HTTP client is built by `lwy-http` (libs/rust) for a named
+    # purpose, from a named policy (timeouts, proxy, redirects, TLS trust) and an egress hook that
+    # admits each target and each redirect hop. Only lwy-http constructs a reqwest client.
+    { path = "reqwest::Client::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::Client::builder", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::ClientBuilder::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::get", reason = "send requests through an lwy-http client (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::Client::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::Client::builder", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::ClientBuilder::new", reason = "build outbound clients with lwy-http (named policy, egress hook; code rule 4)", allow-invalid = true },
+    { path = "reqwest::blocking::get", reason = "send requests through an lwy-http client (named policy, egress hook; code rule 4)", allow-invalid = true },
+    # Code rule 6: every lock has one owner. Cross-process locks go through `lwy_fs::lock`
+    # (libs/rust): a kernel advisory lock released when its holder dies, exclusive or shared,
+    # waiting never, forever, or up to a timeout. Only that module carries the `#[expect]`.
+    { path = "std::fs::File::lock", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::lock_shared", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::try_lock", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::try_lock_shared", reason = "take cross-process locks through lwy_fs::lock (code rule 6)" },
+    { path = "std::fs::File::unlock", reason = "a lwy_fs::lock::FileLock releases when dropped (code rule 6)" },
+    { path = "libc::flock", reason = "take cross-process locks through lwy_fs::lock (code rule 6)", allow-invalid = true },
+    # Diagnostics have one owned sink: lwy opens its event stream only through
+    # `lwy_events::EventStream` (lwy arch 15), so no caller joins a stream path by hand. The kit's
+    # own tests and that one constructor carry the narrowest `#[expect]`.
+    { path = "lwy_diag::NdjsonSink::new", reason = "open the event stream through lwy_events::EventStream so one place owns its path (lwy arch 15)", allow-invalid = true },
+]

@@ -1,0 +1,25 @@
+// User-facing text lives in i18n catalogs (`<name>.strings.json`), and `lwy-i18n` generates the
+// modules that carry it (`<name>.strings.ts`, excluded from Biome). A string literal, template
+// chunk, JSX text or attribute, or literal property name with CJK text is wording outside a
+// catalog. The ranges are written out (unified ideographs and extension A, compatibility
+// ideographs, extensions B and later, CJK symbols and punctuation, fullwidth forms), never
+// `\p{Han}`, so this rule, the SwiftLint rules, and the `lwy-i18n` audit agree on the set.
+//
+// Biome resolves a plugin path against the root configuration, so an adopting root `biome.jsonc`
+// lists this file itself, usually through `overrides` for the folders already migrated.
+language js
+
+or {
+  JsStringLiteralExpression() as $text,
+  JsTemplateChunkElement() as $text,
+  JsxText() as $text,
+  JsxString() as $text,
+  JsLiteralMemberName() as $text
+} where {
+  $text <: r"(?s).*[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{20000}-\x{2FA1F}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}].*",
+  register_diagnostic(
+    span=$text,
+    message="Move this text into the module's `<name>.strings.json` catalog and use the English text through `t` from the generated `<name>.strings` module (`make i18n`).",
+    severity="error"
+  )
+}
