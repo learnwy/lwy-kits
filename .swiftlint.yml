@@ -141,6 +141,15 @@ custom_rules:
       - string
     message: "Use a token role (.token(.crit), LwyTokens.color) or a system semantic style (.primary, .secondary, .accentColor)."
     severity: error
+  no_raw_sf_symbol:
+    name: "No raw SF Symbol literal"
+    regex: '\b(Image\s*\(\s*systemName|Label\s*\([^)]*systemImage)\s*:\s*"'
+    excluded: '(/LwyDesign/|/Tests/)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    message: "Draw shared icons through AppIcon (.image or .systemImage) from lwy-design."
+    severity: error
 
 type_name:
   # `L` is the localization entry point used at every call site (`L.key`).

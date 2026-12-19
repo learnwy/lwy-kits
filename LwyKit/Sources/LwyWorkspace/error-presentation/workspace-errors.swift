@@ -40,6 +40,7 @@ extension ErrorCode {
         case .notFound: .errorNotFound
         case .conflict: .errorConflict
         case .payloadTooLarge: .errorPayloadTooLarge
+        case .rateLimited: .errorRateLimited
         case .unsupported: .errorUnsupported
         case .internal: .errorInternal
         case .upstream: .errorUpstream
