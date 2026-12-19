@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "unsavedGuard.title": {
+      "en": "Discard unsaved changes?",
+      "zh-Hans": "放弃未保存的更改？",
+      "note": "Question before closing or leaving an editor with unsaved changes."
+    },
+    "unsavedGuard.message": {
+      "en": "Your changes have not been saved and will be lost.",
+      "zh-Hans": "更改尚未保存，离开后将丢失。",
+      "note": "Default detail under the discard question."
+    },
+    "unsavedGuard.discard": {
+      "en": "Discard",
+      "zh-Hans": "放弃",
+      "note": "Confirming action of the discard question."
+    },
+    "unsavedGuard.keep": {
+      "en": "Keep editing",
+      "zh-Hans": "继续编辑",
+      "note": "Cancelling action of the discard question."
+    }
+  }
+}

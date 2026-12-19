@@ -1,0 +1,3 @@
+# The TypeDoc reference is generated (`make docs`); `make docs-check` owns its bytes, so the
+# lwy-standards file-length check skips it.
+docs/api/** linguist-generated

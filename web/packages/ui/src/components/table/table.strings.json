@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "table.rowNumber": {
+      "en": "Row number",
+      "zh-Hans": "行号",
+      "note": "Accessible name of the table column that numbers the rows (its header shows #)."
+    }
+  }
+}

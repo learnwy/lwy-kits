@@ -1,0 +1,3 @@
+/* The fixture's Tailwind entry: utilities only, resolved through the stylesheet loader. */
+@import "tailwindcss/utilities.css";
+@import "./own.css";

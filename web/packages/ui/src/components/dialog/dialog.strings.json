@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "dialog.ok": {
+      "en": "OK",
+      "zh-Hans": "确定",
+      "note": "Default confirming action of a confirmation or prompt dialog."
+    },
+    "dialog.cancel": {
+      "en": "Cancel",
+      "zh-Hans": "取消",
+      "note": "Default cancelling action of a confirmation or prompt dialog."
+    }
+  }
+}

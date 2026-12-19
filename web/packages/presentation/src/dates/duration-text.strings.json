@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "export": "durationUnits",
+  "strings": {
+    "durationText.unit.d": {
+      "en": "{value} d",
+      "zh-Hans": "{value} 天",
+      "params": {
+        "value": "number"
+      },
+      "keep": true
+    },
+    "durationText.unit.h": {
+      "en": "{value} h",
+      "zh-Hans": "{value} 小时",
+      "params": {
+        "value": "number"
+      },
+      "keep": true
+    },
+    "durationText.unit.min": {
+      "en": "{value} min",
+      "zh-Hans": "{value} 分钟",
+      "params": {
+        "value": "number"
+      },
+      "keep": true
+    },
+    "durationText.unit.s": {
+      "en": "{value} s",
+      "zh-Hans": "{value} 秒",
+      "params": {
+        "value": "number"
+      },
+      "keep": true
+    },
+    "durationText.unit.ms": {
+      "en": "{value} ms",
+      "zh-Hans": "{value} 毫秒",
+      "params": {
+        "value": "number"
+      },
+      "keep": true
+    }
+  }
+}

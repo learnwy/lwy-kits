@@ -1,0 +1,175 @@
+.lwy-topology-popover {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
+  width: 356px;
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+
+.lwy-topology-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lwy-topology-popover-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lwy-topology-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lwy-topology-badge[data-tone="accent"] {
+  color: var(--accent);
+}
+
+.lwy-topology-badge[data-tone="good"] {
+  color: var(--good);
+}
+
+.lwy-topology-badge[data-tone="warn"] {
+  color: var(--warn);
+}
+
+.lwy-topology-badge[data-tone="bad"] {
+  color: var(--crit);
+}
+
+.lwy-topology-popover-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--fg);
+  word-break: break-word;
+}
+
+.lwy-topology-popover-sub,
+.lwy-topology-popover-summary {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.lwy-topology-popover-meta {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lwy-topology-popover-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.lwy-topology-popover-meta-row dt {
+  color: var(--fg-muted);
+  flex-shrink: 0;
+}
+
+.lwy-topology-popover-meta-row dd {
+  margin: 0;
+  color: var(--fg);
+  text-align: right;
+  word-break: break-all;
+}
+
+.lwy-topology-popover-meta-row dd[data-mono="true"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+}
+
+.lwy-topology-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lwy-topology-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-fg, #fff);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lwy-topology-action-link:hover {
+  opacity: 0.9;
+}
+
+.lwy-topology-popover-related {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lwy-topology-popover-related-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.lwy-topology-popover-related-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lwy-topology-related-chip {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.lwy-topology-related-chip:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 759px) {
+  .lwy-topology-popover {
+    top: auto;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    width: auto;
+    max-height: 44%;
+  }
+}

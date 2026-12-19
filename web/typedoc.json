@@ -1,0 +1,27 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "lwy-web",
+  "tsconfig": "typedoc.tsconfig.json",
+  "entryPoints": [
+    "packages/ui/src/index.ts",
+    "packages/topology/src/index.ts",
+    "packages/presentation/src/preferences.ts",
+    "packages/presentation/src/reader.ts",
+    "packages/presentation/src/markdown.ts",
+    "packages/host/src/index.ts",
+    "packages/tooling/src/ssr-loader.mjs",
+    "packages/tooling/src/vite-preset.mjs",
+    "packages/tooling/src/reader.mjs",
+    "packages/tooling/src/unit-tests.mjs",
+    "packages/tooling/src/playwright.mjs",
+    "packages/tooling/src/ts-resolve.mjs"
+  ],
+  "out": "docs/api",
+  "readme": "none",
+  "disableSources": true,
+  "disableGit": true,
+  "hideGenerator": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "treatWarningsAsErrors": false
+}

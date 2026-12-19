@@ -1,0 +1,52 @@
+{
+  "name": "@learnwy/ui",
+  "private": true,
+  "version": "0.7.3",
+  "type": "module",
+  "description": "React 19 components and hooks of the lwy apps (learnwy's personal tools): page frame, controls, dialogs, data fetching, our own icons, and Tailwind v4 styles. Built for lwy; 0.x, any release may break.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./outcome": "./src/outcome/index.ts",
+    "./standalone": "./src/standalone.ts",
+    "./time": "./src/time/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "imports": {
+    "#tests/*": "./tests/*",
+    "#ui/components/date-field/date-field.entry": "./src/components/date-field/date-field.entry.tsx",
+    "#ui/components/date-field/date-field.strings": "./src/components/date-field/date-field.strings.ts",
+    "#ui/components/date-picker/date-picker.calendar": "./src/components/date-picker/date-picker.calendar.tsx",
+    "#ui/components/field/field-control": "./src/components/field/field-control.ts",
+    "#ui/errors/error-boundary": "./src/errors/error-boundary.tsx",
+    "#ui/errors/error-capture": "./src/errors/error-capture.ts",
+    "#ui/hooks/use-api/connection-status": "./src/hooks/use-api/connection-status.ts",
+    "#ui/hooks/use-api/connection-status.strings": "./src/hooks/use-api/connection-status.strings.ts",
+    "#ui/hooks/use-api/session": "./src/hooks/use-api/session.ts",
+    "#ui/hooks/use-boundaries/boundary-directory": "./src/hooks/use-boundaries/boundary-directory.ts",
+    "#ui/hooks/use-local-storage/storage-keys": "./src/hooks/use-local-storage/storage-keys.ts",
+    "#ui/hooks/use-local-storage/storage-value": "./src/hooks/use-local-storage/storage-value.ts",
+    "#ui/hooks/use-preferences/preferences": "./src/hooks/use-preferences/preferences.ts",
+    "#ui/*": "./src/*/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tailwindcss": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "tailwindcss": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@learnwy/host": "workspace:*",
+    "@learnwy/presentation": "workspace:*",
+    "date-fns": "catalog:",
+    "react-day-picker": "catalog:"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "pageFrame.tabs": {
+      "en": "Sections",
+      "zh-Hans": "分区",
+      "note": "Accessible name of a page's tab bar when the title is not plain text."
+    },
+    "pageFrame.examples.label": {
+      "en": "Examples",
+      "zh-Hans": "示例",
+      "note": "Accessible name of the select in a page's header that loads one of the page's named examples."
+    },
+    "pageFrame.examples.prompt": {
+      "en": "Load an example",
+      "zh-Hans": "载入示例",
+      "note": "First option of the example select while no example is loaded; choosing an example replaces the page's input."
+    }
+  }
+}

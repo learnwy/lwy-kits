@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "resourceStatus.loading": {
+      "en": "Loading…",
+      "zh-Hans": "加载中…",
+      "note": "Shown while a page's first read of the daemon is in flight."
+    },
+    "resourceStatus.retry": {
+      "en": "Retry",
+      "zh-Hans": "重试",
+      "note": "Button under a failed read's message; reads the data again."
+    },
+    "resourceStatus.stale": {
+      "en": "May be out of date",
+      "zh-Hans": "可能不是最新",
+      "note": "Marker beside data shown from an earlier answer while it is read again, or after the newer read failed."
+    },
+    "resourceStatus.empty": {
+      "en": "Nothing here yet.",
+      "zh-Hans": "暂无内容。",
+      "note": "Default view when a read answered with no items and the page passes no empty view."
+    }
+  }
+}

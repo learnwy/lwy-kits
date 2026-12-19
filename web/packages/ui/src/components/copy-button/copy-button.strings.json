@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "copyButton.copy": {
+      "en": "Copy",
+      "zh-Hans": "复制",
+      "note": "Copy button, before or after an attempt."
+    },
+    "copyButton.copied": {
+      "en": "Copied",
+      "zh-Hans": "已复制",
+      "note": "Copy button after the text reached the clipboard."
+    },
+    "copyButton.unsupported": {
+      "en": "Copy unavailable",
+      "zh-Hans": "无法复制",
+      "note": "Copy button when neither the browser nor the host can write the clipboard here."
+    },
+    "copyButton.denied": {
+      "en": "Copy failed",
+      "zh-Hans": "复制失败",
+      "note": "Copy button when the browser or the host refused to write the clipboard."
+    }
+  }
+}

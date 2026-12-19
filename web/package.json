@@ -1,0 +1,47 @@
+{
+  "name": "lwy-web",
+  "private": true,
+  "type": "module",
+  "description": "Shared lwy web kit: @learnwy/ui (React), @learnwy/presentation (framework-free), @learnwy/tooling (build and test helpers).",
+  "packageManager": "pnpm@12.11.2",
+  "imports": {
+    "#scripts/*": "./scripts/*"
+  },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "dist": "node scripts/build-dist.mjs packages/presentation packages/host packages/ui packages/topology",
+    "test": "node --import @learnwy/tooling/ts-resolve --test 'packages/*/tests/**/*.test.mjs' 'tests/**/*.test.mjs'",
+    "generate": "node scripts/generate-design.mjs",
+    "docs": "typedoc",
+    "lint": "biome lint --error-on-warnings .",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
+  },
+  "dependencies": {
+    "date-fns": "catalog:",
+    "dompurify": "catalog:",
+    "marked": "catalog:",
+    "react-day-picker": "catalog:"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@learnwy/host": "workspace:*",
+    "@learnwy/presentation": "workspace:*",
+    "@learnwy/tooling": "workspace:*",
+    "@learnwy/topology": "workspace:*",
+    "@learnwy/ui": "workspace:*",
+    "@types/dompurify": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "esbuild": "catalog:",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typedoc": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "version": "0.7.3"
+}

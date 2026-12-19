@@ -1,0 +1,48 @@
+/*
+ * The standalone page `ExtensionRoot` lays out. The kit's base rules already give `html` and
+ * `body` the viewport's height; the mount point (whatever element the entry renders into) gets
+ * it here, so the chain reaches the page. The page is centred with the page gutters and is one
+ * flex column, so the frame inside it (`PageFrame`, `ToolFrame`) can fill it.
+ */
+:where(:has(> .lwy-extension-page)) {
+  height: 100%;
+}
+.lwy-extension-page {
+  --lwy-page-pad-block: 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--lwy-page-pad-block) 1rem;
+}
+@media (min-width: 768px) {
+  .lwy-extension-page {
+    padding-inline: 1.5rem;
+  }
+}
+/* From the workbench's side-by-side breakpoint the page is exactly the viewport's height, so the
+   panes under the heading scroll on their own instead of the document. */
+@media (min-width: 821px) {
+  .lwy-extension-page[data-height="viewport"] {
+    height: 100%;
+  }
+  /* A content-height page still grows with what it holds, but a workbench in it is at most the
+     viewport's height less the page's block padding, the header bar, and a sectioned page's tab
+     row, so scrolled to it, it fills the viewport and each pane scrolls on its own. The panes
+     let a scroll that reaches their end continue to the page, so nothing below the workbench is
+     out of reach. */
+  .lwy-extension-page[data-height="content"] .utility-workbench {
+    max-height: calc(
+      100dvh -
+      2 *
+      var(--lwy-page-pad-block) -
+      var(--lwy-page-bar-offset, 0px) -
+      var(--lwy-page-tabs-offset, 0px)
+    );
+  }
+  .lwy-extension-page[data-height="content"] :is(.utility-editor, .utility-results) {
+    overscroll-behavior: auto;
+  }
+}

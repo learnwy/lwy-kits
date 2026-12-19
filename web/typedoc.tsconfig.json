@@ -1,0 +1,13 @@
+{
+  "extends": "../standards/tsconfig/tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": [
+    "packages/ui/src",
+    "packages/topology/src",
+    "packages/presentation/src",
+    "packages/tooling/src"
+  ]
+}

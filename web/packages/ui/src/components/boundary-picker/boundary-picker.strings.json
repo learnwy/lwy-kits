@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "source": "en",
+  "languages": ["en", "zh-Hans"],
+  "strings": {
+    "boundaryPicker.label": {
+      "en": "Boundary",
+      "zh-Hans": "边界",
+      "note": "Label of the boundary dropdown."
+    }
+  }
+}

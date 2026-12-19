@@ -1,0 +1,27 @@
+{
+  "name": "@learnwy/host",
+  "private": true,
+  "version": "0.7.3",
+  "type": "module",
+  "description": "The lwy host bridge (lwy.host.v1) for pages running inside the lwy apps (learnwy's personal tools): scoped daemon calls, per-page storage, clipboard, and downloads over postMessage; a page never holds a daemon token. Built for lwy; 0.x, any release may break.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts"
+  },
+  "imports": {
+    "#host/call-owner": "./src/call-owner.ts",
+    "#host/content": "./src/content.ts",
+    "#host/daemon-error": "./src/daemon-error.ts",
+    "#host/transport/browser": "./src/transport/browser.ts",
+    "#host/types": "./src/types.ts",
+    "#host/wire": "./src/wire.ts"
+  },
+  "dependencies": {
+    "@learnwy/presentation": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc --noEmit"
+  }
+}
