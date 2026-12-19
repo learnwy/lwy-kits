@@ -6,7 +6,12 @@ import { toolFrameMessages } from './tool-frame.strings';
 import type { ToolFrameProps } from './types';
 
 /** A hidden tool's query: empty and unwritable, so it never rewrites the routed tool's `?tab=`. */
-const idleSearch: SearchParamsAdapter = { params: new URLSearchParams(), set: () => {} };
+const idleSearch: SearchParamsAdapter = {
+  params: new URLSearchParams(),
+  set: () => {
+    /* hidden tools do not mutate the routed query */
+  },
+};
 
 /** The badge beside a tool's heading: the tool computes in the page and saves nothing typed. */
 export function ToolLocalNote() {

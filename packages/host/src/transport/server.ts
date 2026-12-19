@@ -26,7 +26,9 @@ export function createHostServer(
   const owned = owner ?? createHostCallOwner();
   const generation = owned.open();
   let closed = false;
-  let unsubscribe = () => {};
+  let unsubscribe = () => {
+    /* replaced below by channel.subscribe */
+  };
   const close = () => {
     closed = true;
     unsubscribe();

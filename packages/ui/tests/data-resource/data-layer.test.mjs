@@ -261,3 +261,29 @@ test('only the latest owned request publishes; cancel resolves cancelled', async
   owner.cancel();
   assert.deepEqual(await held, { status: 'cancelled' });
 });
+
+test('a failed useResource read automatically refetches when window comes back online', async () => {
+  let online = false;
+  routes.set('/api/recover', () => {
+    if (!online) throw new TypeError('offline');
+    return Response.json({ recovered: true });
+  });
+  let current;
+  function RecoverProbe() {
+    current = useResource('/api/recover');
+    return null;
+  }
+  const view = await mount(createElement(RecoverProbe));
+  await settle();
+  assert.equal(current.failure?.check, 'network');
+  assert.equal(current.data, null);
+
+  online = true;
+  await act(async () => {
+    window.dispatchEvent(new dom.window.Event('online'));
+  });
+  await settle();
+  assert.equal(current.failure, null);
+  assert.deepEqual(current.data, { recovered: true });
+  await view.unmount();
+});

@@ -56,7 +56,13 @@ function hostedSession(): ApiSession | undefined {
     const body = NULL_BODY_STATUSES.has(result.status) ? null : result.body;
     return new Response(body, { status: result.status, headers: result.headers });
   };
-  return new ApiSession(HOST_TOKEN, () => {}, send);
+  return new ApiSession(
+    HOST_TOKEN,
+    () => {
+      /* native host owns the token; page never persists one */
+    },
+    send,
+  );
 }
 
 function browserSession(): ApiSession {

@@ -85,6 +85,31 @@ export function useResource<T>(path: string | null, boundary = 'base'): Resource
     return resourceRegistry.register({ path, refetch });
   }, [path, refetch]);
 
+  // Automatically revalidate failed resources when connectivity returns or the tab becomes visible.
+  useEffect(() => {
+    if (path === null || state.failure === null) return;
+    const onOnline = () => refetch();
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        refetch();
+      }
+    };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('online', onOnline);
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    return () => {
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('online', onOnline);
+      }
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+    };
+  }, [path, state.failure, refetch]);
+
   // `revision` is a trigger: a refetch runs this effect again for the same path.
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision re-runs the read
   useEffect(() => {

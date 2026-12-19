@@ -4,13 +4,16 @@
 // Values stay in `localStorage`. The daemon data layer (useApi, useResource, useMutation,
 // useBoundaries), the host effects (clipboard, download, CopyButton), and the lwy shell pieces
 // (ExtensionRoot, HostStoreProvider, Sidebar, BoundaryPicker, ResourceStatus) are in `@learnwy/ui`.
+export * from './components/action-menu';
 export * from './components/board-columns';
 export * from './components/button';
 export * from './components/card';
 export * from './components/chart';
+export * from './components/column-chart';
 export * from './components/color-input';
 export * from './components/dialog';
 export * from './components/drawer';
+export * from './components/empty-state';
 export * from './components/field';
 export * from './components/field-group';
 export * from './components/form';
@@ -24,6 +27,7 @@ export * from './components/page-frame';
 export * from './components/page-header';
 export * from './components/pill';
 export * from './components/relative-time';
+export * from './components/segmented-control';
 export * from './components/split-page';
 export * from './components/table';
 export * from './components/tabs';

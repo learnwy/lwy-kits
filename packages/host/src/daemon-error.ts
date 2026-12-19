@@ -18,6 +18,7 @@ export const errorCodeStatus: Readonly<Record<ErrorCode, number>> = {
   not_found: 404,
   conflict: 409,
   payload_too_large: 413,
+  rate_limited: 429,
   unsupported: 501,
   internal: 500,
   upstream: 502,
@@ -93,4 +94,25 @@ export class DaemonRequestError extends Error {
     this.name = 'DaemonRequestError';
     this.daemon = daemon;
   }
+}
+
+/**
+ * Structural check matching either `RecordConflictError` or a `DaemonRequestError` reporting an
+ * `If-Match` optimistic-concurrency mismatch (`code: 'conflict'`, `check: 'if-match'`).
+ */
+export function isOptimisticConflictError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const maybe = error as { name?: unknown; daemon?: { code?: unknown; check?: unknown } };
+  if (maybe.name === 'RecordConflictError') return true;
+  return maybe.daemon?.code === 'conflict' && maybe.daemon?.check === 'if-match';
+}
+
+/**
+ * Structural check for a transient network / daemon-unavailable failure where local-first sync
+ * queues should retry later rather than surfacing a hard validation error.
+ */
+export function isTransientOfflineError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const maybe = error as { daemon?: { check?: unknown; code?: unknown } };
+  return maybe.daemon?.check === 'network' || maybe.daemon?.code === 'unavailable';
 }

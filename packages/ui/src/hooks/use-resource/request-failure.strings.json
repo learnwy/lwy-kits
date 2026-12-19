@@ -46,6 +46,11 @@
       "zh-Hans": "请求内容超出服务允许的大小。",
       "note": "Daemon refusal, ErrorCode payload_too_large (413)."
     },
+    "requestFailure.code-rate-limited": {
+      "en": "Too many requests right now. Wait a moment and try again.",
+      "zh-Hans": "当前请求过于频繁，请稍后再试。",
+      "note": "Daemon refusal, ErrorCode rate_limited (429)."
+    },
     "requestFailure.code-unsupported": {
       "en": "This daemon or host does not support this action.",
       "zh-Hans": "此服务或主机不支持此操作。",

@@ -16,7 +16,10 @@ export const browserMotion: MotionPreference = {
   reduced: () => reducedMotionQuery()?.matches === true,
   subscribe: (onChange) => {
     const query = reducedMotionQuery();
-    if (!query) return () => {};
+    if (!query)
+      return () => {
+        /* no matchMedia listener to remove */
+      };
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   },
