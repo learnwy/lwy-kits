@@ -102,6 +102,12 @@ pub struct Primitive {
     /// `17px`). Web only: the Apple clients take these sizes from the system text styles.
     #[serde(rename = "font-size-display")]
     pub font_size_display: BTreeMap<String, String>,
+    /// Named font weights (`regular` → `400`, `semibold` → `600`).
+    #[serde(rename = "font-weight", default)]
+    pub font_weight: BTreeMap<String, u16>,
+    /// Fixed illustration and brand artwork colors (`sky-top` → `#9bcdff`), independent of mode.
+    #[serde(default)]
+    pub illustration: BTreeMap<String, String>,
 }
 
 /// One layer of a box shadow. Offsets and blur are CSS pixels.

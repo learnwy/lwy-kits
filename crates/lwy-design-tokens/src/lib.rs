@@ -38,7 +38,8 @@ pub use country::countries::{Countries, CountriesError, Country, DateOrder, Mobi
 pub use country::country_render::{render_countries_swift, render_countries_ts};
 pub use css::render_tokens_css;
 pub use icon_render::{
-    render_icons_glyphs, render_icons_rust, render_icons_swift, render_icons_ts,
+    render_icons_glyphs, render_icons_kotlin, render_icons_rust, render_icons_swift,
+    render_icons_ts,
 };
 pub use icons::{IconDef, Icons, IconsError};
 pub use kotlin::render_kotlin;

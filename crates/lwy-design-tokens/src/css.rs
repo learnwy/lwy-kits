@@ -190,6 +190,9 @@ pub fn render_tokens_css(tokens: &Tokens) -> String {
     for (name, value) in &tokens.primitive.font_size_display {
         out.push_str(&format!("  --font-size-{name}: {value};\n"));
     }
+    for (name, value) in &tokens.primitive.font_weight {
+        out.push_str(&format!("  --font-weight-{name}: {value};\n"));
+    }
     out.push_str("}\n");
 
     for palette in tokens.palettes().filter(|p| *p != tokens.default_palette) {
@@ -232,10 +235,15 @@ mod tests {
             "  --shadow-popover: 0 8px 28px rgba(0,0,0,.15);\n",
             "  --radius: 8px;\n",
             "  --radius-lg: 16px;\n",
+            "  --radius-pill: 9999px;\n",
             "  --radius-sm: 6px;\n",
+            "  --radius-xl: 12px;\n",
+            "  --radius-xs: 4px;\n",
             "  --font-size-1: 10px;\n",
             "  --font-size-4: 13px;\n",
             "  --font-size-title: 17px;\n",
+            "  --font-weight-semibold: 600;\n",
+            "  --series-1: #035fd8;\n",
             "  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.03);\n",
             "  --accent: var(--palette-dark);\n",
             "    --shadow: 0 1px 1px rgba(0,0,0,.24), 0 1px 2px rgba(0,0,0,.18);\n",
