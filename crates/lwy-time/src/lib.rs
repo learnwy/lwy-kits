@@ -24,6 +24,7 @@ pub mod duration;
 mod error;
 mod offset;
 mod poll;
+mod zone;
 
 pub use calendar::civil::{CivilDate, IsoWeek, SECONDS_PER_DAY, Weekday};
 pub use calendar::datetime::DateTime;
@@ -42,3 +43,4 @@ pub use clock::{
 pub use error::TimeError;
 pub use offset::UtcOffset;
 pub use poll::{ClockPacer, Pacer, SleepBudget, poll_until};
+pub use zone::{ReaderZone, UnknownZone};
