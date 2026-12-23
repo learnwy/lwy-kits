@@ -7,7 +7,7 @@ pub(in crate::semantic::render::typescript) use plans::{
 };
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) use plans::{
-    constructors::direct_constructors, members::members, signatures::constructors,
+    members::members, signatures::constructors,
 };
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) use tests::{equality, lifecycle};

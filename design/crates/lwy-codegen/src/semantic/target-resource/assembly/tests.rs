@@ -137,7 +137,7 @@ fn owned_assembly_keeps_original_bytes_and_cleans_both_sides_of_take() {
             let rendered = types.rendered.clone();
             let original = rendered.files[0].bytes.as_ptr();
             let candidate =
-                OwnedTargetTypesCandidateV1::materialize(rendered, &types.api, None, &mut k)
+                OwnedTargetTypesCandidateV1::materialize_rendered(rendered, &types.api, &mut k)
                     .unwrap();
             let mut slot = Some(candidate);
             probe.calls.set(0);

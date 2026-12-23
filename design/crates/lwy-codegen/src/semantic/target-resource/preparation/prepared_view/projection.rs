@@ -1,5 +1,6 @@
 //! Closed construction of projection metadata from the retained checked closure.
 use super::*;
+#[cfg(feature = "semantic-cpp")]
 use crate::semantic::range_protocol::RangeProtocolBindingV1;
 use std::rc::Rc;
 
@@ -60,6 +61,7 @@ impl AdmittedProjectionSource<'_> {
 }
 
 /// C++ writer records and Range rows supplied independently of the checked closure.
+#[cfg(feature = "semantic-cpp")]
 pub(in crate::semantic) struct PreparedProjectionParts {
     pub operation_links: Vec<OperationLinkV1>,
     pub symbol_bindings: Vec<SymbolBindingV1>,
@@ -108,6 +110,7 @@ impl PreparedTargetTypeInputsV1<'_> {
         })
     }
 
+    #[cfg(feature = "semantic-cpp")]
     pub(in crate::semantic) fn capture_projection_with_work(
         &mut self,
         parts: PreparedProjectionParts,
@@ -131,6 +134,7 @@ impl PreparedTargetTypeInputsV1<'_> {
         })
     }
 
+    #[cfg(feature = "semantic-cpp")]
     fn copy_projection_metadata(
         &self,
         parts: PreparedProjectionParts,

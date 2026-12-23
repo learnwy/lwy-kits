@@ -24,10 +24,10 @@ pub use assembly::admission::companion::*;
 pub use assembly::admission::resolver::*;
 pub use assembly::admission::source::*;
 pub use assembly::admission::work::*;
+pub(in crate::semantic) use assembly::assembly_candidate::BindingPlanOrigin;
+#[cfg(feature = "semantic-cpp")]
+pub(in crate::semantic) use assembly::assembly_candidate::ComposedBindingArtifact;
 pub use assembly::assembly_candidate::OwnedTargetTypesCandidateV1;
-pub(in crate::semantic) use assembly::assembly_candidate::{
-    BindingPlanOrigin, ComposedBindingArtifact,
-};
 pub(in crate::semantic) use assembly::output_storage::SharedTypeOutput;
 use assembly::output_storage::TypeOutputStorage;
 pub use assembly::*;
@@ -36,7 +36,7 @@ pub use model::*;
 
 mod preparation;
 pub use preparation::prepared_assembly::*;
-#[cfg(test)]
+#[cfg(feature = "semantic-cpp")]
 pub(in crate::semantic) use preparation::prepared_view::PreparedProjectionParts;
 pub(in crate::semantic) use preparation::prepared_view::prepare_target_type_view_with_work_v1;
 pub(in crate::semantic) use preparation::prepared_view::{
@@ -52,7 +52,13 @@ pub(in crate::semantic) use assembly::admission::work::WorkIdentity;
 pub(in crate::semantic) use graph::checked_graph::CheckedTargetGraphV1;
 #[cfg(test)]
 pub(in crate::semantic) use preparation::structural::structural_view::PreparedStructuralTargetTypeViewV1;
-#[cfg(test)]
+#[cfg(any(
+    test,
+    feature = "semantic-cpp",
+    feature = "semantic-kotlin",
+    feature = "semantic-rust",
+    feature = "semantic-swift"
+))]
 pub(in crate::semantic) use preparation::structural::structural_view::prepare_structural_target_type_view_with_work_v1;
 #[cfg(test)]
 pub(in crate::semantic) use preparation::structural::structural_work::StructuralTargetWorkV1;

@@ -2,11 +2,9 @@ use super::emission_ir::ordinary_registration::{BODIES, ENTRIES, FACTORY, Ordina
 mod operations;
 use super::registered_factory;
 use crate::semantic::render::rust::{
-    names, nominal, origins, package, representation as rep,
-    text::{self, Text},
+    names, nominal, origins, package, representation as rep, text,
 };
 use crate::semantic::{
-    graph::*,
     request::*,
     symbol::*,
     target_resource::{TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel},

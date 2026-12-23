@@ -3,7 +3,7 @@ use super::super::super::TargetResourceReadErrorV1 as E;
 use super::super::super::kernel::Kernel;
 use super::super::codec::wire_read::Reader;
 use super::super::codec::wire_stack::Stack;
-use super::super::codec::wire_write::{Writer, encode};
+use super::super::codec::wire_write::Writer;
 use super::super::wire::{Cleanup, wire_record};
 use super::super::{wire::Wire, wire_materialize::materialize};
 use crate::semantic::{

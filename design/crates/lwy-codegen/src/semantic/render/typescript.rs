@@ -2,7 +2,7 @@
 mod control;
 #[cfg(test)]
 pub(in crate::semantic::render::typescript) use control::{
-    actual_control, control_ir, control_text, range_ir,
+    actual_control, control_ir, control_text,
 };
 pub(in crate::semantic::render::typescript) use control::{
     actual_role, actual_signature, role_ir, role_text,

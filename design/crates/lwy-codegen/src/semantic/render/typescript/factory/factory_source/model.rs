@@ -216,7 +216,7 @@ pub(in crate::semantic::render::typescript) struct FactoryInput<'a, 'f> {
 }
 pub(in crate::semantic::render::typescript) struct ActualFactoryEntry<'a> {
     pub identity: ActualFactoryIdentity<'a>,
-    pub(in crate::semantic::render::typescript) signature:
+    pub(in crate::semantic::render::typescript::factory::factory_source) signature:
         crate::semantic::render::typescript::factory::factory_source::checks::signatures::SignatureIndex,
     pub compiler_symbol: EmittedSymbol,
     pub compiler_span: ByteRange,
@@ -246,7 +246,7 @@ pub(in crate::semantic::render::typescript) struct ActualFactory<'a> {
     pub file: ArtifactFile,
     pub declaration: GeneratedBodyDeclarationV1,
     pub entries: Vec<ActualFactoryEntry<'a>>,
-    pub(in crate::semantic::render::typescript) signatures:
+    pub(in crate::semantic::render::typescript::factory::factory_source) signatures:
         crate::semantic::render::typescript::factory::factory_source::checks::signatures::Signatures,
     pub mappings: Vec<GeneratedMapping>,
     #[cfg(test)]

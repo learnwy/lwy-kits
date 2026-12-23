@@ -1,5 +1,4 @@
 //! Emit the original callable schema edges before Store registration seals them.
-use super::*;
 use crate::semantic::{
     graph::*,
     render::rust::{names, text::Text},

@@ -6,12 +6,14 @@ use super::{
     validate::{PreparedCatalogue, validate_with_catalogue},
 };
 use crate::semantic::target_binding_plan::resolution::support::artifact::{MEDIA, insert_origin};
+#[cfg(feature = "semantic-cpp")]
+use crate::semantic::target_resource::ComposedBindingArtifact;
 use crate::semantic::{
     symbol::{ArtifactFile, ArtifactKind},
     target_resource::{
-        AdmittedProjectionSource, BindingPlanOrigin, ComposedBindingArtifact,
-        PreparedProjectionSource, PreparedTargetTypeInputsV1, PreparedTargetTypesV1,
-        SharedTypeOutput, VerifiedAssemblyArtifacts, wire::closed_wire::*,
+        AdmittedProjectionSource, BindingPlanOrigin, PreparedProjectionSource,
+        PreparedTargetTypeInputsV1, PreparedTargetTypesV1, SharedTypeOutput,
+        VerifiedAssemblyArtifacts, wire::closed_wire::*,
     },
 };
 use std::sync::Arc;
@@ -137,6 +139,7 @@ impl<'a> PreparedBindingPlan<'a> {
         })
     }
 
+    #[cfg(feature = "semantic-cpp")]
     pub(super) fn compose(
         &self,
         path: &str,

@@ -1,11 +1,11 @@
 //! Provisional ownership of exact composed files and their typed API.
-use super::super::{
-    TargetResourceReadErrorV1 as E,
-    kernel::Kernel,
-    wire::{Cleanup, Wire},
-};
+use super::super::wire::{Cleanup, Wire};
+#[cfg(any(test, feature = "semantic-cpp"))]
+use super::super::{TargetResourceReadErrorV1 as E, kernel::Kernel};
+#[cfg(any(test, feature = "semantic-cpp"))]
+use crate::semantic::symbol::RenderedTypes;
 use crate::semantic::{
-    symbol::{ArtifactFile, RenderedTypes},
+    symbol::ArtifactFile,
     target_types::{TargetTypeApiV1, TargetTypesV1},
 };
 
@@ -24,10 +24,12 @@ impl BindingPlanOrigin {
     }
 }
 
+#[cfg(feature = "semantic-cpp")]
 pub(in crate::semantic) struct ComposedBindingArtifact {
     file: ArtifactFile,
     origin: Option<BindingPlanOrigin>,
 }
+#[cfg(feature = "semantic-cpp")]
 impl ComposedBindingArtifact {
     pub(in crate::semantic) fn new(file: ArtifactFile, origin: Option<BindingPlanOrigin>) -> Self {
         Self { file, origin }
@@ -45,6 +47,7 @@ pub struct OwnedTargetTypesCandidateV1 {
     binding_plan: Option<BindingPlanOrigin>,
 }
 impl OwnedTargetTypesCandidateV1 {
+    #[cfg(feature = "semantic-cpp")]
     pub(in crate::semantic) fn materialize(
         mut rendered: RenderedTypes,
         api: &TargetTypeApiV1,
@@ -67,6 +70,21 @@ impl OwnedTargetTypesCandidateV1 {
         })
     }
 
+    #[cfg(test)]
+    pub(in crate::semantic::target_resource) fn materialize_rendered(
+        rendered: RenderedTypes,
+        api: &TargetTypeApiV1,
+        k: &mut Kernel<'_, '_>,
+    ) -> Result<Self, E> {
+        let (api, cleanup) = k.materialize_with_cleanup(api)?;
+        Ok(Self {
+            types: Some(TargetTypesV1 { rendered, api }),
+            cleanup,
+            binding_plan: None,
+        })
+    }
+
+    #[cfg(feature = "semantic-cpp")]
     pub(in crate::semantic) fn into_types(mut self) -> TargetTypesV1 {
         self.types.take().expect("live composed candidate")
     }
