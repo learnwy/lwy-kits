@@ -282,6 +282,13 @@ pub(in crate::semantic::target_resource) fn bounds(
 }
 
 /// Validate explicit callable syntax without inventing external declaration bodies.
+#[cfg(any(
+    test,
+    feature = "semantic-cpp",
+    feature = "semantic-kotlin",
+    feature = "semantic-rust",
+    feature = "semantic-swift"
+))]
 pub(in crate::semantic::target_resource) fn structural_signature(
     signature: &DeclSignature,
     k: &mut Kernel<'_, '_>,

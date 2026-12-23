@@ -4,9 +4,7 @@ use super::*;
 use crate::semantic::render::typescript::package::assembly::fragments;
 use crate::semantic::render::typescript::package::core::{names, prepare};
 use crate::semantic::render::typescript::support::test_support::*;
-use crate::semantic::{
-    graph::*, request::*, symbol::*, target_resource::*, target_types::*, validate::*,
-};
+use crate::semantic::{graph::*, request::*, target_resource::*, target_types::*, validate::*};
 
 fn inputs() -> (
     TypeEmissionRequest,

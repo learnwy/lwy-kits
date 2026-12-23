@@ -38,12 +38,6 @@ fn actual_control_preserves_callback_ownership_and_native_protocol_identity() {
     let mut owner = SourceTargetWorkV1::new(&request, &control, None).unwrap();
     let signature = signature();
     let frame = frame();
-    let key = ConcreteBindingKeyV1 {
-        operation: OperationIdentityV1::Declaration(frame.clone()),
-        arguments: vec![],
-        signature: signature.clone(),
-        finite_call: FiniteCallV1::Ordinary,
-    };
     let result = TargetTypeRefV1::Graph(TypeId(80));
     let callable = TargetTypeRefV1::Library {
         declaration: frame.clone(),
@@ -56,7 +50,6 @@ fn actual_control_preserves_callback_ownership_and_native_protocol_identity() {
     let target = target();
     let contract = revision("native-protocol");
     let family = ControlFamily {
-        key: &key,
         frame: &frame,
         declarations: vec![
             ControlDeclaration {
@@ -132,18 +125,11 @@ fn divergent_emitted_callback_return_is_rejected_before_record_publication() {
     let mut owner = SourceTargetWorkV1::new(&request, &control, None).unwrap();
     let signature = signature();
     let frame = frame();
-    let key = ConcreteBindingKeyV1 {
-        operation: OperationIdentityV1::Declaration(frame.clone()),
-        arguments: vec![],
-        signature: signature.clone(),
-        finite_call: FiniteCallV1::Ordinary,
-    };
     let result = TargetTypeRefV1::Graph(TypeId(80));
     let wrong = TargetTypeRefV1::Graph(TypeId(81));
     let callable = TargetTypeRefV1::Graph(TypeId(30));
     let target = target();
     let family = ControlFamily {
-        key: &key,
         frame: &frame,
         declarations: vec![
             ControlDeclaration {

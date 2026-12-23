@@ -9,14 +9,11 @@ use structure::{callable, composite};
 use wrappers::nominal;
 
 use super::emission_ir::{CallableDeclaration, Declaration, OwnerDeclaration};
-use super::{debug_support, driver, package, shape, text};
+use super::{debug_support, driver, package};
 use crate::semantic::{
     graph::*,
     request::*,
-    symbol::*,
-    target_resource::{
-        RangeRenderInputsV1, TargetResourceReadErrorV1 as E, wire::closed_wire::Kernel,
-    },
+    target_resource::{RangeRenderInputsV1, wire::closed_wire::Kernel},
     target_types::*,
     validate::*,
 };

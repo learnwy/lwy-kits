@@ -9,11 +9,11 @@ use TargetResourceReadErrorV1 as E;
 use std::collections::BTreeMap;
 
 mod projection;
+#[cfg(feature = "semantic-cpp")]
+pub(in crate::semantic) use projection::PreparedProjectionParts;
 pub use projection::PreparedTargetProjectionV1;
 pub(in crate::semantic::target_resource) use projection::ProjectionMetadataOrigin;
-pub(in crate::semantic) use projection::{
-    AdmittedProjectionSource, PreparedProjectionParts, PreparedProjectionSource,
-};
+pub(in crate::semantic) use projection::{AdmittedProjectionSource, PreparedProjectionSource};
 
 /// Private indexed pre-emission definitions, valid only with their original work owner.
 pub struct PreparedTargetTypeViewV1 {
@@ -229,6 +229,7 @@ impl<'a> PreparedTargetTypeInputsV1<'a> {
     }
 
     /// Read the original closure after checking this actual emitted API against it.
+    #[cfg(feature = "semantic-cpp")]
     pub(in crate::semantic) fn definition_closure_for_api_with_work<'s>(
         &'s self,
         api: &TargetTypeApiV1,

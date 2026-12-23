@@ -164,6 +164,7 @@ impl PreparedTargetBindingV1<'_> {
         }
     }
 
+    #[cfg(feature = "semantic-cpp")]
     pub(in crate::semantic) fn plan_artifact_for_composition(
         &self,
         owner: &mut SourceTargetWorkV1<'_, '_>,

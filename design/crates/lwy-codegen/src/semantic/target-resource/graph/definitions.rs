@@ -288,6 +288,13 @@ pub(in crate::semantic::target_resource) enum IdentityDomain {
     /// Preserve the accepted resource pass's work order and prefix/support distinction.
     ResourcePrefix(usize),
     /// Every original ordinary-graph inspection is charged, including scalar nodes.
+    #[cfg(any(
+        test,
+        feature = "semantic-cpp",
+        feature = "semantic-kotlin",
+        feature = "semantic-rust",
+        feature = "semantic-swift"
+    ))]
     OriginalGraph,
 }
 pub(in crate::semantic::target_resource) fn identities(
@@ -297,9 +304,23 @@ pub(in crate::semantic::target_resource) fn identities(
 ) -> Result<(), E> {
     let original_prefix = match domain {
         IdentityDomain::ResourcePrefix(prefix) => prefix,
+        #[cfg(any(
+            test,
+            feature = "semantic-cpp",
+            feature = "semantic-kotlin",
+            feature = "semantic-rust",
+            feature = "semantic-swift"
+        ))]
         IdentityDomain::OriginalGraph => nodes.len(),
     };
     for (index, node) in nodes.iter().enumerate() {
+        #[cfg(any(
+            test,
+            feature = "semantic-cpp",
+            feature = "semantic-kotlin",
+            feature = "semantic-rust",
+            feature = "semantic-swift"
+        ))]
         if matches!(domain, IdentityDomain::OriginalGraph) {
             k.unit()?;
         }

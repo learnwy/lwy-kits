@@ -51,7 +51,6 @@ pub(in crate::semantic::render::typescript) struct ControlDeclaration<'a> {
     pub body: ControlBody<'a>,
 }
 pub(in crate::semantic::render::typescript) struct ControlFamily<'a> {
-    pub key: &'a ConcreteBindingKeyV1,
     pub frame: &'a RenderSymbolId,
     pub declarations: Vec<ControlDeclaration<'a>>,
 }
@@ -221,7 +220,6 @@ pub(in crate::semantic::render::typescript) fn control_ir<'a>(
     }
     owner.poll()?;
     Ok(Some(ControlFamily {
-        key: operation.key,
         frame: &plan.frame,
         declarations,
     }))
