@@ -11,7 +11,7 @@ rust-version.workspace = true
 # kebab-case name consumed by `cargo run --bin lwy-design-gen`.
 [[bin]]
 name = "lwy-design-gen"
-path = "src/bin/lwy_design_gen.rs"
+path = "src/bin/lwy_design_gen/main.rs"
 
 [lints]
 workspace = true

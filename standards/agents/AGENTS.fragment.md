@@ -14,7 +14,7 @@ Use shared `libs/standards` configs only; no competing/second formatter or local
 | TypeScript / JavaScript / JSON / CSS | `biome format` extending `libs/standards/biome/biome.json` | `biome lint --error-on-warnings` |
 | Swift | `swiftformat --lint --base-config libs/standards/swift/.swiftformat` | `swiftlint lint --strict` with `parent_config` pointing at `libs/standards/swift/.swiftlint.yml` |
 
-Rust uses snake_case, plain `mod`, and 2018 `foo.rs` + `foo/`; `libs/standards/rust/file-names-check.sh` and Clippy `mod_module_files` enforce.
+Rust uses snake_case, plain `mod`, and 2018 `foo.rs` + `foo/`; `libs/standards/rust/file-names-check.sh` and Clippy `mod_module_files` enforce. Keep tests out of production `.rs` files: never write inline `#[cfg(test)] mod ... { ... }` blocks or bare `#[test]` functions inside production sources; declare external `#[cfg(test)] mod tests;` backed by `<stem>/tests.rs` (or crate-level `tests/`), enforced by `lwy codecheck` (`rust-inline-tests`).
 
 Each folder has at most 8 maintained direct-child source files (`folder-layout` in `libs/standards/folder-layout/`, mirrored by native codecheck). Subfolder files are excluded; a `foo.rs` **carrier** (module root `foo.rs`) counts toward its parent. Over cap, move whole `foo.rs`+`foo/` units into a subgroup, not split a carrier; generated files/trees marked `lwy-folder-layout-ignore` are exempt.
 

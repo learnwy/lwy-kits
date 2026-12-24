@@ -38,6 +38,9 @@ tighten a rule or record an explicit, shrinking baseline with a comment.
 
 Rust sources are snake_case with plain `mod` declarations and the 2018 `foo.rs` + `foo/`
 layout; `rust/file-names-check.sh` and the Clippy `mod_module_files` lint enforce both.
+Production `.rs` files must not embed inline `#[cfg(test)] mod ... { ... }` blocks or bare
+`#[test]` functions; declare external `#[cfg(test)] mod tests;` backed by `<stem>/tests.rs`
+(or crate-level `tests/`).
 
 Generated files are excluded from formatters and linters; their generator and its
 committed-equals-fresh test own those bytes.
