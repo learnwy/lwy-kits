@@ -22,8 +22,9 @@ import type { PageFrameProps } from './types';
  * section. The selected tab lives in the URL as `?tab=<id>`; a missing or unknown id selects
  * the first section, and an unknown id is dropped from the URL without a history entry.
  *
- * The root is `flex h-full min-h-0 flex-col` and the content area fills the rest, so a
- * `SplitPage` works directly inside the page or inside a tab.
+ * The root is `flex min-h-full min-w-0 flex-col` and the content area fills the rest, so
+ * natural flow pages scroll cleanly in the outer viewport container while a `SplitPage` still
+ * fills short viewports.
  */
 export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>) {
   const { title, description, status, tabHistory = 'replace', tabsLabel, examples } = props;
@@ -89,7 +90,7 @@ export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>)
           });
         }}
         listClassName="lwy-page-tabs"
-        panelClassName="flex min-h-0 flex-1 flex-col"
+        panelClassName="flex min-h-0 min-w-0 flex-1 flex-col"
       >
         {selected.render()}
       </Tabs>
@@ -101,12 +102,12 @@ export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>)
   const showsTabRow = tabbed && !showsStatus;
   return (
     <div
-      className="lwy-page-frame relative flex h-full min-h-0 flex-col"
+      className="lwy-page-frame relative flex min-h-full min-w-0 flex-col"
       data-page-bar={hostTitle && actions ? '' : undefined}
       data-page-tabs={showsTabRow ? '' : undefined}
     >
       {header}
-      <div className="flex min-h-0 flex-1 flex-col">{body}</div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{body}</div>
     </div>
   );
 }

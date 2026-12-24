@@ -1,6 +1,7 @@
 // Vite settings shared by the React apps that a Rust host embeds (the lwy web app through
-// `web-base`, boundary services through their own crates). The host walks `dist/` and serves
-// `/assets/*`, so filenames are predictable (no content hashes), one stylesheet, under `assets/`.
+// `web-base`, boundary services through their own crates). The host walks `dist/` dynamically
+// and serves `/assets/*`, so semantic content-hashed chunks and split CSS stay cache-safe and
+// debuggable without emitting opaque `index{n}.js` barrels.
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { appAliasTarget } from './ts-resolve.mjs';
 
@@ -9,7 +10,62 @@ import { appAliasTarget } from './ts-resolve.mjs';
  * @property {string} base Public path the host serves the app under, e.g. `/` or `/demo-app/`.
  * @property {unknown[]} plugins The app's own Vite plugins (React, Tailwind), created with the
  *   app's installed versions so the preset never resolves a second copy.
+ * @property {Record<string, string[]>} [manualChunks] Optional extra vendor/feature chunk groups.
  */
+
+const DEFAULT_EMBEDDED_CHUNKS = {
+  'vendor-react': ['react', 'react-dom', 'scheduler'],
+  'vendor-router': ['react-router', 'react-router-dom', '@remix-run/router'],
+  'vendor-kit': ['@learnwy/ui', '@learnwy/presentation', '@learnwy/host'],
+  'vendor-formatters': ['prettier', 'sql-formatter', 'yaml', 'smol-toml'],
+};
+
+const DEFAULT_PORTAL_CHUNKS = {
+  'vendor-react': ['react', 'react-dom', 'scheduler'],
+  'vendor-topology': ['@xyflow/react', '@xyflow/system', '@learnwy/topology', 'zustand'],
+  'vendor-kit': ['@learnwy/ui', '@learnwy/presentation', '@learnwy/host'],
+};
+
+/**
+ * Derive a readable kebab-case chunk name from a Rollup `PreRenderedChunk` so directory barrels
+ * (`pages/ai-usage/index.ts`, `features/utilities/json/index.ts`) emit semantic names instead
+ * of `index1.js..index77.js`.
+ * @param {{ name?: string, facadeModuleId?: string | null, moduleIds?: string[] }} chunkInfo
+ * @returns {string}
+ */
+export function semanticChunkName(chunkInfo) {
+  const raw = (chunkInfo?.name ?? 'chunk').trim();
+  if (raw && raw !== 'index' && !/^index\d+$/.test(raw)) {
+    return raw;
+  }
+  const source =
+    chunkInfo?.facadeModuleId ||
+    chunkInfo?.moduleIds?.find((id) => !id.includes('/node_modules/') && !id.startsWith('\0')) ||
+    '';
+  const normalized = source.replaceAll('\\', '/');
+  const rules = [
+    [
+      /\/src\/pages\/([^/]+)(?:\/([^/]+))?\/index\.[^/]+$/,
+      (m) => `page-${m[2] ? `${m[1]}-${m[2]}` : m[1]}`,
+    ],
+    [/\/src\/features\/utilities\/([^/]+)\//, (m) => `util-${m[1]}`],
+    [/\/src\/features\/life\/([^/]+)\//, (m) => `life-${m[1]}`],
+    [/\/src\/features\/([^/]+)\//, (m) => `feat-${m[1]}`],
+    [/\/src\/components\/([^/]+)\//, (m) => `ui-${m[1]}`],
+    [/\/packages\/([^/]+)\/src\//, (m) => `kit-${m[1]}`],
+    [/\/([^/]+)\/index\.[^/]+$/, (m) => m[1]],
+  ];
+  for (const [pattern, format] of rules) {
+    const match = pattern.exec(normalized);
+    if (match) {
+      return format(match)
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+  }
+  return raw || 'chunk';
+}
 
 /**
  * The app alias for Vite: `@/<path>` names `<path>` under the `src/` of the importing file's
@@ -36,48 +92,8 @@ export function appAlias() {
 }
 
 /**
- * Returns a Vite user config for an embedded app; pass it to `defineConfig`.
- * @param {EmbeddedAppOptions} options
- */
-export function embeddedAppConfig({ base, plugins }) {
-  return {
-    base,
-    plugins: [appAlias(), ...plugins],
-    // Vite bundles each web worker with its own plugin list, which needs the alias too.
-    worker: { plugins: () => [appAlias()] },
-    build: {
-      outDir: 'dist',
-      emptyOutDir: true,
-      target: 'es2020',
-      cssCodeSplit: false,
-      rollupOptions: {
-        output: {
-          entryFileNames: 'assets/[name].js',
-          chunkFileNames: 'assets/[name].js',
-          assetFileNames: 'assets/[name][extname]',
-        },
-      },
-    },
-  };
-}
-
-/**
- * @typedef {object} StaticPortalOptions
- * @property {string} [base] Public base path; defaults to `./` so the same bundle runs under
- *   root static preview hosts and `/ext-app/<name>/` mounts.
- * @property {unknown[]} plugins The app's own Vite plugins (React, Tailwind).
- * @property {Record<string, string[]>} [manualChunks] Optional extra vendor/feature chunk groups.
- */
-
-const DEFAULT_PORTAL_CHUNKS = {
-  'vendor-react': ['react', 'react-dom', 'scheduler'],
-  'vendor-topology': ['@xyflow/react', '@xyflow/system', '@learnwy/topology', 'zustand'],
-  'vendor-kit': ['@learnwy/ui', '@learnwy/presentation', '@learnwy/host'],
-};
-
-/**
  * Splits third-party libraries into long-lived hashed chunks while letting dynamic `import()`
- * boundaries emit per-view lazy bundles for static preview and offline desktop hosting.
+ * boundaries emit per-view lazy bundles.
  * @param {Record<string, string[]>} groups
  * @returns {(id: string) => string | undefined}
  */
@@ -100,6 +116,42 @@ function chunkMatcher(groups) {
 }
 
 /**
+ * Returns a Vite user config for an embedded app; pass it to `defineConfig`.
+ * @param {EmbeddedAppOptions} options
+ */
+export function embeddedAppConfig({ base, plugins, manualChunks = {} }) {
+  const groups = { ...DEFAULT_EMBEDDED_CHUNKS, ...manualChunks };
+  return {
+    base,
+    plugins: [appAlias(), ...plugins],
+    // Vite bundles each web worker with its own plugin list, which needs the alias too.
+    worker: { plugins: () => [appAlias()] },
+    build: {
+      outDir: 'dist',
+      emptyOutDir: true,
+      target: 'es2020',
+      cssCodeSplit: true,
+      rollupOptions: {
+        output: {
+          entryFileNames: 'assets/[name]-[hash:8].js',
+          chunkFileNames: (chunkInfo) => `assets/${semanticChunkName(chunkInfo)}-[hash:8].js`,
+          assetFileNames: 'assets/[name]-[hash:8][extname]',
+          manualChunks: chunkMatcher(groups),
+        },
+      },
+    },
+  };
+}
+
+/**
+ * @typedef {object} StaticPortalOptions
+ * @property {string} [base] Public base path; defaults to `./` so the same bundle runs under
+ *   root static preview hosts and `/ext-app/<name>/` mounts.
+ * @property {unknown[]} plugins The app's own Vite plugins (React, Tailwind).
+ * @property {Record<string, string[]>} [manualChunks] Optional extra vendor/feature chunk groups.
+ */
+
+/**
  * Returns a Vite user config for a multi-chunk static portal with dynamic `import()` splitting.
  * @param {StaticPortalOptions} options
  */
@@ -116,9 +168,9 @@ export function staticPortalConfig({ base = './', plugins, manualChunks = {} }) 
       cssCodeSplit: true,
       rollupOptions: {
         output: {
-          entryFileNames: 'assets/[name]-[hash].js',
-          chunkFileNames: 'assets/[name]-[hash].js',
-          assetFileNames: 'assets/[name]-[hash][extname]',
+          entryFileNames: 'assets/[name]-[hash:8].js',
+          chunkFileNames: (chunkInfo) => `assets/${semanticChunkName(chunkInfo)}-[hash:8].js`,
+          assetFileNames: 'assets/[name]-[hash:8][extname]',
           manualChunks: chunkMatcher(groups),
         },
       },
