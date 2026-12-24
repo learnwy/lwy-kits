@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { appAlias, embeddedAppConfig } from '@learnwy/tooling/vite-preset';
+import { appAlias, embeddedAppConfig, semanticChunkName } from '@learnwy/tooling/vite-preset';
 
-test('an embedded app emits predictable asset names under the host base, in one stylesheet', () => {
+test('an embedded app emits semantic hashed chunks and split CSS under the host base', () => {
   const plugins = [{ name: 'react' }, { name: 'tailwind' }];
   const config = embeddedAppConfig({ base: '/demo-app/', plugins });
   assert.equal(config.base, '/demo-app/');
@@ -15,19 +15,60 @@ test('an embedded app emits predictable asset names under the host base, in one 
     config.worker.plugins().map((plugin) => plugin.name),
     ['lwy-app-alias'],
   );
-  assert.deepEqual(config.build, {
-    outDir: 'dist',
-    emptyOutDir: true,
-    target: 'es2020',
-    cssCodeSplit: false,
-    rollupOptions: {
-      output: {
-        entryFileNames: 'assets/[name].js',
-        chunkFileNames: 'assets/[name].js',
-        assetFileNames: 'assets/[name][extname]',
-      },
-    },
-  });
+  assert.equal(config.build.outDir, 'dist');
+  assert.equal(config.build.emptyOutDir, true);
+  assert.equal(config.build.target, 'es2020');
+  assert.equal(config.build.cssCodeSplit, true);
+  const { output } = config.build.rollupOptions;
+  assert.equal(output.entryFileNames, 'assets/[name]-[hash:8].js');
+  assert.equal(output.assetFileNames, 'assets/[name]-[hash:8][extname]');
+  assert.equal(typeof output.chunkFileNames, 'function');
+  assert.equal(
+    output.chunkFileNames({
+      name: 'index',
+      facadeModuleId: '/repo/apps/lwy/src/pages/ai-usage/index.ts',
+    }),
+    'assets/page-ai-usage-[hash:8].js',
+  );
+  assert.equal(output.manualChunks('/repo/node_modules/react-dom/index.js'), 'vendor-react');
+  assert.equal(
+    output.manualChunks('/repo/node_modules/react-router-dom/index.js'),
+    'vendor-router',
+  );
+  assert.equal(output.manualChunks('/repo/libs/web/packages/ui/src/index.ts'), 'vendor-kit');
+  assert.equal(
+    output.manualChunks('/repo/node_modules/prettier/standalone.js'),
+    'vendor-formatters',
+  );
+  assert.equal(output.manualChunks('/repo/apps/lwy/src/pages/today/today.tsx'), undefined);
+});
+
+test('semanticChunkName replaces barrel index names with directory-derived names', () => {
+  assert.equal(
+    semanticChunkName({
+      name: 'index',
+      facadeModuleId: '/repo/src/features/utilities/json/index.ts',
+    }),
+    'util-json',
+  );
+  assert.equal(
+    semanticChunkName({
+      name: 'index',
+      facadeModuleId: '/repo/src/features/life/finance/index.ts',
+    }),
+    'life-finance',
+  );
+  assert.equal(
+    semanticChunkName({
+      name: 'index',
+      facadeModuleId: '/repo/src/features/ai-profiles/index.ts',
+    }),
+    'feat-ai-profiles',
+  );
+  assert.equal(
+    semanticChunkName({ name: 'devices', facadeModuleId: '/repo/src/pages/devices/devices.tsx' }),
+    'devices',
+  );
 });
 
 test('the app alias resolves @/ against the importer’s own package and leaves the rest', async () => {

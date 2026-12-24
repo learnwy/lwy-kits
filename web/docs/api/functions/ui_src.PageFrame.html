@@ -21,8 +21,9 @@ sub-features → content. It renders the heading (or, when the host already show
 visually hidden heading and the actions as a sticky header bar), then either the single feature's content, or a tab bar and the selected
 section. The selected tab lives in the URL as <code>?tab=&lt;id&gt;</code>; a missing or unknown id selects
 the first section, and an unknown id is dropped from the URL without a history entry.</p>
-<p>The root is <code>flex h-full min-h-0 flex-col</code> and the content area fills the rest, so a
-<code>SplitPage</code> works directly inside the page or inside a tab.</p>
+<p>The root is <code>flex min-h-full min-w-0 flex-col</code> and the content area fills the rest, so
+natural flow pages scroll cleanly in the outer viewport container while a <code>SplitPage</code> still
+fills short viewports.</p>
 </div>
 <section class="tsd-panel">
 <h4>Type Parameters</h4>

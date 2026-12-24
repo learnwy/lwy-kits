@@ -11,6 +11,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case base64
     case battery
     case book
+    case branch
     case calendar
     case canteen
     case charging
@@ -25,6 +26,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case commit
     case computer
     case connected
+    case copilot
     case copy
     case date
     case disk
@@ -37,10 +39,12 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case feature
     case flame
     case focus
+    case gauge
     case grid
     case hash
     case history
     case image
+    case inbox
     case install
     case json
     case language
@@ -60,6 +64,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case number
     case offline
     case overview
+    case package
     case palette
     case panelCollapse
     case pause
@@ -79,6 +84,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
     case settings
     case shieldCheck
     case sidebar
+    case sliders
     case sound
     case sparkle
     case sprout
@@ -106,6 +112,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .base64: "character.cursor.ibeam"
         case .battery: "battery.100"
         case .book: "book"
+        case .branch: "arrow.triangle.branch"
         case .calendar: "calendar"
         case .canteen: "fork.knife"
         case .charging: "bolt.fill"
@@ -120,6 +127,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .commit: "smallcircle.filled.circle"
         case .computer: "desktopcomputer"
         case .connected: "checkmark.circle.fill"
+        case .copilot: "cpu"
         case .copy: "doc.on.doc"
         case .date: "clock"
         case .disk: "internaldrive"
@@ -132,10 +140,12 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .feature: "square.grid.2x2"
         case .flame: "flame"
         case .focus: "rectangle.topthird.inset.filled"
+        case .gauge: "gauge.medium"
         case .grid: "square.grid.2x2"
         case .hash: "number"
         case .history: "doc.on.clipboard"
         case .image: "photo"
+        case .inbox: "tray.full"
         case .install: "shippingbox"
         case .json: "curlybraces"
         case .language: "globe"
@@ -155,6 +165,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .number: "number"
         case .offline: "wifi.slash"
         case .overview: "square.grid.2x2"
+        case .package: "shippingbox"
         case .palette: "paintbrush.pointed"
         case .panelCollapse: "sidebar.leading"
         case .pause: "pause.fill"
@@ -174,6 +185,7 @@ public enum AppIcon: String, CaseIterable, Sendable, Codable {
         case .settings: "gearshape"
         case .shieldCheck: "checkmark.shield"
         case .sidebar: "sidebar.left"
+        case .sliders: "slider.horizontal.3"
         case .sound: "waveform"
         case .sparkle: "sparkles"
         case .sprout: "leaf"
