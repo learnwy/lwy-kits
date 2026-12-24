@@ -1,0 +1,133 @@
+/* Markdown typography — the lwy-md class (Markdown component). Reports/docs only; the
+   component sanitizes HTML, this only styles it. Tokens keep light/dark consistent. */
+.lwy-md {
+  padding: var(--space-6) var(--space-7);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--fg);
+}
+.lwy-md-page {
+  padding: var(--space-7) var(--space-8);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--fg);
+  max-width: 860px;
+}
+.lwy-md h1,
+.lwy-md-page h1 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-4);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.lwy-md h2,
+.lwy-md-page h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: var(--space-6) 0 10px;
+}
+.lwy-md h3,
+.lwy-md-page h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 18px 0 6px;
+  color: var(--accent);
+}
+.lwy-md p,
+.lwy-md-page p {
+  margin: var(--space-2) 0;
+}
+.lwy-md ul,
+.lwy-md-page ul {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+  list-style: disc;
+}
+.lwy-md ol,
+.lwy-md-page ol {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+  list-style: decimal;
+}
+.lwy-md li,
+.lwy-md-page li {
+  margin: 3px 0;
+}
+.lwy-md strong,
+.lwy-md-page strong {
+  font-weight: 600;
+}
+.lwy-md code,
+.lwy-md-page code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.lwy-md pre,
+.lwy-md-page pre {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  position: relative;
+  overflow-x: auto;
+}
+.lwy-md blockquote,
+.lwy-md-page blockquote {
+  border-left: 3px solid var(--border-strong);
+  padding-left: var(--space-3);
+  color: var(--fg-muted);
+  margin: 10px 0;
+}
+.lwy-md-table-wrap {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin: var(--space-3) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.lwy-md table,
+.lwy-md-page table {
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+  width: max-content;
+  min-width: 100%;
+}
+.lwy-md thead,
+.lwy-md-page thead {
+  position: sticky;
+  top: 0;
+}
+.lwy-md th,
+.lwy-md-page th {
+  background: var(--panel-2);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.lwy-md th,
+.lwy-md td,
+.lwy-md-page th,
+.lwy-md-page td {
+  border: 1px solid var(--border);
+  padding: 7px var(--space-3);
+  vertical-align: top;
+}
+.lwy-md td code,
+.lwy-md-page td code {
+  font-size: 0.85em;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+}
+.lwy-md tr:hover,
+.lwy-md-page tr:hover {
+  background: var(--panel-2);
+}
