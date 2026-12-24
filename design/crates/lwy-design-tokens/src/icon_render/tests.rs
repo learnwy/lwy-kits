@@ -71,9 +71,10 @@ fn kotlin_object_covers_every_drawn_icon() {
         assert!(
             kotlin.contains(&format!(
                 "    val {}: ImageVector by lazy {{ stroke(\"{id}\",",
-                case_name(id)
+                kotlin_ident(&case_name(id))
             )),
             "{id}"
         );
     }
+    assert!(kotlin.contains("    val `package`: ImageVector by lazy { stroke(\"package\","));
 }

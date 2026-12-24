@@ -153,6 +153,46 @@ pub fn render_icons_swift(icons: &Icons) -> String {
     out
 }
 
+/// Escape Kotlin hard keywords (such as `package` or `object`) with backticks so generated
+/// property declarations compile cleanly.
+pub(crate) fn kotlin_ident(name: &str) -> String {
+    const KEYWORDS: &[&str] = &[
+        "as",
+        "break",
+        "class",
+        "continue",
+        "do",
+        "else",
+        "false",
+        "for",
+        "fun",
+        "if",
+        "in",
+        "interface",
+        "is",
+        "null",
+        "object",
+        "package",
+        "return",
+        "super",
+        "this",
+        "throw",
+        "true",
+        "try",
+        "typealias",
+        "typeof",
+        "val",
+        "var",
+        "when",
+        "while",
+    ];
+    if KEYWORDS.contains(&name) {
+        format!("`{name}`")
+    } else {
+        name.to_owned()
+    }
+}
+
 /// Render the Android app's `LwyGeneratedIcons.kt` Compose `ImageVector` table.
 pub fn render_icons_kotlin(icons: &Icons) -> String {
     let mut out = String::from(
@@ -175,7 +215,7 @@ pub fn render_icons_kotlin(icons: &Icons) -> String {
             .collect();
         out.push_str(&format!(
             "    val {}: ImageVector by lazy {{ stroke(\"{id}\", {}) }}\n",
-            case_name(id),
+            kotlin_ident(&case_name(id)),
             paths.join(", ")
         ));
     }
