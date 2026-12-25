@@ -91,7 +91,7 @@ pub fn render_tokens_rust(tokens: &Tokens) -> String {
 
     out.push_str(&format!(
         "/// Default palette identifier.\npub const DEFAULT_PALETTE: &str = \"{}\";\n\n\
-         /// Canonical palette identifiers in presentation order.\npub const PALETTE_IDS: [&str; {}] = [\n",
+         /// Canonical palette identifiers in presentation order.\n#[rustfmt::skip]\npub const PALETTE_IDS: [&str; {}] = [\n",
         tokens.default_palette,
         palettes.len()
     ));
@@ -122,9 +122,13 @@ pub fn render_tokens_rust(tokens: &Tokens) -> String {
     out.push_str(
         "/// Resolve a semantic role's `#rrggbb` / `#rrggbbaa` color for `(palette_id, is_dark)`.\n\
          /// Unknown palette ids fall back to [`DEFAULT_PALETTE`].\n\
-         pub fn resolve_color_hex(palette_id: &str, is_dark: bool, role: TokenRole) -> &'static str {\n\
-             let palette = if PALETTE_IDS.contains(&palette_id) { palette_id } else { DEFAULT_PALETTE };\n\
-             match (palette, is_dark, role) {\n",
+         pub fn resolve_color_hex(palette_id: &str, is_dark: bool, role: TokenRole) -> &'static str {\n    \
+         let palette = if PALETTE_IDS.contains(&palette_id) {\n        \
+         palette_id\n    \
+         } else {\n        \
+         DEFAULT_PALETTE\n    \
+         };\n    \
+         match (palette, is_dark, role) {\n",
     );
 
     for id in &palettes {
