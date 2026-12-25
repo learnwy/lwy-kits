@@ -8,8 +8,9 @@ fn names_round_trip_and_unknown_names_list_the_choices() {
     let err = "scss".parse::<Output>().unwrap_err();
     assert_eq!(
         err.to_string(),
-        "unknown output `scss`; expected one of: css, swift, kotlin, icons-rust, icons-ts, \
-             icons-glyphs, icons-swift, icons-kotlin, countries-ts, countries-swift"
+        "unknown output `scss`; expected one of: css, swift, kotlin, gtk-css, rust-tokens, \
+             winui-xaml, csharp-tokens, icons-rust, icons-ts, icons-glyphs, icons-swift, \
+             icons-kotlin, countries-ts, countries-swift"
     );
 }
 

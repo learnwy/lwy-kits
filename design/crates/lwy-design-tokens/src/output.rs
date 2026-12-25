@@ -14,6 +14,14 @@ pub enum Output {
     Swift,
     /// Tokens as Kotlin (`LwyGeneratedTokens`) for Android.
     Kotlin,
+    /// Tokens as GTK4 / Libadwaita stylesheet (`@define-color` + palette classes) for Linux.
+    GtkCss,
+    /// Tokens as a pure-Rust palette and semantic color table for native Rust clients.
+    RustTokens,
+    /// Tokens as WinUI 3 `ResourceDictionary` XAML (`LwyTokens.xaml`) for Windows.
+    WinuiXaml,
+    /// Tokens and SVG icon paths as C# (`LwyGeneratedTokens`, `LwyGeneratedIcons`) for Windows.
+    CsharpTokens,
     /// The icon vocabulary as a Rust `Icon` enum.
     IconsRust,
     /// The icon vocabulary as the browser's `Icons` map.
@@ -32,10 +40,14 @@ pub enum Output {
 
 impl Output {
     /// Every output, in `lwy-design-gen --list` order.
-    pub const ALL: [Output; 10] = [
+    pub const ALL: [Output; 14] = [
         Output::Css,
         Output::Swift,
         Output::Kotlin,
+        Output::GtkCss,
+        Output::RustTokens,
+        Output::WinuiXaml,
+        Output::CsharpTokens,
         Output::IconsRust,
         Output::IconsTs,
         Output::IconsGlyphs,
@@ -51,6 +63,10 @@ impl Output {
             Output::Css => "css",
             Output::Swift => "swift",
             Output::Kotlin => "kotlin",
+            Output::GtkCss => "gtk-css",
+            Output::RustTokens => "rust-tokens",
+            Output::WinuiXaml => "winui-xaml",
+            Output::CsharpTokens => "csharp-tokens",
             Output::IconsRust => "icons-rust",
             Output::IconsTs => "icons-ts",
             Output::IconsGlyphs => "icons-glyphs",
@@ -67,6 +83,12 @@ impl Output {
             Output::Css => crate::css::render_tokens_css(crate::tokens()),
             Output::Swift => crate::swift::render_tokens_swift(crate::tokens()),
             Output::Kotlin => crate::kotlin::render_kotlin(crate::tokens()),
+            Output::GtkCss => crate::desktop::gtk_css::render_tokens_gtk_css(crate::tokens()),
+            Output::RustTokens => crate::desktop::gtk_css::render_tokens_rust(crate::tokens()),
+            Output::WinuiXaml => crate::desktop::xaml::render_tokens_xaml(crate::tokens()),
+            Output::CsharpTokens => {
+                crate::desktop::xaml::render_tokens_csharp(crate::tokens(), crate::icons())
+            }
             Output::IconsRust => crate::icon_render::render_icons_rust(crate::icons()),
             Output::IconsTs => crate::icon_render::render_icons_ts(crate::icons()),
             Output::IconsGlyphs => crate::icon_render::render_icons_glyphs(crate::icons()),
