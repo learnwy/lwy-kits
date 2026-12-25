@@ -23,6 +23,11 @@ pub mod country {
     pub mod countries;
     pub mod country_render;
 }
+/// Native Linux (GTK4 CSS / Rust) and Windows (WinUI 3 XAML / C#) token renderers.
+pub mod desktop {
+    pub mod gtk_css;
+    pub mod xaml;
+}
 pub mod css;
 pub mod icon_render;
 pub mod icons;
@@ -37,6 +42,8 @@ pub use country::{countries, country_render};
 pub use country::countries::{Countries, CountriesError, Country, DateOrder, MobileNationalForm};
 pub use country::country_render::{render_countries_swift, render_countries_ts};
 pub use css::render_tokens_css;
+pub use desktop::gtk_css::{render_tokens_gtk_css, render_tokens_rust};
+pub use desktop::xaml::{render_tokens_csharp, render_tokens_xaml};
 pub use icon_render::{
     render_icons_glyphs, render_icons_kotlin, render_icons_rust, render_icons_swift,
     render_icons_ts,
