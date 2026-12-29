@@ -1,25 +1,34 @@
 // Form primitives — Select / Switch, native and styled. The calendar controls are their own
 // components (`date-picker`, `date-field`, `date-time-field`).
 import { controlClass, useFieldControl } from '#ui/components/field/field-control';
+import { Icon, Icons } from '#ui/components/icon';
 import type { SelectProps, SwitchProps } from './types';
 
 export function Select({ value, options, onChange, ariaLabel, disabled }: SelectProps) {
   const wiring = useFieldControl({});
   return (
-    <select
-      {...wiring}
-      aria-label={ariaLabel}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-      className={controlClass}
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label as string}
-        </option>
-      ))}
-    </select>
+    <div className="relative flex w-full items-center">
+      <select
+        {...wiring}
+        aria-label={ariaLabel}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        className={`${controlClass} w-full appearance-none pr-8`}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label as string}
+          </option>
+        ))}
+      </select>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2.5 inline-flex items-center text-fg-muted"
+      >
+        <Icon name={Icons.ChevronDown} size={15} />
+      </span>
+    </div>
   );
 }
 

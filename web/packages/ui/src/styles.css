@@ -96,6 +96,7 @@ html,
 body {
   margin: 0;
   height: 100%;
+  overscroll-behavior: none;
 }
 body {
   font: 14px / 1.55 var(--sans);
