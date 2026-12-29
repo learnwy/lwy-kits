@@ -1,0 +1,32 @@
+{
+  "name": "@learnwy/plugin-sdk",
+  "private": true,
+  "version": "0.7.3",
+  "type": "module",
+  "description": "Same-tree React plugin SDK for lwy boundary extensions: declarative definePlugin manifests, scoped runtime dependency injection, typed host/SSE event subscriptions, and container AOP shell.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#tests/*": "./tests/*",
+    "#plugin-sdk/contracts": "./src/contracts/index.ts",
+    "#plugin-sdk/events": "./src/events/index.ts",
+    "#plugin-sdk/registry": "./src/registry/index.ts",
+    "#plugin-sdk/runtime": "./src/runtime/index.ts",
+    "#plugin-sdk/surface": "./src/surface/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "dependencies": {
+    "@learnwy/host": "workspace:*",
+    "@learnwy/presentation": "workspace:*",
+    "@learnwy/ui": "workspace:*"
+  }
+}

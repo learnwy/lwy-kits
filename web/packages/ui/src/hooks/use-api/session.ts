@@ -1,3 +1,4 @@
+import { withQuery } from '@learnwy/host';
 import { type ConnectionStatus, statusOfResponse } from './connection-status';
 
 /** Request options for `ApiSession.request` and `useApi`. */
@@ -84,12 +85,11 @@ export class ApiSession {
     const { ignoreConnectionStatus, ...requestInit } = options;
     const hash = path.indexOf('#');
     const resource = hash < 0 ? path : path.slice(0, hash);
-    const fragment = hash < 0 ? '' : path.slice(hash);
     const query = resource.indexOf('?');
     const params = new URLSearchParams(query < 0 ? '' : resource.slice(query + 1));
     const url =
       boundary && boundary !== 'base' && !params.has('boundary')
-        ? `${resource}${query < 0 ? '?' : '&'}boundary=${encodeURIComponent(boundary)}${fragment}`
+        ? withQuery(path, { boundary })
         : path;
     const headers = new Headers(requestInit.headers);
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);

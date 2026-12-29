@@ -39,6 +39,7 @@ export async function readRecordWithEtag(
   signal: AbortSignal,
 ): Promise<RecordWithEtag> {
   try {
+    // biome-ignore lint/plugin: /api/records returns caller-parsed JSON validated immediately by parse()
     const { data, response } = await requestJsonDetailed<unknown>(api, path, { signal });
     return { value: data ?? null, etag: response.headers.get('ETag') };
   } catch (error) {

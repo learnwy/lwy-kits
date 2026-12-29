@@ -9,6 +9,8 @@ no-pinned-collection-size
 no-raw-controls
 no-ambient-clock
 no-raw-local-storage
+no-manual-query-string
+no-untyped-api-call
 no-parent-import
 no-test-import
 

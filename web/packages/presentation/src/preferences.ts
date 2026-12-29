@@ -164,6 +164,7 @@ export function embeddedPath(path: string, presentation: PresentationHint = {}):
     const value = presentation[name];
     if (isPreferenceValue(name, value)) params.set(presentationHintParameters[name], value);
   }
+  // biome-ignore lint/plugin: embeddedPath is @learnwy/presentation's zero-dep URLSearchParams serializer
   return `${pathname}?${params}${fragment}`;
 }
 

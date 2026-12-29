@@ -10,13 +10,14 @@ REJECTED_FORMATTED := $(filter-out fixtures/rejected/biome fixtures/rejected/bio
 
 .PHONY: biome-check
 biome-check: node_modules ## Biome on the allowed fixtures, then every rejected fixture by its `rejects:` line
-	$(BIOME) format --config-path biome fixtures/biome fixtures/biome-tests fixtures/biome-bundle fixtures/biome-imports fixtures/biome-test-import $(REJECTED_FORMATTED)
+	$(BIOME) format --config-path biome fixtures/biome fixtures/biome-tests fixtures/biome-bundle fixtures/biome-imports fixtures/biome-test-import fixtures/biome-api-path $(REJECTED_FORMATTED)
 	$(BIOME) lint --error-on-warnings --config-path biome fixtures/biome
 	@# The allowed forms, each through the adopter that enables its plugins.
 	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-adopter fixtures/biome fixtures/biome-tests
 	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-bundle-adopter fixtures/biome-bundle
 	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-imports-adopter fixtures/biome-imports
 	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-test-import-adopter fixtures/biome-test-import
+	$(BIOME) lint --error-on-warnings --config-path fixtures/biome-api-path-adopter fixtures/biome-api-path
 	node biome/fixtures-test.mjs $(BIOME)
 
 .PHONY: biome-parity-check

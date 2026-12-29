@@ -28,6 +28,7 @@ export function useLocationSearch(): SearchParamsAdapter {
   const set = useCallback((next: URLSearchParams, { replace }: { replace: boolean }) => {
     const query = next.toString();
     const { pathname, hash } = window.location;
+    // biome-ignore lint/plugin: @learnwy/ui/standalone location adapter must not import @learnwy/host
     const url = `${pathname}${query ? `?${query}` : ''}${hash}`;
     if (replace) window.history.replaceState(window.history.state, '', url);
     else window.history.pushState(window.history.state, '', url);

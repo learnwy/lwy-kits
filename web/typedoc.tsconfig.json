@@ -6,6 +6,7 @@
   },
   "include": [
     "packages/ui/src",
+    "packages/plugin-sdk/src",
     "packages/topology/src",
     "packages/presentation/src",
     "packages/tooling/src"

@@ -68,6 +68,9 @@ test('under a provided page store the value is read from and written to that sto
     set: async (key, value) => {
       stored.set(key, value);
     },
+    delete: async (key) => {
+      stored.delete(key);
+    },
   };
   let seen;
   let set;

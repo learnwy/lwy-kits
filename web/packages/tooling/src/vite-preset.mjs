@@ -16,7 +16,7 @@ import { appAliasTarget } from './ts-resolve.mjs';
 const DEFAULT_EMBEDDED_CHUNKS = {
   'vendor-react': ['react', 'react-dom', 'scheduler'],
   'vendor-router': ['react-router', 'react-router-dom', '@remix-run/router'],
-  'vendor-kit': ['@learnwy/ui', '@learnwy/presentation', '@learnwy/host'],
+  'vendor-kit': ['@learnwy/ui', '@learnwy/presentation', '@learnwy/host', '@learnwy/plugin-sdk'],
   'vendor-formatters': ['prettier', 'sql-formatter', 'yaml', 'smol-toml'],
 };
 
@@ -43,6 +43,7 @@ export function semanticChunkName(chunkInfo) {
     chunkInfo?.moduleIds?.find((id) => !id.includes('/node_modules/') && !id.startsWith('\0')) ||
     '';
   const normalized = source.replaceAll('\\', '/');
+  /** @type {Array<[RegExp, (m: RegExpExecArray) => string]>} */
   const rules = [
     [
       /\/src\/pages\/([^/]+)(?:\/([^/]+))?\/index\.[^/]+$/,
@@ -134,9 +135,80 @@ export function embeddedAppConfig({ base, plugins, manualChunks = {} }) {
       rollupOptions: {
         output: {
           entryFileNames: 'assets/[name]-[hash:8].js',
-          chunkFileNames: (chunkInfo) => `assets/${semanticChunkName(chunkInfo)}-[hash:8].js`,
+          chunkFileNames: (
+            /** @type {{ name?: string, facadeModuleId?: string | null, moduleIds?: string[] }} */ chunkInfo,
+          ) => `assets/${semanticChunkName(chunkInfo)}-[hash:8].js`,
           assetFileNames: 'assets/[name]-[hash:8][extname]',
           manualChunks: chunkMatcher(groups),
+        },
+      },
+    },
+  };
+}
+
+/**
+ * Bare specifiers provided at runtime by the lwy Web shell's Import Map (`/assets/sdk-v1/*.js`)
+ * so a same-tree Boundary plugin (`plugin.js`) shares the host's single React and `@learnwy/ui`
+ * instance with zero duplicate bundling.
+ */
+export const SHARED_PLUGIN_EXTERNALS = [
+  'react',
+  'react/jsx-runtime',
+  'react/jsx-dev-runtime',
+  'react-dom',
+  'react-dom/client',
+  'react-router-dom',
+  '@learnwy/presentation',
+  '@learnwy/presentation/countries',
+  '@learnwy/presentation/markdown',
+  '@learnwy/host',
+  '@learnwy/ui',
+  '@learnwy/ui/time',
+  '@learnwy/ui/outcome',
+  '@learnwy/plugin-sdk',
+];
+
+const SHARED_PLUGIN_EXTERNAL_SET = new Set(SHARED_PLUGIN_EXTERNALS);
+
+/**
+ * @typedef {object} PluginModuleOptions
+ * @property {string} [base] Public path the host serves the plugin bundle under, e.g. `/ext/demo/`.
+ * @property {string} [entry] Plugin module entry path relative to package root; defaults to `src/plugin.tsx`.
+ * @property {boolean} [emptyOutDir] Clear `dist/` before emitting `plugin.js`; set `false` when co-located with a standalone `index.html` build.
+ * @property {unknown[]} plugins The package's Vite plugins (React, Tailwind).
+ */
+
+/**
+ * Returns a Vite user config that builds a same-tree Boundary plugin into `dist/plugin.js` (and
+ * `dist/plugin.css` when styles are imported), externalizing shared host runtime packages so they
+ * resolve through the host's Import Map at runtime.
+ * @param {PluginModuleOptions} options
+ */
+export function pluginModuleConfig({
+  base = './',
+  entry = 'src/plugin.tsx',
+  emptyOutDir = true,
+  plugins,
+}) {
+  return {
+    base,
+    plugins: [appAlias(), ...plugins],
+    worker: { plugins: () => [appAlias()] },
+    build: {
+      outDir: 'dist',
+      emptyOutDir,
+      target: 'es2020',
+      cssCodeSplit: false,
+      rollupOptions: {
+        input: { plugin: entry },
+        preserveEntrySignatures: 'exports-only',
+        external: (/** @type {string} */ id) => SHARED_PLUGIN_EXTERNAL_SET.has(id),
+        output: {
+          format: 'es',
+          entryFileNames: '[name].js',
+          chunkFileNames: 'chunks/[name]-[hash:8].js',
+          assetFileNames: (/** @type {{ name?: string }} */ assetInfo) =>
+            assetInfo.name?.endsWith('.css') ? 'plugin.css' : 'assets/[name]-[hash:8][extname]',
         },
       },
     },
@@ -169,7 +241,9 @@ export function staticPortalConfig({ base = './', plugins, manualChunks = {} }) 
       rollupOptions: {
         output: {
           entryFileNames: 'assets/[name]-[hash:8].js',
-          chunkFileNames: (chunkInfo) => `assets/${semanticChunkName(chunkInfo)}-[hash:8].js`,
+          chunkFileNames: (
+            /** @type {{ name?: string, facadeModuleId?: string | null, moduleIds?: string[] }} */ chunkInfo,
+          ) => `assets/${semanticChunkName(chunkInfo)}-[hash:8].js`,
           assetFileNames: 'assets/[name]-[hash:8][extname]',
           manualChunks: chunkMatcher(groups),
         },

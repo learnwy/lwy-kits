@@ -1,0 +1,17 @@
+// Opt-in domain API boundary rule: UI components and hooks call typed methods on the app's
+// `*-api` module (for example `itemsApi.listItems()`), never raw `/api/…` or `/auth/…` paths.
+// Enable this plugin in `overrides` on `src/**` while excluding `src/*-api/**` and the app's
+// single mount entry (`src/app.tsx`, `src/plugin.tsx`).
+language js
+
+or {
+  JsStringLiteralExpression() as $path,
+  JsTemplateExpression() as $path
+} where {
+  $path <: r"(?s)^['\"`]/(?:api|auth)(?:/|['\"`$]).*",
+  register_diagnostic(
+    span=$path,
+    message="Keep HTTP endpoint paths (`/api/…`, `/auth/…`) inside the app's typed `*-api` module; components and hooks call typed domain methods instead of hardcoding endpoint paths.",
+    severity="error"
+  )
+}

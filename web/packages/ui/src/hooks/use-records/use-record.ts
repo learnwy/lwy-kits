@@ -14,6 +14,7 @@ export function useRecord<T>(
   key: string | null,
   parse: (document: unknown) => Outcome<T>,
 ): RecordRead<T> {
+  // biome-ignore lint/plugin: /api/records returns caller-parsed JSON validated immediately by parse()
   const read = useResource<unknown>(
     scope === null || key === null ? null : recordsPath(scope, key),
   );

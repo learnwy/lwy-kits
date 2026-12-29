@@ -1,0 +1,46 @@
+// HTTP and daemon calls carry concrete wire or domain types and run through the shared session
+// transport (`requestJson<T>`, `sendJson<T>`, `useResource<T>`, `createDaemonTransport`, or an
+// app's typed `*-api` wrapper). This rejects the three untyped escape hatches:
+//
+// - `<unknown>`, `<any>`, or `<Record<string, unknown | any>>` type arguments on HTTP/resource
+//   calls (`api.get<unknown>(…)`, `useResource<unknown>(…)`, `sendJson<Record<string, unknown>>(…)`);
+// - raw `$response.json()`, which returns `Promise<any>` in DOM typings and skips `DaemonRequestError`
+//   envelope decoding;
+// - raw `fetch(…)` (bare or on `window`/`globalThis`/`self`), which bypasses scoped extension
+//   bridging, bearer injection, and workspace headers.
+//
+// Transport owners carry `// biome-ignore lint/plugin: <reason>`.
+language js
+
+or {
+  JsCallExpression() as $call where {
+    or {
+      $call <: r"(?s)^(?:requestJson|requestJsonDetailed|sendJson|useResource|useGatewayResource)\s*<\s*(?:unknown|any|Record<\s*string\s*,\s*(?:unknown|any)\s*>[^>]*)>\s*\(.*",
+      $call <: r"(?s)^[A-Za-z0-9_$.]+\.(?:get|post|put|patch|delete|request)\s*<\s*(?:unknown|any|Record<\s*string\s*,\s*(?:unknown|any)\s*>[^>]*)>\s*\(.*"
+    },
+    register_diagnostic(
+      span=$call,
+      message="Pass a concrete wire or domain type to API and resource calls (or wrap endpoints in a typed `*-api` module) instead of `<unknown>`, `<any>`, or `<Record<string, unknown>>`.",
+      severity="error"
+    )
+  },
+  `$response.json()` as $call where {
+    register_diagnostic(
+      span=$call,
+      message="Decode HTTP JSON responses through `requestJson<T>` or `sendJson<T>` from @learnwy/host (or a typed `*-api` client) instead of raw `response.json()`, which returns `Promise<any>` and skips `DaemonRequestError` handling.",
+      severity="error"
+    )
+  },
+  or {
+    `fetch($args)`,
+    `$global.fetch($args)` where {
+      $global <: or { `window`, `globalThis`, `self` }
+    }
+  } as $call where {
+    register_diagnostic(
+      span=$call,
+      message="Send HTTP requests through @learnwy/ui's `useApi` + `requestJson<T>`/`sendJson<T>`, `@learnwy/host/client`'s `createDaemonTransport`, or a typed `*-api` client instead of raw `fetch(…)`.",
+      severity="error"
+    )
+  }
+}

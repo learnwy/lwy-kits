@@ -12,6 +12,11 @@
       "en": "Cancel",
       "zh-Hans": "取消",
       "note": "Default cancelling action of a confirmation or prompt dialog."
+    },
+    "dialog.close": {
+      "en": "Close",
+      "zh-Hans": "关闭",
+      "note": "Accessible label for a modal dialog's header close button."
     }
   }
 }
