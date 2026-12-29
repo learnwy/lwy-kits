@@ -66,6 +66,8 @@
         "../standards/biome/no-test-import.grit",
         "../standards/biome/no-ambient-clock.grit",
         "../standards/biome/no-raw-local-storage.grit",
+        "../standards/biome/no-manual-query-string.grit",
+        "../standards/biome/no-untyped-api-call.grit",
         // The kit compiles inside every consumer: its own modules go through package.json
         // `imports` (`#ui/…`), never the app alias `@/`.
         "../standards/biome/no-app-alias.grit"

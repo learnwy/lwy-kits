@@ -1,0 +1,31 @@
+// URL query parameters are serialized through their single foundation owner (`withQuery(path, …)`
+// from `@learnwy/host` / `@learnwy/ui`, or a typed `query` object on a domain API client), never
+// assembled by string interpolation (`\`/api/items?q=\${encodeURIComponent(q)}\``, `\`menus?\${qs}\``)
+// or `+` concatenation (`'/api/items?q=' + q`). Hand-assembled query strings drop encoding on new
+// parameters, emit `?cursor=undefined` for optional fields, and duplicate `?`/`&`/`#` joining.
+//
+// The foundation serializer itself carries `// biome-ignore lint/plugin: <reason>`. An adopting
+// root `biome.jsonc` lists this file through `overrides` on its `src/**` tree.
+language js
+
+or {
+  JsTemplateExpression() as $query where {
+    or {
+      $query <: r"(?s)^`[^`]*\?(?:[A-Za-z0-9_.~%-]+=[A-Za-z0-9_.~%-]*&)*[A-Za-z0-9_.~%-]+=\$\{.*`$",
+      $query <: r"(?s)^`[^`]*&[A-Za-z0-9_.~%-]+=\$\{.*`$",
+      $query <: r"(?s)^`(?:|(?:[A-Za-z0-9_./:-]|\$\{[^}]+\})*[A-Za-z0-9_./-]|(?:[A-Za-z0-9_./:-]|\$\{[^}]+\})*\$\{[^}]+\})\?\$\{.*`$"
+    }
+  },
+  `$left + $right` as $query where {
+    or {
+      $left <: r"^['\"].*(?:\?(?:[A-Za-z0-9_.~%-]+=[A-Za-z0-9_.~%-]*&)*[A-Za-z0-9_.~%-]+=|[A-Za-z0-9_./-]\?|&[A-Za-z0-9_.~%-]+=)['\"]$",
+      $right <: r"^['\"](?:\?[A-Za-z0-9_.~%-]+=|&[A-Za-z0-9_.~%-]+=).*['\"]$"
+    }
+  }
+} where {
+  register_diagnostic(
+    span=$query,
+    message="Serialize URL query parameters with `withQuery(path, { … })` from @learnwy/host or @learnwy/ui (or pass a typed `query` object to the domain API client) instead of assembling `?key=…` by hand.",
+    severity="error"
+  )
+}

@@ -14,7 +14,7 @@
 <div class="tsd-signature"><span class="tsd-kind-variable">PageStoreContext</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Context</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/ui_src.PageStore.html" class="tsd-signature-type tsd-kind-interface">PageStore</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div>
 <div class="tsd-comment tsd-typography"><p>The store <code>useLocalStorageValue</code> keeps values in. Without a provider it is <code>undefined</code> and
 values stay in <code>localStorage</code>, so a page with no lwy host needs nothing; a host-aware root
-(<code>HostStoreProvider</code>, which <code>ExtensionRoot</code> mounts) provides the host's store when framed.</p>
+(<code>HostStoreProvider</code> or <code>PluginRuntimeProvider</code>) provides the host's store.</p>
 </div></div>
 <div class="col-sidebar">
 <div class="page-menu">

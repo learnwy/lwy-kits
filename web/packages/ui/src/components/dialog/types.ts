@@ -1,5 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 
+export type DialogSize = 'sm' | 'md' | 'lg' | 'xl';
+
 export interface DialogProps {
   open: boolean;
   /** Called on Escape, a click on the backdrop (unless `dismissible` is false), or a close. */
@@ -15,6 +17,10 @@ export interface DialogProps {
   initialFocus?: RefObject<HTMLElement | null>;
   /** Whether a click on the backdrop closes the dialog (Escape always does). Default true. */
   dismissible?: boolean;
+  /** Width preset (`sm` = 380px, `md` = 480px default, `lg` = 680px, `xl` = 860px). */
+  size?: DialogSize;
+  /** Render an explicit top-right close icon button in the header (default false). */
+  showCloseButton?: boolean;
 }
 
 export interface ConfirmOptions {

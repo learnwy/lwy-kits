@@ -6,6 +6,7 @@ import type { TranslationDictionary } from '@learnwy/presentation';
 export const dialogMessages = {
   "dialog.ok": { "en": "OK", "zh-Hans": "确定" },
   "dialog.cancel": { "en": "Cancel", "zh-Hans": "取消" },
+  "dialog.close": { "en": "Close", "zh-Hans": "关闭" },
 } as const satisfies TranslationDictionary;
 
 /** Stable semantic ids accepted by this catalog's `t`. */

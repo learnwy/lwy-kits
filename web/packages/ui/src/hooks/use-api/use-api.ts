@@ -1,4 +1,11 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useSyncExternalStore,
+} from 'react';
 import { hasNativeHost, isFramed, pageHost } from '@learnwy/host';
 import type { ConnectionStatus } from './connection-status';
 import { browserStorage, kitStorageKeys } from '#ui/hooks/use-local-storage';
@@ -13,6 +20,24 @@ export const HOST_TOKEN = 'host';
 const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
 let session: ApiSession | undefined;
 let preferHost = false;
+
+const ApiSessionContext = createContext<ApiSession | null>(null);
+
+/** Props for {@link ApiSessionProvider}. */
+export interface ApiSessionProviderProps {
+  /** Scoped session used by every `useApi` / `useResource` / `useMutation` call in this subtree. */
+  session: ApiSession;
+  children: ReactNode;
+}
+
+/**
+ * Scopes `useApi` and `useApiSession` within a subtree (for example a same-tree Boundary plugin
+ * mounted by `@learnwy/plugin-sdk`) to an isolated {@link ApiSession} without exposing or mutating
+ * the host shell's primary session.
+ */
+export function ApiSessionProvider({ session: scoped, children }: ApiSessionProviderProps) {
+  return createElement(ApiSessionContext.Provider, { value: scoped }, children);
+}
 
 /**
  * @deprecated New code should remove this call because native, framed, and host sessions are
@@ -83,6 +108,7 @@ function browserSession(): ApiSession {
           /* storage blocked */
         }
       },
+      // biome-ignore lint/plugin: browserSession is @learnwy/ui's default browser fetch transport owner
       (...args) => fetch(...args),
     );
     // One listener for this document's session; the web app's other tabs share the token.
@@ -101,15 +127,17 @@ export function setToken(token: string): void {
 }
 
 export function useApiSession() {
-  const owner = browserSession();
+  const injected = useContext(ApiSessionContext);
+  const owner = injected ?? browserSession();
   return useSyncExternalStore(owner.subscribe, owner.snapshot);
 }
 
 export function useApi(boundary = 'base', onConn?: ConnCallback) {
-  const { token } = useApiSession();
+  const injected = useContext(ApiSessionContext);
+  const owner = injected ?? browserSession();
+  const { token } = useSyncExternalStore(owner.subscribe, owner.snapshot);
   return useCallback(
     async (path: string, options: ApiOptions = {}) => {
-      const owner = browserSession();
       let aborted = false;
       try {
         return await owner.request(boundary, path, options);
@@ -123,6 +151,6 @@ export function useApi(boundary = 'base', onConn?: ConnCallback) {
         }
       }
     },
-    [boundary, token, onConn],
+    [owner, boundary, token, onConn],
   );
 }

@@ -54,6 +54,7 @@ export function useRecordCollection<T>(
       const id = `${path}/${key}@${modified}`;
       const kept = cache.current.get(id);
       if (kept) return kept;
+      // biome-ignore lint/plugin: /api/records returns caller-parsed JSON validated immediately by parse()
       const document = await requestJson<unknown>(api, `${path}/${encodeURIComponent(key)}`, {
         signal: controller.signal,
       });

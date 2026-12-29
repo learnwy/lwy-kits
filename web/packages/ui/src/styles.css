@@ -261,12 +261,14 @@ button:disabled {
   flex-direction: column;
   height: 100%;
 }
-/* The kit's modal Dialog: centered, sized to its content, over the shared backdrop. */
+/* The kit's modal Dialog: centered, sized to its content, over the shared backdrop.
+   Tailwind v4 preflight resets `* { margin: 0 }`, so `inset: 0; margin: auto;` must be explicit. */
 .lwy-dialog {
+  inset: 0;
+  margin: auto;
   width: min(480px, calc(100vw - 2 * var(--space-4)));
   max-height: calc(100dvh - 2 * var(--space-6));
   padding: 0;
-  /* What a modal dialog's user-agent style already sets; stated so the scroll rule sees it. */
   position: fixed;
   overflow: auto;
   border: 1px solid var(--border-strong);
@@ -274,6 +276,15 @@ button:disabled {
   background: var(--panel);
   color: var(--fg);
   box-shadow: var(--shadow-dialog);
+}
+.lwy-dialog[data-size="sm"] {
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+}
+.lwy-dialog[data-size="lg"] {
+  width: min(680px, calc(100vw - 2 * var(--space-4)));
+}
+.lwy-dialog[data-size="xl"] {
+  width: min(860px, calc(100vw - 2 * var(--space-4)));
 }
 .lwy-dialog::backdrop {
   background: var(--backdrop);

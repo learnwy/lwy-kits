@@ -77,7 +77,7 @@ export class BoundaryDirectory {
     this.load()
       .then(async (response) => {
         if (!response.ok) throw new Error(`boundaries: HTTP ${response.status}`);
-        return parseBoundaries(await response.json());
+        return parseBoundaries(JSON.parse(await response.text()) as unknown);
       })
       .then(
         (boundaries) => this.settle(generation, { status: 'ready', boundaries }),

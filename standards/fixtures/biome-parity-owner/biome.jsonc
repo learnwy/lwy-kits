@@ -16,7 +16,9 @@
         "../../biome/no-cjk-literal.grit",
         "../../biome/no-handwritten-i18n.grit",
         "../../biome/no-ambient-clock.grit",
-        "../../biome/no-raw-local-storage.grit"
+        "../../biome/no-raw-local-storage.grit",
+        "../../biome/no-manual-query-string.grit",
+        "../../biome/no-untyped-api-call.grit"
       ]
     },
     {

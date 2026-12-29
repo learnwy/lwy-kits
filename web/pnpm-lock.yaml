@@ -242,6 +242,9 @@ importers:
       '@learnwy/host':
         specifier: workspace:*
         version: link:packages/host
+      '@learnwy/plugin-sdk':
+        specifier: workspace:*
+        version: link:packages/plugin-sdk
       '@learnwy/presentation':
         specifier: workspace:*
         version: link:packages/presentation
@@ -296,6 +299,24 @@ importers:
       '@learnwy/presentation':
         specifier: workspace:*
         version: link:../presentation
+
+  packages/plugin-sdk:
+    dependencies:
+      '@learnwy/host':
+        specifier: workspace:*
+        version: link:../host
+      '@learnwy/presentation':
+        specifier: workspace:*
+        version: link:../presentation
+      '@learnwy/ui':
+        specifier: workspace:*
+        version: link:../ui
+      react:
+        specifier: ^19.3.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.1(react@19.3.1)
 
   packages/presentation:
     dependencies:
