@@ -1,6 +1,14 @@
 import { useId, useRef, type KeyboardEvent } from 'react';
 import type { TabsProps } from './types';
 
+function resolveNextTabIndex(key: string, current: number, last: number): number | null {
+  if (key === 'ArrowRight') return current === last ? 0 : current + 1;
+  if (key === 'ArrowLeft') return current <= 0 ? last : current - 1;
+  if (key === 'Home') return 0;
+  if (key === 'End') return last;
+  return null;
+}
+
 /**
  * A tab list and the selected tab's panel (WAI-ARIA tabs with automatic activation): arrow keys
  * move between tabs and select them, Home and End jump to the ends, and only the selected tab
@@ -22,21 +30,7 @@ export function Tabs<T extends string>({
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const current = items.findIndex((item) => item.id === active);
-    const last = items.length - 1;
-    const next =
-      event.key === 'ArrowRight'
-        ? current === last
-          ? 0
-          : current + 1
-        : event.key === 'ArrowLeft'
-          ? current <= 0
-            ? last
-            : current - 1
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? last
-              : null;
+    const next = resolveNextTabIndex(event.key, current, items.length - 1);
     if (next === null || next === current) return;
     event.preventDefault();
     onSelect(items[next].id);
@@ -49,7 +43,7 @@ export function Tabs<T extends string>({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className={`relative mb-4 flex min-w-0 shrink-0 gap-1 overflow-x-auto border-b border-border${listClassName ? ` ${listClassName}` : ''}`}
+        className={`relative mb-4 flex min-w-0 shrink-0 flex-wrap gap-1 overscroll-none border-b border-border${listClassName ? ` ${listClassName}` : ''}`}
       >
         {items.map((item, index) => {
           const selected = item.id === active;

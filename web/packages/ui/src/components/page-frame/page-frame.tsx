@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useI18n } from '#ui/hooks/use-i18n';
 import { useLocationSearch } from '#ui/hooks/use-location-search';
 import { PageHeader } from '#ui/components/page-header';
@@ -26,8 +26,30 @@ import type { PageFrameProps } from './types';
  * natural flow pages scroll cleanly in the outer viewport container while a `SplitPage` still
  * fills short viewports.
  */
+/** Resets outer page scroll containers and inner pane scroll containers back to the top. */
+function resetFrameScroll(frame: HTMLElement | null) {
+  if (!frame) return;
+  let parent: HTMLElement | null = frame.parentElement;
+  while (parent) {
+    if (parent.scrollTop !== 0) parent.scrollTop = 0;
+    parent = parent.parentElement;
+  }
+  if (typeof document !== 'undefined' && document.scrollingElement) {
+    if (document.scrollingElement.scrollTop !== 0) {
+      document.scrollingElement.scrollTop = 0;
+    }
+  }
+  for (const pane of frame.querySelectorAll<HTMLElement>('[data-scroll-pane], [role="tabpanel"]')) {
+    if (pane.scrollTop !== 0) pane.scrollTop = 0;
+  }
+  for (const node of frame.querySelectorAll<HTMLElement>('*')) {
+    if (node.scrollTop > 0) node.scrollTop = 0;
+  }
+}
+
 export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>) {
   const { title, description, status, tabHistory = 'replace', tabsLabel, examples } = props;
+  const frameRef = useRef<HTMLDivElement>(null);
   // The example picker leads the actions, so framed it is at the start of the header bar.
   const actions =
     examples || props.actions ? (
@@ -43,6 +65,8 @@ export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>)
   const sections = props.sections ?? [];
   const tabbed = props.sections !== undefined && showsTabs(sections);
   const unknownTab = tabbed && namesUnknownSection(sections, search.params);
+  const selectedTab = tabbed ? (selectedSection(sections, search.params) ?? sections[0]) : null;
+  const activeTabId = selectedTab?.id ?? null;
 
   useEffect(() => {
     if (!unknownTab) return;
@@ -50,6 +74,11 @@ export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>)
     next.delete(PAGE_TAB_PARAM);
     search.set(next, { replace: true });
   }, [unknownTab, search]);
+
+  useEffect(() => {
+    if (activeTabId === null) return;
+    resetFrameScroll(frameRef.current);
+  }, [activeTabId]);
 
   // Framed, the host's breadcrumb shows the title, so the heading stays for assistive technology
   // only and the actions become the page's header bar (`page-frame.css`): the content column's
@@ -77,13 +106,14 @@ export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>)
   } else if (!tabbed) {
     body = sections[0]?.render();
   } else {
-    const selected = selectedSection(sections, search.params) ?? sections[0];
+    const selected = selectedTab ?? sections[0];
     body = (
       <Tabs
         label={tabsLabel ?? (typeof title === 'string' ? title : t('pageFrame.tabs'))}
         items={sections.map(({ id, label }) => ({ id, label }))}
         active={selected.id}
         onSelect={(id) => {
+          resetFrameScroll(frameRef.current);
           if (id === selected.id) return;
           search.set(searchWithSection(search.params, sections, id), {
             replace: tabHistory === 'replace',
@@ -102,6 +132,7 @@ export function PageFrame<Id extends string = string>(props: PageFrameProps<Id>)
   const showsTabRow = tabbed && !showsStatus;
   return (
     <div
+      ref={frameRef}
       className="lwy-page-frame relative flex min-h-full min-w-0 flex-col"
       data-page-bar={hostTitle && actions ? '' : undefined}
       data-page-tabs={showsTabRow ? '' : undefined}
